@@ -44,7 +44,9 @@ const MARKETING = readdirSync(join(SRC, "pages"))
   .filter((f) => /^(Feature|Compare|.*Guide|Landing|Commands).*\.jsx$/.test(f))
   .map((f) => read("pages", f));
 const MARKETING_DATA = existsSync(join(SRC, "data"))
-  ? readdirSync(join(SRC, "data")).filter((f) => /\.(js|jsx|json)$/.test(f)).map((f) => read("data", f))
+  // Коментарите в данните не стигат до потребител — махат се (както в agencyRemoved.test.js).
+  ? readdirSync(join(SRC, "data")).filter((f) => /\.(js|jsx|json)$/.test(f)).map((f) => read("data", f)
+      .replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1"))
   : [];
 
 const ALL_TEXT = [
@@ -59,9 +61,8 @@ const ALL_TEXT = [
   readFileSync(join(SRC, "..", "public", "llms.txt"), "utf8"),
 ].join("\n");
 
-// Таблото НЕ е маркетинг (там „Agency 5“ е легитимен етикет за заварени
-// клиенти), но описва плановете на 8 езика — затова само избрани твърдения
-// (`alsoDashboard`) се проверяват и в него.
+// Таблото НЕ е маркетинг, но описва плановете на 8 езика — затова само избрани
+// твърдения (`alsoDashboard`) се проверяват и в него.
 const DASHBOARD_TEXT = readdirSync(join(SRC, "i18n", "dashboard"))
   .filter((f) => f.endsWith(".js")).map((f) => read("i18n", "dashboard", f)).join("\n");
 
@@ -98,8 +99,8 @@ const FORBIDDEN = [
     /dane\s+pozostają\s+dostępne/i,
   ]},
 
-  // ── Обещан приоритет/SLA, който EULA §12.3 отрича ────────────────────────
-  { claim: "приоритетна поддръжка / гарантиран SLA", contradicts: "EULA §12.3 („best-effort, not guaranteed“)", patterns: [
+  // ── Обещан приоритет/SLA, който EULA §11.3 отрича ────────────────────────
+  { claim: "приоритетна поддръжка / гарантиран SLA", contradicts: "EULA §11.3 („best-effort, not guaranteed“)", patterns: [
     /priority\s+(?:responses?|support)/i,
     /guaranteed\s+response/i,
     /приоритетн[а-я]*\s+поддръжка/i,
@@ -107,12 +108,15 @@ const FORBIDDEN = [
 
   // ── Планове, които не се продават (одит 24.09.2026) ─────────────────────
   // От 12.09.2026 продажбите са САМО през Discord: месечно, Premium и
-  // White-label, без годишни, без Agency, без пробен период (CLAUDE.md, billing.js).
-  // Лендингът и JSON-LD още рекламираха €49/€99 годишно и Agency 5/10.
+  // White-label, без годишни, без пробен период (CLAUDE.md, billing.js).
+  // Agency е махнат изцяло в 3.18.0. Лендингът и JSON-LD още рекламираха €49/€99 годишно.
   { claim: "годишен план / Agency / пробен период / Stripe абонамент", contradicts: "lib/billing.js (Discord-only, monthly) + docs/DISCORD_MONETIZATION.md", patterns: [
     /€\s?\d+(?:[.,]\d+)?\s*\/\s*(?:yr|year)\b/i,
     /\d+\s*EUR\s*\/\s*year/i,
-    /Agency\s*(?:5|10)\b/,
+    // „Agency“ като име на план; марката „Carbon Stealth Agency“ и историческото
+    // „former Agency plans“ в документацията (3.18.0) са позволени.
+    /(?<!Carbon Stealth |former )\bAgency\b/,
+    /agency(?:5|10)/i,
     /\b14-day\s+free\s+trial\b/i,
     /Stripe\s+subscriptions/i,
   ]},
@@ -136,11 +140,11 @@ const FORBIDDEN = [
     /€\s?5\s*[–-]\s*20/, /5\s*[–-]\s*20\s*€/, /5\s*à\s*20\s*€/, /Webhook\.io/, /Stickyboard/,
   ]},
 
-  // ── AI „с човек в процеса“, а ботът публикува сам (25.09.2026) ────────────
-  // backend/src/routes/bot.js праща AI_REPLY → ботът публикува отговора
-  // автоматично (с етикет по AI Act чл. 50). Решение на собственика: текстът
-  // казва истината навсякъде, вместо да обещава преглед от човек.
-  { claim: "AI отговорите минават през преглед от човек", contradicts: "backend/src/routes/bot.js (AI_REPLY → автоматично публикуване)", alsoDashboard: true, patterns: [
+  // ── AI „с човек в процеса“ (25.09.2026) ─────────────────────────────────
+  // Тогава ботът публикуваше AI отговора автоматично, а текстът обещаваше преглед
+  // от човек. От 3.16.0 AI го няма изобщо (aiRemoved.test.js в бекенда пази
+  // кода и текстовете); тези шаблони остават, за да не се върне обещанието.
+  { claim: "AI отговорите минават през преглед от човек", contradicts: "3.16.0: продуктът няма AI (backend/src/__tests__/aiRemoved.test.js)", alsoDashboard: true, patterns: [
     /human[- ]in[- ]the[- ]loop/i,
     /staff (?:member )?reviews?,? (?:edits )?(?:and )?sends?/i,
     /AI never replies on its own/i,

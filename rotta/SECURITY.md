@@ -108,10 +108,53 @@ worker-ът изтрива всичко на фирмата, включител�
   заявка и не се пази, не се логва, не влиза в одита; до 30 заявки в минута на устройство.
 **`MEDIA_KEY` отваря файловете** — копие в сейфа; без него снимките и POD не се възстановяват.
 
+## Поръчки от документи — Claude във Vertex AI (SPEC инв. 108)
+
+- **Какво излиза:** само документът (PDF до 10 MB или текст до 20 000 знака) към
+  `https://aiplatform.eu.rep.googleapis.com/v1` — мулти-регионът `eu`, зададен в кода (`src/ai/vertex.ts`), не от
+  средата. Регистърът, курсовете и шофьорите не се пращат. Токенът за достъп идва от стандартния адрес на Google:
+  от JSON-а на сервизния акаунт се взимат само `project_id`, `client_email` и `private_key` (`token_uri` и другите
+  полета отпадат в zod).
+- **Prompt injection:** документът е данни (системният текст го казва), моделът е без инструменти, изходът е по
+  JSON схема и после zod, текстовете се режат и чистят от контролни знаци, клиентът се търси само в регистъра на
+  фирмата. Черновата е само предложение в редактора — нищо не се записва без човек; бележките на модела са само
+  текст (никога HTML или връзки).
+- **Нищо не се пази:** документът и черновата живеят само в паметта на заявката; одитът (`commessa.ai_draft`) е без
+  съдържание; логовете — само класа на грешката и HTTP кода.
+- **Таван:** `AI_ORDERS_DAILY_LIMIT` на фирма за ден (мек), `AI_PLATFORM_DAILY_LIMIT` за всички фирми заедно и 10 на
+  потребител за 10 минути.
+- **Ключът:** сервизният акаунт се въвежда в мастър панела (`vertex`) с парола и TOTP, шифрован AES-256-GCM.
+- **Преди включване на модула — еднократно в Google Cloud (собственикът, от своята машина с `gcloud`):**
+  1. Проектът е с приет Cloud Data Processing Addendum; в Model Garden е включен моделът `claude-opus-5-5`.
+  2. Сервизният акаунт е само с ролята „Vertex AI User“ (`roles/aiplatform.user`) в този проект.
+  3. Кешът на данните в проекта е изключен (обещано в чл. 6 на Приложение A; важи за всички региони):
+
+     ```bash
+     PROJECT_ID="$(gcloud config get-value project)"
+     curl -X PATCH \
+       -H "Authorization: Bearer $(gcloud auth application-default print-access-token)" \
+       -H "Content-Type: application/json" \
+       "https://us-central1-aiplatform.googleapis.com/v1/projects/${PROJECT_ID}/cacheConfig" \
+       -d "{\"name\": \"projects/${PROJECT_ID}/cacheConfig\", \"disableCache\": true}"
+     ```
+
+     Проверка: същият адрес с `GET` трябва да върне `"disableCache": true`.
+  4. Без Cyber Verification Program на Anthropic и без записване на заявките и отговорите (request-response
+     logging) — и двете водят до пазене при Google (обещано в чл. 6 на Приложение A).
+
 ## Контейнери
 
 Непривилегирован потребител, `read_only`, `no-new-privileges`, `cap_drop: ALL`, лимити на памет и процеси;
 приложението слуша само на `127.0.0.1:4390` зад nginx (TLS, rate limit, без дневник на заявките).
+
+## Зависимости
+
+`npm audit --omit=dev` е чист и за сървъра, и за уеба (05.12.2026). Двете уязвимости във веригата на CLI-то на
+Prisma 6 (`@prisma/config` → `effect` ≤ 3.22.0, ReDoS в `Schema.TemplateLiteral`, GHSA-7589-6fvf-x4pw;
+`deepmerge-ts` < 8, stack exhaustion, GHSA-ggr8-5vv4-36mx) се достигат само при зареждане на нашия конфиг от CLI-то,
+не от вход на потребител. Затворени са с `overrides` в `package.json` (`effect` 3.22.6, `deepmerge-ts` 8.0.2) вместо
+мажорния скок до Prisma 7. Проверено: `prisma validate`, `generate`, `migrate deploy` на чиста база и интеграционните
+тестове. Override-ите се махат при прехода към Prisma 7 (SPEC §6, списъкът за наблюдение).
 
 ## Уебът за офиса (`web/`, SPEC инв. 47–50)
 

@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (97 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (110 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -40,6 +40,15 @@ npm run web:gate           # prettier, типове, Vitest + Testing Library, �
 npm --prefix web run dev   # :5173, /api → локалния сървър на :4390
 ```
 
+Смоук в истински Chromium (не е в гейта: иска пуснат сървър с уеба и OWNER в база за проба, никога
+продукционната). Входът е с парола и TOTP като човек. Всяка от 26-те страници се проверява на телефон и на
+десктоп, в светла и тъмна тема: грешки в конзолата, 4xx/5xx, хоризонтален скрол, един h1 и CLS < 0,1. Пише
+снимки и `report.json`. Без `E2E_TILES=yes` липсващите плочки на картата са бележка, не грешка.
+
+```bash
+E2E_BASE=http://127.0.0.1:4390 E2E_EMAIL=… E2E_PASSWORD=… [E2E_TOTP_SECRET=…] node tests/e2e/office-smoke.mjs
+```
+
 Android (`android/`, собствен Gradle toolchain, JDK 17+, SDK платформа 37.1):
 
 ```bash
@@ -48,6 +57,7 @@ cd android
 ./gradlew recordRoborazziDebug     # екраните на 5-те езика → app/build/outputs/roborazzi/
 ./gradlew assembleDebug -Protta.debugApiBaseUrl=http://10.0.2.2:4390/   # debug срещу локалния сървър
 ./gradlew assembleDemo             # APK за показване: „Prova la demo“ без сървър (android/SPEC.md §5a)
+./gradlew bundlePlay               # AAB за Google Play: без собствения ъпдейтър и без REQUEST_INSTALL_PACKAGES (android/SPEC.md инв. 41)
 ./gradlew testDebugUnitTest --tests '*LiveServerTest*' -Protta.liveUrl=http://127.0.0.1:4390/ -Protta.liveCode=rotta1:… \
   -Protta.liveEmail=mario.rossi+…@rotta.invalid -Protta.livePassword=xxxx-xxxx-xxxx-xxxx   # входът с имейл
 ```
@@ -65,17 +75,39 @@ src/
                        курсът на деня, предложението за фактурата, инв. 85) · worktime/ (работното време за
                        заплатите, инв. 91: дни в Рим, празници, отметки, лимити по D.Lgs. 234/2007, снимка с SHA-256) ·
                        maintenance (сервизът, инв. 94: видовете, прагът по километри) · payments (плащанията и
-                       подизпълнителите, инв. 95: дължимото, падежът по условията, етапите по чл. 83-bis, проверките)
+                       подизпълнителите, инв. 95: дължимото, падежът по условията, етапите по чл. 83-bis, проверките) · tariff
+                       (тарифите, инв. 98: първото съвпадащо правило, km в метри, цели центове, без float) ·
+                       stop-order (редът на спирките, инв. 99: товарене преди разтоварване, прозорци, or-opt и 2-opt) ·
+                       pallets (палетите и ваучерите, инв. 100: падеж +6 месеца, етапите по чл. 17-bis, липсващите
+                       данни, ориентировъчна стойност) · adr (ориентировъчната проверка на превозвача, инв. 101) ·
+                       vehicle-tx + vehicle-tx-fields + vehicle-tx-values (вносът от картите за гориво и пътните такси, инв. 103:
+                       колоните по заглавие, мл и центове, десетичният знак на файла, отпечатък, само 4 цифри от картата, без шофьор) ·
+                       excise (ориентировъчната справка за акциза върху дизела: ≥ 7,5 t, Евро 5+, таван 1 l/km,
+                       подпериодите на ADM, BigInt, причината вместо гадаене) · eta (ETA от приетите позиции и
+                       пристигането в зоната, инв. 107: свежест, верига от спирки, закръгляне до 15 мин за клиента) ·
+                       telematics (инв. 109: разборът на отговорите на Webfleet и Geotab — само уред, координати и
+                       час; кога е ред на фирмата)
   auth/                crypto (AES-256-GCM, HKDF по фирма, токени id.secret) · totp · tokens (JWT) · password · lockout
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
                        accounts (акаунти на шофьорите, временна парола) · tracking · sync · chat ·
                        pod-email (POD до клиента през Brevo) · delay (сигнал „закъснение“) · checklist · brand ·
-                       attachments (шифровани файлове) · pod (PDF) · export (Data Act) · maintenance (задачите на worker-а) ·
+                       attachments (шифровани файлове) · pod (PDF) · export (Data Act) + export-files (файловете в архива) ·
+                       maintenance (задачите на worker-а) ·
                        maintenance-records (сервизът: изгледът, снимките под заключване, триенето с файловете) ·
                        closure (край на договора, 60 дни) · expiry (изтекъл абонамент: 12 месеца, после закриване) ·
-                       deadlines (напомняне за сроковете)
+                       deadlines (напомняне за сроковете) · pallets (ваучерите под заключване, номерата, „da regolare“) ·
+                       contract-notice (известието за нова версия до титулярите и доказателството, инв. 110) ·
+                       adr (предупрежденията и отметките на курса) · stop-gps (ETA и пристигането под заключване:
+                       курс → модул → профил; само в `StopGps`, никога в `Stop`) · export-snapshot (снимката за износа) ·
+                       position-ingest (едно приемане за телефона и за камиона, сесията под заключване, инв. 109)
+  telematics/          позициите от уреда на камиона (инв. 109): http (без пренасочване, 10 s, 5 MB) · webfleet ·
+                       geotab (само изброените операции за четене) · account (шифрованият вход и сесията на Geotab) ·
+                       worker (кога пита, спиране при отказан вход, 5 мин при лимит)
+  net/                 read-capped (тялото на отговора до таван — SdI, телематиката)
   jobs/                queue (SKIP LOCKED) · runner
+  webhooks/            уебхуците (инв. 105): transport (DNS само към публични адреси, връзка към проверения адрес,
+                       без пренасочване, 10 s) · deliver (подпис HMAC-SHA256, опити 1 min…24 h, спиране след 5)
   mail/                smtp (Brevo през nodemailer, само шифровано: STARTTLS или TLS) · send (от настройките на панела)
   settings/            мастър панел (SPEC инв. 63): шифровани настройки в базата, кеш 15 s, env като резерва, „Prova“
   billing/             Revolut (SPEC инв. 66): revolut (клиент, версия 2026-09-22) · signature · vies · quote (ДДС режим,
@@ -83,7 +115,8 @@ src/
                        поръчката) · cap (лимитът на шофьорите — на периода, който тече) · notify (писма: платено, спор)
   contract/            договорът (SPEC инв. 67): supplier (Carbon Stealth VCC) · conditions · dpa (Приложение A) ·
                        document (блокове, данните на клиента) · pdf (pdfkit + DejaVu) · markdown (копието в legale/it) ·
-                       retention (срокът на дневника на грешките) · archive (приетите по-стари версии)
+                       retention (срокът на дневника на грешките) · archive (приетите по-стари версии) ·
+                       changes (какво се променя във всяка версия, it/en/bg) · notice-mail (писмото по т. 8.2, инв. 110)
   payroll/             Presenze (SPEC инв. 91–93): config (CCNL, кодовете, ставките на командировките) · disciplinary
                        (заключването на дисциплинарната употреба) · data (входът на сметката, заключването на месеца и
                        шофьора) · snapshot (схемата на снимката) · close (затваряне, ред на отметките) · absences ·
@@ -92,11 +125,15 @@ src/
                        export/zip.ts)
   tacho/               тахографът (SPEC инв. 69): card (файлът от картата, TLV) · hos (Рег. 561/2006, ориентировъчно) ·
                        store (внос, шифрован оригинал, срокове)
-  documents/           товарителницата/CMR (SPEC инв. 70): consignment (данните по CMR чл. 6, чисто) · pdf (3 оригинала)
+  documents/           товарителницата/CMR (SPEC инв. 70): consignment (данните по CMR чл. 6, чисто) · pdf (3 оригинала) ·
+                       pallet-pdf (издаденият ваучер, инв. 100)
   invoicing/           фактурите (SPEC инв. 71): fatturapa (XML по XSD v1.2.2, чисто) · vat (режимите по дата) ·
                        create (черновата от курсовете) · store (промяна, издаване с брояч) · payments (плащанията под
                        заключване на фактурата, инв. 95) · pdf (копие за удобство); XSD-то за тестовете е в
                        tests/fixtures/fatturapa
+  sdi/                 SdI през Invoicetronic с ключа на фирмата (SPEC инв. 106): invoicetronic (клиентът — само
+                       изброените операции, адресът е константа) · account (шифрованият ключ) · worker (изпращане,
+                       повтори, резултат) · inbox (получените: само данните от списъка, 24 месеца); чистото — domain/sdi
   landing/             публичната страница (SPEC инв. 76): content.{it,en,bg} · render (HTML + JSON-LD); файловете
                        ѝ са в web/public/landing (стил, canvas анимация, снимки)
   export/              tar.ts (ustar + gzip) · zip.ts (ZIP за XLSX) — без зависимости
@@ -107,7 +144,7 @@ src/
                        checklist · brand (лого и цвят) · events (SSE) · board · master-settings · master-releases ·
                        master-companies · master-billing (мастър панел) · invite (поканата на собственика, без сесия) ·
                        billing (абонаментът на фирмата) · revolut-webhook (без сесия, суровото тяло) ·
-                       master-contracts (готовият договор) · legal (общите текстове, публични) · deadlines · tacho · documents · invoices · costs ·
+                       master-contracts (готовият договор) · master-terms (условията и известието по т. 8.2, инв. 110) · legal (общите текстове, публични) · deadlines · tacho · documents · invoices · costs ·
                        portal (линкът на клиента, /c/:token) · trip-import (CSV) · landing (/, robots, sitemap) ·
                        assignments (камионите по шофьори, с история) · driver-reports (сигналите, инв. 81) ·
                        registry-import (пренасянето от друг софтуер, инв. 82) · commesse · commesse-import ·
@@ -116,7 +153,18 @@ src/
                        payroll-trasferte (Presenze, инв. 91–93; ролята PAYROLL
                        минава само през `payrollScope` в guards) · driver-hours (часовете на телефона) ·
                        maintenance (сервизът, инв. 94) · receivables (плащанията, условията на клиента, вземанията
-                       и задълженията, инв. 95) · carriers (подизпълнителите и фактурите им, инв. 95)
+                       и задълженията, инв. 95) · carriers (подизпълнителите и фактурите им, инв. 95) · tariffs ·
+                       commesse-price (тарифите и „Applica tariffa“, инв. 98; сметката — services/tariffs) ·
+                       trip-optimize („Ottimizza l’ordine“ без запис, инв. 99; services/stop-order + routing/osrm-table) ·
+                       pallets · pallet-vouchers (палетите, ваучерите, стойностите, инв. 100) · trip-adr (ADR, инв. 101) ·
+                       modules (модулите с приемане на версията на договора, инв. 102; пазачът — services/modules.ts) ·
+                       vehicle-tx (вносът, списъкът и отмяната, инв. 103) · excise (справката, JSON и CSV) ·
+                       master-excise (сумите на ADM в мастър панела, с парола и TOTP) · api-keys · webhooks ·
+                       webhook-deliveries (ключовете и уебхуците, инв. 104–105) · public-api (`/api/public/v1`:
+                       ключ, обхвати, налучкване и таван; `http/public-api/` — входът, изгледите, OpenAPI) ·
+                       sdi (ключът, номерацията, изпращането и опитите) · sdi-inbox (получените, файлът при поискване;
+                       инв. 106, модулът SDI) · telematics (акаунтът на доставчика, уредите при поискване, връзката
+                       камион ↔ уред, инв. 109; модулът TELEMATICS)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
@@ -135,11 +183,24 @@ web/                   уебът за офиса: React 18 · react-router 7 ·
   src/planning/        „Piano“ по часове (инв. 85): лентата на седмицата, шофьори × 00–23, панелът с commesse,
                        влаченето и диалогът „Pianifica“
   src/commesse/        редакторът на commessa (инв. 84)
+  src/editor/          редакторът на курса: спирките, „Rientro in sede“ (инв. 89), „Ottimizza l’ordine“ (инв. 99)
   src/maintenance/     сервизът (инв. 94): диалогът на намесата и снимките
   src/margin/          маржът по превозно средство със сервиза (инв. 94)
+  src/tariffs/         ценовите листи, правилата и цената от тарифата в редактора на commessa (инв. 98)
+  src/pallets/         ваучерите, действията, стойностите, „Pallet da regolare“, падежите в Scadenze (инв. 100)
+  src/trip/            детайлът на курса: StopPallets (върнатите на място) · AdrPanel (инв. 101)
+  src/fueltoll/        „Carburante e pedaggi“ (инв. 103): вносът с колоните, транзакциите по месец, вносовете и
+                       отмяната, справката за акциза; включването е модулът FUEL_TOLL
+  src/settings/        Impostazioni: Gps (правилата на профила, повторна парола + TOTP) · GpsEta (модулът
+                       „Arrivi stimati“, двата флага, клаузата и радиусът, инв. 107) · GpsTelematics (позициите от
+                       камиона и клаузата, инв. 109) · ModuleSwitch
+  src/integrations/    „Integrazioni“ (инв. 104–105): ключовете (токенът — веднъж), уебхуците (тайната — веднъж,
+                       нов адрес иска парола), доставките и повторният опит; включването е модулът API
+  src/telematics/      „Telematica del veicolo“ в „Integrazioni“ (инв. 109): модулът, входът при доставчика (само
+                       OWNER, не се връща), уредите при поискване и връзката с камионите (ADMIN+)
   src/master/          мастър панелът: фирми · плащания (Revolut, планове, „Da fatturare“, спорове) · интеграции · издания
   src/pages/           Login (+TOTP) · Board · Planning · Trips · TripDetail · TripEditor · Drivers · Fleet ·
-                       Customers · Settings · Subscription („Abbonamento“) · Master · Invite
+                       Customers · Pallets · Settings · Subscription („Abbonamento“) · Master · Invite
   public/fonts/        Golos Text и Material Symbols като woff2 (tools/build_fonts.py) — никога SVG
 android/               приложението за шофьора (Kotlin · Compose · AGP 9.5 · compileSdk 37.1 · target 36)
   app/src/main/java/eu/carbonstealth/rotta/
@@ -152,7 +213,8 @@ android/               приложението за шофьора (Kotlin · C
     notify/            NotificationPlanner (какво е ново спрямо снимката преди синхронизацията) · AndroidNotifier
     push/              PushChannel · FcmChannel: Firebase тръгва само с данните от сървъра (мастър панела), без нов APK
     tracking/          UplinkPlanner/Policy (редът) · TrackingRepository · TrackingService (FGS location)
-    ui/                liquid glass: theme (Glass · RouteMap на Canvas · Golos Text · икони-шрифт) · екраните
+    ui/                liquid glass: theme (Glass · RouteMap на Canvas · Golos Text · икони-шрифт) · екраните ·
+                       home/PrivacyRules (правилата за позициите в Opzioni, вкл. ETA и зоната, инв. 52)
   app/src/test/        JVM + Robolectric + MockWebServer + Roborazzi (снимките на екраните)
   tools/               subset_symbols.py · make_launcher_icon.py — растерни активи, никога SVG
 ```

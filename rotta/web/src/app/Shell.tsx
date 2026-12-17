@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { Suspense, useEffect } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { useBrand } from '@/api/brand';
 import { useDeadlineSummary } from '@/api/deadlines';
 import { useReportSummary } from '@/api/driverReports';
@@ -15,6 +15,7 @@ import type { IconName } from '@/ui/icons';
 import { can, isPayroll, seesPresenze, useSession } from './session';
 import { SubscriptionBanner } from './SubscriptionBanner';
 import { InvitationsBanner } from './InvitationsBanner';
+import { PageBoundary } from './PageBoundary';
 import type { Role } from '@/api/schemas';
 
 interface NavItem {
@@ -75,6 +76,9 @@ const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
     items: [
       { to: '/fatture', icon: 'ReceiptLong', label: 'nav.invoices', min: 'MANAGER' },
       { to: '/margini', icon: 'Payments', label: 'nav.margin', min: 'MANAGER' },
+      { to: '/tariffe', icon: 'Description', label: 'nav.tariffs', min: 'DISPATCHER' },
+      { to: '/pallet', icon: 'Inventory2', label: 'nav.pallets', min: 'DISPATCHER' },
+      { to: '/carburante', icon: 'CardMembership', label: 'nav.fuelToll', min: 'MANAGER' },
       { to: '/subvettori', icon: 'LocalShipping', label: 'nav.carriers', min: 'MANAGER' },
       { to: '/presenze', icon: 'Group', label: 'nav.presenze', scope: 'presenze' },
     ],
@@ -84,6 +88,7 @@ const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
     label: 'nav.group.account',
     items: [
       { to: '/abbonamento', icon: 'CardMembership', label: 'nav.billing', min: 'ADMIN' },
+      { to: '/integrazioni', icon: 'Link', label: 'nav.integrations', min: 'ADMIN' },
       { to: '/impostazioni', icon: 'Settings', label: 'nav.settings', scope: 'any' },
       { to: '/master', icon: 'ShieldPerson', label: 'nav.master', scope: 'master' },
     ],
@@ -101,6 +106,7 @@ const TITLE = 'Rotta — Ufficio';
 /** Рамката: лента вляво на групи (на тясно — иконка над името), горе — фирмата и връзката на живо. */
 export function Shell({ live }: { live: boolean }) {
   const { t } = useI18n();
+  const { pathname } = useLocation();
   const me = useSession();
   const logout = useLogout();
   const switchCompany = useSwitchCompany();
@@ -236,7 +242,7 @@ export function Shell({ live }: { live: boolean }) {
           </div>
           <div className="flex items-center gap-4 text-[13px]">
             {office && (
-              <span className="flex items-center gap-2 text-ink-2" role="status">
+              <span className="flex items-center gap-2 whitespace-nowrap text-ink-2" role="status">
                 <span className={`h-2 w-2 rounded-full ${live ? 'bg-ok' : 'bg-ink-3'}`} />
                 {live ? t('live.on') : t('live.off')}
               </span>
@@ -253,7 +259,18 @@ export function Shell({ live }: { live: boolean }) {
             </p>
           )}
         <main className="min-w-0 flex-1 px-6 py-6">
-          <Outlet />
+          {/* Страниците се теглят при първото отваряне; мястото е запазено, за да не скача долният ред (CLS). */}
+          <PageBoundary resetKey={pathname}>
+            <Suspense
+              fallback={
+                <p role="status" className="min-h-96 text-ink-3">
+                  {t('common.loading')}
+                </p>
+              }
+            >
+              <Outlet />
+            </Suspense>
+          </PageBoundary>
         </main>
         <ReportAlerts />
       </div>

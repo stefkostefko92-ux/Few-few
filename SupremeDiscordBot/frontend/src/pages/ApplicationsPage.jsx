@@ -11,6 +11,7 @@ import EmptyState from "../components/EmptyState";
 import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
+import HelpTip from "../components/HelpTip";
 
 const STATUS_COLORS = {
   PENDING: "text-warning bg-warning/10",
@@ -385,7 +386,7 @@ export default function ApplicationsPage() {
         </p>
 
         <label className="block mb-4">
-          <span className="cs-label">{t("apps.reviewNote")}</span>
+          <span className="cs-label">{t("apps.reviewNote")}<HelpTip k="help.apps.reviewNote" /></span>
           <textarea
             className="cs-input"
             rows={2}

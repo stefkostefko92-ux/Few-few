@@ -87,7 +87,7 @@ describe("ADMIN_IP_ALLOWLIST", () => {
     expect(r.status).toBe(403); expect(r.body.code).toBe("ADMIN_IP_BLOCKED");
     await new Promise((res) => setTimeout(res, 20));
     expect(prismaMock.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ action: "SECURITY_ADMIN_IP_DENIED" }) }));
-    expect(dmUser).toHaveBeenCalledWith("100000000000000001", expect.objectContaining({ title: expect.stringContaining("allowlist") }));
+    expect(dmUser).toHaveBeenCalledWith("100000000000000001", expect.objectContaining({ title: expect.stringContaining("allowlist") }), { purpose: "SECURITY_ALERT" }); // К11.2: целта е третият аргумент
   });
 });
 
@@ -149,7 +149,7 @@ describe("POST /users/:id/mfa/reset", () => {
 describe("DSR — транскрипти и reviewNote", () => {
   it("full: reviewNote → null; транскриптите на засегнатите тикети се регенерират шифрирани", async () => {
     prismaMock.user.findUnique.mockResolvedValue(null);
-    prismaMock.server.count.mockResolvedValue(0); prismaMock.agency.count.mockResolvedValue(0);
+    prismaMock.server.count.mockResolvedValue(0);
     prismaMock.ticketMessage.updateMany.mockResolvedValue({ count: 2 });
     prismaMock.memberRoleSnapshot.deleteMany.mockResolvedValue({ count: 0 });
     prismaMock.verificationAttempt.deleteMany.mockResolvedValue({ count: 0 });
@@ -162,12 +162,15 @@ describe("DSR — транскрипти и reviewNote", () => {
       messages: [{ authorTag: "[deleted-user-123456]", content: "[erased]", createdAt: new Date(), attachments: [] }],
       creator: { username: "[deleted-user-123456]" }, assignee: null, server: { name: "S", customBotName: null },
     }));
-    prismaMock.ticket.update.mockResolvedValue({});
+    // 3.17.0: записът е условен — не презаписва маркера на метлата за срока (lib/dsr.js).
+    prismaMock.ticket.updateMany.mockResolvedValue({ count: 1 });
     const r = await eraseDiscordUser("123456", { scope: "full", via: "admin", requestedBy: "100000000000000001" });
     expect(r.ok).toBe(true);
     expect(r.counts.transcriptsRegenerated).toBe(2);
     expect(prismaMock.application.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ reviewNote: null }) }));
-    const written = prismaMock.ticket.update.mock.calls.map((c) => c[0].data.archiveHtml);
+    const rewrites = prismaMock.ticket.updateMany.mock.calls.filter((c) => c[0].data?.archiveHtml);
+    for (const c of rewrites) expect(c[0].where.NOT).toEqual({ archiveHtml: { startsWith: "<!-- anonymized" } });
+    const written = rewrites.map((c) => c[0].data.archiveHtml);
     expect(written).toHaveLength(2);
     for (const w of written) { expect(w).not.toContain("<html"); expect(decrypt(w)).toContain("<html"); }
   });
@@ -186,7 +189,7 @@ describe("MFA pending тайна", () => {
 describe("bot DSR охлаждане", () => {
   it("второ изтриване в рамките на 5 min → 429 DSR_COOLDOWN", async () => {
     prismaMock.user.findUnique.mockResolvedValue(null);
-    prismaMock.server.count.mockResolvedValue(0); prismaMock.agency.count.mockResolvedValue(0);
+    prismaMock.server.count.mockResolvedValue(0);
     prismaMock.ticketMessage.updateMany.mockResolvedValue({ count: 0 });
     prismaMock.memberRoleSnapshot.deleteMany.mockResolvedValue({ count: 0 });
     prismaMock.verificationAttempt.deleteMany.mockResolvedValue({ count: 0 });

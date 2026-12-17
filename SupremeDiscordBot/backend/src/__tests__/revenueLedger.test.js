@@ -1,8 +1,13 @@
-// revenueLedger.test.js — AGENCY ПРИХОДИТЕ ЛИПСВАХА В ОТЧЕТА (одит 2026-08-04).
+// revenueLedger.test.js — ПЛАЩАНИЯТА ВЛИЗАТ ВЪВ ФИНАНСОВИЯ РЕГИСТЪР (одит 2026-08-04).
 //
-// В `invoice.paid` agency клонът правеше `break` ПРЕДИ `paymentLog.create`, а
-// `calculateMRR()` (routes/admin.js) агрегира точно `paymentLog`. Значи всяко agency
-// плащане беше невидимо във финансовия регистър.
+// Произходът: в `invoice.paid` един клон правеше `break` ПРЕДИ записа в `paymentLog`, а
+// `calculateMRR()` (routes/admin.js) агрегира точно `paymentLog` — плащането ставаше
+// невидимо в отчета. Пазим сървърния запис: вътре в идемпотентната транзакция, сумата от
+// фактурата, ключът е фактурата.
+//
+// 3.18.0 (спец Д2): Agency е махнат. Плащане по бивш агенционен абонамент НЕ се записва
+// в `payment_logs` (няма сървър, на който да принадлежи) — то отива в одита и до
+// собственика, а refund-ът е в Stripe Dashboard.
 //
 // Втората находка от същия одит — че `AffiliateReferral` не се създаваше никъде, значи
 // комисионните не се начисляваха никога — е ЗАТВОРЕНА по друг начин: собственикът реши
@@ -60,32 +65,46 @@ function invoicePaidBlock() {
   return stripeRoute.slice(start, next > 0 ? next : undefined);
 }
 
-/**
- * Тялото на `runOnce(async (tx) => { … })` в agency клона, изрязано по БАЛАНС НА СКОБИ.
- *
- * Първата версия сравняваше индекса на `paymentLog.create` с индекса на първия `break;`
- * след `const agency =`. Това мина, докато main не добави пазач („абонаментът вече не е
- * активен → break") ПРЕДИ транзакцията: тестът се хвана за чуждия `break` и падна, без
- * да е счупено нищо. Позиционно сравнение върху текст мери РАЗПОЛОЖЕНИЕ, а истинското
- * изискване е ПРИНАДЛЕЖНОСТ — записът да е вътре в същата идемпотентна транзакция.
- *
- * Броенето на скоби е коректно само върху източник БЕЗ коментари — затова `stripeRoute`
- * минава през `stripComments` при зареждане.
- */
-function agencyRunOnceBody() {
-  const block = invoicePaidBlock();
-  const agencyIdx = block.indexOf("const agency = await prisma.agency.findFirst");
-  expect(agencyIdx).toBeGreaterThan(-1);
-  const runOnceIdx = block.indexOf("runOnce(", agencyIdx);
-  expect(runOnceIdx).toBeGreaterThan(-1);
-  const open = block.indexOf("{", block.indexOf("=>", runOnceIdx));
+/** Блокът `{ … }`, който почва от първата `{` след `from`, изрязан по БАЛАНС НА СКОБИ. */
+function balancedFrom(block, from, what) {
+  const open = block.indexOf("{", from);
   let depth = 0;
   for (let i = open; i < block.length; i++) {
     if (block[i] === "{") depth++;
     else if (block[i] === "}" && --depth === 0) return block.slice(open, i + 1);
   }
-  throw new Error("незатворено тяло на runOnce в agency клона");
+  throw new Error(`незатворено тяло: ${what}`);
 }
+
+/**
+ * Тялото на `runOnce(async (tx) => { … })` в СЪРВЪРНИЯ клон на `invoice.paid`.
+ *
+ * Изискването е ПРИНАДЛЕЖНОСТ — записът да е вътре в същата идемпотентна транзакция, —
+ * а не РАЗПОЛОЖЕНИЕ спрямо някой `break`. Броенето на скоби е коректно само върху
+ * източник БЕЗ коментари — затова `stripeRoute` минава през `stripComments`.
+ */
+function serverRunOnceBody() {
+  const block = invoicePaidBlock();
+  const serverIdx = block.indexOf("const server = await prisma.server.findFirst");
+  expect(serverIdx).toBeGreaterThan(-1);
+  const runOnceIdx = block.indexOf("runOnce(", serverIdx);
+  expect(runOnceIdx).toBeGreaterThan(-1);
+  return balancedFrom(block, block.indexOf("=>", runOnceIdx), "runOnce в сървърния клон");
+}
+
+/** Легаси клонът за бивш агенционен абонамент (`if (isLegacyAgencyInvoice(invoice)) { … }`). */
+function legacyBranch() {
+  const block = invoicePaidBlock();
+  const idx = block.indexOf("isLegacyAgencyInvoice(invoice)");
+  expect(idx).toBeGreaterThan(-1);
+  return balancedFrom(block, idx, "легаси клона");
+}
+
+const paymentLogModel = () => {
+  const start = schema.indexOf("model PaymentLog");
+  expect(start).toBeGreaterThan(-1);
+  return schema.slice(start, schema.indexOf("\n}", start) + 2);
+};
 
 describe("самият помощник (иначе тестовете под него не значат нищо)", () => {
   it("маха коментарите, но НЕ реже низовете", () => {
@@ -95,36 +114,42 @@ describe("самият помощник (иначе тестовете под н
   });
 });
 
-describe("agency приходите влизат във финансовия регистър", () => {
-  it("записът е ВЪТРЕ в идемпотентната транзакция на agency клона", () => {
-    expect(agencyRunOnceBody()).toMatch(/paymentLog\.create/);
-  });
-
-  it("записът е за агенцията (agencyId), не за сървър", () => {
-    const seg = agencyRunOnceBody();
-    expect(seg).toMatch(/agencyId:\s*agency\.id/);
-    expect(seg).toMatch(/description:\s*"Agency subscription payment"/);
+describe("сървърните плащания влизат във финансовия регистър", () => {
+  it("записът е ВЪТРЕ в идемпотентната транзакция на сървърния клон", () => {
+    expect(serverRunOnceBody()).toMatch(/paymentLog\.upsert/);
   });
 
   it("сумата идва от фактурата (сървърна, цели центове) — никога от клиента", () => {
-    const seg = agencyRunOnceBody();
+    const seg = serverRunOnceBody();
     expect(seg).toMatch(/amount:\s*invoice\.amount_paid/);
     expect(seg).not.toMatch(/parseFloat|Number\(req\.|req\.body/);
   });
 
   it("идемпотентност: фактурата е ключът, не броячът", () => {
-    expect(agencyRunOnceBody()).toMatch(/stripeInvoiceId:\s*invoice\.id/);
-    const model = schema.slice(schema.indexOf("model PaymentLog"), schema.indexOf("model PaymentLog") + 900);
-    expect(model).toMatch(/stripeInvoiceId\s+String\?\s+@unique/);
+    expect(serverRunOnceBody()).toMatch(/where:\s*\{\s*stripeInvoiceId:\s*invoice\.id\s*\}/);
+    expect(paymentLogModel()).toMatch(/stripeInvoiceId\s+String\?\s+@unique/);
   });
 
-  it("схемата допуска и двата вида ред, с индекс по агенция", () => {
-    const model = schema.slice(schema.indexOf("model PaymentLog"), schema.indexOf("model PaymentLog") + 900);
+  it("схемата: редът е за сървър, с индекс по сървър, без агенционна колона (Б7)", () => {
+    const model = paymentLogModel();
     expect(model).toMatch(/serverId\s+String\?/);
-    expect(model).toMatch(/agencyId\s+String\?/);
-    expect(model).toMatch(/@@index\(\[agencyId\]\)/);
-    // main добави индекс по сървър при v43 (schema drift zero) — сливането пази и двата.
     expect(model).toMatch(/@@index\(\[serverId\]\)/);
+    expect(model).not.toMatch(/\bagencyId\b/);
+  });
+});
+
+describe("3.18.0 — бивш агенционен абонамент не влиза в регистъра (Д2)", () => {
+  it("легаси клонът не пише в payment_logs и не пипа сървър", () => {
+    const seg = legacyBranch();
+    expect(seg).not.toMatch(/paymentLog\./);
+    expect(seg).not.toMatch(/\.server\.(update|updateMany|upsert)/);
+  });
+
+  it("легаси клонът минава през runOnce (одит, идемпотентен по event.id) и спира таксуването", () => {
+    const seg = legacyBranch();
+    expect(seg).toMatch(/legacyAudit\(/);
+    expect(seg).toMatch(/cancelSubscriptionNow\(/);
+    expect(seg).not.toMatch(/refunds\.create/);
   });
 });
 

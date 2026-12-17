@@ -36,6 +36,13 @@ class TrackingRepository(
 
     suspend fun currentSession(): TrackSessionEntity? = db.track().openSession()
 
+    /**
+     * The server's start of the run (inv. 19): null until the server has confirmed the START. Before that the start
+     * is the phone's own clock, which may be hours off the corrected time and would end a run that just began.
+     */
+    suspend fun serverStartedAt(localId: String): Long? =
+        db.track().session(localId)?.takeIf { it.serverId != null }?.startedAt
+
     val samplingSeconds: Int get() = LocationMinimizer.clampSampling(state.profile.value?.samplingSeconds ?: 300)
 
     val maxSessionHours: Int get() = state.profile.value?.maxSessionHours ?: DEFAULT_MAX_HOURS
@@ -188,14 +195,18 @@ class TrackingRepository(
             else -> "stop"
         }
 
+        private val BAD_REQUEST = setOf(400, 413, 422)
+
         fun outcomeOf(r: ApiResult<*>): Outcome = when (r) {
             is ApiResult.Ok -> Outcome.Ok
             ApiResult.Offline, ApiResult.Unauthorized -> Outcome.Network
             is ApiResult.Failure -> when {
                 r.status == 409 -> Outcome.Conflict(r.code)
                 r.status == 404 -> Outcome.NotFound
-                r.status == 429 || r.status >= 500 || r.status == 401 -> Outcome.Server
-                else -> Outcome.BadRequest
+                // Only an answer about the positions themselves drops them; a refusal that may pass later
+                // (subscription, forbidden for now, timeout, rate limit) keeps them for the next round.
+                r.status in BAD_REQUEST -> Outcome.BadRequest
+                else -> Outcome.Server
             }
         }
     }

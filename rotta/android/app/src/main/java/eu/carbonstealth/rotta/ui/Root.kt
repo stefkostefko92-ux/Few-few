@@ -115,6 +115,10 @@ private fun MainNav(graph: AppGraph, app: AppViewModel) {
         when (target) {
             "chat" -> nav.navigate(ChatDest) { launchSingleTop = true }
             "today" -> nav.popBackStack(HomeDest, inclusive = false)
+            "end_trip" -> {
+                nav.popBackStack(HomeDest, inclusive = false)
+                graph.askEndTrip.value = true
+            }
         }
         if (target != null) graph.openTarget.value = null
     }

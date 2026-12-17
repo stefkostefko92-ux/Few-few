@@ -34,11 +34,14 @@ export async function registerServer(guild) {
   return data;
 }
 
-export async function createTicket(serverId, panelId, creatorId, channelId, firstMessage) {
+// 3.16.0: причината от /new не се праща при създаването на тикета — тя остава в
+// самия тикет и служи само за търсене в базата знания (suggestKbArticle).
+export async function createTicket(serverId, panelId, creatorId, channelId, formId = null) {
   try {
     const { data } = await api.post("/bot/ticket/create", {
       serverId, panelId, creatorId, channelId,
-      firstMessage: firstMessage || null,
+      // v60: формата, от която е тикетът (настройките и лимитите са нейни).
+      ...(formId && { formId }),
     });
     return data;
   } catch (err) {

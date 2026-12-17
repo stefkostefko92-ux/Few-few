@@ -37,12 +37,13 @@ let cachedEvents = null;
 const SHARED_INTENTS = [
   GatewayIntentBits.Guilds,
   GatewayIntentBits.GuildMessages,
-  // Привилегирован intent (1<<15): нужен за четене на съдържанието на съобщения
-  // в тикет каналите (логване на диалога + AI auto-reply). Без него content идва
-  // празен. Включва се в Dev Portal на всеки white-label бот; review при 10000+.
+  // Привилегирован intent (1<<15): същите две употреби като главния бот —
+  // транскрипт в тикет каналите и категория „messages“ в лога; броенето не е
+  // употреба от 3.17.0 (виж bot/src/index.js и docs/DISCORD_VERIFICATION.md §3.1). Без него content
+  // идва празен. Включва се в Dev Portal на всеки white-label бот; review при 10 000+.
   GatewayIntentBits.MessageContent,
-  // Привилегирован intent (1<<1): нужен за разрешаване на ролите на члена при
-  // authz/verification и за GuildMember събития. Dev Portal + review при 10000+.
+  // Привилегирован intent (1<<1): GuildMember събитията (приветствие, autorole,
+  // запазени роли, лог „members“) — като главния бот. Dev Portal + review при 10 000+.
   GatewayIntentBits.GuildMembers,
   // Непривилегирован intent (1<<7): Server Event Logging на гласови действия
   // (voiceStateUpdate). Без него white-label ботът не вижда VOICE_STATE_UPDATE.
@@ -167,6 +168,21 @@ async function createConfiguredClient(mainClient, boundServerId) {
  * Fetches the decrypted token from the backend, logs in, registers commands
  * under the white-label bot's own application ID.
  */
+/**
+ * Регистрира slash командите на основния бот като guild команди на white-label клиента.
+ * Вика се при ClientReady и при GuildCreate за собствения сървър (покана след старта).
+ */
+async function registerWhiteLabelCommands(client, mainClient, serverId, token) {
+  const commands = [...mainClient.commands.values()].map((c) => c.data.toJSON());
+  try {
+    const rest = new REST().setToken(token);
+    await rest.put(Routes.applicationGuildCommands(client.user.id, serverId), { body: commands });
+    console.log(`   ↳ ${commands.length} slash commands registered for ${serverId}`);
+  } catch (err) {
+    console.error(`[ClientManager] Command registration failed for ${serverId}:`, err?.message);
+  }
+}
+
 export async function bootCustomClient(serverId, mainClient, { force = false } = {}) {
   // Already running — reuse. ОСВЕН при force: рестартът след смяна на токена
   // минаваше точно оттук и връщаше СТАРИЯ жив клиент, тоест новият токен
@@ -204,17 +220,7 @@ export async function bootCustomClient(serverId, mainClient, { force = false } =
     client.once(Events.ClientReady, async () => {
       console.log(`🤖 White-label ready for ${serverId}: ${client.user.tag}`);
 
-      const commands = [...mainClient.commands.values()].map((c) => c.data.toJSON());
-      try {
-        const rest = new REST().setToken(data.token);
-        await rest.put(
-          Routes.applicationGuildCommands(client.user.id, serverId),
-          { body: commands }
-        );
-        console.log(`   ↳ ${commands.length} slash commands registered for ${serverId}`);
-      } catch (err) {
-        console.error(`[ClientManager] Command registration failed for ${serverId}:`, err?.message);
-      }
+      await registerWhiteLabelCommands(client, mainClient, serverId, data.token);
 
       // Брандиране: само името при вдигане. Аватарът иска изрична промяна —
       // виж applyBranding защо (лимит ~2 смени/час и невъзможно сравнение).
@@ -222,6 +228,12 @@ export async function bootCustomClient(serverId, mainClient, { force = false } =
 
       // В5: кеш на членовете за сървъра на бранд бота — само при включено запазване на роли.
       memberCacheWarmer.warmAll(client).catch(() => {});
+    });
+
+    // Покана на бранд бота в сървъра СЛЕД старта: при ClientReady Discord е върнал 50001
+    // (Missing Access), затова командите се регистрират пак тук (одит за готовност 14.12.2026).
+    client.on(Events.GuildCreate, (guild) => {
+      if (guild.id === serverId) registerWhiteLabelCommands(client, mainClient, serverId, data.token).catch(() => {});
     });
 
     await client.login(data.token);
@@ -395,7 +407,7 @@ export async function bootAllCustomClients(mainClient) {
  * ЗАЩО СЪЩЕСТВУВА (одит 07.08.2026): white-label клиентът се вдигаше при старт
  * (`bootAllCustomClients`) и се сваляше само когато токенът се смени
  * (`WHITELABEL_UPDATE` от servers.js). Но tier може да падне по НАПЪЛНО ДРУГИ
- * пътища, които не пипат токена: махане на сървър от agency seat, отмяна/refund/
+ * пътища, които не пипат токена: смяна на план, изтичане на безплатен грант, отмяна/refund/
  * chargeback на агенцията, дунинг деактивация, изтичане на grace. По всички тях
  * `customBotToken` си остава в базата — сменя се само ЕФЕКТИВНИЯТ план. Резултат:
  * бранд ботът продължаваше да обслужва сървър, който вече не плаща за него, до

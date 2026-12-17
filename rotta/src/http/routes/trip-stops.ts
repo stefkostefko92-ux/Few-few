@@ -7,7 +7,13 @@ import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { badRequest, conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import { driverEventsOf, eventsOf, nowOf, settingsOf, type AppDeps, type Tx } from '../deps.js';
-import { StopBody, StopPatch, assertCustomer } from './trip-schema.js';
+import {
+  StopBody,
+  StopPatch,
+  assertCustomer,
+  palletsValid,
+  withPalletTerms,
+} from './trip-schema.js';
 
 /** Спирките на курса от офиса: нова спирка и промяна на спирка (SPEC инв. 11, 54, 89). */
 export function tripStopRoutes(deps: AppDeps): Router {
@@ -99,9 +105,24 @@ export function tripStopRoutes(deps: AppDeps): Router {
         throw conflict('RETURN_FIXED');
       }
       await assertCustomer(tx, companyId, body.customerId);
+      // Палетите се проверяват заедно с това, което вече е на спирката (инв. 100; иначе CHECK → 500).
+      const pallets = withPalletTerms({ ...before, ...body });
+      if (!palletsValid(pallets)) throw badRequest('PALLETS');
+      if (before.palletsReturned !== null && (pallets.palletCount ?? 0) < before.palletsReturned) {
+        throw conflict('PALLETS_RETURNED');
+      }
       const s = await tx.stop.update({
         where: { id },
-        data: { ...body, ...placeData(body, before), version: { increment: 1 } },
+        data: {
+          ...body,
+          palletTerms: pallets.palletTerms,
+          // Без палети няма и върнати: нулата не остава сама (ревюто от 06.12.2026).
+          ...(pallets.palletType == null && before.palletsReturned !== null
+            ? { palletsReturned: null }
+            : {}),
+          ...placeData(body, before),
+          version: { increment: 1 },
+        },
       });
       await audit(tx, {
         companyId,

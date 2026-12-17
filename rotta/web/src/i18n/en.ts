@@ -1,6 +1,7 @@
 import type { Messages } from './it';
 import { billingEn } from './billing.en';
 import { contractEn } from './contract.en';
+import { noticeEn } from './notice.en';
 import { deadlinesEn } from './deadlines.en';
 import { tachoEn } from './tacho.en';
 import { documentsEn } from './documents.en';
@@ -24,10 +25,19 @@ import { absencesEn } from './absences.en';
 import { trasferteEn } from './trasferte.en';
 import { maintenanceEn } from './maintenance.en';
 import { paymentsEn } from './payments.en';
+import { etaEn } from './eta.en';
+import { teleEn } from './telematics.en';
 import { masterEn } from './master.en';
 import { tripsEn } from './trips.en';
 import { teamEn } from './team.en';
 import { setupEn } from './setup.en';
+import { tariffsEn } from './tariffs.en';
+import { optimizeEn } from './optimize.en';
+import { palletsEn } from './pallets.en';
+import { fuelTollEn } from './fueltoll.en';
+import { integrationsEn } from './integrations.en';
+import { sdiEn } from './sdi.en';
+import { aiEn } from './ai.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -35,6 +45,9 @@ export const en: Messages = {
   'common.cancel': 'Cancel',
   'common.close': 'Close',
   'common.loading': 'Loading…',
+  'common.pageFailed':
+    'The page could not be loaded: a new version of Rotta has probably been released. Reload to update it.',
+  'common.reload': 'Reload',
   'common.retry': 'Try again',
   'common.add': 'Add',
   'common.edit': 'Edit',
@@ -171,8 +184,16 @@ export const en: Messages = {
   ...tripsEn,
   ...teamEn,
   ...setupEn,
+  ...tariffsEn,
+  ...optimizeEn,
+  ...palletsEn,
+  ...fuelTollEn,
+  ...integrationsEn,
+  ...sdiEn,
+  ...aiEn,
   ...billingEn,
   ...contractEn,
+  ...noticeEn,
   ...deadlinesEn,
   ...tachoEn,
   ...documentsEn,
@@ -196,4 +217,6 @@ export const en: Messages = {
   ...trasferteEn,
   ...maintenanceEn,
   ...paymentsEn,
+  ...etaEn,
+  ...teleEn,
 };

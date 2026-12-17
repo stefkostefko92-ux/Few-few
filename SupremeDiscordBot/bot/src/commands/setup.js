@@ -5,7 +5,7 @@ import {
   RoleSelectMenuBuilder, ChannelSelectMenuBuilder,
 } from "discord.js";
 import api from "../utils/api.js";
-import { buildPanelMessage } from "../utils/embed.js";
+import { handlePanelUpdate } from "../internal/panelHandler.js";
 import { friendlyError } from "../utils/friendlyError.js";
 import { BRAND, SUCCESS } from "../utils/colors.js";
 import { t, resolveLang, resolveLangForGuild } from "../i18n/index.js";
@@ -16,6 +16,7 @@ const DASHBOARD_URL = process.env.DASHBOARD_URL || "https://supremebot.carbonste
 export default {
   data: new SlashCommandBuilder()
     .setName("setup")
+    .setDMPermission(false)
     .setDescription("Server setup commands")
     .setDescriptionLocalizations(CMD_DESC_L10N.setup)
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
@@ -41,19 +42,17 @@ export default {
       // Fetch fresh server config from API
       const { data: server } = await api.get(`/bot/server/${interaction.guildId}`);
 
-      // Re-post all spawned panels
+      // Re-post all spawned panels. Групов панел (няколко панела в едно съобщение, общ
+      // messageId) минава през същия път като таблото (handlePanelUpdate + siblings) и
+      // всяко съобщение се редактира ВЕДНЪЖ — иначе последният панел би презаписал групата.
       let updated = 0;
+      const seen = new Set();
       for (const panel of server.panels || []) {
         if (panel.channelId && panel.messageId) {
+          if (seen.has(panel.messageId)) continue;
+          seen.add(panel.messageId);
           try {
-            const channel = interaction.guild.channels.cache.get(panel.channelId);
-            if (!channel) continue;
-            const msg = await channel.messages.fetch(panel.messageId).catch(() => null);
-            if (!msg) continue;
-
-            const { embeds, components } = buildPanelMessage(panel);
-            await msg.edit({ embeds, components });
-            updated++;
+            if (await handlePanelUpdate(interaction.client, { panelId: panel.id, serverId: interaction.guildId })) updated++;
           } catch (e) {
             console.error(`Failed to update panel ${panel.id}:`, e.message);
           }
@@ -209,18 +208,18 @@ async function finishWizard(interaction, lang) {
         components: [dashboardRow(interaction, lang)],
       });
     }
-    return interaction.editReply({ content: friendlyError(err, interaction), embeds: [], components: [] });
+    return interaction.editReply({ embeds: [], components: [], ...friendlyError(err, interaction) });
   }
 }
 
-function progressFooter(step) {
-  return { text: `Quick Setup · Step ${step}/4` };
+function progressFooter(step, lang) {
+  return { text: t("setup.footer", lang, { step }) };
 }
 
 function buildStep1(lang) {
   const select = new RoleSelectMenuBuilder()
     .setCustomId("setup:wizard:roles")
-    .setPlaceholder("Select support role(s) — leave empty to skip")
+    .setPlaceholder(t("setup.step1.placeholder", lang))
     .setMinValues(0)
     .setMaxValues(5);
 
@@ -229,7 +228,7 @@ function buildStep1(lang) {
       title: t("setup.step1.title", lang),
       description: t("setup.step1.desc", lang),
       color: BRAND,
-      footer: progressFooter(1),
+      footer: progressFooter(1, lang),
     }],
     components: [new ActionRowBuilder().addComponents(select)],
   };
@@ -238,7 +237,7 @@ function buildStep1(lang) {
 function buildStep2(lang) {
   const select = new ChannelSelectMenuBuilder()
     .setCustomId("setup:wizard:category")
-    .setPlaceholder("Select a category for open tickets")
+    .setPlaceholder(t("setup.step2.placeholder", lang))
     .setChannelTypes(ChannelType.GuildCategory)
     .setMinValues(1)
     .setMaxValues(1);
@@ -252,7 +251,7 @@ function buildStep2(lang) {
       title: t("setup.step1.title", lang),
       description: t("setup.step2.desc", lang),
       color: BRAND,
-      footer: progressFooter(2),
+      footer: progressFooter(2, lang),
     }],
     components: [new ActionRowBuilder().addComponents(select), skipRow],
   };
@@ -261,7 +260,7 @@ function buildStep2(lang) {
 function buildStep3(lang) {
   const select = new ChannelSelectMenuBuilder()
     .setCustomId("setup:wizard:log")
-    .setPlaceholder("Select a log channel (optional)")
+    .setPlaceholder(t("setup.step3.placeholder", lang))
     .setChannelTypes(ChannelType.GuildText)
     .setMinValues(0)
     .setMaxValues(1);
@@ -275,18 +274,22 @@ function buildStep3(lang) {
       title: t("setup.step1.title", lang),
       description: t("setup.step3.desc", lang),
       color: BRAND,
-      footer: progressFooter(3),
+      footer: progressFooter(3, lang),
     }],
     components: [new ActionRowBuilder().addComponents(select), skipRow],
   };
 }
 
 function buildStep4(interaction, session, lang) {
-  const summary = [
-    `**Support roles**: ${session.roleIds.length ? session.roleIds.map((r) => `<@&${r}>`).join(", ") : "_none selected_"}`,
-    `**Ticket category**: ${session.categoryId ? `<#${session.categoryId}>` : "_none selected_"}`,
-    `**Log channel**: ${session.logChannelId ? `<#${session.logChannelId}>` : "_none selected_"}`,
-  ].join("\n");
+  const none = `_${t("setup.summary.none", lang)}_`;
+  const lines = [
+    `**${t("setup.summary.roles", lang)}**: ${session.roleIds.length ? session.roleIds.map((r) => `<@&${r}>`).join(", ") : none}`,
+    `**${t("setup.summary.category", lang)}**: ${session.categoryId ? `<#${session.categoryId}>` : none}`,
+    `**${t("setup.summary.log", lang)}**: ${session.logChannelId ? `<#${session.logChannelId}>` : none}`,
+  ];
+  // Без роли тагът при нов тикет е празен — никой не научава (одит 15.12.2026).
+  if (!session.roleIds.length) lines.push("", t("setup.summary.noRolesWarn", lang));
+  const summary = lines.join("\n");
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("setup:wizard:finish").setLabel(t("setup.doneButton", lang)).setStyle(ButtonStyle.Success),
@@ -301,7 +304,7 @@ function buildStep4(interaction, session, lang) {
       title: t("setup.step4.title", lang),
       description: `${summary}\n\n${t("setup.step4.body", lang)}`,
       color: BRAND,
-      footer: progressFooter(4),
+      footer: progressFooter(4, lang),
     }],
     components: [row],
   };

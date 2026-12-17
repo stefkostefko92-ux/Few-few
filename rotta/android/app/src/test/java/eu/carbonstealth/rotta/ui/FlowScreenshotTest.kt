@@ -35,6 +35,7 @@ import eu.carbonstealth.rotta.ui.onboarding.PasswordFields
 import eu.carbonstealth.rotta.ui.onboarding.PasswordUi
 import eu.carbonstealth.rotta.ui.update.UpdateRequiredContent
 import eu.carbonstealth.rotta.update.InstallOutcome
+import eu.carbonstealth.rotta.ui.lock.LockContent
 import java.time.YearMonth
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -156,6 +157,10 @@ abstract class FlowsBase(tag: String, demoBadge: Boolean = false, dark: Boolean 
 
     @Test fun updateRequired() = shot("0_aggiornamento", dim = 0.6f) {
         UpdateRequiredContent(AppReleaseDto(14, "1.4.0", 12, "0".repeat(64), 9_400_000), busy = false, outcome = InstallOutcome.NeedsPermission) {}
+    }
+
+    @Test fun appLock() = shot("0_bloccata") {
+        LockContent {}
     }
 
     @Test fun disclosure() = shot("7_informativa", dim = 0.5f) {

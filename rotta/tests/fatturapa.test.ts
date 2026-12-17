@@ -227,6 +227,10 @@ test('71: PEC вместо код → 0000000 + PECDestinatario; липсващ�
     [],
     'чужбина — CAP 00000',
   );
+  // FPR12 е само към частни: 6-знаков код е на публична администрация (FPA12, DM 55/2013) — Rotta не я издава.
+  assert.deepEqual(invoiceProblems(cedente, { ...italian, sdiCode: 'UFABCD' }), [
+    'cessionario.sdiCodePa',
+  ]);
 });
 
 test('71: основанието следва датата — DPR 633/72 до 31.12.2026, TU IVA (D.Lgs. 10/2026) от 01.01.2027', () => {

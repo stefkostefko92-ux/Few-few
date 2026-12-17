@@ -8,12 +8,53 @@ import {
   type ReactNode,
 } from 'react';
 import type { Locale } from '@/api/schemas';
-import { it, type MessageKey } from './it';
-import { en } from './en';
-import { bg } from './bg';
+import { it, type MessageKey, type Messages } from './it';
 
-/** Три езика на офиса (it, en, bg); езикът идва от предпочитанията на сървъра (SPEC инв. 50). */
-const DICTS = { it, en, bg } as const;
+/**
+ * Три езика на офиса (it, en, bg); езикът идва от предпочитанията на сървъра (SPEC инв. 50). Италианският е в
+ * основния файл, английският и българският се теглят само при нужда — италианският офис не сваля другите два.
+ */
+const LOADERS: Record<Exclude<Locale, 'it'>, () => Promise<Messages>> = {
+  en: () => import('./en').then((m) => m.en),
+  bg: () => import('./bg').then((m) => m.bg),
+};
+/** Речникът и езикът, на който е — при неуспешно теглене това е италианският, не поисканият. */
+interface Dict {
+  locale: Locale;
+  messages: Messages;
+}
+const ITALIAN: Dict = { locale: 'it', messages: it };
+const loaded = new Map<Locale, Dict>([['it', ITALIAN]]);
+
+/**
+ * Речникът на езика. Докато новият се тегли, остава последният показан: страницата не се демонтира и въведеното не
+ * се губи; празен екран има само при първото зареждане. Неуспешно теглене (напр. стар файл след нова версия) →
+ * италиански.
+ */
+function useDict(locale: Locale): Dict | null {
+  const [, setReady] = useState(0);
+  const [failed, setFailed] = useState<Locale | null>(null);
+  const now = loaded.get(locale) ?? (failed === locale ? ITALIAN : null);
+  const [shown, setShown] = useState(now);
+  if (now && now !== shown) setShown(now);
+  useEffect(() => {
+    if (now || locale === 'it') return;
+    let alive = true;
+    LOADERS[locale]()
+      .then((messages) => {
+        loaded.set(locale, { locale, messages });
+        if (alive) setReady((n) => n + 1);
+      })
+      .catch(() => {
+        if (alive) setFailed(locale);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [locale, now]);
+  return now ?? shown;
+}
+
 const TAGS: Record<Locale, string> = { it: 'it-IT', en: 'en-GB', bg: 'bg-BG' };
 
 export type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
@@ -27,22 +68,27 @@ interface I18nValue {
 const Ctx = createContext<I18nValue | null>(null);
 
 export function I18nProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
+  const dict = useDict(locale);
+  const messages = dict?.messages;
+  // Езикът на текста на екрана: докато новият се тегли или ако не е дошъл — този на показания речник.
+  const shown = dict?.locale ?? locale;
   const t = useCallback<Translate>(
     (key, vars) => {
       // Брой 1 взима формата за единствено число, когато я има (`ключ.one`) — „1 giorno“, не „1 giorni“.
-      const dict: Record<string, string> = DICTS[locale];
+      const dict: Record<string, string> = messages ?? it;
       const text = (vars?.n === 1 ? dict[`${key}.one`] : undefined) ?? dict[key] ?? key;
       return vars
         ? text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`))
         : text;
     },
-    [locale],
+    [messages],
   );
-  const value = useMemo(() => ({ locale, tag: TAGS[locale], t }), [locale, t]);
-  // Езикът на документа следва интерфейса: екранен четец, превод и сричкопренасяне (WCAG 3.1.1).
+  const value = useMemo(() => ({ locale, tag: TAGS[shown], t }), [locale, shown, t]);
+  // Езикът на документа следва текста на екрана: екранен четец, превод и сричкопренасяне (WCAG 3.1.1).
   useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
+    document.documentElement.lang = shown;
+  }, [shown]);
+  if (!messages) return <div className="grid min-h-dvh place-items-center text-ink-3">Rotta</div>;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

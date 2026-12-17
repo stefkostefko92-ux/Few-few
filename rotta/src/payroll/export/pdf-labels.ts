@@ -20,6 +20,7 @@ export const SOURCE: Record<string, string> = {
 };
 export const WARNING: Record<string, string> = {
   OPEN_SHIFT: 'turno aperto',
+  LONG_SHIFT: 'turno >15h',
   PUNCH_TACHO_MISMATCH: 'app≠tach.',
   NEGATIVE_ADJUSTED: 'rettifica<0',
   NO_BREAK_6H: '>6h senza pausa',
@@ -28,6 +29,7 @@ export const WARNING: Record<string, string> = {
   WEEK_OVER_60: '>60h sett.',
   AVG_OVER_48: 'media >48h',
   OVERTIME_YEAR_165: '>165h straord.',
+  ABSENCE_WITH_WORK: 'assenza+lavoro',
 };
 
 const KIND: Record<string, string> = {

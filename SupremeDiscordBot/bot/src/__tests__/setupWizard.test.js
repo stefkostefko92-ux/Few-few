@@ -16,7 +16,8 @@ vi.mock("../i18n/index.js", () => ({
   resolveLang: async () => "en",
   resolveLangForGuild: async () => "bg",
 }));
-const friendlyError = vi.fn(() => "friendly");
+// Реалната форма: friendlyError връща payload-обект, не низ (М1).
+const friendlyError = vi.fn(() => ({ content: "friendly", components: [] }));
 vi.mock("../utils/friendlyError.js", () => ({ friendlyError: (...a) => friendlyError(...a) }));
 
 const { startSetupWizard, handleSetupComponent } = await import("../commands/setup.js");
@@ -103,6 +104,38 @@ describe("Б1 записът", () => {
   });
 });
 
+// Одит 15.12.2026 (№5, №8): съветникът беше наполовина на английски, а без роли
+// никой не научаваше за нови тикети — без нито дума предупреждение.
+describe("Б7 езикът и празните роли", () => {
+  it("менютата, футърът и обобщението минават през t()", async () => {
+    const u = makeUser();
+    const s1 = await u.start();
+    const out1 = json(s1.reply.mock.calls[0]?.[0] ?? s1.editReply.mock.calls[0]?.[0]);
+    expect(out1).toContain("setup.step1.placeholder");
+    expect(out1).toContain('setup.footer{\\"step\\":1}');
+    expect(out1).not.toMatch(/Quick Setup|leave empty to skip/);
+    const s2 = await u.act("setup:wizard:roles", [ROLE]);
+    expect(json(s2.update.mock.calls[0][0])).toContain("setup.step2.placeholder");
+    const s3 = await u.act("setup:wizard:category", [CAT]);
+    expect(json(s3.update.mock.calls[0][0])).toContain("setup.step3.placeholder");
+    const s4 = await u.act("setup:wizard:log", [LOG]);
+    const out4 = json(s4.update.mock.calls[0][0]);
+    for (const k of ["setup.summary.roles", "setup.summary.category", "setup.summary.log"]) expect(out4).toContain(k);
+    expect(out4).not.toMatch(/Support roles|Ticket category|Log channel|none selected/);
+    expect(out4).not.toContain("setup.summary.noRolesWarn");
+  });
+  it("без роли последната стъпка предупреждава, че никой няма да бъде известен", async () => {
+    const u = makeUser();
+    await u.start();
+    await u.act("setup:wizard:roles", []);
+    await u.act("setup:wizard:category:skip");
+    const s4 = await u.act("setup:wizard:log:skip");
+    const out = json(s4.update.mock.calls[0][0]);
+    expect(out).toContain("setup.summary.noRolesWarn");
+    expect(out).toContain("setup.summary.none");
+  });
+});
+
 describe("Б2 @everyone", () => {
   it("ID на сървъра не влиза в ролите", async () => {
     const u = makeUser();
@@ -149,6 +182,8 @@ describe("Б5 друга грешка", () => {
     const fin = await u.act("setup:wizard:finish");
     expect(friendlyError).toHaveBeenCalled();
     expect(json(fin.editReply.mock.calls[0][0])).toContain("friendly");
+    // М1: payload-ът се разпъва — content е низ, не вложен обект.
+    expect(fin.editReply.mock.calls[0][0].content).toBe("friendly");
   });
 });
 

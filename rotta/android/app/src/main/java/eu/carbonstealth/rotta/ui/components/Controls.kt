@@ -28,7 +28,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,10 +46,14 @@ import eu.carbonstealth.rotta.ui.theme.glass
 
 private val SkyFill = Brush.verticalGradient(listOf(Palette.SkyTop, Palette.Sky))
 
-/** The one action that matters on a screen: sky gradient, dark label, 64 dp. */
+/**
+ * The one action that matters on a screen: sky gradient, dark label, 64 dp. A short confirm tap answers it, so a
+ * driver with gloves or in the sun feels that it went through; the phone's own touch-feedback setting still decides.
+ */
 @Composable
 fun PrimaryButton(text: String, icon: String?, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, height: Dp = 64.dp) {
     val shape = RoundedCornerShape(height / 2)
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier
             .heightIn(min = height)
@@ -55,7 +61,10 @@ fun PrimaryButton(text: String, icon: String?, onClick: () -> Unit, modifier: Mo
             .clip(shape)
             .background(if (enabled) SkyFill else Brush.verticalGradient(listOf(Palette.Mute, Palette.Mute)))
             .border(1.dp, Color.White.copy(alpha = 0.55f), shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button) {
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                onClick()
+            }
             .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

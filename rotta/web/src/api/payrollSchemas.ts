@@ -17,6 +17,7 @@ export const PUNCH_KINDS = ['START', 'BREAK_START', 'BREAK_END', 'END'] as const
 export type PunchKind = (typeof PUNCH_KINDS)[number];
 export const WARNINGS = [
   'OPEN_SHIFT',
+  'LONG_SHIFT',
   'PUNCH_TACHO_MISMATCH',
   'NEGATIVE_ADJUSTED',
   'NO_BREAK_6H',
@@ -25,6 +26,7 @@ export const WARNINGS = [
   'WEEK_OVER_60',
   'AVG_OVER_48',
   'OVERTIME_YEAR_165',
+  'ABSENCE_WITH_WORK',
 ] as const;
 const MonthStatus = z.enum(['OPEN', 'CLOSED', 'CONFIRMED', 'DISPUTED']);
 export type MonthStatus = z.infer<typeof MonthStatus>;

@@ -8,6 +8,7 @@ import { CMD_NAME_L10N } from "../utils/commandLocalizations.js";
 export default {
   data: new ContextMenuCommandBuilder()
     .setName("Reply with tag")
+    .setDMPermission(false)
     .setNameLocalizations(CMD_NAME_L10N["Reply with tag"])
     .setType(ApplicationCommandType.Message),
 

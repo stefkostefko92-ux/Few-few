@@ -41,6 +41,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerializationException
 import java.time.LocalDate
 
 /**
@@ -203,7 +204,24 @@ class SyncEngine(
         }
         if (drop.isNotEmpty()) db.outbox().delete(drop.map { it.opId })
         if (drop.any { it.type in ABSENCE_TYPES }) state.setHoursRejected(HoursRejection.ABSENCE)
-        return rest
+        // A payload that no longer reads (a damaged row, an older format) would throw on every round and hold back
+        // everything queued after it: set aside like a refused operation and said once.
+        val (broken, ok) = rest.partition { !readable(it) }
+        if (broken.isNotEmpty()) db.outbox().reject(broken.map { it.opId })
+        if (broken.any { it.type == MONTH_CONFIRM || it.type == MONTH_DISPUTE }) state.setHoursRejected(HoursRejection.MONTH)
+        return ok
+    }
+
+    private fun readable(op: OutboxOp): Boolean = try {
+        when (op.type) {
+            "CHECKLIST_SUBMIT" -> RottaJson.decodeFromString(ChecklistPayload.serializer(), op.payload.orEmpty())
+            MONTH_CONFIRM, MONTH_DISPUTE -> RottaJson.decodeFromString(MonthPayload.serializer(), op.payload.orEmpty())
+        }
+        true
+    } catch (_: SerializationException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false
     }
 
     private suspend fun apply(batch: List<OutboxOp>, results: Map<String, OpResultDto>) {

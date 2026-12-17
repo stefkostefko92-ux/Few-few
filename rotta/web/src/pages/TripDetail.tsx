@@ -12,6 +12,7 @@ import { useI18n } from '@/i18n/I18n';
 import { clockOf, dayLabel, timeOf } from '@/lib/format';
 import { TripTrack } from '@/map/TripTrack';
 import type { TrackStop } from '@/map/TrackMap';
+import { AdrPanel } from '@/trip/AdrPanel';
 import { StopRow } from '@/trip/StopRow';
 import { Button } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
@@ -112,6 +113,14 @@ export function TripDetailPage() {
           </ol>
         </Panel>
         <div className="flex flex-col gap-4">
+          {x.adr && (
+            <AdrPanel
+              tripId={x.id}
+              adr={x.adr}
+              editable={editable}
+              closed={x.status === 'COMPLETED' || x.status === 'CANCELLED'}
+            />
+          )}
           <ChecklistPanel tripId={x.id} />
           {me.tracking?.route && (
             <TripTrack

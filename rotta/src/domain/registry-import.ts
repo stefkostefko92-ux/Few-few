@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import { MAX_COLUMNS, type ImportError } from './csv-import.js';
 import { FIELD_DEFS, KEY_FIELD, REGISTRY_FIELDS, type RegistryKind } from './registry-fields.js';
 import { createMatcher, identityOf, type Identity } from './registry-match.js';
-import { CustomerBody, DriverBody, VehicleBody } from './registry-schemas.js';
+import { CustomerBody, DriverBody, TruckImportBody, VehicleBody } from './registry-schemas.js';
 
 export {
   REGISTRY_FIELDS,
@@ -22,13 +22,13 @@ export const REGISTRY_MAX_ROWS = 2000;
 
 export interface DataOf {
   drivers: z.infer<typeof DriverBody>;
-  vehicles: z.infer<typeof VehicleBody>;
+  vehicles: z.output<typeof TruckImportBody>;
   trailers: z.infer<typeof VehicleBody>;
   customers: z.infer<typeof CustomerBody>;
 }
 const SCHEMAS: { [K in RegistryKind]: z.ZodType<DataOf[K]> } = {
   drivers: DriverBody,
-  vehicles: VehicleBody,
+  vehicles: TruckImportBody,
   trailers: VehicleBody,
   customers: CustomerBody,
 };

@@ -12,9 +12,24 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
   );
 }
 
-export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
+/**
+ * `scrollLabel` — a table that scrolls sideways: it becomes a named region reachable with Tab, so the keyboard
+ * can scroll it too (WCAG 2.1.1, axe `scrollable-region-focusable`).
+ */
+export function Panel({
+  children,
+  className = '',
+  scrollLabel,
+}: {
+  children: ReactNode;
+  className?: string;
+  scrollLabel?: string;
+}) {
   return (
-    <section className={`rounded-3xl border border-line bg-panel shadow-panel ${className}`}>
+    <section
+      className={`rounded-3xl border border-line bg-panel shadow-panel ${className}`}
+      {...(scrollLabel ? { tabIndex: 0, role: 'region', 'aria-label': scrollLabel } : {})}
+    >
       {children}
     </section>
   );

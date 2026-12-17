@@ -100,6 +100,7 @@ export function positionRoutes(deps: AppDeps): Router {
         accuracyM: true,
         driverId: true,
         sessionId: true,
+        source: true,
       },
       take: 5000,
     });

@@ -9,6 +9,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import eu.carbonstealth.rotta.MainActivity
 import eu.carbonstealth.rotta.R
+import eu.carbonstealth.rotta.notify.AndroidNotifier
 
 /** The always-visible notice of a running trip, with „Pausa“/„Riprendi“ and „Fine viaggio“ (inv. 13, 15). */
 object TripNotification {
@@ -48,9 +49,22 @@ object TripNotification {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(open)
             .addAction(0, context.getString(if (paused) R.string.action_resume else R.string.action_pause), action(context, toggle, 1))
-            .addAction(0, context.getString(R.string.action_end_trip), action(context, TrackingService.ACTION_END, 2))
+            .addAction(0, context.getString(R.string.action_end_trip), confirmEnd(context))
             .build()
     }
+
+    /**
+     * Ending is not undone from the phone, so a tap in the shade never ends the run by itself: it opens the app on
+     * the same confirmation as the button on screen.
+     */
+    private fun confirmEnd(context: Context): PendingIntent = PendingIntent.getActivity(
+        context,
+        2,
+        Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(AndroidNotifier.EXTRA_OPEN, AndroidNotifier.OPEN_END_TRIP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     /** Commands go to the service that is already running; they never start a new one (inv. 15). */
     private fun action(context: Context, action: String, code: Int): PendingIntent = PendingIntent.getService(

@@ -62,7 +62,7 @@ export function Board() {
             </p>
           )}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <IconButton
             icon="ChevronLeft"
             label={t('date.prev')}
@@ -84,7 +84,7 @@ export function Board() {
           {can(me, 'DISPATCHER') && (
             <Link
               to={`/viaggi/nuovo?d=${date}`}
-              className="ml-3 inline-flex h-10 items-center gap-2 rounded-full bg-sky px-4 font-semibold text-on-sky"
+              className="ml-3 inline-flex h-10 items-center gap-2 rounded-full bg-sky px-4 font-semibold whitespace-nowrap text-on-sky"
             >
               <Icon name="Add" size={18} />
               {t('trips.new')}

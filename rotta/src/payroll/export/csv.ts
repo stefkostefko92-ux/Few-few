@@ -39,12 +39,15 @@ interface CsvFormat {
   codes: PayCodes;
 }
 
-/** Минути → часове с две десетични (цели стотни, без float грешки в текста). */
-export function hoursText(minutes: number, decimalComma: boolean): string {
-  const hundredths = Math.round((minutes * 100) / 60);
-  const s = `${Math.floor(hundredths / 100)}${decimalComma ? ',' : '.'}${String(hundredths % 100).padStart(2, '0')}`;
-  return s;
-}
+const toHundredths = (minutes: number): number => Math.round((minutes * 100) / 60);
+
+/** Стотни от часа → текст с две десетични (цели числа, без float грешки в текста). */
+const hundredthsText = (h: number, decimalComma: boolean): string =>
+  `${Math.floor(h / 100)}${decimalComma ? ',' : '.'}${String(h % 100).padStart(2, '0')}`;
+
+/** Минути → часове с две десетични. */
+export const hoursText = (minutes: number, decimalComma: boolean): string =>
+  hundredthsText(toHundredths(minutes), decimalComma);
 
 export const byName = (a: PayrollExportDriver, b: PayrollExportDriver): number =>
   a.lastName.localeCompare(b.lastName, 'it') || a.firstName.localeCompare(b.firstName, 'it');
@@ -53,6 +56,11 @@ interface Voce {
   date: string;
   code: string;
   minutes: number;
+  /**
+   * Часовете на реда в стотни, закръглени с натрупване по код: ред = закр.(сбор до него) − закр.(сбор преди него).
+   * Консултантът сумира редовете — така сборът им е точно закръгленият сбор на минутите (22 × 20 мин = 7,33 ч, не 7,26).
+   */
+  hundredths: number;
 }
 
 /**
@@ -61,6 +69,17 @@ interface Voce {
  */
 export function vociOf(d: PayrollExportDriver, codes: PayCodes): Voce[] {
   const out: Voce[] = [];
+  const cum = new Map<string, number>();
+  const push = (date: string, code: string, minutes: number): void => {
+    const before = cum.get(code) ?? 0;
+    cum.set(code, before + minutes);
+    out.push({
+      date,
+      code,
+      minutes,
+      hundredths: toHundredths(before + minutes) - toHundredths(before),
+    });
+  };
   const dates = [
     ...new Set([...d.days.map((x) => x.date), ...(d.trasferte ?? []).map((x) => x.date)]),
   ];
@@ -68,16 +87,16 @@ export function vociOf(d: PayrollExportDriver, codes: PayCodes): Voce[] {
     const day = d.days.find((x) => x.date === date);
     for (const item of day ? PAY_ITEMS : []) {
       const minutes = day ? day[ITEM_FIELD[item]] : 0;
-      if (minutes > 0) out.push({ date, code: codes[item], minutes });
+      if (minutes > 0) push(date, codes[item], minutes);
     }
     for (const a of d.absences) {
       if (a.date === date && a.minutes > 0) {
-        out.push({ date, code: codes[a.kind], minutes: a.minutes });
+        push(date, codes[a.kind], a.minutes);
       }
     }
     const t = d.trasferte?.find((x) => x.date === date);
     const item = t ? trasfertaItemOf(t) : null;
-    if (t && item) out.push({ date, code: codes[item], minutes: t.awayMin });
+    if (t && item) push(date, codes[item], t.awayMin);
   }
   return out;
 }
@@ -94,7 +113,7 @@ export function payrollCsv(data: PayrollExport, f: CsvFormat): string {
           csvCell(d.firstName),
           v.date,
           csvCell(v.code),
-          hoursText(v.minutes, f.decimalComma),
+          hundredthsText(v.hundredths, f.decimalComma),
         ].join(sep),
       );
     }

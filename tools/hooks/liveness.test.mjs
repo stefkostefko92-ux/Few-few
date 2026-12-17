@@ -83,6 +83,7 @@ const PAYLOADS = {
   "precompact-save.mjs": { transcript_path: "", trigger: "auto" },
   "session-dod.mjs": {},
   "artifact-sync.mjs": {},
+  "memory-to-main.mjs": {},
   "usage-capture.mjs": { hook_event_name: "SubagentStop", agent_type: "kodadjiyata", agent_transcript_path: "" },
   "agent-return.mjs": { tool_name: "Agent", tool_input: { subagent_type: "kodadjiyata" }, tool_response: { status: "completed", agentType: "kodadjiyata", content: [{ type: "text", text: "готово" }] } },
   // 31.10.2026: ConfigChange (локални настройки без отслабване → 0) и таванът на общите агенти (наш → 0).
@@ -114,6 +115,8 @@ const REGISTRATION = {
   "precompact-save.mjs": { event: "PreCompact" },
   "session-dod.mjs": { event: "Stop" },
   "artifact-sync.mjs": { event: "Stop" },
+  // Поуките стигат до main до 2 дни (12.12.2026): при „всичко в main“ или без refs — мълчи (изход 0).
+  "memory-to-main.mjs": { event: "Stop" },
   // След ВСЯКО пускане на агент: предаването стига до главната сесия (не тъне в текста).
   "agent-return.mjs": { event: "PostToolUse", matcher: /Agent/ },
   // Реалната употреба: записва при край на ВСЕКИ агент (без matcher), доставя при край на хода.

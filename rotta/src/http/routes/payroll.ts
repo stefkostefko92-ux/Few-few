@@ -29,6 +29,7 @@ import {
   requireRole,
 } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
+import { recordAcceptance } from '../../services/acceptance.js';
 
 /**
  * Presenze — настройките, включването и шофьорите (SPEC инв. 91). Месеците, отметките и износът са в
@@ -167,6 +168,7 @@ export function payrollRoutes(deps: AppDeps): Router {
         actorUserId: o.userId,
         meta: { contractVersion: CONTRACT_VERSION },
       });
+      await recordAcceptance(tx, { companyId, userId: o.userId, subject: 'PRESENZE', at: now });
     });
     res.json({ enabled: true, contractVersion: CONTRACT_VERSION });
   });

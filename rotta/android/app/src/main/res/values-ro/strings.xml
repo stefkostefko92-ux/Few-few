@@ -155,6 +155,9 @@
     <string name="proof_pending">De trimis</string>
     <string name="proof_sent">Trimis</string>
     <string name="proof_rejected">Respins de server</string>
+    <string name="proof_rejected_hint">Nu a ajuns la birou: fișierul nu era valid. Anunță biroul.</string>
+    <string name="end_trip_confirm_title">Închei cursa?</string>
+    <string name="end_trip_confirm_text">Poziția nu mai este înregistrată pentru această cursă.</string>
     <string name="privacy_title">Poziție și confidențialitate</string>
     <string name="trip_state_running">În cursă</string>
     <string name="trip_state_paused">Pauză</string>
@@ -194,6 +197,16 @@
     <string name="rule_disciplinary">Utilizare disciplinară</string>
     <string name="rule_disciplinary_no">Nu</string>
     <string name="rule_disciplinary_yes">Doar pentru pozițiile colectate după ce informarea o prevede; contează punctele înregistrate, nu reconstrucția</string>
+    <string name="rule_eta">Sosirea estimată la opriri</string>
+    <string name="rule_eta_on">Rotta estimează ora de sosire la opriri pe baza ultimelor tale poziții. Biroul o vede; clientul vede doar ora rotunjită în sus la următorul sfert de oră, niciodată poziția. Nu se folosește pentru orele tale de lucru, deplasări sau măsuri disciplinare.</string>
+    <string name="rule_eta_off">Dezactivată: pozițiile tale nu sunt folosite pentru a estima sosirea.</string>
+    <string name="rule_arrival">Sosirea aproape de oprire</string>
+    <string name="rule_arrival_on">Când una dintre pozițiile tale este la cel mult %1$d m de o oprire, doar cei din birou care văd pozițiile văd că ești în zonă. Nu se folosește pentru orele tale de lucru, deplasări sau măsuri disciplinare.</string>
+    <string name="rule_arrival_off">Dezactivată: biroul nu vede când ajungi aproape de o oprire.</string>
+    <string name="rule_position_clause">Prevăzut de: %1$s.</string>
+    <string name="rule_telematics">Poziții de la camion</string>
+    <string name="rule_telematics_on">Cât timp sesiunea cursei este deschisă și nu ești în pauză, Rotta poate citi pozițiile de pe dispozitivul camionului prin %1$s: doar numărul dispozitivului, coordonatele și ora. Se aplică aceleași reguli ca pentru pozițiile de pe telefon.</string>
+    <string name="rule_telematics_off">Dezactivată: pozițiile vin doar de la telefon.</string>
     <string name="role_OWNER">titularul</string>
     <string name="role_ADMIN">administratorii</string>
     <string name="role_MANAGER">managerii</string>
@@ -418,6 +431,15 @@
     <string name="info_title">Informații</string>
     <string name="info_version">Versiunea %1$s</string>
     <string name="info_check">Caută actualizări</string>
+    <string name="info_play">Actualizările vin din Google Play.</string>
+    <string name="lock_option_title">Blocarea aplicației</string>
+    <string name="lock_option_text">Cere amprenta, fața sau PIN-ul telefonului când deschizi Rotta sau revii după 5 minute. GPS-ul cursei și trimiterea datelor continuă.</string>
+    <string name="lock_turn_on">Activează blocarea</string>
+    <string name="lock_turn_off">Dezactivează blocarea</string>
+    <string name="lock_needs_screen_lock">Ca să o folosești, setează mai întâi o blocare a ecranului pe telefon.</string>
+    <string name="lock_title">Rotta este blocată</string>
+    <string name="lock_text">Deblochează cu amprenta, fața sau PIN-ul telefonului.</string>
+    <string name="lock_unlock">Deblochează</string>
     <string name="info_uptodate">Este ultima versiune.</string>
 
     <!-- "Le mie consegne" (android/SPEC inv. 43) -->

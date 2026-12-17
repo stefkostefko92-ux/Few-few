@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useCreatePlan, useMasterPlans, useTogglePlan } from '@/api/billing';
+import { useCreatePlan, useMasterPlans, useTogglePlan } from '@/api/master-billing';
 import { errorKey } from '@/api/errors';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';

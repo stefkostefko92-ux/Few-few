@@ -22,14 +22,17 @@ import { FIELDS, fieldProblems } from './integration-fields';
 import { PushHealth } from './PushHealth';
 import { ReauthDialog } from './Reauth';
 
-/** Интеграциите от мастър панела (SPEC инв. 63): SMTP на Brevo, OpenCage, OSRM, Firebase. */
+/** Интеграциите от мастър панела (SPEC инв. 63): SMTP на Brevo, OpenCage, OSRM, Firebase, Vertex AI (инв. 108). */
 
 const SECRET_LABEL: Record<SettingKey, MessageKey | null> = {
   smtp: 'master.smtp.key',
   opencage: 'master.opencage.key',
   osrm: null,
   firebase: 'master.firebase.account',
+  vertex: 'master.vertex.account',
 };
+/** Тайната е файлът на service account (JSON), не поле за писане. */
+const ACCOUNT_FILE = new Set<SettingKey>(['firebase', 'vertex']);
 const PORTS = ['2525', '587', '465'] as const;
 const KNOWN = new Set([
   'REAUTH_FAILED',
@@ -50,6 +53,7 @@ const KNOWN = new Set([
   'OSRM_UNREACHABLE',
   'OSRM_NOT_INTERNAL',
   'FIREBASE_AUTH',
+  'VERTEX_AUTH',
 ]);
 
 /** A known code of ours by name; anything else by what kind of failure it was (offline, forbidden, …). */
@@ -154,7 +158,7 @@ function Card({ k, status }: { k: SettingKey; status: SettingStatus }) {
             />
           </div>
         )}
-        {secretLabel && k !== 'firebase' && (
+        {secretLabel && !ACCOUNT_FILE.has(k) && (
           <TextField
             label={t(secretLabel)}
             type="password"
@@ -164,13 +168,16 @@ function Card({ k, status }: { k: SettingKey; status: SettingStatus }) {
             onChange={(e) => setSecret(e.target.value)}
           />
         )}
-        {k === 'firebase' && (
+        {secretLabel && ACCOUNT_FILE.has(k) && (
           <div>
-            <label className="mb-1 block text-[13px] font-semibold text-ink-2" htmlFor="fb-account">
-              {t('master.firebase.account')}
+            <label
+              className="mb-1 block text-[13px] font-semibold text-ink-2"
+              htmlFor={`${k}-account`}
+            >
+              {t(secretLabel)}
             </label>
             <input
-              id="fb-account"
+              id={`${k}-account`}
               type="file"
               className={fileInput}
               accept="application/json,.json"

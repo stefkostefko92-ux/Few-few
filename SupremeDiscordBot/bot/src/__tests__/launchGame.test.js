@@ -167,7 +167,9 @@ describe("И3 — messageCreate: двата клиента, едно съобщ�
     vi.doMock("../utils/bait.js", () => ({ onBaitMessage: vi.fn().mockResolvedValue(false) }));
     const mc = (await import("../events/messageCreate.js")).default;
     const message = {
-      id: "m-1", guildId: GID, channelId: "500000000000000002", content: "5",
+      // 3.17.0: броенето иска споменаване на бота
+      id: "m-1", guildId: GID, channelId: "500000000000000002", content: "<@111111111111111111> 5",
+      client: { user: { id: "111111111111111111" } }, mentions: { users: { has: (id) => id === "111111111111111111" } },
       author: { id: UID, bot: false }, react: vi.fn().mockResolvedValue(true),
       channel: { id: "500000000000000002", send: vi.fn().mockResolvedValue({}), messages: { fetch: vi.fn() } },
     };

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AUTO_KEY } from '../ordini/collegamenti.js';
 import { slotAperto, SLOTS } from '../ordini/registry.js';
+import { MAIUSCOLE_KEY, vuoleMaiuscole } from './maiuscole.js';
 import { impiantoMancante, modelliMancanti } from '../ordini/registry-controlli.js';
 import { moduloFromBody, parseModulo, type ModuloDati } from '../ordini/valori.js';
 import { activeFields, FIELDS, IDENTIFIERS } from './fields.js';
@@ -79,6 +80,8 @@ export type SchedaData = z.output<typeof schedaSchema> & {
   /** Листовете на скицника и отметката им за печата; undefined — не са на страницата (не се пипат). */
   schizzi?: Foglio[];
   schizziStampati?: boolean;
+  /** „Solo lettere maiuscole“ — отметката най-горе във формата (src/schede/maiuscole.ts). */
+  maiuscole: boolean;
   /** Отпечатъкът на потвърдените разминавания — слага го маршрутът при запис (schede-form.ts). */
   discrepanzeConfermate: string | null;
 };
@@ -149,6 +152,7 @@ export function parseScheda(
         fotoInStampa: foto.data,
         schizzi: schizzi.data,
         schizziStampati: schizziStampatiDi(raw),
+        maiuscole: vuoleMaiuscole(raw),
         discrepanzeConfermate: null,
       },
     };
@@ -186,6 +190,7 @@ export function formValuesFromBody(body: unknown): FormValues {
   if (fogli) values[SCHIZZO_KEY] = fogli;
   const stampati = schizziStampatiDi(source);
   if (stampati !== undefined) values[SCHIZZI_STAMPA_KEY] = stampati ? '1' : '';
+  values[MAIUSCOLE_KEY] = vuoleMaiuscole(source) ? '1' : '';
   // Кои свързани полета още следват източника си (collegati.js) — form.ts приема само истинските имена.
   values[AUTO_KEY] = typeof source[AUTO_KEY] === 'string' ? source[AUTO_KEY].slice(0, 4000) : '';
   for (const field of FIELDS) {

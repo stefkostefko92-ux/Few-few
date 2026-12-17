@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { brandForDevice } from '../../services/brand.js';
+import { isModuleOn } from '../../services/modules.js';
 import { loadProfile } from '../../services/tracking.js';
 import { deviceOf, deviceSession } from '../guards.js';
 import { settingsOf, type AppDeps } from '../deps.js';
@@ -26,6 +27,14 @@ export function driverPrivacyRoutes(deps: AppDeps): Router {
       where: { id: dev.companyId },
       select: { readReceiptsNoticeDate: true },
     });
+    // Позициите от уреда на камиона (инв. 109): кой доставчик, само ако флагът, модулът и акаунтът са налице.
+    const tele =
+      profile.telematicsPositions && (await isModuleOn(deps.db, dev.companyId, 'TELEMATICS'))
+        ? await deps.db.telematicsAccount.findUnique({
+            where: { companyId: dev.companyId },
+            select: { provider: true },
+          })
+        : null;
     res.json({
       profile: {
         ...rest,
@@ -34,6 +43,7 @@ export function driverPrivacyRoutes(deps: AppDeps): Router {
         readReceipts: reads.readReceiptsNoticeDate
           ? { noticeDate: reads.readReceiptsNoticeDate.toISOString().slice(0, 10) }
           : null,
+        telematics: tele ? { provider: tele.provider } : null,
       },
       // Брандът на фирмата (инв. 62) — тук, за да не е още една заявка във всеки кръг на синхронизацията.
       company: await brandForDevice(deps.db, dev.companyId),
@@ -66,6 +76,7 @@ export function driverPrivacyRoutes(deps: AppDeps): Router {
         accuracyM: true,
         tripId: true,
         purgeAt: true,
+        source: true,
       },
       take: 5000,
     });

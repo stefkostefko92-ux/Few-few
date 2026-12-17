@@ -15,9 +15,9 @@ import {
   Collection,
   Events,
 } from "discord.js";
-import api, { getServer } from "./utils/api.js";
+import api from "./utils/api.js";
 import { BRAND, SUCCESS, DANGER, WARNING, INFO, MUTED } from "./utils/colors.js";
-import { getTranslator, SUPPORTED_LANGUAGES, t, resolveLangForGuild } from "./i18n/index.js";
+import { t, resolveLangForGuild } from "./i18n/index.js";
 import { readdirSync } from "fs";
 import { fileURLToPath, pathToFileURL } from "url";
 import { dirname, join } from "path";
@@ -25,7 +25,9 @@ import express from "express";
 import { requireBotSecret } from "./middleware/secret.js";
 import { handlePanelSpawn, handlePanelUpdate, handleMultiPanelSpawn } from "./internal/panelHandler.js";
 import { invalidatePanel } from "./utils/panelCache.js";
+import { validateDmBody } from "./utils/dmPurposes.js";
 import { handleTicketClose, handleTicketClaim, handleTicketAutoClose } from "./internal/ticketHandler.js";
+import { deleteTicketChannel, channelDeleteStatus } from "./internal/ticketChannelDelete.js";
 import { handleApplicationReviewed } from "./internal/applicationHandler.js";
 import { bootAllCustomClients, shutdownCustomClient, customClients, getClientForGuild } from "./services/clientManager.js";
 import { captureGuild } from "./utils/backupCapture.js";
@@ -35,6 +37,11 @@ import { roleAssignabilityReason } from "./utils/reactionRoles.js";
 import { presentMembers } from "./utils/giveawayMembers.js";
 import { memberCacheWarmer } from "./utils/memberCacheWarm.js";
 import { invalidateVerificationPanel } from "./utils/verificationPanelCache.js";
+import { discussionWelcome, discussionDecisionText } from "./utils/applicationDiscussion.js";
+import { reminderMessage, createReminderLedger } from "./utils/applicationReview.js";
+
+// А10: пратените напомняния (id на кандидатура + номер) — повторен опит след късен отговор не тагва пак.
+const reminderLedger = createReminderLedger();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -45,25 +52,33 @@ export const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMessages,
-    // Привилегирован intent (1<<15). ТРИ употреби — този списък трябва да
-    // съвпада ДУМА ПО ДУМА с обосновката в Dev Portal, защото ревюто сравнява
-    // реалното поведение с декларираното:
-    //   1. Тикет транскрипт — диалогът в тикет каналите се записва като одитен
-    //      документ за собственика на сървъра.
-    //   2. AI auto-reply — съдържанието на въпроса отива към LLM доставчик, за
-    //      да се предложи отговор (разкрито в политиката за поверителност).
-    //   3. Server Activity Logging, категория „messages“ — редакция/изтриване на
-    //      съобщение се препраща в лог канала на СЪЩИЯ guild. Изборна е, НЕ е
-    //      включена по подразбиране (v38) и се вдига само от администратор с
-    //      Manage Server. Съдържанието не се пази в нашата база и не се показва
+    // Привилегирован intent (1<<15). ДВЕ употреби — списъкът съвпада с
+    // docs/DISCORD_VERIFICATION.md §3.1, защото ревюто на Discord сравнява
+    // реалното поведение с декларираното (гейт: discordCompliance.test.js):
+    //   1. Тикет транскрипт — ново и редактирано съобщение в ТИКЕТ канал отиват
+    //      в транскрипта; „тикет ли е каналът“ се решава преди текстът да
+    //      напусне бота (utils/ticketChannel.js).
+    //   2. Server Activity Logging, категория „messages“ — текстът на редакция
+    //      (преди/след) и на изтрито съобщение се препраща в лог канала на СЪЩИЯ
+    //      guild. Изборна, НЕ е включена по подразбиране (v38), вдига я само
+    //      администратор с Manage Server. Тикет каналите и каналите с непотвърден
+    //      статус се прескачат (3.17.0). Не се пази в нашата база, не се показва
     //      в таблото.
+    // Не са употреби (Discord дава съдържанието и без intent-а): броенето
+    // (3.17.0 — `/count` или споменаване на бота с числото; голо число не се
+    // чете, utils/minigames.js + commands/count.js), отговорите на формите в ЛС
+    // (formSession.js), командата от контекстното меню на съобщение
+    // (interactionCreate.js) и собствените съобщения на бота.
     // Без intent-а content/attachments идват празни. Изисква включване в Dev
     // Portal; при 10 000+ уникални потребители — Discord review, който се
     // подновява всяка година.
     GatewayIntentBits.MessageContent,
-    // Привилегирован intent (1<<1): нужен за разрешаване на ролите на члена при
-    // authz проверки (supportRoleIds), verification (min account age / role assign)
-    // и за GuildMember събития. Изисква включване в Dev Portal + review при 10000+.
+    // Привилегирован intent (1<<1): събитията GUILD_MEMBER_ADD/UPDATE/REMOVE —
+    // приветствие, autorole и връщане на запазените роли при влизане; снимка на
+    // ролите и затваряне на тикетите при напускане; категория „members“ в лога.
+    // Пълният списък се тегли (opcode 8) САМО в utils/memberCacheWarm.js — за
+    // сървъри със „запазване на роли“, веднъж на процес. Навсякъде другаде — по
+    // един член (REST). Изисква включване в Dev Portal + review при 10 000+.
     GatewayIntentBits.GuildMembers,
     // Непривилегирован intent (1<<7): нужен за Server Event Logging на гласови
     // действия (voiceStateUpdate → join/leave/move, server/self mute+deaf,
@@ -205,8 +220,10 @@ app.post("/internal/panel-update", async (req, res) => {
   try {
     // Т13: кешираният панел (30 s) се чисти при редакция от таблото.
     invalidatePanel(req.body?.panelId);
-    await handlePanelUpdate(client, req.body);
-    res.json({ ok: true });
+    // false = каналът или съобщението са изтрити — таблото трябва да го каже,
+    // вместо „Запазено“ при липсващ панел в Discord (одит 15.12.2026).
+    const updated = await handlePanelUpdate(client, req.body);
+    res.json(updated ? { ok: true } : { ok: false, stale: true });
   } catch (err) {
     console.error("panel-update error:", err?.message);
     res.status(500).json({ error: err.message });
@@ -501,6 +518,20 @@ app.post("/internal/ticket-auto-close", async (req, res) => {
   }
 });
 
+// RB3 (3.17.0): затворен тикет, изтрит от таблото → и каналът му в Discord. Бекендът
+// е изтрил реда първо; тук само каналът, и само ако е от същия сървър.
+app.post("/internal/ticket-channel-delete", async (req, res) => {
+  try {
+    const serverId = req.body?.serverId;
+    const clients = [getClientForGuild(serverId, client), client].filter((c, i, a) => c && a.indexOf(c) === i);
+    const r = await deleteTicketChannel(clients, req.body || {});
+    res.status(channelDeleteStatus(r)).json(r.ok ? r : { ok: false, error: r.code });
+  } catch (err) {
+    console.error("[ticket-channel-delete]", err?.message);
+    res.status(500).json({ ok: false, error: "delete failed" });
+  }
+});
+
 app.post("/internal/ticket-claimed", async (req, res) => {
   try {
     await handleTicketClaim(client, req.body);
@@ -533,6 +564,7 @@ app.post("/internal/ticket-reply", async (req, res) => {
     }
 
     const pad = number != null ? `#${String(number).padStart(4, "0")}` : ticketId ? `· ${ticketId.slice(-8)}` : "";
+    let sendError = null;
     const sent = await channel
       .send({
         embeds: [{
@@ -548,10 +580,18 @@ app.post("/internal/ticket-reply", async (req, res) => {
       })
       .catch((err) => {
         console.error(`[ticket-reply] ${ticketId ?? channelId}: ${err?.code ?? "?"} ${err?.message ?? err}`);
+        sendError = err;
         return null;
       });
 
-    if (!sent) return res.status(502).json({ ok: false, reason: "Failed to send the reply to Discord" });
+    // Причината от Discord („Missing Permissions“, „Missing Access“) стига до
+    // таблото — иначе човекът вижда „ботът е недостъпен“ и не знае какво да поправи.
+    if (!sent) {
+      return res.status(502).json({
+        ok: false,
+        reason: `Discord refused the message: ${String(sendError?.message || "unknown error").slice(0, 200)}`,
+      });
+    }
     res.json({ ok: true, messageId: sent.id });
   } catch (err) {
     res.status(502).json({ ok: false, reason: err.message });
@@ -671,12 +711,19 @@ app.get("/internal/guild/:guildId/directory", async (req, res) => {
         position: role.rawPosition ?? 0,
         assignable: reason === null,
         reason,
+        // v59 — тагът известява ролята само ако е „mentionable“ (или ботът има
+        // Mention Everyone, виж canMentionAll). Таблото предупреждава при избора.
+        mentionable: !!role.mentionable,
       });
     }
     // Най-високата роля най-отгоре — така ги вижда и собственикът в Discord.
     roles.sort((a, b) => b.position - a.position || a.name.localeCompare(b.name));
 
-    res.json({ ok: true, ...out, roles });
+    // Изводът, не самите права: може ли ботът да тагне ВСЯКА роля. Гледа правото на
+    // ниво сървър — забрана на ниво канал/категория (напр. за THREAD панел) не се вижда.
+    const canMentionAll = !!me?.permissions?.has(PermissionsBitField.Flags.MentionEveryone);
+
+    res.json({ ok: true, ...out, roles, canMentionAll });
   } catch (err) {
     console.error("[guild-directory]", err.message);
     res.status(500).json({ ok: false, error: err.message });
@@ -687,7 +734,7 @@ app.post("/internal/application-discuss", async (req, res) => {
   try {
     const {
       serverId, applicantId, applicantTag, reviewerId, reviewerTag,
-      applicationId, formName, managerRoleIds = [], discussCategoryId, transcript,
+      applicationId, formName, managerRoleIds = [], discussCategoryId, transcript, ticketId,
     } = req.body;
 
     const guild = client.guilds.cache.get(serverId) || await client.guilds.fetch(serverId).catch(() => null);
@@ -739,22 +786,13 @@ app.post("/internal/application-discuss", async (req, res) => {
       reason: `Application discussion: ${String(formName || "").slice(0, 400)} #${applicationId.slice(-8)}`,
     });
 
-    // Welcome embed with context
-    await channel.send({
-      content: `<@${applicantId}> <@${reviewerId}>`,
-      allowedMentions: { parse: ["users", "roles"] }, // само споменатите users/roles, без @everyone
-      embeds: [{
-        title: `📋 Application Discussion — ${formName}`,
-        description:
-          `Hi ${applicantUser ? `<@${applicantId}>` : "applicant"}! ` +
-          `Staff (<@${reviewerId}>${managerRoleIds.length ? ` + ${managerRoleIds.map((r) => `<@&${r}>`).join(" ")}` : ""}) ` +
-          `want to discuss your application before making a decision.\n\n` +
-          `Feel free to answer any follow-up questions here. This channel will be closed once a decision is made.`,
-        color: BRAND,
-        footer: { text: `Application ID: ${applicationId}` },
-        timestamp: new Date().toISOString(),
-      }],
-    });
+    // Приветствие + бутон „Затвори“ (3.12.1): каналът не се затваря при решение — затваря
+    // екипът на формата по общия път на тикетите (бекендът дава панел от managerRoleIds).
+    const lang = await resolveLangForGuild(serverId);
+    await channel.send(discussionWelcome({
+      applicantId, applicantKnown: Boolean(applicantUser), reviewerId, managerRoleIds,
+      formName, applicationId, ticketId, lang,
+    }));
 
     // Application transcript for context
     if (transcript) {
@@ -789,7 +827,7 @@ app.post("/internal/whitelabel-update", async (req, res) => {
 });
 
 // Извиква се, когато tier на сървър може да е паднал БЕЗ смяна на токена: махане
-// от agency seat, отмяна/refund/dispute на агенцията, дунинг деактивация. Пълната
+// от план, отмяна/refund/dispute, дунинг деактивация, изтичане на безплатен грант. Пълната
 // реконсилиация привежда работещите бранд ботове към ЕФЕКТИВНИЯ tier — сваля тези
 // без право, вдига новите. Нарочно НЕ ползваме per-server `restartCustomClient`:
 // той е за смяна на ТОКЕН (пази стария клиент при неуспех) и би изтекъл gateway
@@ -1113,9 +1151,9 @@ app.post("/internal/giveaway-members-check", async (req, res) => {
   try {
     const guild = client.guilds.cache.get(serverId) || await client.guilds.fetch(serverId).catch(() => null);
     if (!guild) return res.status(404).json({ ok: false, error: "Guild not found" });
-    const present = await presentMembers(guild, userIds);
-    if (present === null) return res.status(502).json({ ok: false, error: "members lookup failed" });
-    res.json({ ok: true, present });
+    // Частичен отговор: present — в сървъра; unknown — Discord не отговори (бекендът ги пуска).
+    const { present, unknown } = await presentMembers(guild, userIds);
+    res.json({ ok: true, present, unknown });
   } catch (err) {
     console.error("[giveaway-members-check]", err.message);
     res.status(500).json({ ok: false, error: "internal error" });
@@ -1140,25 +1178,46 @@ app.post("/internal/guild-member-roles", async (req, res) => {
   }
 });
 
-// ── Т6: след решението каналът за обсъждане на кандидатурата се затваря (заключва за кандидата).
-app.post("/internal/application-discussion-close", async (req, res) => {
+// ── 3.13.0 (А9–А11): напомняне за нерешена кандидатура — тагва ролите на формата в канала
+// за преглед (отговор на съобщението ѝ). Каналът — в същия сървър; ролите — само от гилдията.
+// `{ok:false}` = трайна пречка (бекендът не повтаря); грешка (5xx) = опитай пак по-късно.
+app.post("/internal/application-reminder", async (req, res) => {
+  const { applicationId, serverId, channelId, messageId, roleIds = [], applicantId, formName, waitingHours, reminder, max } = req.body || {};
+  // Вече пратено (бекендът е изтекъл на 10 s и опитва пак) → „пратено“, без втори таг.
+  if (reminderLedger.seen(applicationId, reminder)) return res.json({ ok: true, duplicate: true });
+  try {
+    const channel = await guildChannel(serverId, channelId);
+    if (!channel?.send) return res.json({ ok: false, reason: "channel not found" });
+    const guild = channel.guild;
+    const lang = await resolveLangForGuild(serverId);
+    const payload = reminderMessage({
+      roleIds: Array.isArray(roleIds) ? roleIds : [], guildRoleIds: guild.roles.cache,
+      applicantId, formName, waitingHours, reminder, max, lang, messageId,
+    });
+    if (!payload) return res.json({ ok: false, reason: "no valid roles" });
+    await channel.send(payload);
+    reminderLedger.mark(applicationId, reminder);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[application-reminder]", err.message);
+    // Отказ от Discord (липсващи права, изтрит канал) е трайна пречка — без повторение на 5 мин.
+    if (typeof err?.code === "number") return res.json({ ok: false, reason: `discord ${err.code}` });
+    res.status(500).json({ ok: false, error: "internal error" });
+  }
+});
+
+// ── Т6 / 3.12.1: решението се обявява в канала за обсъждане. Каналът НЕ се заключва и тикетът
+// остава отворен — затваря го екипът с бутона „Затвори“ (docs/APPLICATION_DISCUSSION_SPEC.md, Д5).
+app.post("/internal/application-discussion-decision", async (req, res) => {
   const { serverId, channelId, outcome } = req.body || {};
   try {
     const channel = await guildChannel(serverId, channelId);
     if (!channel) return res.json({ ok: false, reason: "channel not found" });
     const lang = await resolveLangForGuild(serverId);
-    // Заключваме (не трием): разговорът остава за екипа; кандидатът вече не може да пише.
-    // Само „user“ записите — ролите на мениджърите и @everyone не се пипат.
-    const { PermissionFlagsBits } = await import("discord.js");
-    for (const [id, ow] of channel.permissionOverwrites?.cache ?? []) {
-      if (ow.type === 1 && ow.allow?.has?.(PermissionFlagsBits.SendMessages) && id !== client.user?.id) {
-        await channel.permissionOverwrites.edit(id, { SendMessages: false }).catch(() => {});
-      }
-    }
-    await channel.send({ content: t(outcome === "approve" ? "app.review.discussionClosedApproved" : "app.review.discussionClosedDenied", lang), allowedMentions: { parse: [] } });
+    await channel.send({ content: discussionDecisionText(outcome, lang), allowedMentions: { parse: [] } });
     res.json({ ok: true });
   } catch (err) {
-    console.error("[application-discussion-close]", err.message);
+    console.error("[application-discussion-decision]", err.message);
     res.status(500).json({ ok: false, error: "internal error" });
   }
 });
@@ -1208,65 +1267,6 @@ app.post("/internal/scheduled-message-send", async (req, res) => {
     } else {
       await channel.send({ content, allowedMentions: { parse: [] } });
     }
-    res.json({ ok: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.post("/internal/ai-reply", async (req, res) => {
-  const { serverId, channelId, content, ticketId, language, model } = req.body;
-  if (!channelId || !content) return res.status(400).json({ error: "channelId and content required" });
-
-  try {
-    // Fallback към REST fetch — кешът може да е студен след рестарт/sharding.
-    // guildChannel резолвира В РАМКИТЕ на сървъра. Глобалният резолв търси
-    // през ВСИЧКИ guild-ове на бота — потребителски channelId по този път е
-    // cross-tenant публикуване. (Одит етап 6, затворено 12.08.2026)
-    const channel = await guildChannel(serverId, channelId);
-    if (!channel) return res.status(404).json({ error: "Channel not found" });
-
-    // EU AI Act Article 50 — разкритието трябва да е на езика на сървъра.
-    // Език по приоритет: (1) `language` подаден от backend-а (без round-trip),
-    // (2) `server.language` за guild-а на канала (best-effort), (3) "en".
-    let lang = SUPPORTED_LANGUAGES.includes(language) ? language : null;
-    if (!lang) {
-      try {
-        const server = await getServer(channel.guildId || channel.guild?.id);
-        if (SUPPORTED_LANGUAGES.includes(server?.language)) lang = server.language;
-      } catch {
-        // backend недостъпен / guild не е намерен → fallback на en
-      }
-    }
-    const tr = getTranslator(lang || "en");
-    // Името на модела не се локализира (собствено име). Идва от backend-а
-    // (AI_MODEL_NAME) — fallback за стари payload-и без поле model.
-    const modelName = model || "Google Gemini Flash";
-
-    // EU AI Act Article 50 compliance — clear and prominent disclosure
-    // that user is interacting with AI-generated content
-    await channel.send({
-      embeds: [{
-        author: {
-          name: tr("ai.disclosure.author"),
-        },
-        title: tr("ai.disclosure.title"),
-        description: content,
-        color: INFO,
-        fields: [
-          {
-            name: tr("ai.disclosure.fieldName"),
-            value: tr("ai.disclosure.body", { model: modelName }),
-            inline: false,
-          },
-        ],
-        footer: {
-          text: tr("ai.disclosure.footer"),
-        },
-        timestamp: new Date().toISOString(),
-      }],
-    });
-
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1479,10 +1479,10 @@ app.post("/internal/backup-restore", (req, res) => {
 });
 
 app.post("/internal/dm-user", requireBotSecret, async (req, res) => {
-  const { userId, embed } = req.body || {};
-  if (!userId || typeof userId !== "string" || !embed || typeof embed !== "object") {
-    return res.status(400).json({ error: "userId (string) and embed (object) required" });
-  }
+  // К11.3: само петте цели, snowflake и размери на embed-а; иначе 400 без ЛС.
+  const invalid = validateDmBody(req.body);
+  if (invalid) return res.status(400).json({ error: invalid });
+  const { userId, embed } = req.body;
 
   try {
     const sent = await client.users
@@ -1540,7 +1540,7 @@ client.once(Events.ClientReady, async () => {
 
   // White-label реконсилиация — същата доктрина за БРАНД БОТОВЕТЕ. `bootAll`
   // горе е само старт; tier може да падне по пътища, които не пипат токена
-  // (agency seat detach, отмяна/refund на агенцията, дунинг, изтичане на grace).
+  // (смяна на план, отмяна/refund, дунинг, изтичане на grace или на безплатен грант).
   // Незабавното сваляне идва през WHITELABEL_UPDATE, но тази метла е застраховката
   // срещу пропуснато известие — привежда работещите клиенти към ефективния tier.
   const { reconcileCustomClients } = await import("./services/clientManager.js");
@@ -1566,6 +1566,15 @@ async function shutdown(signal) {
     await shutdownAllCustomClients();
   } catch (err) {
     console.error("Error shutting down custom clients:", err.message);
+  }
+  // В8: буферираният XP се изпраща преди client.destroy() (applyLevelUp ползва клиента),
+  // но с таймаут — иначе недостъпен backend би провесил спирането.
+  try {
+    const { flushXp } = await import("./utils/game.js");
+    const { flushWithTimeout } = await import("./utils/shutdownFlush.js");
+    await flushWithTimeout(flushXp, client);
+  } catch (err) {
+    console.error("Error flushing XP on shutdown:", err.message);
   }
   client.destroy();
   process.exit(0);

@@ -1,3 +1,4 @@
+import { CLOUD_PLATFORM_SCOPE, googleAccessToken } from '../auth/google-token.js';
 import type { AppConfig } from '../config.js';
 import { smtpMailer, type MailerFactory, type SmtpConfig } from '../mail/smtp.js';
 import { FcmPush } from '../push/fcm.js';
@@ -61,6 +62,12 @@ export async function probe(
       const legs = await osrmLegs(url, [BOLOGNA, IMOLA]);
       return legs.length === 1 ? ok : fail('OSRM_EMPTY');
     }
+    if (key === 'vertex') {
+      // Само токен от Google за cloud-platform: проверява ключа без заявка към модела (тя струва).
+      if (!now.vertex) return fail('NOT_CONFIGURED');
+      await googleAccessToken(now.vertex.account, CLOUD_PLATFORM_SCOPE, config.fcmTokenUrl);
+      return ok;
+    }
     const fb = now.firebase;
     if (!fb) return fail('NOT_CONFIGURED');
     await new FcmPush(fb.account, {
@@ -74,6 +81,7 @@ export async function probe(
       opencage: 'OPENCAGE_UNREACHABLE',
       osrm: 'OSRM_UNREACHABLE',
       firebase: 'FIREBASE_AUTH',
+      vertex: 'VERTEX_AUTH',
     }[key];
     return fail(key === 'smtp' ? codeOf(e, fallback) : fallback);
   }

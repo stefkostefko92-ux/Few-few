@@ -38,10 +38,22 @@ class HttpCore(
         return b.build()
     }
 
-    suspend fun <T> execute(request: Request, decode: (String) -> T): ApiResult<T> {
+    suspend fun <T> execute(request: Request, decode: (String) -> T): ApiResult<T> = execute(client, request, decode)
+
+    /**
+     * A photo on a slow mobile uplink: several megabytes may take longer than the 90 s of a normal call. With the
+     * normal timeout the upload was cut and started again from zero on every round.
+     */
+    private val uploads: OkHttpClient by lazy {
+        client.newBuilder().callTimeout(5, TimeUnit.MINUTES).writeTimeout(120, TimeUnit.SECONDS).build()
+    }
+
+    suspend fun <T> executeUpload(request: Request, decode: (String) -> T): ApiResult<T> = execute(uploads, request, decode)
+
+    private suspend fun <T> execute(http: OkHttpClient, request: Request, decode: (String) -> T): ApiResult<T> {
         val sentAt = System.currentTimeMillis()
         val response = try {
-            client.newCall(request).await()
+            http.newCall(request).await()
         } catch (_: IOException) {
             return ApiResult.Offline
         }

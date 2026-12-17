@@ -148,6 +148,9 @@
     <string name="proof_pending">To send</string>
     <string name="proof_sent">Sent</string>
     <string name="proof_rejected">Rejected by the server</string>
+    <string name="proof_rejected_hint">It did not reach the office: the file was not valid. Let the office know.</string>
+    <string name="end_trip_confirm_title">End the trip?</string>
+    <string name="end_trip_confirm_text">Your position is no longer recorded for this trip.</string>
     <string name="privacy_title">Location and privacy</string>
     <string name="trip_state_running">On a trip</string>
     <string name="trip_state_paused">Paused</string>
@@ -185,6 +188,16 @@
     <string name="rule_disciplinary">Disciplinary use</string>
     <string name="rule_disciplinary_no">No</string>
     <string name="rule_disciplinary_yes">Only for positions collected after the notice provides for it; the recorded points count, not the rebuilt route</string>
+    <string name="rule_eta">Estimated arrival at stops</string>
+    <string name="rule_eta_on">Rotta estimates your arrival time at the stops from your latest positions. The office sees it; the customer only sees the time rounded up to the next quarter hour, never the position. It is not used for your working hours, business travel or disciplinary measures.</string>
+    <string name="rule_eta_off">Off: your positions are not used to estimate arrival times.</string>
+    <string name="rule_arrival">Arrival close to the stop</string>
+    <string name="rule_arrival_on">When one of your positions is within %1$d m of a stop, only office roles that can see positions see that you are in the area. It is not used for your working hours, business travel or disciplinary measures.</string>
+    <string name="rule_arrival_off">Off: the office does not see when you get close to a stop.</string>
+    <string name="rule_position_clause">Provided for by: %1$s.</string>
+    <string name="rule_telematics">Positions from the truck</string>
+    <string name="rule_telematics_on">While the trip session is open and you are not on a break, Rotta may read the positions from the truck\'s device through %1$s: only the device number, the coordinates and the time. The same rules as for the phone\'s positions apply.</string>
+    <string name="rule_telematics_off">Off: positions come only from the phone.</string>
     <string name="role_OWNER">the owner</string>
     <string name="role_ADMIN">administrators</string>
     <string name="role_MANAGER">managers</string>
@@ -397,6 +410,15 @@
     <string name="info_title">About</string>
     <string name="info_version">Version %1$s</string>
     <string name="info_check">Check for updates</string>
+    <string name="info_play">Updates come from Google Play.</string>
+    <string name="lock_option_title">App lock</string>
+    <string name="lock_option_text">Asks for the phone\'s fingerprint, face or PIN when you open Rotta or come back after 5 minutes. Trip GPS and sending data carry on.</string>
+    <string name="lock_turn_on">Turn on the lock</string>
+    <string name="lock_turn_off">Turn off the lock</string>
+    <string name="lock_needs_screen_lock">To use it, first set a screen lock on the phone.</string>
+    <string name="lock_title">Rotta is locked</string>
+    <string name="lock_text">Unlock with the phone\'s fingerprint, face or PIN.</string>
+    <string name="lock_unlock">Unlock</string>
     <string name="info_uptodate">This is the latest version.</string>
 
     <!-- "Le mie consegne" (android/SPEC inv. 43) -->

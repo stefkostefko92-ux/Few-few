@@ -353,9 +353,10 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   `:not(процедурно)`); нов оператор в engine-а → пази гейта `tests/procedural_has.test.mjs`. `AG_COSMETIC_DENY` държи един ред, твърде широк за нас. Scriptlet-ите
   им са във ВЪТРЕШНИЯ файл на uBO (`scriptlets/list_ubo.txt`) и следват превключвателя на uBO листа. Никога „AdGuard“ в листинга/сайта, лого или
   „от/одобрено от AdGuard“ (само бележки и docs); `tests/adguard.test.mjs`.
-- **Езици:** ≥54 (днес **70 езика = 73 папки**: es/es_419, pt_BR/pt_PT, zh_CN/zh_TW са варианти — твърдим
-  броя ЕЗИЦИ, гейт в `tests/store.test.mjs`; магазинът показва 63, защото af, be, bs, cy, gl, is, kk, km, mn,
-  zu не са в листинга му — Chrome пак ги ползва), всеки с пълни ключове и същите `$1` плейсхолдъри
+- **Езици:** ≥54 (днес **70 езика = 73 папки**: es/es_419, pt_BR/pt_PT, zh_CN/zh_TW са варианти; магазинът
+  показва 63, защото af, be, bs, cy, gl, is, kk, km, mn, zu не са в листинга му — Chrome пак ги ползва). **Сайтът,
+  llms.txt и описанието за магазина твърдят 63** — числото на самия магазин (собственикът, 2026-12-09; папките без
+  `store/cws-unlisted.json`, гейт в `tests/store.test.mjs`). Всеки език е с пълни ключове и същите `$1` плейсхолдъри
   (`tests/i18n.test.mjs`). Нов ключ → във ВСИЧКИ `_locales`. CSS — логически свойства
   (`margin-inline-start`, `inset-inline-*`), за да работи RTL.
 - **Името (`extName` = заглавието в магазина):** марката „Supreme AdBlock“ не се превежда; от 5.5.1 само

@@ -3,8 +3,10 @@ import { z } from 'zod';
 import { runSync } from '../../services/sync.js';
 import { SyncBody } from '../../services/sync-ops.js';
 import { ingestPositions, setBreak, startSession, stopSession } from '../../services/tracking.js';
+import { noteArrivals, queueTripEta, type AcceptedSample } from '../../services/stop-gps.js';
 import { storeImage } from '../../services/attachments.js';
 import { HttpError, notFound, parse } from '../errors.js';
+import { isUniqueViolation } from '../../db-errors.js';
 import { deviceOf, deviceSession } from '../guards.js';
 import { imageError } from './files.js';
 import { OFFICE_HOURS_TYPES } from '../../services/hours-ops.js';
@@ -30,6 +32,8 @@ const PushTokenBody = z.strictObject({ token: z.string().min(16).max(4096) });
 const AttachmentQuery = z.object({
   stopId: z.uuid(),
   kind: z.enum(['PHOTO', 'SCAN', 'SIGNATURE']),
+  /** Идентификаторът на снимката в телефона (инв. 23): повторената заявка не създава втори файл. */
+  clientId: z.uuid().optional(),
 });
 
 export function driverRoutes(deps: AppDeps): Router {
@@ -76,13 +80,12 @@ export function driverRoutes(deps: AppDeps): Router {
     if (s) events.emit(companyId, { type: 'session', tripId: s.tripId });
   });
   const positionsArrived = bestEffort(
-    async (companyId: string, sessionId: string): Promise<void> => {
-      const s = await deps.db.trackingSession.findFirst({
-        where: { id: sessionId, companyId },
-        select: { tripId: true },
-      });
+    async (companyId: string, tripId: string, accepted: AcceptedSample[]): Promise<void> => {
       // Само сигнал „има нова позиция“; самата позиция се чете през /live с проверка на ролята (инв. 18).
-      if (s) events.emit(companyId, { type: 'position', tripId: s.tripId });
+      events.emit(companyId, { type: 'position', tripId });
+      // Пристигането в зоната и ETA (инв. 107): само при включени модул и флагове, проверени под заключване.
+      await noteArrivals(deps.db, companyId, tripId, accepted);
+      await queueTripEta(deps.db, await settingsOf(deps).routing(), companyId, tripId);
     },
   );
 
@@ -204,8 +207,8 @@ export function driverRoutes(deps: AppDeps): Router {
     const body = parse(PositionsBody, req.body);
     const dev = deviceOf(res);
     const out = await ingestPositions(deps.db, dev, body.sessionId, body.samples, nowOf(deps));
-    if (out.accepted > 0) await positionsArrived(dev.companyId, body.sessionId);
-    res.json(out);
+    if (out.result.accepted > 0) await positionsArrived(dev.companyId, out.tripId, out.accepted);
+    res.json(out.result);
   });
 
   /**
@@ -232,13 +235,42 @@ export function driverRoutes(deps: AppDeps): Router {
       });
       if (!stop) throw notFound();
       if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(400, 'EMPTY_BODY');
+      // Повтор след прекъсната връзка: файлът вече е тук — връща се той, без нов запис.
+      const earlier = () =>
+        q.clientId
+          ? deps.db.attachment.findUnique({
+              where: {
+                createdByDeviceId_clientId: {
+                  createdByDeviceId: dev.deviceId,
+                  clientId: q.clientId,
+                },
+              },
+              select: { id: true, stopId: true },
+            })
+          : null;
+      const known = await earlier();
+      if (known) {
+        if (known.stopId !== stop.id) throw new HttpError(409, 'CLIENT_ID_REUSED');
+        res.status(200).json({ id: known.id });
+        return;
+      }
       const stored = await storeImage(deps.db, deps.config, {
         companyId: dev.companyId,
         stopId: stop.id,
         kind: q.kind,
         raw: req.body,
         createdByDeviceId: dev.deviceId,
-      }).catch(imageError);
+        clientId: q.clientId ?? null,
+      }).catch(async (e: unknown) => {
+        // Две паралелни заявки със същия clientId: втората вижда първата.
+        const raced = isUniqueViolation(e) ? await earlier() : null;
+        if (raced?.stopId === stop.id) return { id: raced.id, repeated: true };
+        return imageError(e);
+      });
+      if ('repeated' in stored) {
+        res.status(200).json({ id: stored.id });
+        return;
+      }
       await stopsChanged(dev.companyId, [stop.id]);
       res.status(201).json(stored);
     },

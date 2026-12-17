@@ -1,7 +1,7 @@
 // frontend/src/pages/FormsPage.jsx
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import DiscordChannelSelect, { DiscordRoleSelect } from "../components/DiscordPicker";
+import DiscordChannelSelect, { RoleField } from "../components/DiscordPicker";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, GitBranch, ChevronDown, ChevronUp, Pencil, FileText, Send } from "../components/icons";
 import { getForms, createForm, updateForm, deleteForm, spawnForm } from "../api";
@@ -12,6 +12,10 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import EmptyState from "../components/EmptyState";
 import { useT } from "../contexts/I18nContext";
 import { useToast } from "../contexts/ToastContext";
+import TicketSettingsFields from "../components/TicketSettingsFields";
+import HelpTip from "../components/HelpTip";
+import { TICKET_UI_DEFAULTS, settingsToUi, uiToSettings } from "../components/ticketSettings";
+import { reminderHoursToPayload, reminderIncomplete } from "../components/applicationReminder";
 
 // value → преводен ключ; label се резолвва при рендиране (t() е hook, живее
 // в компонента, не на модулно ниво).
@@ -49,11 +53,16 @@ function formToState(f) {
     removeRoleIds:  (f.removeRoleIds || []).join(","),
     managerRoleIds: (f.managerRoleIds || []).join(","),
     pingRoleIds:    (f.pingRoleIds || []).join(","),
+    // 3.13.0 — напомняне за нерешена кандидатура (празно = изключено).
+    reminderRoleIds:    (f.reminderRoleIds || []).join(","),
+    reminderAfterHours: f.reminderAfterHours ? String(f.reminderAfterHours) : "",
     acceptMessage:  f.acceptMessage || "",
     denyMessage:    f.denyMessage || "",
     cooldownSeconds: f.cooldownSeconds || 0,
     maxSubmissions:  f.maxSubmissions || "",
     closed:          !!f.closedAt,
+    // v60 — настройките на тикета, отворен от тази форма (липсващ ключ → подразбиране).
+    ticketSettings: settingsToUi(f.ticketSettings),
     questions: f.questions.map((q) => ({
       label: q.label,
       placeholder: q.placeholder || "",
@@ -82,13 +91,25 @@ const defaultForm = () => ({
   removeRoleIds:  "",
   managerRoleIds: "",
   pingRoleIds:    "",
+  reminderRoleIds:    "",
+  reminderAfterHours: "",
   acceptMessage:  "",
   denyMessage:    "",
   cooldownSeconds: 0,
   maxSubmissions:  "",
   closed:          false,
+  ticketSettings: { ...TICKET_UI_DEFAULTS },
   questions: [defaultQuestion()],
 });
+
+// Discord: падащо меню с до 25 опции по 100 знака, без повторени стойности.
+// Ботът реже и маха излишното (selectChoiceValues) — тук човекът го вижда ПРЕДИ
+// кандидатите да видят непълен списък (одит 15.12.2026).
+function choicesOverLimit(text) {
+  const list = (text || "").split("\n").map((c) => c.trim()).filter(Boolean);
+  const cut = list.map((c) => c.slice(0, 100));
+  return list.length > 25 || list.some((c) => c.length > 100) || new Set(cut).size !== cut.length;
+}
 
 export default function FormsPage() {
   const { serverId } = useParams();
@@ -206,11 +227,14 @@ export default function FormsPage() {
       removeRoleIds:  csvToArray(form.removeRoleIds),
       managerRoleIds: csvToArray(form.managerRoleIds),
       pingRoleIds:    csvToArray(form.pingRoleIds),
+      reminderRoleIds:    csvToArray(form.reminderRoleIds),
+      reminderAfterHours: reminderHoursToPayload(form.reminderAfterHours),
       acceptMessage:  form.acceptMessage || null,
       denyMessage:    form.denyMessage || null,
       cooldownSeconds: Number(form.cooldownSeconds) || 0,
       maxSubmissions:  form.maxSubmissions ? Number(form.maxSubmissions) : null,
       closed:          !!form.closed,
+      ticketSettings: uiToSettings(form.ticketSettings),
       questions: form.questions.map(({ _choicesText, choices: _c, ...q }) => ({
         ...q,
         minLength: q.minLength ? Number(q.minLength) : undefined,
@@ -290,81 +314,90 @@ export default function FormsPage() {
             })}
           </div>
 
+          {/* Списък, не таблица с колони. До 3.15.0 заглавният ред и всеки ред бяха ОТДЕЛНИ
+              решетки (`minmax(0,1fr) 7rem auto`): колоната „auto“ с полетата за публикуване
+              взимаше цялата си широчина, името падаше до една дума на ред, а „Въпроси“ от
+              заглавието не стоеше над броя (собственикът, снимка от iPad 16.12.2026). Сега
+              горният ред носи името, типа, броя въпроси и иконите; публикуването е отделен ред
+              отдолу — колкото и да е тесен екранът, то не смачква името. */}
           <div className="cs-card !p-0 overflow-hidden">
-            <div className="hidden md:grid grid-cols-[minmax(0,1fr)_7rem_auto] gap-4 px-5 py-3 border-b border-cs-line text-xs font-semibold text-cs-dim">
-              <span>{t("common.name")}</span>
-              <span>{t("forms.questions")}</span>
-              <span className="text-right">{t("tickets.col.actions")}</span>
-            </div>
             <ul className="divide-y divide-cs-line/70">
               {forms.filter((f) => typeFilter === "all" || (typeFilter === "application") === !!f.isApplication).map((f) => (
-                <li key={f.id} className="px-5 py-4 hover:bg-cs-panel/30 transition-colors">
-                  <div className="grid md:grid-cols-[minmax(0,1fr)_7rem_auto] gap-x-4 gap-y-3 md:items-center">
-                    <div className="flex items-start gap-3 min-w-0">
-                      <span className="cs-icon-tile !w-10 !h-10">
-                        <FileText className="w-5 h-5" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="!text-base !font-semibold text-cs-text">{f.name}</h3>
-                          <span className={f.isApplication ? "cs-badge-premium" : "cs-badge-muted"}>
-                            {f.isApplication ? t("forms.type.application") : t("forms.type.ticket")}
-                          </span>
-                        </div>
-                        {f.description && <p className="text-xs text-cs-muted mt-0.5">{f.description}</p>}
-                        {/* Въпросите — кратък преглед */}
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {f.questions.map((q, i) => (
-                            <span key={q.id} className="bg-cs-bg border border-cs-line text-cs-muted text-xs px-2 py-0.5 rounded-md">
-                              {i + 1}. {q.label.slice(0, 30)}{q.label.length > 30 ? "…" : ""}
-                              {Object.keys(q.branches || {}).length > 0 && (
-                                <GitBranch className="w-3 h-3 inline ml-1 text-cs-cyan" aria-hidden="true" />
-                              )}
+                <li key={f.id} data-form-row className="px-4 sm:px-5 py-4 hover:bg-cs-panel/30 transition-colors">
+                  <div className="flex items-start gap-3">
+                    {/* На тесен телефон иконата отстъпва мястото си на името и въпросите. */}
+                    <span className="cs-icon-tile !w-10 !h-10 flex-none !hidden sm:!flex">
+                      <FileText className="w-5 h-5" aria-hidden="true" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start gap-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                            <h3 className="!text-base !font-semibold text-cs-text break-words min-w-0">{f.name}</h3>
+                            <span className={f.isApplication ? "cs-badge-premium" : "cs-badge-muted"}>
+                              {f.isApplication ? t("forms.type.application") : t("forms.type.ticket")}
                             </span>
-                          ))}
+                            <span className="text-xs text-cs-dim tabular-nums whitespace-nowrap">
+                              {t("forms.questions")}: <span className="text-cs-text">{f.questions.length}</span>
+                            </span>
+                          </div>
+                          {f.description && <p className="text-xs text-cs-muted mt-1 break-words">{f.description}</p>}
+                          {/* Въпросите — кратък преглед */}
+                          {f.questions.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1">
+                              {f.questions.map((q, i) => (
+                                <span key={q.id} className="bg-cs-bg border border-cs-line text-cs-muted text-xs px-2 py-0.5 rounded-md">
+                                  {i + 1}. {q.label.slice(0, 30)}{q.label.length > 30 ? "…" : ""}
+                                  {Object.keys(q.branches || {}).length > 0 && (
+                                    <GitBranch className="w-3 h-3 inline ml-1 text-cs-cyan" aria-hidden="true" />
+                                  )}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 flex-none">
+                          <button
+                            aria-label={t("forms.edit")}
+                            title={t("forms.edit")}
+                            className="rounded-md text-cs-muted hover:text-cs-cyan hover:bg-cs-panel transition-colors p-2"
+                            onClick={() => { setEditingId(f.id); setForm(formToState(f)); setEditing(true); }}
+                          >
+                            <Pencil className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            aria-label={t("forms.delete")}
+                            title={t("forms.delete")}
+                            className="rounded-md text-cs-muted hover:text-danger hover:bg-danger/10 transition-colors p-2"
+                            onClick={() => handleDelete(f)}
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
                         </div>
                       </div>
-                    </div>
-                    <div className="text-sm text-cs-text tabular-nums">
-                      <span className="md:hidden text-cs-dim">{t("forms.questions")}: </span>{f.questions.length}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                      {/* Spawn input — постът отива в канала с това ID (като при панелите) */}
-                      <div className="flex-1 min-w-[11rem] sm:flex-none sm:w-44">
-                        <DiscordChannelSelect kind="text" ariaLabel={t("forms.spawnChannelAria")} value={spawnInputs[f.id] || ""}
-                          onChange={(v) => setSpawnInputs((s) => ({ ...s, [f.id]: v }))} />
+                      {/* Публикуване — постът отива в избрания канал (като при панелите) */}
+                      <div className="mt-3 pt-3 border-t border-cs-line/60 flex flex-wrap items-center gap-2">
+                        <div className="flex-1 min-w-[11rem] sm:flex-none sm:w-56">
+                          <DiscordChannelSelect kind="text" ariaLabel={t("forms.spawnChannelAria")} value={spawnInputs[f.id] || ""}
+                            onChange={(v) => setSpawnInputs((s) => ({ ...s, [f.id]: v }))} />
+                        </div>
+                        <input
+                          className="cs-input flex-1 min-w-[9rem] sm:flex-none sm:w-44"
+                          maxLength={80}
+                          aria-label={t("forms.spawn.buttonLabel")}
+                          placeholder={t("forms.spawn.buttonPlaceholder")}
+                          value={labelInputs[f.id] || ""}
+                          onChange={(e) => setLabelInputs((s) => ({ ...s, [f.id]: e.target.value }))}
+                        />
+                        <button
+                          className="cs-btn-primary cs-btn-sm flex items-center gap-1 disabled:opacity-40"
+                          disabled={!spawnInputs[f.id] || spawnMut.isPending}
+                          onClick={() => spawnMut.mutate({ formId: f.id, channelId: spawnInputs[f.id].trim(), buttonLabel: (labelInputs[f.id] || "").trim() })}
+                        >
+                          <Send className="w-3.5 h-3.5" aria-hidden="true" /> {t("common.postToChannel")}
+                        </button>
+                        <HelpTip k="help.forms.post" />
                       </div>
-                      <input
-                        className="cs-input flex-1 min-w-[9rem] sm:flex-none sm:w-36"
-                        maxLength={80}
-                        aria-label={t("forms.spawn.buttonLabel")}
-                        placeholder={t("forms.spawn.buttonPlaceholder")}
-                        value={labelInputs[f.id] || ""}
-                        onChange={(e) => setLabelInputs((s) => ({ ...s, [f.id]: e.target.value }))}
-                      />
-                      <button
-                        className="cs-btn-primary cs-btn-sm flex items-center gap-1 disabled:opacity-40"
-                        disabled={!spawnInputs[f.id] || spawnMut.isPending}
-                        onClick={() => spawnMut.mutate({ formId: f.id, channelId: spawnInputs[f.id].trim(), buttonLabel: (labelInputs[f.id] || "").trim() })}
-                      >
-                        <Send className="w-3.5 h-3.5" aria-hidden="true" /> {t("common.postToChannel")}
-                      </button>
-                      <button
-                        aria-label={t("forms.edit")}
-                        title={t("forms.edit")}
-                        className="rounded-md text-cs-muted hover:text-cs-cyan hover:bg-cs-panel transition-colors p-1.5"
-                        onClick={() => { setEditingId(f.id); setForm(formToState(f)); setEditing(true); }}
-                      >
-                        <Pencil className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                      <button
-                        aria-label={t("forms.delete")}
-                        title={t("forms.delete")}
-                        className="rounded-md text-cs-muted hover:text-danger hover:bg-danger/10 transition-colors p-1.5 flex-shrink-0"
-                        onClick={() => handleDelete(f)}
-                      >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
-                      </button>
                     </div>
                   </div>
                 </li>
@@ -392,11 +425,11 @@ export default function FormsPage() {
               <div className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block">
-                    <span className="cs-label">{t("ui.formNameReq")}</span>
+                    <span className="cs-label">{t("ui.formNameReq")}<HelpTip k="help.forms.name" /></span>
                     <input className="cs-input" required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder={t("forms.ph.staffApp")} />
                   </label>
                   <label className="block">
-                    <span className="cs-label">{t("ui.type")}</span>
+                    <span className="cs-label">{t("ui.type")}<HelpTip k="help.forms.type" /></span>
                     <select className="cs-input" value={String(form.isApplication)} onChange={(e) => setForm((f) => ({ ...f, isApplication: e.target.value === "true" }))}>
                       <option value="false">{t("forms.type.ticket")}</option>
                       <option value="true">{t("forms.type.application")}</option>
@@ -404,18 +437,49 @@ export default function FormsPage() {
                   </label>
                 </div>
                 <label className="block">
-                  <span className="cs-label">{t("common.description")}</span>
+                  <span className="cs-label">{t("common.description")}<HelpTip k="help.forms.description" /></span>
                   <input className="cs-input" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} placeholder={t("forms.ph.shortDesc")} />
                 </label>
                 {form.isApplication && (
                   <label className="block">
-                    <span className="cs-label">{t("forms.reviewChannel")}</span>
+                    <span className="cs-label">{t("forms.reviewChannel")}<HelpTip k="help.forms.reviewChannel" /></span>
                     <DiscordChannelSelect
                       kind="text"
                       value={form.reviewChannelId}
                       onChange={(v) => setForm((f) => ({ ...f, reviewChannelId: v }))}
                     />
+                    {!form.reviewChannelId && (
+                      <p className="text-xs text-warning mt-1" role="status">{t("forms.noReviewChannel")}</p>
+                    )}
                   </label>
+                )}
+
+                {/* Кого тагва ботът при нова кандидатура — беше скрито в „Разширени“,
+                    макар да не е Premium (заявка 15.12.2026). */}
+                {form.isApplication && (
+                  <RoleField label={t("ui.pingRolesOnSubmit")} help="help.forms.pingRoles" multi value={form.pingRoleIds} onChange={(v) => setForm((f) => ({ ...f, pingRoleIds: v }))}
+                    requireAssignable={false} requireMentionable />
+                )}
+
+                {/* 3.13.0 — никоя кандидатура не потъва: без решение след X часа ботът
+                    тагва тези роли под съобщението за преглед (до 3 пъти). */}
+                {form.isApplication && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="sm:col-span-2">
+                      <RoleField label={t("ui.reminderRoles")} help="help.forms.reminderRoles" multi value={form.reminderRoleIds} onChange={(v) => setForm((f) => ({ ...f, reminderRoleIds: v }))}
+                        requireAssignable={false} requireMentionable />
+                    </div>
+                    <label className="block">
+                      <span className="cs-label">{t("ui.reminderAfterHours")}<HelpTip k="help.forms.reminderAfterHours" /></span>
+                      <input className="cs-input" type="number" min="1" max="720" step="1" inputMode="numeric"
+                        value={form.reminderAfterHours}
+                        onChange={(e) => setForm((f) => ({ ...f, reminderAfterHours: e.target.value }))}
+                        placeholder={t("ui.ph.reminderOff")} />
+                    </label>
+                    {reminderIncomplete(form.reminderRoleIds, form.reminderAfterHours) && (
+                      <p className="sm:col-span-3 text-xs text-warning" role="status">{t("forms.reminderIncomplete")}</p>
+                    )}
+                  </div>
                 )}
 
                 {/* Категорията, в която пада „Open a ticket“ от ревюто. Беше поле за
@@ -423,26 +487,28 @@ export default function FormsPage() {
                     минава през Developer Mode, за да я намери. (08.08.2026) */}
                 {form.isApplication && (
                   <label className="block">
-                    <span className="cs-label">{t("forms.discussCategory")}</span>
+                    <span className="cs-label">{t("forms.discussCategory")}<HelpTip k="help.forms.discussCategory" /></span>
                     <DiscordChannelSelect
                       kind="category"
                       value={form.discussCategoryId}
                       onChange={(v) => setForm((f) => ({ ...f, discussCategoryId: v }))}
                       emptyLabel={t("picker.autoPick")}
                     />
-                    <p className="text-xs text-cs-dim mt-1">{t("forms.discussCategoryHint")}</p>
                   </label>
                 )}
 
-                <label className="block">
-                  <span className="cs-label">{t("forms.transcriptChannel")}</span>
-                  <DiscordChannelSelect
-                    kind="text"
-                    value={form.transcriptChannelId}
-                    onChange={(v) => setForm((f) => ({ ...f, transcriptChannelId: v }))}
-                  />
-                  <p className="text-xs text-cs-dim mt-1">{t("ui.hint.transcriptOff")}</p>
-                </label>
+                {/* Транскриптът на кандидатурата. Тикет-формата има свой канал в
+                    „Настройки на тикета“ — два канала един до друг объркваха (v60). */}
+                {form.isApplication && (
+                  <label className="block">
+                    <span className="cs-label">{t("forms.transcriptChannel")}<HelpTip k="help.forms.transcriptChannel" /></span>
+                    <DiscordChannelSelect
+                      kind="text"
+                      value={form.transcriptChannelId}
+                      onChange={(v) => setForm((f) => ({ ...f, transcriptChannelId: v }))}
+                    />
+                  </label>
+                )}
 
                 {/* ─── Appy.bot-style fields (application forms only) ─── */}
                 {form.isApplication && (
@@ -458,47 +524,31 @@ export default function FormsPage() {
                         </div>
                       )}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <label className="block">
-                          <span className="cs-label">{t("ui.acceptAddRoles")}</span>
-                          <DiscordRoleSelect multi value={form.acceptRoleIds} onChange={(v) => setForm((f) => ({ ...f, acceptRoleIds: v }))} />
-                        </label>
-                        <label className="block">
-                          <span className="cs-label">{t("ui.acceptRemoveRoles")}</span>
-                          <DiscordRoleSelect multi value={form.removeRoleIds} onChange={(v) => setForm((f) => ({ ...f, removeRoleIds: v }))} requireAssignable={false} />
-                        </label>
+                        <RoleField label={t("ui.acceptAddRoles")} help="help.forms.acceptAdd" multi value={form.acceptRoleIds} onChange={(v) => setForm((f) => ({ ...f, acceptRoleIds: v }))} />
+                        <RoleField label={t("ui.acceptRemoveRoles")} help="help.forms.acceptRemove" multi value={form.removeRoleIds} onChange={(v) => setForm((f) => ({ ...f, removeRoleIds: v }))} requireAssignable={false} />
                       </div>
+                      <RoleField label={t("ui.denyAddRoles")} help="help.forms.denyAdd" multi value={form.denyRoleIds} onChange={(v) => setForm((f) => ({ ...f, denyRoleIds: v }))} />
+                      <RoleField label={t("ui.appManagers")} help="help.forms.managers" multi value={form.managerRoleIds} onChange={(v) => setForm((f) => ({ ...f, managerRoleIds: v }))} requireAssignable={false} />
                       <label className="block">
-                        <span className="cs-label">{t("ui.denyAddRoles")}</span>
-                        <DiscordRoleSelect multi value={form.denyRoleIds} onChange={(v) => setForm((f) => ({ ...f, denyRoleIds: v }))} />
-                      </label>
-                      <label className="block">
-                        <span className="cs-label">{t("ui.appManagers")}</span>
-                        <DiscordRoleSelect multi value={form.managerRoleIds} onChange={(v) => setForm((f) => ({ ...f, managerRoleIds: v }))} requireAssignable={false} />
-                      </label>
-                      <label className="block">
-                        <span className="cs-label">{t("ui.pingRolesOnSubmit")}</span>
-                        <DiscordRoleSelect multi value={form.pingRoleIds} onChange={(v) => setForm((f) => ({ ...f, pingRoleIds: v }))} requireAssignable={false} />
-                      </label>
-                      <label className="block">
-                        <span className="cs-label">{t("forms.acceptDm", { user: "{user}", note: "{note}" })}</span>
+                        <span className="cs-label">{t("forms.acceptDm", { user: "{user}", note: "{note}" })}<HelpTip k="help.forms.acceptDm" /></span>
                         <textarea className="cs-textarea" rows={3} value={form.acceptMessage} onChange={(e) => setForm((f) => ({ ...f, acceptMessage: e.target.value }))} placeholder={t("ui.ph.acceptDm")} />
                       </label>
                       <label className="block">
-                        <span className="cs-label">{t("ui.denyDmMessage")}</span>
+                        <span className="cs-label">{t("ui.denyDmMessage")}<HelpTip k="help.forms.denyDm" /></span>
                         <textarea className="cs-textarea" rows={3} value={form.denyMessage} onChange={(e) => setForm((f) => ({ ...f, denyMessage: e.target.value }))} placeholder={t("ui.ph.denyDm")} />
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <label className="block">
-                          <span className="cs-label">{t("ui.cooldownSec")}</span>
+                          <span className="cs-label">{t("ui.cooldownSec")}<HelpTip k="help.forms.cooldown" /></span>
                           <input className="cs-input" type="number" min="0" value={form.cooldownSeconds} onChange={(e) => setForm((f) => ({ ...f, cooldownSeconds: e.target.value }))} placeholder={t("ui.zeroNone")} />
                         </label>
                         <label className="block">
-                          <span className="cs-label">{t("ui.maxSubmissions")}</span>
+                          <span className="cs-label">{t("ui.maxSubmissions")}<HelpTip k="help.forms.maxSubmissions" /></span>
                           <input className="cs-input" type="number" min="0" value={form.maxSubmissions} onChange={(e) => setForm((f) => ({ ...f, maxSubmissions: e.target.value }))} placeholder={t("forms.ph.maxSub")} />
                         </label>
-                        <label className="flex items-center gap-2 mt-6">
+                        <label className="flex flex-wrap items-center gap-2 mt-6">
                           <input type="checkbox" checked={form.closed} onChange={(e) => setForm((f) => ({ ...f, closed: e.target.checked }))} className="accent-cs-cyan" />
-                          <span className="text-sm text-cs-muted">{t("forms.appsClosed")}</span>
+                          <span className="flex-1 min-w-0 text-sm text-cs-muted">{t("forms.appsClosed")}<HelpTip k="help.forms.closed" /></span>
                         </label>
                       </div>
                     </div>
@@ -506,11 +556,20 @@ export default function FormsPage() {
                 )}
               </div>
 
+              {/* v60 — екипът, тагът, каналите, съобщенията и автоматизацията на тикета.
+                  Кандидатурата не отваря тикет — при нея важи само вратата за верификация. */}
+              <TicketSettingsFields
+                value={form.ticketSettings}
+                onChange={(fn) => setForm((f) => ({ ...f, ticketSettings: fn(f.ticketSettings) }))}
+                isPremium={isPremium}
+                only={form.isApplication ? "gate" : undefined}
+              />
+
               {/* Questions */}
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-semibold text-cs-text">{t("forms.questionsCount", { n: form.questions.length })}</h3>
-                  <button type="button" onClick={addQuestion} className="text-cs-cyan hover:text-cs-cyan text-sm transition-colors flex items-center gap-1">
+                  <button type="button" onClick={addQuestion} className="text-cs-cyan hover:text-cs-cyan text-sm transition-colors flex items-center gap-1 min-h-[24px]">
                     <Plus className="w-3 h-3" aria-hidden="true" /> {t("forms.addQuestion")}
                   </button>
                 </div>
@@ -547,11 +606,11 @@ export default function FormsPage() {
                         <div className="px-3 pb-3 border-t border-white/5 pt-3 space-y-3">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <label className="block">
-                              <span className="cs-label text-xs">{t("forms.questionLabel")}</span>
+                              <span className="cs-label text-xs">{t("forms.questionLabel")}<HelpTip k="help.forms.qLabel" /></span>
                               <input className="cs-input py-1.5 text-sm" required value={q.label} onChange={(e) => updateQuestion(i, "label", e.target.value)} placeholder={t("forms.ph.question")} />
                             </label>
                             <label className="block">
-                              <span className="cs-label text-xs">{t("ui.type")}</span>
+                              <span className="cs-label text-xs">{t("ui.type")}<HelpTip k="help.forms.qType" /></span>
                               <select className="cs-input py-1.5 text-sm" value={q.type} onChange={(e) => updateQuestion(i, "type", e.target.value)}>
                                 {QUESTION_TYPES.map((qt) => <option key={qt.value} value={qt.value}>{t(qt.key)}</option>)}
                               </select>
@@ -559,32 +618,34 @@ export default function FormsPage() {
                           </div>
 
                           <label className="block">
-                            <span className="cs-label text-xs">{t("forms.placeholder")}</span>
+                            <span className="cs-label text-xs">{t("forms.placeholder")}<HelpTip k="help.forms.qPlaceholder" /></span>
                             <input className="cs-input py-1.5 text-sm" value={q.placeholder} onChange={(e) => updateQuestion(i, "placeholder", e.target.value)} placeholder={t("forms.ph.hint")} />
                           </label>
 
                           <div className="flex items-center gap-3">
-                            <label className="flex items-center gap-2 text-sm text-cs-text cursor-pointer">
+                            <label className="flex flex-wrap items-center gap-2 text-sm text-cs-text cursor-pointer">
                               <input type="checkbox" className="rounded" checked={q.required} onChange={(e) => updateQuestion(i, "required", e.target.checked)} />
-                              {t("forms.required")}
+                              <span className="flex-1 min-w-0">{t("forms.required")}<HelpTip k="help.forms.qRequired" /></span>
                             </label>
                             <label className="block flex-1">
-                              <span className="cs-label text-xs">{t("forms.minLength")}</span>
+                              <span className="cs-label text-xs">{t("forms.minLength")}<HelpTip k="help.forms.qMin" /></span>
                               <input type="number" className="cs-input py-1 text-sm" value={q.minLength} onChange={(e) => updateQuestion(i, "minLength", e.target.value)} placeholder="0" />
                             </label>
                             <label className="block flex-1">
-                              <span className="cs-label text-xs">{t("forms.maxLength")}</span>
+                              <span className="cs-label text-xs">{t("forms.maxLength")}<HelpTip k="help.forms.qMax" /></span>
                               <input type="number" className="cs-input py-1 text-sm" value={q.maxLength} onChange={(e) => updateQuestion(i, "maxLength", e.target.value)} placeholder="1000" />
                             </label>
                           </div>
 
                           {(q.type === "SELECT" || q.type === "MULTI_SELECT") && (
                             <label className="block">
-                              <span className="cs-label text-xs flex items-center gap-1">
-                                <GitBranch className="w-3 h-3 text-cs-cyan" aria-hidden="true" /> {t("forms.choices")}
+                              <span className="cs-label text-xs flex flex-wrap items-center gap-1">
+                                <GitBranch className="w-3 h-3 text-cs-cyan" aria-hidden="true" /> {t("forms.choices")}<HelpTip k="help.forms.qChoices" />
                               </span>
                               <textarea className="cs-input text-sm" rows={4} value={q._choicesText} onChange={(e) => updateQuestion(i, "_choicesText", e.target.value)} placeholder={t("forms.choicesPh")} />
-                              <p className="text-xs text-cs-muted mt-1">{t("forms.choicesHint")}</p>
+                              {choicesOverLimit(q._choicesText) && (
+                                <p className="text-xs text-warning mt-1" role="status">{t("forms.choicesLimit")}</p>
+                              )}
                             </label>
                           )}
                         </div>

@@ -11,7 +11,13 @@ vi.mock("axios", () => ({
 }));
 const createTicketFromPanel = vi.fn(async () => ({ ok: true }));
 const checkVerificationGate = vi.fn(() => ({ allowed: true }));
-vi.mock("../events/interactionCreate.js", () => ({ createTicketFromPanel: (...a) => createTicketFromPanel(...a), checkVerificationGate: (...a) => checkVerificationGate(...a) }));
+// Панел само с форми се насочва от routeFormOnlyPanel (3.12); тук панелът е без форма → false.
+const routeFormOnlyPanel = vi.fn(async () => false);
+vi.mock("../events/interactionCreate.js", () => ({
+  createTicketFromPanel: (...a) => createTicketFromPanel(...a),
+  checkVerificationGate: (...a) => checkVerificationGate(...a),
+  routeFormOnlyPanel: (...a) => routeFormOnlyPanel(...a),
+}));
 
 const { submitFormAnswers } = await import("../utils/formSession.js");
 const newCmd = (await import("../commands/new.js")).default;

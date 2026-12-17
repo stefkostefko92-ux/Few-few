@@ -89,11 +89,46 @@ ZIP отпреди месец.
   „`cp .env.example`". После `SupremeDiscordBot/deploy.sh` (Docker Compose
   билд + вдигане; миграциите се пускат от backend entrypoint-а; регистрира slash командите).
   Health на публичния frontend порт `127.0.0.1:8080`; останалите services са вътрешни.
-  **Бекъпи:** `pg_dump` ПРЕДИ миграциите в `/var/backups/supreme/pre-deploy-<TS>.dump`
-  (провал на дъмпа спира деплоя), а след успешен health се инсталира дневният
-  криптиран бекъп (`supreme-backup.timer`, 03:00 UTC, 30 дни задържане — DPA §5.1).
-  Еднократно ръчно: паролата `/root/.supreme-backup-pass` + първи тестов restore →
-  `SupremeDiscordBot/deploy/BACKUP.md`.
+  **Бекъпи:** `pg_dump` ПРЕДИ миграциите, по тръба направо към `gpg` (AES-256, същата
+  парола `SUPREME_BACKUP_PASS_FILE`, по подразбиране `/root/.supreme-backup-pass`) →
+  `/var/backups/supreme/pre-deploy-<TS>.dump.gpg` (600); явен дъмп не докосва диска.
+  Fail-closed: липсва `gpg` или паролата, `pg_dump`/`gpg` пада или декриптираното не
+  започва с `PGDMP` → деплоят спира с причината и командата за поправка (изключение:
+  няма работещ `supremebot_postgres` при пръв деплой → снимката се прескача). Задържане:
+  след успешна снимка се трият по-старите от 30 дни и остават най-много 5; дневният
+  таймер чисти по-старите от 30 дни и без деплой. Старите явни `pre-deploy-*.dump` и
+  `pre-restore-*.dump` отпреди криптирането се трият сами над 30 дни; по-новите —
+  деплоят предупреждава с броя им и командата
+  `rm -f /var/backups/supreme/pre-deploy-*.dump /var/backups/supreme/pre-restore-*.dump`. След успешен health се инсталира
+  дневният криптиран бекъп (`supreme-backup.timer`, 03:00 UTC, 30 дни задържане — DPA §5.1).
+  Еднократно ръчно: паролата `/root/.supreme-backup-pass` (без нея няма и деплой, щом
+  базата върви) + първи тестов restore → `SupremeDiscordBot/deploy/BACKUP.md`.
+  От 3.18.0 `deploy.sh` спира **преди** подмяната на контейнерите, ако `ENCRYPTION_KEY` в
+  `backend/.env` не е 64 hex знака или `agency-sunset.mjs --check` върне 1 (вдига само
+  `postgres` с `--no-recreate --wait`; работещите контейнери не се пипат). След миграция v65
+  откат на кода към <3.18.0 не се поддържа — `supreme_rollback_hint` го казва и не предлага
+  `SKIP_SCHEMA_CHECK` (`SupremeDiscordBot/deploy/RELEASE-3.18.0.md`).
+  **Access лог на обратния прокси на хоста (VP5/LG10).** Политиката обещава, че браузърът,
+  препращачът и query низът не се пазят. Двата лога в репото го спазват (контейнерният nginx
+  с формат `supreme_noargs`, backend без UA/referrer), но сайт-блокът на хоста за
+  `supremebot.carbonstealth.eu` не е в репото и вижда клиентското IP, UA и пълния адрес.
+  Проверка **само за четене** на сървъра:
+  ```bash
+  sudo grep -rlsF 'supremebot.carbonstealth.eu' /etc/nginx /etc/caddy
+  sudo grep -rnsE 'supremebot\.carbonstealth\.eu|access_log|^[[:space:]]*log([[:space:]]|\{|$)' /etc/nginx /etc/caddy
+  ```
+  Тълкуване: nginx `server` блок без собствен `access_log` наследява този от `http` (в Ubuntu —
+  `/var/log/nginx/access.log`, формат `combined` с UA и referrer) — това **не** е изключено.
+  Caddy без `log` в сайт-блока не пише access лог. Препоръка — като при adblock по-долу:
+  `access_log off;` в `server` блока на Supreme (nginx) или без `log` (Caddy); после
+  `sudo nginx -t && sudo systemctl reload nginx` (или `caddy validate` + reload). Готовите
+  команди (бекъп, `nginx -t`, връщане при провал, reload) са в
+  `SupremeDiscordBot/deploy/RELEASE-3.18.0.md` §1.7 — изключването на лога на хоста е
+  задължително ПРЕДИ деплоя на 3.18.0; пуска ги собственикът. От 3.18.0
+  контейнерният `frontend/nginx.conf` записва истинското IP на клиента (`set_real_ip_from`
+  за мрежата на Docker 172.16.0.0/12 и 127.0.0.1, `real_ip_header X-Forwarded-For`,
+  `real_ip_recursive on`) — така „IP“ от Политиката е вярно, а UA, referrer и query низът не
+  се пазят никъде.
 - **eternaltouch** (Eternal Touch): пренася `eternaltouch/.env` (или го генерира с random
   secrets при пръв деплой — `SMTP_PASS` остава `CHANGE_ME` за ръчно попълване веднъж),
   после `eternaltouch/deploy.sh` (Docker Compose билд + вдигане; схемата се пуска от
@@ -169,8 +204,10 @@ ZIP отпреди месец.
   на същия release; `PANEV_INDEXNOW=0` го спира. Тайните са в
   `/etc/panev/panev.env` (systemd `EnvironmentFile`, права 600) — при пръв деплой се
   генерира с random `JWT_SECRET` (без него приложението спира в продукция), `SMTP_PASS`
-  остава `CHANGE_ME`. Еднократно: DNS, nginx vhost (301 `www.` → каноничния non-www) +
-  certbot, ufw, бекъп cron → `panev/DEPLOY.md`.
+  остава `CHANGE_ME`. Дневниците на nginx (`panev_nginx_logs`, при всеки деплой):
+  подпапка `/var/log/nginx/panev` + `/etc/logrotate.d/panev` от `panev/deploy/logrotate.conf`
+  — 15-те дни от informativa. Еднократно: DNS, nginx vhost (301 `www.` → каноничния non-www) +
+  certbot, ufw, бекъп cron, vhost-ът с дневниците в подпапка → `panev/DEPLOY.md` (§4а).
 - **piuma** (Instagram контент-двигател): Docker Compose (app + worker + db + redis + вътрешен
   nginx). `.env` идва от `PIUMA_ENV` и **не се генерира** — IG ключовете идват от конзолата на
   Meta; без него piuma се пропуска като „още ненастроен“, не като провал. `pg_dump` бекъп преди
@@ -345,6 +382,7 @@ ZIP отпреди месец.
 | `PANEV_ENV` | `/etc/panev/panev.env` | тайните на panev (600, `EnvironmentFile`) |
 | `PANEV_HEALTH_URL` | `http://127.0.0.1:4102/api/health` | health на panev |
 | `PANEV_SITE` · `PANEV_INDEXNOW` | `https://panevascensori.it` · `1` | публичният адрес на panev за IndexNow (хостът от `panev/sitemap.xml` — друг хост търсачките отхвърлят) и подаването след успешен деплой (`0` го спира) |
+| `PANEV_NGINX_LOGS` · `PANEV_LOGROTATE` · `PANEV_VHOST` | `/var/log/nginx/panev` · `/etc/logrotate.d/panev` · `/etc/nginx/sites-enabled/panev.conf` | дневниците на nginx за panev: подпапката, ротацията (15 дни по informativa) и vhost-ът, в който се сверяват пътищата |
 | `OSPEDALI_DIR` | `/opt/ospedali` | път на ospedali (systemd, без билд) |
 | `OSPEDALI_HEALTH_URL` | `http://127.0.0.1:8788/healthz` | health на ospedali |
 | `ADBLOCK_WWW` | `/var/www/adblock` | www root на статичния adblock сайт |

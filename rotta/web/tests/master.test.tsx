@@ -35,6 +35,7 @@ const settings = (over: Record<string, unknown> = {}) => ({
     opencage: { ...none, source: 'env', value: {}, secretSet: true },
     osrm: none,
     firebase: none,
+    vertex: none,
     ...over,
   },
 });
@@ -221,4 +222,48 @@ test('M24: a Firebase field in the wrong form is said before the password and co
   expect(within(card).getByText('Da 6 a 20 cifre.')).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(server.calls.some((c) => c.key === 'PUT /master/settings/firebase')).toBe(false);
+});
+
+test('108: Vertex AI — the project and the service account file, no region field; the probe error is said', async () => {
+  const SA = '{"type":"service_account","project_id":"rotta-ai-eu"}';
+  const server = mockServer({
+    'GET /master/settings': () => ({ status: 200, json: settings() }),
+    'GET /master/settings/firebase/health': () => ({ status: 404, json: { error: 'NOT_FOUND' } }),
+    'PUT /master/settings/vertex': () => ({
+      status: 200,
+      json: settings({
+        vertex: { ...none, source: 'panel', value: { projectId: 'rotta-ai-eu' }, secretSet: true },
+      }),
+    }),
+    'POST /master/settings/vertex/test': () => ({
+      status: 200,
+      json: { ok: false, error: 'VERTEX_AUTH' },
+    }),
+  });
+  renderWithQuery(wrap(MASTER, <Integrations />));
+  const card = (
+    await screen.findByRole('heading', { name: 'Commesse da documenti · Vertex AI' })
+  ).closest('section') as HTMLElement;
+  expect(within(card).queryByLabelText(/Regione|Region/)).not.toBeInTheDocument();
+  await userEvent.type(within(card).getByLabelText('ID progetto Google Cloud'), 'rotta-ai-eu');
+  await userEvent.upload(
+    within(card).getByLabelText('Service account (JSON)'),
+    new File([SA], 'sa.json', { type: 'application/json' }),
+  );
+  await within(card).findByText('File caricato: si salva con «Salva».');
+  await userEvent.click(within(card).getByRole('button', { name: /Salva/ }));
+  const dialog = await screen.findByRole('dialog', { name: 'Conferma con password e codice' });
+  await userEvent.type(within(dialog).getByLabelText('Password attuale'), 'pw-master');
+  await userEvent.type(within(dialog).getByLabelText('Codice'), '123456');
+  await userEvent.click(within(dialog).getByRole('button', { name: /Conferma/ }));
+  await vi.waitFor(() =>
+    expect(server.calls.find((c) => c.key === 'PUT /master/settings/vertex')?.body).toEqual({
+      projectId: 'rotta-ai-eu',
+      secret: SA,
+      password: 'pw-master',
+      totpCode: '123456',
+    }),
+  );
+  await userEvent.click(within(card).getByRole('button', { name: /Prova/ }));
+  expect(await within(card).findByText('Google ha rifiutato il service account.')).toBeVisible();
 });

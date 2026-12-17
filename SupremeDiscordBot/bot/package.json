@@ -1,6 +1,6 @@
 {
   "name": "supreme-bot",
-  "version": "3.8.0",
+  "version": "3.18.0",
   "description": "Supreme Bot — Discord SaaS bot gateway",
   "license": "UNLICENSED",
   "private": true,
@@ -36,6 +36,7 @@
     "body-parser": "^1.20.6",
     "brace-expansion": "^5.0.9",
     "postcss": "^8.5.25",
-    "qs": "^6.16.0"
+    "qs": "^6.16.0",
+    "ws": "^8.23.0"
   }
 }

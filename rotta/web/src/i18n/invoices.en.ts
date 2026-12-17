@@ -73,12 +73,14 @@ export const invoicesEn: Record<keyof typeof invoicesIt, string> = {
   'invoice.problem.cessionario.address': 'Customer’s address',
   'invoice.problem.cessionario.postalCode': 'Customer’s postcode (5 digits)',
   'invoice.problem.cessionario.city': 'Customer’s town',
+  'invoice.problem.cessionario.sdiCodePa':
+    'A 6-character recipient code belongs to a public administration: Rotta only issues invoices between private parties (FPR12)',
   'invoice.problem.cessionario.missing': 'The customer no longer exists',
   'invoice.xml': 'Download the XML file (FatturaPA)',
   'invoice.pdf': 'Courtesy copy (PDF)',
   'invoice.sent': 'Sent to SdI',
   'invoice.sdiHelp':
-    'Rotta does not transmit to SdI: upload the XML file to the Agenzia delle Entrate “Fatture e Corrispettivi” portal or send it through your intermediary.',
+    'Without the SdI module Rotta does not transmit: upload the XML file to the Revenue Agency “Fatture e Corrispettivi” portal or send it through your intermediary. The owner can turn on sending through Invoicetronic in Integrations.',
   'invoice.err.DATE_ORDER': 'The date is earlier than the last invoice issued this year.',
   'invoice.err.FUTURE_DATE': 'The invoice date cannot be in the future.',
   'invoice.err.INVOICE_DATA': 'Required details are missing.',

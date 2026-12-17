@@ -71,6 +71,9 @@ const ERRORS: Record<string, MessageKey> = {
   INFO_CONTACT_MISSING: 'pay.err.INFO_CONTACT_MISSING',
   CONTRACT_VERSION: 'pay.set.err.CONTRACT_VERSION',
   REAUTH_FAILED: 'pay.set.err.REAUTH_FAILED',
+  // Модулите (инв. 102).
+  MODULE_ON: 'mod.err.MODULE_ON',
+  MODULE_OFF: 'mod.err.MODULE_OFF',
   // Отсъствията (инв. 92).
   ABSENCE_OVERLAP: 'abs.err.ABSENCE_OVERLAP',
   NOT_EMPLOYEE: 'abs.err.NOT_EMPLOYEE',

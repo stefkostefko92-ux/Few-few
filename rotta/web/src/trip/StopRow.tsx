@@ -12,6 +12,7 @@ import { DelayNote } from '@/board/DelayNote';
 import { commessaCode } from '@/editor/model';
 import { needsOf } from '@/editor/needs';
 import { readStateOf, type ReadState } from './read';
+import { StopPallets } from './StopPallets';
 
 /** Спирката в детайла на курса: адрес, часове, резултат, доказателства, POD и товарителница. */
 const OUTCOMES = ['DONE', 'PARTIAL', 'REFUSED', 'ABSENT'];
@@ -167,6 +168,7 @@ export function StopRow({
             <strong>{t('stop.collected', { amount: money(stop.collectedCents, tag) })}</strong>
           )}
         </p>
+        {cargo && <StopPallets stop={stop} tripId={tripId} editable={editable} />}
         {stop.status === 'PENDING' && stop.delayReason && stop.delayAt && stop.delayEtaAt && (
           <div className="mt-2">
             <DelayNote

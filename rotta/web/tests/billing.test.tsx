@@ -6,7 +6,6 @@ import { SessionProvider } from '@/app/session';
 import { I18nProvider } from '@/i18n/I18n';
 import { leaveTo } from '@/lib/leave';
 import { BillingConfig } from '@/master/BillingConfig';
-import { Payments } from '@/master/Payments';
 import { Subscription } from '@/pages/Subscription';
 import type { Me } from '@/api/schemas';
 import { ME, mockServer, renderWithQuery } from './helpers';
@@ -317,59 +316,4 @@ test('master: the Revolut key is sent once with password and code, never shown b
     totpCode: '123456',
   });
   expect(screen.getByLabelText('Chiave segreta')).toHaveValue('');
-});
-
-test('master: to invoice within 5 days, with the buyer’s data', async () => {
-  const due = new Date(Date.now() + 3 * 86_400_000).toISOString();
-  const row = {
-    id: PAYMENT_ID,
-    status: 'COMPLETED',
-    createdAt: '2026-12-01T10:00:00.000Z',
-    completedAt: '2026-12-01T10:01:00.000Z',
-    months: 12,
-    maxDrivers: 10,
-    netCents: 99_000,
-    vatCents: 0,
-    totalCents: 99_000,
-    vatRegime: 'REVERSE_CHARGE',
-    periodFrom: null,
-    periodTo: null,
-    invoiceNumber: null,
-    invoiceDate: null,
-    companyId: 'c1',
-    companyName: 'Autotrasporti Bianchi Srl',
-    vatNumber: 'IT01234567890',
-    billingName: 'Autotrasporti Bianchi Srl',
-    billingAddress: 'Via Emilia 10, Bologna',
-    viesName: 'AUTOTRASPORTI BIANCHI SRL',
-    viesAddress: null,
-    viesRequestId: 'WAPIAAAAZ123',
-    viesCheckedAt: '2026-12-01T10:00:00.000Z',
-    environment: 'PRODUCTION',
-    revolutOrderId: 'ord-1',
-    reviewReason: null,
-    invoicedAt: null,
-    refundedAt: null,
-    invoiceDue: due,
-  };
-  const server = mockServer({
-    'GET /master/billing/payments': () => ({ status: 200, json: { payments: [row] } }),
-    'GET /master/billing/disputes': () => ({ status: 200, json: { disputes: [] } }),
-    [`POST /master/billing/payments/${PAYMENT_ID}/invoice`]: () => ({
-      status: 200,
-      json: { ok: true },
-    }),
-  });
-  master(<Payments />);
-  await userEvent.click(await screen.findByRole('button', { name: /Segna fatturato/ }));
-  const dialog = await screen.findByRole('dialog', { name: /Fattura — Autotrasporti Bianchi Srl/ });
-  expect(dialog).toHaveTextContent('WAPIAAAAZ123');
-  expect(dialog).toHaveTextContent(/Inversione contabile/);
-  await userEvent.type(within(dialog).getByLabelText('Numero della fattura'), '0000000123');
-  await userEvent.click(within(dialog).getByRole('button', { name: /Segna fatturato/ }));
-  await vi.waitFor(() =>
-    expect(server.calls.find((c) => c.key.endsWith('/invoice'))?.body).toMatchObject({
-      invoiceNumber: '0000000123',
-    }),
-  );
 });

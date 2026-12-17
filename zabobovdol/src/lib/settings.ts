@@ -38,6 +38,8 @@ export const SETTING_KEYS = {
   mailFromEmail: "mail_from_email",
   mailUpdatedBy: "mail_updated_by",
   mailUpdatedAt: "mail_updated_at",
+  // Празнична украса: auto (1.12–7.01) | on | off — season-core.ts.
+  seasonalTheme: "seasonal_theme",
 } as const;
 
 // Връзка към приложението в Google Play (показва се в сайта, ако е зададена).

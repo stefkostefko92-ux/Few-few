@@ -93,36 +93,44 @@ export function Presenze() {
           </Button>
         )}
       </PageHeader>
-      <div className="flex flex-col gap-6">
-        {g?.closable && openEmployees && (
-          <Notice tone="error">
-            {t('pay.remind', {
-              month: monthLabel(month, tag),
-              date: dayLabel(g.closeBy, tag, { weekday: undefined, year: 'numeric' }),
-            })}
-          </Notice>
-        )}
-        {closed !== null && <Notice tone="ok">{t('pay.closed', { n: closed })}</Notice>}
-        {!exportable && <p className="text-[13px] text-ink-3">{t('pay.exportBlocked')}</p>}
-        <Panel className="p-4">
-          <div className="mb-3">
-            <SourceLegend absences={absences} />
-          </div>
+      {/* Until the month arrives only a placeholder of the grid's height: the reminder, the notes and the panels
+          below appear in one frame with it, instead of pushing each other down (CLS). */}
+      {!g ? (
+        <Panel className="min-h-96 p-4">
           <QueryState query={grid} />
-          {g && g.drivers.length === 0 && <Empty icon="Group" text={t('pay.none')} />}
-          {g && g.drivers.length > 0 && <PayrollGrid grid={g} onOpen={(row) => setOpen(row.id)} />}
         </Panel>
-        <p className="text-[13px] text-ink-3">{t('pay.disclaimer')}</p>
-        {absences && g && (
-          <Panel className="p-6">
-            <Absences month={month} drivers={g.drivers} />
+      ) : (
+        <div className="flex flex-col gap-6">
+          {g.closable && openEmployees && (
+            <Notice tone="error">
+              {t('pay.remind', {
+                month: monthLabel(month, tag),
+                date: dayLabel(g.closeBy, tag, { weekday: undefined, year: 'numeric' }),
+              })}
+            </Notice>
+          )}
+          {closed !== null && <Notice tone="ok">{t('pay.closed', { n: closed })}</Notice>}
+          {!exportable && <p className="text-[13px] text-ink-3">{t('pay.exportBlocked')}</p>}
+          <Panel className="p-4">
+            <div className="mb-3">
+              <SourceLegend absences={absences} />
+            </div>
+            <QueryState query={grid} />
+            {g.drivers.length === 0 && <Empty icon="Group" text={t('pay.none')} />}
+            {g.drivers.length > 0 && <PayrollGrid grid={g} onOpen={(row) => setOpen(row.id)} />}
           </Panel>
-        )}
-        <Panel className="p-6">
-          <h2 className="mb-2 text-lg font-bold">{t('pay.drivers.title')}</h2>
-          <Matricole />
-        </Panel>
-      </div>
+          <p className="text-[13px] text-ink-3">{t('pay.disclaimer')}</p>
+          {absences && (
+            <Panel className="p-6">
+              <Absences month={month} drivers={g.drivers} />
+            </Panel>
+          )}
+          <Panel className="p-6">
+            <h2 className="mb-2 text-lg font-bold">{t('pay.drivers.title')}</h2>
+            <Matricole />
+          </Panel>
+        </div>
+      )}
       <DriverMonthDialog driverId={open} month={month} onClose={() => setOpen(null)} />
       <CloseMonthDialog
         open={closing}

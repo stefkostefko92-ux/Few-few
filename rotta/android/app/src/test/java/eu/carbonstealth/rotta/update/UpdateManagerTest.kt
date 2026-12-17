@@ -113,6 +113,21 @@ class UpdateManagerTest {
         assertEquals(0, f.server.sent("GET /app/apk").size)
     }
 
+    @Test fun `the Google Play build never asks our server, never downloads, never installs`() = runTest {
+        f.identify()
+        f.server.always("POST /token/refresh", json(200, PAIR))
+        f.server.always("GET /app/latest", json(200, release(12, 11)))
+        f.server.always("GET /app/apk", MockResponse.Builder().code(200).body(Buffer().write(apk)).build())
+        val play = UpdateManager(f.api, dir, currentCode = 10, check = check, installer = installer, enabled = false)
+        assertEquals(UpdateState.None, play.check())
+        play.checkIfDue(now = Long.MAX_VALUE)
+        assertEquals(InstallOutcome.Nothing, play.install())
+        assertEquals(UpdateState.None, play.state.value)
+        assertEquals(0, f.server.sent("GET /app/latest").size)
+        assertEquals(0, f.server.sent("GET /app/apk").size)
+        assertTrue(installer.installed.isEmpty())
+    }
+
     private class FakeInstaller : ApkInstaller {
         var allowed = true
         val installed = mutableListOf<File>()

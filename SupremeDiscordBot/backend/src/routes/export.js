@@ -5,6 +5,7 @@ import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
 import PDFDocument from "pdfkit";
+import { openText, openTicket, openApplication } from "../lib/textAtRest.js";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -141,7 +142,8 @@ router.get("/:serverId/tickets", requireServerAdmin, async (req, res, next) => {
         { label: "Assigned To",  value: (r) => r.assignee?.username ?? "Unassigned" },
         { label: "Panel",        value: (r) => r.panel?.name ?? "" },
         { label: "Messages",     value: (r) => r._count.messages },
-        { label: "Close Reason", key: "closeReason" },
+        // К2.4 — причината при покой е запечатана; в CSV влиза открита (неотворимата — празна).
+        { label: "Close Reason", value: (r) => openText(r.closeReason) ?? "" },
         { label: "Opened At",    value: (r) => new Date(r.createdAt).toISOString() },
         { label: "Closed At",    value: (r) => r.closedAt ? new Date(r.closedAt).toISOString() : "" },
       ],
@@ -192,7 +194,8 @@ router.get("/:serverId/applications", requireServerAdmin, async (req, res, next)
         // Flatten answers as a JSON column — cleaner than trying to map dynamic questions
         { label: "Answers (JSON)", value: (r) => JSON.stringify(r.answers) },
       ],
-      page: (cursor) => prisma.application.findMany({
+      // К2.4: answers/reviewNote са запечатани при покой — CSV-то получава открит текст (неотворимото е null).
+      page: async (cursor) => (await prisma.application.findMany({
         where: { serverId: req.params.serverId },
         include: {
           form: { select: { name: true } },
@@ -201,7 +204,7 @@ router.get("/:serverId/applications", requireServerAdmin, async (req, res, next)
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: CSV_BATCH,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      }),
+      })).map(openApplication),
     });
   } catch (err) {
     if (res.headersSent) {
@@ -219,7 +222,8 @@ router.get("/:serverId/ticket/:ticketId/pdf", requireServerAdmin, async (req, re
   try {
     if (!(await requirePremium(req, res))) return;
 
-    const ticket = await prisma.ticket.findFirst({
+    // К2.4 — PDF-ът получава открит текст (съобщения, причина, кандидатура); неотворимото е null.
+    const ticket = openTicket(await prisma.ticket.findFirst({
       where: { id: req.params.ticketId, serverId: req.params.serverId },
       include: {
         creator: { select: { username: true } },
@@ -230,7 +234,7 @@ router.get("/:serverId/ticket/:ticketId/pdf", requireServerAdmin, async (req, re
           include: { form: { include: { questions: { orderBy: { order: "asc" } } } } },
         },
       },
-    });
+    }));
 
     if (!ticket) return res.status(404).json({ error: "Ticket not found" });
 

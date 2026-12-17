@@ -85,6 +85,31 @@ test('91: часове с две десетични — 450 мин = 7,50; 20 м
   assert.equal(hoursText(1, false), '0.02');
 });
 
+test('91: CSV — сборът на редовете по перо е точният сбор (закръгляне с натрупване)', () => {
+  const days = Array.from({ length: 22 }, (_, i) =>
+    row(`2026-11-${String(i + 1).padStart(2, '0')}`, {
+      workMin: 20,
+      ordinaryMin: 20,
+      nightMin: 20,
+    }),
+  );
+  const one: PayrollExport = {
+    month: '2026-11',
+    drivers: [{ payrollCode: '7', lastName: 'Bianchi', firstName: 'Luca', days, absences: [] }],
+  };
+  const csv = payrollCsv(one, { csvSeparator: ';', decimalComma: false, codes: CODES });
+  const night = csv
+    .split('\r\n')
+    .slice(1)
+    .map((l) => l.split(';'))
+    .filter((c) => c[4] === '"NOT"');
+  assert.equal(night.length, 22);
+  const hundredths = night.reduce((s, c) => s + Math.round(Number(c[5]) * 100), 0);
+  // 22 × 20 мин = 440 мин = 7,33 ч; поотделно закръглени редове биха дали 22 × 0,33 = 7,26.
+  assert.equal(hundredths, 733);
+  assert.ok(night.every((c) => c[5] === '0.33' || c[5] === '0.34'));
+});
+
 test('91: CSV — дълъг формат, кодовете от настройките, ред само за перо с минути', () => {
   const csv = payrollCsv(data, { csvSeparator: ';', decimalComma: true, codes: CODES });
   const lines = csv.split('\r\n');

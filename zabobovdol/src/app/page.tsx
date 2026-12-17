@@ -30,6 +30,10 @@ import {
   getUpcomingEvents,
 } from "@/lib/cache";
 import { getViberChannelUrl } from "@/lib/settings";
+import { getSeason } from "@/lib/season";
+import { festiveGreeting } from "@/lib/season-core";
+import { Snowfall } from "@/components/festive/Snowfall";
+import { FestiveGreeting, FestiveOrnaments } from "@/components/festive/FestiveHero";
 import { nextBuses, pickTodayOutages, todayCalendar } from "@/lib/today";
 import { BUS } from "@/lib/bus-schedule";
 import { newsDate } from "@/lib/ingest-news-rss";
@@ -163,6 +167,7 @@ export default async function HomePage() {
     emergency,
     viberUrl,
     serviceCounts,
+    season,
   ] = await Promise.all([
     getTopFaqs(),
     getUpcomingEvents(),
@@ -175,7 +180,9 @@ export default async function HomePage() {
     orEmpty("спешни телефони", getEmergencyServices()),
     getViberChannelUrl(),
     orEmpty("услуги по категории", getServiceCategoryCounts()),
+    getSeason(),
   ]);
+  const festive = season === "christmas";
 
   const serviceCountOf = new Map(serviceCounts.map((c) => [c.category, c.count]));
   // Номер с грешна дължина не стои в спешната лента (виж isDialablePhone).
@@ -212,13 +219,15 @@ export default async function HomePage() {
 
       {/* Заглавна секция. На телефон е по-ниска (без чиповете и с едно
           изречение увод), за да се вижда спешната лента и „Днес“ без скрол. */}
-      <section className="relative overflow-hidden bg-brand-800 text-white">
+      {/* По празниците (season.ts): нощно небе със сняг и заснежени далечни
+          хълмове (.xmas-sky в globals.css), пожелание и 3D топки. */}
+      <section className={`relative overflow-hidden bg-brand-800 text-white${festive ? " xmas-sky" : ""}`}>
         {/* Декоративен релеф на долината (намек за „долината с форма на боб“).
             fill-* (а не text-* + currentColor): текстовите цветове се
             пренасочват в тъмен режим и долната вълна ставаше светлосиня ивица. */}
         <svg
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full sm:h-28 lg:h-32"
+          className="hero-valley pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full sm:h-28 lg:h-32"
           viewBox="0 0 1440 200"
           preserveAspectRatio="none"
         >
@@ -231,12 +240,14 @@ export default async function HomePage() {
             className="fill-brand-900"
           />
         </svg>
+        {festive && <Snowfall />}
 
         {/* От xl знакът-воден знак е СОБСТВЕНА клетка на мрежата (не absolute
             над текста) — до увода и търсачката, над реда с чиповете. Не може да
             застъпи нищо при никоя ширина и размер на шрифта. Под xl го няма. */}
         <div className="container-content relative pb-10 pt-8 sm:pb-20 sm:pt-14 lg:pb-16 lg:pt-12 xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-x-12">
           <div className="relative min-w-0">
+            {festive && <FestiveGreeting text={festiveGreeting(now)} />}
             {/* Независимостта — още над прегъвката: това НЕ е сайтът на общината. */}
             <p className="eyebrow text-gold-300">
               Независима гражданска инициатива&nbsp;· {SITE.geo.region}
@@ -270,16 +281,21 @@ export default async function HomePage() {
             </Link>
           </div>
           {/* Версията с прозрачен фон — иначе белият фон личи като кутия.
-              Височина в px: не расте с шрифта от „Настройки за четене“. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/za-bobov-dol-mark.png"
-            alt=""
-            aria-hidden
-            className="pointer-events-none hidden h-[320px] w-auto select-none opacity-[0.07] xl:block"
-            width={320}
-            height={320}
-          />
+              Височина в px: не расте с шрифта от „Настройки за четене“.
+              По празниците на мястото на знака висят 3D топките. */}
+          {festive ? (
+            <FestiveOrnaments />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src="/brand/za-bobov-dol-mark.png"
+              alt=""
+              aria-hidden
+              className="pointer-events-none hidden h-[320px] w-auto select-none opacity-[0.07] xl:block"
+              width={320}
+              height={320}
+            />
+          )}
           {/* Ежедневните неща, които ги няма в картите отдолу — само от sm.
               От xl редът е под знака, на цялата ширина (не се пренася). */}
           <nav aria-label="Всеки ден" className="relative mt-4 hidden sm:block xl:col-span-2">

@@ -21,7 +21,8 @@ const NETWORK_CODES = new Set(["ECONNREFUSED", "ETIMEDOUT", "ECONNABORTED", "ENO
 export function friendlyError(err, interaction, fallbackMessage) {
   const correlationId = interaction?.id || "unknown";
   const status = err?.response?.status;
-  const isNetworkIssue = NETWORK_CODES.has(err?.code) || (status && status >= 500) || (!status && !err?.response && err?.code);
+  const isNetworkIssue = NETWORK_CODES.has(err?.code) || (status && status >= 500) || (!status && !err?.response && typeof err?.code === "string");
+  // Числов код = DiscordAPIError (напр. 50013), не мрежа → пада към ясното съобщение по-долу.
   // Sync-only locale guess (interaction.locale, no DB hop) — this is an
   // already-degraded error path, not worth the extra Server.language lookup
   // resolveLang() would otherwise do.

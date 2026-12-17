@@ -47,6 +47,7 @@ export const payrollBg: Record<keyof typeof payrollIt, string> = {
   'pay.warnCount': '{n} сигнала',
   'pay.warnCount.one': '{n} сигнал',
   'pay.warn.OPEN_SHIFT': 'Незатворена смяна',
+  'pay.warn.LONG_SHIFT': 'Смяна над 15 часа: проверете часа на края',
   'pay.warn.PUNCH_TACHO_MISMATCH': 'Приложението и тахографът се разминават',
   'pay.warn.NEGATIVE_ADJUSTED': 'Поправка под нулата',
   'pay.warn.NO_BREAK_6H': 'Над 6 часа без почивка',
@@ -55,6 +56,7 @@ export const payrollBg: Record<keyof typeof payrollIt, string> = {
   'pay.warn.WEEK_OVER_60': 'Над 60 часа през седмицата',
   'pay.warn.AVG_OVER_48': 'Средно над 48 часа',
   'pay.warn.OVERTIME_YEAR_165': 'Над 165 часа извънреден труд за годината',
+  'pay.warn.ABSENCE_WITH_WORK': 'Отсъствие за целия ден и работа в същия ден',
   'pay.drivers.title': 'Номера и вид на заетостта',
   'pay.drivers.hint':
     'Във файловете за заплатите влизат само служителите. Номерът (matricola) е този на консултанта.',
@@ -116,8 +118,9 @@ export const payrollBg: Record<keyof typeof payrollIt, string> = {
   'pay.set.intro':
     'Отчита часовете на шофьорите от тахографа и от отметките в приложението, за консултанта по заплатите. Изключен е, докато собственикът не го включи.',
   'pay.set.accept':
-    'Приемам версия {v} на договора за обработване на данни (Приложение A), която описва тези данни.',
+    'Приемам версия {v} на условията и на договора за обработване на данни (Приложение A), която описва тези данни: важи веднага за цялата услуга (чл. 8.3).',
   'pay.set.readDpa': 'Прочети договора (PDF)',
+  'pay.set.readConditions': 'Прочети условията (PDF)',
   'pay.set.password': 'Парола',
   'pay.set.totp': 'Код за потвърждение (TOTP)',
   'pay.set.enable': 'Включи „Присъствие“',

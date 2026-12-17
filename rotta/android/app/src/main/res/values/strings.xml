@@ -166,6 +166,9 @@
     <string name="proof_pending">Da inviare</string>
     <string name="proof_sent">Inviato</string>
     <string name="proof_rejected">Scartato dal server</string>
+    <string name="proof_rejected_hint">Non è arrivata in ufficio: il file non era valido. Avvisa l\'ufficio.</string>
+    <string name="end_trip_confirm_title">Confermi la fine del viaggio?</string>
+    <string name="end_trip_confirm_text">La posizione non viene più registrata per questo viaggio.</string>
 
     <string name="privacy_title">Posizione e privacy</string>
     <string name="trip_state_running">In viaggio</string>
@@ -206,6 +209,16 @@
     <string name="rule_disciplinary">Uso disciplinare</string>
     <string name="rule_disciplinary_no">No</string>
     <string name="rule_disciplinary_yes">Solo per le posizioni raccolte dopo che l\'informativa lo prevede; contano i punti rilevati, non la ricostruzione</string>
+    <string name="rule_eta">Arrivo stimato alle fermate</string>
+    <string name="rule_eta_on">Rotta stima l\'orario di arrivo alle fermate dalle tue ultime posizioni. L\'ufficio lo vede; il cliente vede solo l\'orario arrotondato al quarto d\'ora successivo, mai la posizione. Non viene usato per le tue ore di lavoro, le trasferte o provvedimenti disciplinari.</string>
+    <string name="rule_eta_off">Non attivo: le tue posizioni non servono a stimare l\'arrivo.</string>
+    <string name="rule_arrival">Arrivo vicino alla fermata</string>
+    <string name="rule_arrival_on">Quando una tua posizione è entro %1$d m da una fermata, solo chi in ufficio vede le posizioni vede che sei in zona. Non viene usato per le tue ore di lavoro, le trasferte o provvedimenti disciplinari.</string>
+    <string name="rule_arrival_off">Non attivo: l\'ufficio non vede quando arrivi vicino a una fermata.</string>
+    <string name="rule_position_clause">Previsto da: %1$s.</string>
+    <string name="rule_telematics">Posizioni dal camion</string>
+    <string name="rule_telematics_on">Mentre la sessione del viaggio è aperta e non sei in pausa, Rotta può leggere le posizioni dal dispositivo del camion tramite %1$s: solo il numero del dispositivo, le coordinate e l\'ora. Valgono le stesse regole delle posizioni del telefono.</string>
+    <string name="rule_telematics_off">Non attivo: le posizioni vengono solo dal telefono.</string>
     <string name="role_OWNER">titolare</string>
     <string name="role_ADMIN">amministratori</string>
     <string name="role_MANAGER">responsabili</string>
@@ -432,6 +445,15 @@
     <string name="info_title">Informazioni</string>
     <string name="info_version">Versione %1$s</string>
     <string name="info_check">Verifica aggiornamenti</string>
+    <string name="info_play">Gli aggiornamenti arrivano da Google Play.</string>
+    <string name="lock_option_title">Blocco dell\'app</string>
+    <string name="lock_option_text">Chiede impronta, volto o PIN del telefono quando apri Rotta o ci torni dopo 5 minuti. Il GPS del viaggio e l\'invio dei dati continuano.</string>
+    <string name="lock_turn_on">Attiva il blocco</string>
+    <string name="lock_turn_off">Disattiva il blocco</string>
+    <string name="lock_needs_screen_lock">Per usarlo imposta prima un blocco schermo sul telefono.</string>
+    <string name="lock_title">Rotta è bloccata</string>
+    <string name="lock_text">Sblocca con impronta, volto o PIN del telefono.</string>
+    <string name="lock_unlock">Sblocca</string>
     <string name="info_uptodate">È l\'ultima versione.</string>
 
     <!-- "Le mie consegne" (android/SPEC inv. 43) -->

@@ -18,6 +18,7 @@ import {
   TripList,
   VehicleList,
   VehicleSaved,
+  type EuroClass,
   type Locale,
   type Theme,
 } from './schemas';
@@ -47,7 +48,11 @@ export const useBoard = (date: string) =>
 export const useTrips = (from: string, to: string, enabled = true) =>
   useQuery({
     queryKey: keys.trips(from, to),
-    queryFn: () => api('GET', `/trips?from=${from}&to=${to}`, TripList).then((r) => r.trips),
+    queryFn: () =>
+      api('GET', `/trips?from=${from}&to=${to}`, TripList).then((r) => ({
+        trips: r.trips,
+        truncated: r.truncated === true,
+      })),
     enabled,
   });
 
@@ -190,6 +195,7 @@ export function useSaveFleet(kind: FleetKind) {
       description: string | null;
       /** Само за камионите; ремаркетата нямат полето (сървърът го отказва). */
       massKg?: number | null;
+      euroClass?: EuroClass | null;
     }) =>
       id
         ? api('PATCH', `/${kind}/${id}`, VehicleSaved, body)

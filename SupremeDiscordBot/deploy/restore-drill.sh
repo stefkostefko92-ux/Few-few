@@ -16,7 +16,9 @@
 #   1. броят таблици е поне колкото очакваме (схемата е цяла, не половин);
 #   2. ключовите таблици съществуват и са четими;
 #   3. броят редове в servers е > 0 и НЕ надвишава живия (бекъпът е минал, не бъдещ);
-#   4. най-скорошният запис в бекъпа не е по-стар от MAX_AGE_HOURS.
+#   4. най-скорошният запис в бекъпа не е по-стар от MAX_AGE_HOURS;
+#   5. ENCRYPTION_KEY на работещия backend отваря 1 запечатан ред (`enc1:`) от
+#      възстановената база (без ключа дъмпът е безполезен за текста — BACKUP.md).
 #
 # Употреба:
 #   sudo /usr/local/sbin/supreme-restore-drill                 # най-новият бекъп
@@ -126,6 +128,28 @@ ok "Сървъри: $restored възстановени (живи: ${live:-?})"
 newest="$(q "SELECT COALESCE(max(\"createdAt\")::text, '') FROM servers;")"
 [ -n "$newest" ] && ok "Най-скорошен запис в бекъпа: $newest"
 
-# ── 5) Следата ───────────────────────────────────────────────────────────────
-record "ОК" "таблици=$tables сървъри=$restored/${live:-?} възраст=${age_h}ч"
+# ── 5) ENCRYPTION_KEY отваря ли запечатания текст (3.18.0, VP4) ─────────────
+# Текстът на тикетите и кандидатурите е запечатан (`enc1:…`, backend/src/lib/textAtRest.js). Дъмп без
+# ключа е безполезен за него — затова пробата: 1 запечатан ред от ВЪЗСТАНОВЕНАТА база се отваря с
+# ключа на работещия backend през истинския openText. Шифротекстът минава по stdin; навън излиза само
+# „OK“ или „NULL“ — нито шифротекстът, нито откритият текст се печатат.
+sealed="$(q "SELECT COALESCE((SELECT content FROM ticket_messages WHERE content LIKE 'enc1:%' LIMIT 1), (SELECT \"closeReason\" FROM tickets WHERE \"closeReason\" LIKE 'enc1:%' LIMIT 1), (SELECT \"feedbackComment\" FROM tickets WHERE \"feedbackComment\" LIKE 'enc1:%' LIMIT 1), (SELECT \"reviewNote\" FROM applications WHERE \"reviewNote\" LIKE 'enc1:%' LIMIT 1), '');")"
+if [ -z "$sealed" ]; then
+  warn "Във възстановената база няма запечатан ред (enc1:) — пробата на ENCRYPTION_KEY е пропусната."
+  key_probe="няма-ред"
+else
+  opened="$(printf '%s' "$sealed" | docker compose exec -T backend node --input-type=module -e "
+    import { openText } from './src/lib/textAtRest.js';
+    let s = ''; for await (const c of process.stdin) s += c;
+    const r = openText(s.trim());
+    process.stdout.write(typeof r === 'string' ? 'OK' : 'NULL');
+  " 2>/dev/null | tr -d '\r' || true)"
+  [ "$opened" = "OK" ] \
+    || die "ENCRYPTION_KEY на backend не отваря запечатания текст от бекъпа (openText → ${opened:-няма отговор от backend}) — без ключа дъмпът е безполезен за тикетите и кандидатурите (виж deploy/BACKUP.md)."
+  ok "ENCRYPTION_KEY отваря запечатания текст от бекъпа"
+  key_probe="ok"
+fi
+
+# ── 6) Следата ───────────────────────────────────────────────────────────────
+record "ОК" "таблици=$tables сървъри=$restored/${live:-?} възраст=${age_h}ч ключ=$key_probe"
 ok "Репетицията мина. Следа: $DRILL_LOG"

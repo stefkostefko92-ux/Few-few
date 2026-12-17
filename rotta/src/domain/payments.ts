@@ -43,13 +43,20 @@ export function addMonths(date: string, months: number): string {
 export type PaymentTerms = { paymentDays: number | null; paymentEndOfMonth: boolean };
 
 /**
- * Падежът по условията на клиента: датата + дните, или (DFFM) последният ден на месеца на датата + дните.
- * Без дни — без падеж.
+ * Падежът по условията на клиента: датата + дните. При DFFM („data fattura fine mese“) падежът е винаги последният
+ * ден на месец: 30/60/90… са търговски месеци — краят на месеца на фактурата + N/30 месеца („fine mese
+ * successivo“: 31.01 с 30 gg → 28.02); другите дни — датата + дните, после краят на онзи месец. Без дни — без
+ * падеж. Четенето е договорно и се потвърждава от commercialista; не е данъчен съвет.
  */
 export function defaultDueDate(issueDate: string, terms: PaymentTerms): string | null {
-  if (terms.paymentDays === null) return null;
-  const base = terms.paymentEndOfMonth ? lastDayOf(issueDate.slice(0, 7)) : issueDate;
-  return addDays(base, terms.paymentDays);
+  const days = terms.paymentDays;
+  if (days === null) return null;
+  if (!terms.paymentEndOfMonth) return addDays(issueDate, days);
+  const month =
+    days % 30 === 0
+      ? addMonths(`${issueDate.slice(0, 7)}-01`, days / 30)
+      : addDays(issueDate, days);
+  return lastDayOf(month.slice(0, 7));
 }
 
 /** Падеж над 60 дни от датата на фактурата (ал. 12) — предупреждение, не забрана. */
@@ -59,10 +66,15 @@ export const dueOver60 = (issueDate: string, dueDate: string | null): boolean =>
 export const dueWarnings = (issueDate: string, dueDate: string | null): PaymentWarning[] =>
   dueOver60(issueDate, dueDate) ? ['DUE_OVER_60'] : [];
 
-/** Условията на клиента дават ли падеж над 60 дни. При DFFM най-лошият случай е фактура от 1-во число (+30 дни). */
+/**
+ * Условията на клиента дават ли падеж над 60 дни за някоя дата на фактурата. При DFFM разстоянието зависи от деня
+ * и от дължината на месеците, затова се пробва всеки ден от две години (едната високосна).
+ */
 export function termsWarnings(terms: PaymentTerms): PaymentWarning[] {
-  const worst = '2026-01-01';
-  return dueWarnings(worst, defaultDueDate(worst, terms));
+  for (let day = '2027-01-01'; day < '2029-01-01'; day = addDays(day, 1)) {
+    if (dueOver60(day, defaultDueDate(day, terms))) return ['DUE_OVER_60'];
+  }
+  return [];
 }
 
 /**

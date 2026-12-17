@@ -128,7 +128,7 @@ export const landingEn: LandingText = {
     items: [
       {
         q: 'Does Rotta send invoices to SdI?',
-        a: 'No. Rotta generates the FatturaPA XML file from your trips; you upload it to the Agenzia delle Entrate “Fatture e Corrispettivi” portal or send it through your intermediary.',
+        a: 'Yes, if you turn it on: with the “SdI e-invoices” module Rotta sends the issued invoice through Invoicetronic, with the key from your own contract with them, tracks the outcome and reads the invoices you receive. Without the module you download the FatturaPA XML file and upload it to the “Fatture e Corrispettivi” portal or hand it to your intermediary.',
       },
       {
         q: 'Does driver GPS follow the rules on remote monitoring?',

@@ -8,6 +8,8 @@ import { PhoneButton } from "@/components/PhoneButton";
 import { ViberButton } from "@/components/ViberButton";
 import { VisitCounter } from "@/components/VisitCounter";
 import { formatPhoneBg } from "@/lib/phone";
+import { getSeason } from "@/lib/season";
+import { FestiveFooterDecor, FestiveFooterGreeting } from "@/components/festive/FestiveFooter";
 
 // Вградена иконка на Google Play.
 function GooglePlayIcon({ className }: { className?: string }) {
@@ -107,20 +109,25 @@ function FooterGroup({ group, id, more = false }: { group: NavGroup; id: string;
 // връзки и независимостта са в долната лента.
 export async function SiteFooter() {
   const year = new Date().getFullYear();
-  const [facebookUrl, playStoreUrl, viberUrl] = await Promise.all([
+  const [facebookUrl, playStoreUrl, viberUrl, season] = await Promise.all([
     getFacebookUrl(),
     getPlayStoreUrl(),
     getViberChannelUrl(),
+    getSeason(),
   ]);
+  const festive = season === "christmas";
   const emergency = SITE.emergency[0];
   const [mostWanted, aboutSite, ...rest] = FOOTER_GROUPS;
 
   return (
-    <footer className="site-footer mt-8 bg-brand-900 text-white">
+    <footer className="site-footer relative mt-8 bg-brand-900 text-white">
+      {festive && <FestiveFooterDecor />}
       {/* pb-28 на всички ширини — място за плаващия бутон на чата под
           последния ред (от sm той е широк бутон с надпис и при 125% стига
-          ~90px от долния ръб; иначе покрива реквизитите на фирмата). */}
-      <div className="container-content pb-28 pt-12">
+          ~90px от долния ръб; иначе покрива реквизитите на фирмата).
+          relative — текстът стои над празничния сняг (absolute слой). */}
+      <div className="container-content relative pb-28 pt-12">
+        {festive && <FestiveFooterGreeting />}
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
           <div className="min-w-0 space-y-8 lg:col-span-4">
             <div>

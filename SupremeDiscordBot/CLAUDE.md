@@ -1,7 +1,7 @@
 # SupremeDiscordBot/ — Supreme Bot (Discord SaaS)
 
-Multi-tenant Discord bot management SaaS: ticket systems, forms, applications, AI
-auto-replies, round-robin assignment, white-label custom bots, per-server
+Multi-tenant Discord bot management SaaS: ticket systems, forms, applications,
+knowledge base, round-robin assignment, white-label custom bots, per-server
 subscriptions sold **only through Discord Premium Apps** (v3.3; Stripe = legacy). Root rules live in the repo-root `CLAUDE.md`.
 
 _Stack: Node.js **plain JS (ESM)** · Express · discord.js v14 · React 18 + Vite ·
@@ -31,8 +31,9 @@ Full stack + Postgres + Redis come up via `docker-compose.yml`. See `README.md`
 - **Plain JavaScript, ESM** everywhere; validate input with **Zod**.
 - **Payments are Discord-only (v3.3, owner decision 12.09.2026).** `lib/billing.js` is the
   single definition: `BILLING_PROVIDER=discord` (default) → Stripe checkout routes return
-  410; only monthly Premium/White-label guild SKUs are sold; **no trial, no annual, no
-  Agency sales** (Discord supports none of them). Grants come **only** from verified
+  410; only monthly Premium/White-label guild SKUs are sold; **no trial, no annual**
+  (Discord supports neither). **Agency was removed in 3.18.0** — former seats got a free,
+  dated White-label grant (`grantPlan`/`grantUntil`, `docs/AGENCY_REMOVAL_SPEC.md`). Grants come **only** from verified
   Discord entitlement events (`routes/discordEntitlements.js`); `SUBSCRIPTION_*` events
   store state only, never rights. Subscription status is mapped by the **live docs**
   (`0 active · 1 inactive · 2 ending`, `lib/discordSubscription.js`), not by
@@ -46,8 +47,8 @@ Full stack + Postgres + Redis come up via `docker-compose.yml`. See `README.md`
   admin routes add `stepUp` (fresh ≤10 min, MAIN_OWNER). New admin routes go through the same
   chain — never mount an admin endpoint without `requireMfa`. Discord Developer Terms/Policy are
   requirements: clause→code map in `docs/DISCORD_COMPLIANCE.md`, gated by
-  `discordCompliance.test.js` (DSR via `/privacy` + `lib/dsr.js`; AI replies fail-closed behind
-  `AI_REPLY_TRAINING_ATTESTED`). Transcripts (`archiveHtml`) are written through
+  `discordCompliance.test.js` (DSR via `/privacy` + `lib/dsr.js`). **No AI (3.16.0, owner decision
+  16.12.2026):** nothing is sent to a model provider; `aiRemoved.test.js` gates any comeback. Transcripts (`archiveHtml`) are written through
   `lib/transcriptAtRest.js` (`sealTranscript`/`openTranscript`) — never raw. Security events
   reach the owner via `lib/securityAlerts.js` (throttled DM), optional `ADMIN_IP_ALLOWLIST`.
 - **Multi-tenant isolation.** Every query/mutation is scoped by `serverId` — never

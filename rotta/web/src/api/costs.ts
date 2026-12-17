@@ -67,6 +67,12 @@ const Report = z.object({
       revenueCents: z.number(),
       tripCostCents: z.number(),
       maintenanceCents: z.number(),
+      /** Внесените от картите за гориво и пътните такси (инв. 103). */
+      fuelCardCents: z.number(),
+      tollCents: z.number(),
+      dieselMl: z.number(),
+      dieselMlPer100Km: z.number().nullable(),
+      overlap: z.array(z.enum(['FUEL', 'TOLL'])),
       marginCents: z.number(),
     }),
   ),

@@ -2,7 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import type { Logger } from 'pino';
 import type { RoutingSettings } from '../settings/service.js';
 import type { Tx } from '../http/deps.js';
-import { enqueue, waitingJob, type JobKind } from '../jobs/queue.js';
+import { enqueueOnce } from '../jobs/queue.js';
 import { geocode } from './geocode.js';
 import { osrmLegs } from './osrm.js';
 
@@ -36,19 +36,6 @@ export function placeData(input: PlaceInput, before?: PlaceBefore): PlaceData {
     if (moved) return { lat: null, lng: null, geoSource: null, geocodedAt: null };
   }
   return {};
-}
-
-/** Нова задача, освен ако една още чака — задача в ход или паднала 5 пъти не замества новото планиране. */
-async function enqueueOnce(
-  db: PrismaClient | Tx,
-  kind: JobKind,
-  key: string,
-  value: string,
-): Promise<boolean> {
-  const pending = await db.job.count({ where: waitingJob(kind, key, value) });
-  if (pending) return false;
-  await enqueue(db, kind, { [key]: value });
-  return true;
 }
 
 /** Спирка, търсена в последните 24 ч, не се търси наново — ключът на OpenCage е общ за всички фирми (инв. 80). */

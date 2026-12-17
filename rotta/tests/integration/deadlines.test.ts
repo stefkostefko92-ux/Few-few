@@ -131,6 +131,17 @@ describe('срокове (М9)', { skip }, () => {
       (await h.db.deadline.findUniqueOrThrow({ where: { id: rev.id } })).remindedStage,
       null,
     );
+    // Същата дата (напр. повторно запазване) не е нов срок: пратеният праг не тръгва отново.
+    await h.db.deadline.update({ where: { id: rev.id }, data: { remindedStage: 30 } });
+    const same = await call(h, 'PATCH', `/api/v1/deadlines/${rev.id}`, {
+      cookie: mgr,
+      body: { dueOn: inDays(400), label: 'Revisione annuale' },
+    });
+    assert.equal(same.status, 200);
+    assert.equal(
+      (await h.db.deadline.findUniqueOrThrow({ where: { id: rev.id } })).remindedStage,
+      30,
+    );
     const audits = await h.db.auditLog.count({
       where: { companyId: A.id, action: { startsWith: 'deadline.' } },
     });
@@ -170,5 +181,33 @@ describe('срокове (М9)', { skip }, () => {
       200,
     );
     assert.equal(await h.db.deadline.count({ where: { id: ins.id } }), 0);
+  });
+
+  test('68: един отхвърлен адрес не праща писмото отново на останалите всеки час', async () => {
+    const mgr = await login(h, A.users.MANAGER);
+    const made = await call(h, 'POST', '/api/v1/deadlines', {
+      cookie: mgr,
+      body: { kind: 'ASSICURAZIONE', vehicleId: A.vehicleId, dueOn: inDays(5), label: 'Polizza 9' },
+    });
+    assert.equal(made.status, 201, JSON.stringify(made.json));
+    const roles = await h.db.membership.findMany({
+      where: { companyId: A.id, role: { in: ['OWNER', 'ADMIN', 'MANAGER'] } },
+      include: { user: true },
+    });
+    const bad = roles[0]!.user.email;
+    const got: string[] = [];
+    const flaky = async (m: MailMessage) => {
+      if (m.to === bad) throw new Error('550 mailbox unavailable');
+      got.push(m.to);
+      return true;
+    };
+    await remindDeadlines({ db: h.db, send: flaky }, new Date());
+    await remindDeadlines({ db: h.db, send: flaky }, new Date());
+    const good = roles.map((r) => r.user.email).filter((e) => e !== bad);
+    assert.deepEqual(got.sort(), good.sort(), 'по едно писмо до всеки приет адрес');
+    const row = await h.db.deadline.findFirstOrThrow({
+      where: { companyId: A.id, kind: 'ASSICURAZIONE', label: 'Polizza 9' },
+    });
+    assert.equal(row.remindedStage, 7);
   });
 });

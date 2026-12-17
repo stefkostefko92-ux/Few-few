@@ -125,7 +125,7 @@ export function payrollXlsx(data: PayrollExport, codes: PayCodes): Buffer {
   const voci: Cell[][] = [['Matricola', 'Cognome', 'Nome', 'Data', 'Codice', 'Ore']];
   for (const d of drivers) {
     for (const v of vociOf(d, codes)) {
-      voci.push([d.payrollCode ?? '', d.lastName, d.firstName, v.date, v.code, hours(v.minutes)]);
+      voci.push([d.payrollCode ?? '', d.lastName, d.firstName, v.date, v.code, v.hundredths / 100]);
     }
   }
 

@@ -23,6 +23,8 @@ _Stack: Node.js **plain JS** · Express (сервиране + `/api/contact`) ·
   `staffe-su-misura` (+ EN/BG slug-ове) — H1 с търсената фраза, отговор отпред, таблиците от
   ценоразписа, FAQ, линк към страниците в PDF-а, breadcrumbs (визуални + schema). Продуктите носят
   Product + Offer (`priceValidUntil` = `CATALOG_VALID_UNTIL` в `products.mjs` — изданието е 2027 от 24.11.2026, **поднови го за 2028**).
+  Офертите са `availability: InStock`: при Google това е „приемаш поръчки и ги изпълняваш“, а срокът е
+  2–3 работни седмици. `MadeToOrder` Google не го приема (`test/seo.test.js`).
 - **Задълбочени страници** (`site/templates/guides.mjs`, текстове в `i18n/<език>/guides.mjs`), по една
   за въпрос, който купувачът задава на търсачка или на AI: **патентът** (`/brevetto`, `/en/patent`,
   `/bg/patent`: данните от сертификата, какво защитава, частите на планката, FAQ) и **неравни зидарии**
@@ -97,7 +99,7 @@ _Stack: Node.js **plain JS** · Express (сервиране + `/api/contact`) ·
 - **CSP:** домейните на Stripe се разрешават само при `PAYMENTS_ENABLED=true` (`server.js`).
 - **Лого:** оригиналът на собственика е `img/brand/panev-ascensori-logo.webp` (прозрачен фон).
   - `cd 3d && npm run logo` прави `img/panev-logo.png` (640 px, логото в JSON-LD),
-    `panev-logo{,-360,-180}.webp` и `img/og-panev.jpg` (картинката за споделяне на страниците без 3D).
+    `panev-logo{,-480,-360,-180}.webp` (480 — хедърът на телефон) и `img/og-panev.jpg` (картинката за споделяне на страниците без 3D).
   - В шаблоните е `logoPicture()` от `site/templates/asset.mjs`, с адреси `?v=`.
   - Логото е тъмносиньо и на тъмен фон се губи. Затова във футъра, в лентата на 3D страницата и в
     админа стои в бяла табелка, както в каталога.
@@ -171,7 +173,7 @@ npm run build:site       # node site/build.mjs — регенерира 42-те 
 npm run dev              # nodemon server.js
 npm start                # node server.js
 npm run db:seed          # node scripts/seed.js (admin/legacy данни)
-npm test                 # node --test test/*.test.js — сесиите на админа и правилата за парола (временна SQLite), старите адреси, IndexNow ключът, SEO чеклистът върху генерираните страници
+npm test                 # node --test test/*.test.js — сесиите на админа и правилата за парола (временна SQLite), старите адреси, IndexNow ключът, срокът на дневниците на nginx, SEO чеклистът върху генерираните страници
 node scripts/admin-password.js --list | <имейл> | --stdin <имейл> | --revoke <имейл>   # на сървъра: случайна / своя (по тръба) парола / край на сесиите
 ```
 
@@ -210,4 +212,8 @@ node scripts/admin-password.js --list | <имейл> | --stdin <имейл> | --
   - Единственото външно съдържание са видеата от YouTube, и то само след клик. Съгласието е кликът, а известието
     стои до бутона. informativa го описва в раздела `#video`: Google Ireland, DPF, оттегляне. Затова банер няма.
   - Друго вграждане (карта, шрифт, аналитика) иска нов преглед от Правния Разбирач.
+  - Дневниците на nginx: informativa обещава 15 дни. Изпълнителят е `deploy/logrotate.conf` →
+    `/etc/logrotate.d/panev` (autodeploy при всеки деплой, подпапка `/var/log/nginx/panev`), не пакетният
+    конфиг. Срокът се сменя заедно: конфиг + текст на трите езика (`test/log-retention.test.js`). Подробно:
+    `DEPLOY.md` §4а.
 - **Тайни** (SMTP, JWT) само в `.env` (виж `.env.example`), никога в репото.

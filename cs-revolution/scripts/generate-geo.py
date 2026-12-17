@@ -4,7 +4,7 @@
 Usage: python3 scripts/generate-geo.py   (run from repo root; writes into public/)
 Each city gets unique local copy to avoid thin/doorway pages.
 """
-import os, html
+import os, html, re
 
 BASE = "https://carbonstealth.eu"
 LASTMOD = "2026-06-15"
@@ -475,10 +475,13 @@ def main():
     for city in CITIES:
         for lang in ("it", "en", "bg"):
             urls.append(f"{BASE}{L[lang]['prefix']}/geo/{city['slug']}/")
+    # lastmod само напред: по-нова дата в картата (друга промяна по страницата) остава
+    p = os.path.join("public", "sitemap-geo.xml")
+    old = dict(re.findall(r"<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>", open(p, encoding="utf-8").read())) if os.path.exists(p) else {}
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for u in urls:
-        sm.append(f"<url><loc>{u}</loc><lastmod>{LASTMOD}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>")
+        sm.append(f"<url><loc>{u}</loc><lastmod>{max(old.get(u, LASTMOD), LASTMOD)}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>")
     sm.append("</urlset>")
     write(os.path.join("public", "sitemap-geo.xml"), "\n".join(sm) + "\n")
     print(f"wrote {n} geo pages + sitemap-geo.xml ({len(urls)} urls)")

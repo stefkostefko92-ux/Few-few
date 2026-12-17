@@ -1,3 +1,5 @@
+import { palletLine, type PalletTerms, type PalletType } from '../domain/pallets.js';
+
 /**
  * Товарителницата за една доставка (SPEC инв. 70): данните по CMR чл. 6, ал. 1 (и ал. 2, буква c — наложен
  * платеж), сглобени от курса. Каквото липсва, се казва в `missing` — на хартия се попълва на ръка.
@@ -35,6 +37,11 @@ export interface StopData {
   packaging: string | null;
   marks: string | null;
   dangerousGoods: string | null;
+  /** Палетите за размяна (SPEC инв. 100). */
+  palletType: PalletType | null;
+  palletTypeName: string | null;
+  palletCount: number | null;
+  palletTerms: PalletTerms | null;
   packageCount: number | null;
   grossWeightGrams: number | null;
   expectedCents: number | null;
@@ -89,6 +96,8 @@ export interface Consignment {
     description: string | null;
     packaging: string | null;
     dangerousGoods: string | null;
+    /** „12 EPAL (interscambio)“ — от доставката, иначе от натоварването (инв. 100). */
+    pallets: string | null;
     packages: number | null;
     marks: string | null;
     grossWeightKg: number | null;
@@ -151,6 +160,7 @@ export function buildConsignment(
     description: stop.goodsDescription,
     packaging: stop.packaging,
     dangerousGoods: stop.dangerousGoods,
+    pallets: palletLine(stop) ?? (pickup ? palletLine(pickup) : null),
     packages: stop.packageCount,
     marks,
     grossWeightKg: stop.grossWeightGrams === null ? null : Math.round(stop.grossWeightGrams) / 1000,

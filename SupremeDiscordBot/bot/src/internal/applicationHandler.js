@@ -1,6 +1,7 @@
 // bot/src/internal/applicationHandler.js
-import { buildStatusEmbed } from "../utils/embed.js";
-import { SUCCESS, DANGER, MUTED } from "../utils/colors.js";
+// Решение от таблото (APPLICATION_REVIEWED) — същото съобщение като решение от бутон в Discord.
+import { decidedReviewMessage } from "../utils/applicationReview.js";
+import { resolveLangForGuild } from "../i18n/index.js";
 
 export async function handleApplicationReviewed(client, {
   serverId, applicationId, action, reviewMessageId, reviewChannelId, reviewerTag, note
@@ -10,32 +11,15 @@ export async function handleApplicationReviewed(client, {
   // Fallback към REST fetch — кешът може да е студен след рестарт/sharding.
   const channel = client.channels.cache.get(reviewChannelId)
     || await client.channels.fetch(reviewChannelId).catch(() => null);
-  if (!channel) return;
+  // А14 (3.14.0): само канал от сървъра на кандидатурата — никога чужд.
+  if (!channel || String(channel.guildId) !== String(serverId)) return;
 
   const msg = await channel.messages.fetch(reviewMessageId).catch(() => null);
   if (!msg) return;
 
-  // Disable all buttons on the review embed
-  const disabledComponents = msg.components.map((row) => ({
-    ...row.toJSON(),
-    components: row.components.map((btn) => ({ ...btn.toJSON(), disabled: true })),
-  }));
-
-  await msg.edit({ components: disabledComponents }).catch(() => {});
-
-  const actionConfig = {
-    approve: { title: "✅ Application Approved", color: SUCCESS },
-    deny: { title: "❌ Application Denied", color: DANGER },
-  };
-
-  const config = actionConfig[action] || { title: "Updated", color: MUTED };
-
-  await msg.reply({
-    embeds: [buildStatusEmbed(
-      config.title,
-      `Reviewed by **${reviewerTag}**${note ? `\n**Note:** ${note}` : ""}`,
-      config.color,
-      { client }
-    )],
-  });
+  // А1/А2: зелено/червено по решението, бутоните за решение изключени — „History“ и линкът към
+  // таблото остават. А12 (3.14.0): кой, кога и защо влиза в същия embed, на езика на сървъра —
+  // отделно съобщение под кандидатурата вече няма.
+  const decision = { by: reviewerTag || "—", note, at: Date.now(), lang: await resolveLangForGuild(serverId) };
+  await msg.edit(decidedReviewMessage(msg, action, decision)).catch(() => {});
 }

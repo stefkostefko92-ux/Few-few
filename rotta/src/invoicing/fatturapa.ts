@@ -6,7 +6,7 @@ import { latin } from './latin.js';
 /**
  * Електронната фактура FatturaPA (SPEC инв. 71): FPR12 (между частни лица), TD01, по XSD v1.2.2 на
  * fatturapa.gov.it. Чиста функция — без база и часовник. Сумите са цели евроцентове; ДДС се смята по ставка в
- * обобщението и се закръгля половината нагоре. Rotta не изпраща към SdI — файлът се качва от превозвача.
+ * обобщението и се закръгля половината нагоре. Към SdI файлът тръгва само през посредника на фирмата (инв. 106).
  */
 
 export interface PartyBase {
@@ -154,7 +154,8 @@ export type InvoiceProblem =
   | 'cessionario.vatOrTaxCode'
   | 'cessionario.address'
   | 'cessionario.postalCode'
-  | 'cessionario.city';
+  | 'cessionario.city'
+  | 'cessionario.sdiCodePa';
 
 const italianCap = (p: PartyBase): boolean =>
   p.country !== 'IT' || /^\d{5}$/.test(p.postalCode ?? '');
@@ -170,6 +171,9 @@ export function invoiceProblems(c: Cedente, b: Cessionario): InvoiceProblem[] {
   if (!b.address) out.push('cessionario.address');
   if (!italianCap(b)) out.push('cessionario.postalCode');
   if (!b.city) out.push('cessionario.city');
+  // 6 знака е кодът на публична администрация (IPA): FPR12 иска 7, а към ПА е FPA12 (DM 55/2013) — не се
+  // издава тук (SPEC инв. 71, 106; Specifiche tecniche SdI v1.10, стр. 66).
+  if (b.sdiCode && b.sdiCode.length !== 7) out.push('cessionario.sdiCodePa');
   return out;
 }
 

@@ -34,6 +34,7 @@ import {
 } from '../guards.js';
 import { driverEventsOf, eventsOf, nowOf, type AppDeps } from '../deps.js';
 import { DisableBody, EnableBody } from './payroll.js';
+import { recordAcceptance } from '../../services/acceptance.js';
 
 /**
  * Presenze — отсъствията в офиса (SPEC инв. 92): включването, списъкът на месеца, въвеждането, решението,
@@ -117,6 +118,7 @@ export function payrollAbsenceRoutes(deps: AppDeps, on: RequestHandler): Router 
         actorUserId: o.userId,
         meta: { contractVersion: CONTRACT_VERSION },
       });
+      await recordAcceptance(tx, { companyId, userId: o.userId, subject: 'ASSENZE', at: now });
     });
     res.json({ enabled: true, contractVersion: CONTRACT_VERSION });
   });

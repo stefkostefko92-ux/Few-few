@@ -105,6 +105,30 @@ test("--patch: рамо за аблация сменя точен текст с�
   assert.throws(() => applyPatch(d, "../x::a::b"), /невалидно/);
 });
 
+// Регресия 09.12.2026 (подготовката на аблацията по Freehand): процедурата стига до агентите като умението
+// agent-doctrine, генерирано от _memory/SECURITY.md + PROCEDURE.md. --patch върху PROCEDURE.md сменяше само
+// източника — умението в копието оставаше старо и рамото мереше същото като базата.
+test("--patch върху източник на доктрината прегенерира agent-doctrine в копието; без ефект → грешка", async () => {
+  const { makeWorktree, applyArm } = await import("./live-run.mjs");
+  const { dir, cleanup } = makeWorktree("HEAD", null, { sparse: ["medqr"] });
+  try {
+    const skill = join(dir, ".claude", "skills", "agent-doctrine", "SKILL.md");
+    const line = "- **Икономия на ходове (всеки ход препрочита целия контекст):**";
+    assert.ok(readFileSync(skill, "utf8").includes(line), "предпоставка: умението носи реда");
+    const touched = applyArm(dir, [`.claude/agents/_memory/PROCEDURE.md::${line}::- **Ходовете са твои:**`]);
+    const after = readFileSync(skill, "utf8");
+    assert.ok(!after.includes(line) && after.includes("- **Ходовете са твои:**"), "умението в копието носи рамото");
+    assert.ok(touched.includes(".claude/skills/agent-doctrine/SKILL.md"));
+    // Промяна в източника извън секцията „Процедура“ не стига до агентите → грешка, не тихо същото рамо.
+    assert.throws(() => applyArm(dir, [".claude/agents/_memory/PROCEDURE.md::# Обща процедура на агентите::# Процедура"]), /не стига до агентите/);
+    // Рамо без източник на доктрината не пипа умението.
+    assert.deepEqual(applyArm(dir, []), []);
+    // Прегледът на #612 (Кодаджията): „./“ в пътя не бива да заобикаля генерирането.
+    const t2 = applyArm(dir, ["./.claude/agents/_memory/PROCEDURE.md::- **Ходовете са твои:**::- **Ходовете са на агента:**"]);
+    assert.ok(t2.includes(".claude/skills/agent-doctrine/SKILL.md") && readFileSync(skill, "utf8").includes("- **Ходовете са на агента:**"));
+  } finally { cleanup(); }
+});
+
 // Регресия 2026-11-02: оценката мереше агентите без запис и без команди (само четене), а в продукция те пишат
 // и пускат тестове. Записът е разрешен само под /tmp (копието и scratchpad-ът), никога върху истинското репо.
 test("EVAL_ALLOWED: запис само под /tmp, команди само изброени, без голи Write/Edit/Bash", async () => {

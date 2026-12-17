@@ -6,6 +6,7 @@
     {
       "any": [
         "/file:?\\s?\\d/",
+        "/\\b[\\w.-]+\\.(?:m?[jt]sx?|cjs|json|sql|ejs|prisma|py|md):\\d+/",
         "ред ",
         "файл:"
       ],

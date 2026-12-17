@@ -3,6 +3,11 @@
 _Data: 2026-10-07 · Stato: ricerca di mercato di fattibilità. **I prezzi dei componenti specifici da ascensore non sono
 pubblici**: dove non c'è una fonte aperta c'è scritto «ipotesi» e va sostituita con un preventivo._
 
+> **Aggiornamento 2026-12-11:** nuovi prezzi con fonte (S7-1200 G2, AXC F 2152, RevPi Connect 5, Fuji FRENIC-Lift LM2A) in
+> [`07`](07-plc-e-linguaggi-rust.md) §2 e [`08`](08-inverter-bus-diagnostica.md) §1c; configurazione consigliata in
+> [`06`](06-sintesi-prodotto-connesso.md) §4. La «limitazione ai piani estremi (5.12.1.3)» costa solo con ammortizzatori a
+> corsa ridotta (10 §A.2). Il router 5G RUTX50 è sovradimensionato: basta LTE (09 §2).
+
 ## 1. Che cosa è verificato e che cosa no
 
 | Voce | Stato | Fonte |

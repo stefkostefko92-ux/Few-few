@@ -1,6 +1,6 @@
 // bot/src/__tests__/launchPhase2Review.test.js
 // Поток Т, фаза 2: Т11 (мениджърите на кандидатури ревюират), Т6 (409 при второ решение),
-// Т17 (прегледът на кандидатури е на езика на сървъра).
+// Т17 (прегледът на кандидатури е на езика на сървъра; от 3.14.0 решението е в същия embed — А12).
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 process.env.API_SECRET = "test-secret";
@@ -90,13 +90,19 @@ describe("Т6/Т17 — второ решение и грешки", () => {
     await handleAppReviewModalSubmit(i, "a1", "deny");
     expect(i.editReply).toHaveBeenCalledWith(t("app.review.error", "bg"));
   });
-  it("успех → статус-ембедът е на езика на сървъра", async () => {
-    const i = inter({ manageGuild: true });
+  it("успех → решението влиза в същия embed на езика на сървъра, отделно съобщение няма (А12, 3.14.0)", async () => {
+    // Друг сървър: езикът на сървъра се кешира по id, а предишните тестове вече са питали за GUILD.
+    const SERVER_BG = "121212121212121212";
+    get.mockImplementation(async (url) => (String(url) === `/bot/server/${SERVER_BG}` ? { data: { language: "bg" } } : { data: {} }));
+    const i = { ...inter({ manageGuild: true }), guildId: SERVER_BG, locale: "de" }; // ревюърът е на немски
+    i.message.embeds = [{ title: "📋 New Application — Staff", fields: [] }];
     post.mockResolvedValue({ data: {} });
     await handleAppReviewModalSubmit(i, "a1", "deny");
-    const emb = i.message.reply.mock.calls[0][0].embeds[0];
-    const json = emb.toJSON ? emb.toJSON() : emb.data ?? emb;
-    expect(json.title).toBe(t("app.review.deniedTitle", "bg"));
-    expect(json.description).toContain(t("app.review.deniedBy", "bg", { user: "rev" }));
+    const e = i.message.edit.mock.calls[0][0].embeds[0];
+    expect(e.description).toContain(t("app.review.deniedTitle", "bg"));
+    expect(e.description).toContain(t("app.review.deniedBy", "bg", { user: "rev" }));
+    expect(e.description).toContain("добре");
+    expect(i.message.reply).not.toHaveBeenCalled();
+    expect(i.editReply).toHaveBeenCalledWith(t("app.review.done", "de")); // потвърждението — на неговия език
   });
 });

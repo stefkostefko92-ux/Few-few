@@ -56,7 +56,7 @@ file holds only what is true across all products. Keep it that way.
 | `studiopult/` | Студио пулт → `studiopult/CLAUDE.md` | Agent SDK | само 127.0.0.1 |
 | `rotta/` | Rotta — TMS + Android | Node 22 · TS · Prisma | IT · 4390 |
 
-Non-product dirs: `agents-dashboard/` (live agent dashboard → Netlify), `tools/`
+Non-product dirs: `agents-dashboard/` (agent dashboard → fleet Artifact), `tools/`
 (agents' "hands" — real scripts), `deploy/` (autodeploy), `.claude/` (agents,
 hooks, skills).
 
@@ -155,7 +155,7 @@ Ours (BG, vetted; 68; metadata only until triggered): procedures (deploy · qual
 `guard-config` (mid-session settings can't weaken guards) · `guard-self` (an agent can't rewrite hooks, settings, mods
 or memory; main session → human confirms) · `guard-model` (never Haiku). One secret list, fail-closed on a hit,
 red-teamed through the CLI; `permissions.deny` (read+write) for `.env`/keys (`.env.example` open).
-**Learning ⇒ the fleet Artifact is republished, always** (owner's rule; `artifact-sync` Stop hook).
+**Learning ⇒ fleet Artifact republished always; lessons in `main` ≤2 days** (`artifact-sync`, `memory-to-main`).
 Details → `.claude/hooks/README.md`.
 
 ## Data layer — Prisma, not Sanity

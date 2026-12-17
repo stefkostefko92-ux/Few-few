@@ -1,10 +1,11 @@
 import type { Feature } from './types.js';
 
-/** FatturaPA (SPEC инв. 71) и маржът по курс (инв. 72). Rotta не изпраща към SdI. */
+/** FatturaPA (SPEC инв. 71), изпращането през Invoicetronic с ключа на фирмата (инв. 106) и маржът по курс (инв. 72). */
 export const invoicing: Feature = {
   it: {
     name: 'Fattura elettronica',
-    summary: 'Dai viaggi consegnati al file XML FatturaPA, pronto per lo SdI.',
+    summary:
+      'Dai viaggi consegnati alla fattura FatturaPA, inviata allo SdI con la tua chiave Invoicetronic.',
     title: 'Fattura elettronica FatturaPA per trasporti — Rotta',
     description:
       'Dai viaggi consegnati al file XML FatturaPA valido sullo schema 1.2.2: numerazione senza buchi, regimi IVA del trasporto, split payment e bollo.',
@@ -23,7 +24,7 @@ export const invoicing: Feature = {
         h2: 'Cosa c’è nel file',
         text: 'Un file per fattura, con il nome che chiede lo SdI e i dati dei viaggi nelle righe.',
         points: [
-          'Formato FPR12, tipo documento TD01, valido sullo schema XSD 1.2.2',
+          'Formato FPR12 (tra privati, non verso la PA), tipo documento TD01, valido sullo schema XSD 1.2.2',
           'Numero progressivo per anno, senza buchi anche con più persone al lavoro',
           'IVA al 22 %, inversione contabile per committenti UE, operazione non soggetta fuori UE e N3.4 per i trasporti commissionati da esportatore, importatore, destinatario o spedizioniere',
           'Scissione dei pagamenti (split payment) e proposta del bollo oltre 77,47 €',
@@ -34,8 +35,8 @@ export const invoicing: Feature = {
         text: 'La fattura emessa e le sue righe non si modificano né si cancellano: cambiano solo «inviata» e «pagata». Se poi correggi i dati del cliente, il file già emesso resta com’era. Finché è bozza la cambi o la elimini e i viaggi tornano liberi.',
       },
       {
-        h2: 'Lo SdI resta nelle tue mani',
-        text: 'Rotta non trasmette allo SdI: scarichi il file XML e lo carichi nel portale «Fatture e Corrispettivi» o lo passi al tuo intermediario. Il PDF è solo una copia di cortesia. Per ogni viaggio vedi anche carburante, pedaggi e subvezione contro il prezzo concordato.',
+        h2: 'Allo SdI con il tuo canale',
+        text: 'Con il modulo «Fatture elettroniche SdI» Rotta invia la fattura tramite Invoicetronic, con la chiave del tuo contratto con loro: vedi consegna, scarto e codici di errore, e le fatture ricevute dai fornitori. Rotta non è un canale accreditato né un sistema di conservazione. Senza il modulo scarichi l’XML e lo carichi nel portale «Fatture e Corrispettivi» o lo passi al tuo intermediario. Il PDF è solo una copia di cortesia. Per ogni viaggio vedi anche carburante, pedaggi e subvezione contro il prezzo concordato.',
       },
     ],
     howto: {
@@ -54,8 +55,8 @@ export const invoicing: Feature = {
           text: 'Rotta elenca i dati mancanti; all’emissione assegna il numero e scrive il file.',
         },
         {
-          name: 'Scarica l’XML',
-          text: 'Scarica il file FatturaPA e caricalo allo SdI o passalo al tuo intermediario.',
+          name: 'Invia allo SdI',
+          text: 'Con il modulo attivo premi «Invia allo SdI» e segui l’esito; altrimenti scarica il file FatturaPA e caricalo o passalo al tuo intermediario.',
         },
       ],
     },
@@ -76,7 +77,8 @@ export const invoicing: Feature = {
   },
   en: {
     name: 'E-invoicing',
-    summary: 'From delivered trips to a FatturaPA XML file, ready for SdI.',
+    summary:
+      'From delivered trips to a FatturaPA invoice, sent to SdI with your Invoicetronic key.',
     title: 'FatturaPA e-invoicing for haulage firms — Rotta',
     description:
       'From delivered trips to a FatturaPA XML file valid against schema 1.2.2: gap-free numbering, transport VAT regimes, split payment and stamp duty.',
@@ -95,7 +97,7 @@ export const invoicing: Feature = {
         h2: 'What the file contains',
         text: 'One file per invoice, named as SdI requires, with the trips in its lines.',
         points: [
-          'FPR12 format, document type TD01, valid against XSD schema 1.2.2',
+          'FPR12 format (between businesses, not to public administrations), document type TD01, valid against XSD schema 1.2.2',
           'Sequential number per year, with no gaps even when several people work at once',
           '22 % VAT, reverse charge for EU customers, out of scope outside the EU and N3.4 for trips ordered by an exporter, importer, consignee or forwarder',
           'Split payment and a stamp duty suggestion above €77.47',
@@ -106,8 +108,8 @@ export const invoicing: Feature = {
         text: 'An issued invoice and its lines cannot be changed or deleted: only “sent” and “paid” change. If you later edit the customer, the issued file stays as it was. While it is a draft you can change or delete it and the trips are freed.',
       },
       {
-        h2: 'SdI stays in your hands',
-        text: 'Rotta does not send to SdI: you download the XML file and upload it to the Revenue Agency portal or hand it to your intermediary. The PDF is a courtesy copy only. For each trip you also see fuel, tolls and subcontracting against the agreed price.',
+        h2: 'To SdI through your own channel',
+        text: 'With the “SdI e-invoices” module Rotta sends the invoice through Invoicetronic, with the key from your own contract with them: you see delivery, rejection and error codes, and the invoices your suppliers send you. Rotta is not an accredited channel or an archiving system. Without the module you download the XML and upload it to the Revenue Agency portal or hand it to your intermediary. The PDF is a courtesy copy only. For each trip you also see fuel, tolls and subcontracting against the agreed price.',
       },
     ],
     howto: {
@@ -126,8 +128,8 @@ export const invoicing: Feature = {
           text: 'Rotta lists what is missing; issuing assigns the number and writes the file.',
         },
         {
-          name: 'Download the XML',
-          text: 'Download the FatturaPA file and upload it to SdI or give it to your intermediary.',
+          name: 'Send to SdI',
+          text: 'With the module on, press “Send to SdI” and follow the outcome; otherwise download the FatturaPA file and upload it or give it to your intermediary.',
         },
       ],
     },
@@ -148,7 +150,8 @@ export const invoicing: Feature = {
   },
   bg: {
     name: 'Електронни фактури',
-    summary: 'От доставените курсове до XML файл FatturaPA, готов за SdI.',
+    summary:
+      'От доставените курсове до фактура FatturaPA, пратена към SdI с твоя ключ на Invoicetronic.',
     title: 'Електронни фактури FatturaPA за превозвачи — Rotta',
     description:
       'От доставените курсове до XML файл FatturaPA, валиден по схема 1.2.2: номерация без дупки, ДДС режимите на превоза, split payment и гербов налог.',
@@ -167,7 +170,7 @@ export const invoicing: Feature = {
         h2: 'Какво има във файла',
         text: 'Един файл на фактура, с името, което иска SdI, и курсовете в редовете.',
         points: [
-          'Формат FPR12, вид документ TD01, валиден по XSD схема 1.2.2',
+          'Формат FPR12 (между частни, не към публична администрация), вид документ TD01, валиден по XSD схема 1.2.2',
           'Пореден номер за годината, без дупки дори когато работят няколко души едновременно',
           'ДДС 22 %, обратно начисляване за клиенти от ЕС, извън обхвата извън ЕС и N3.4 за курсове, възложени от износител, вносител, получател или спедитор',
           'Разделено плащане (split payment) и предложение за гербов налог над 77,47 €',
@@ -178,8 +181,8 @@ export const invoicing: Feature = {
         text: 'Издадената фактура и редовете ѝ не се променят и не се трият: сменят се само „изпратена“ и „платена“. Ако после поправиш данните на клиента, издаденият файл остава какъвто е. Докато е чернова, я сменяш или изтриваш и курсовете се освобождават.',
       },
       {
-        h2: 'SdI остава в твоите ръце',
-        text: 'Rotta не изпраща към SdI: сваляш XML файла и го качваш в портала на италианската данъчна агенция или го даваш на посредника си. PDF-ът е само копие за удобство. За всеки курс виждаш и гориво, пътни такси и подизпълнители срещу уговорената цена.',
+        h2: 'Към SdI през твоя канал',
+        text: 'С модула „Fatture elettroniche SdI“ Rotta праща фактурата през Invoicetronic, с ключа от твоя договор с тях: виждаш доставка, отказ и кодовете на грешките, и фактурите от доставчиците. Rotta не е акредитиран канал, нито система за съхранение. Без модула сваляш XML-а и го качваш в портала на италианската данъчна агенция или го даваш на посредника си. PDF-ът е само копие за удобство. За всеки курс виждаш и гориво, пътни такси и подизпълнители срещу уговорената цена.',
       },
     ],
     howto: {
@@ -198,8 +201,8 @@ export const invoicing: Feature = {
           text: 'Rotta изброява липсващите данни; при издаването дава номер и пише файла.',
         },
         {
-          name: 'Свали XML-а',
-          text: 'Свали файла FatturaPA и го качи в SdI или го дай на посредника си.',
+          name: 'Прати към SdI',
+          text: 'С включен модул натисни „Invia allo SdI“ и следи резултата; иначе свали файла FatturaPA и го качи или го дай на посредника си.',
         },
       ],
     },

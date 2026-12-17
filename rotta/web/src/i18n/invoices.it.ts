@@ -73,12 +73,14 @@ export const invoicesIt = {
   'invoice.problem.cessionario.address': 'Indirizzo del cliente',
   'invoice.problem.cessionario.postalCode': 'CAP del cliente (5 cifre)',
   'invoice.problem.cessionario.city': 'Comune del cliente',
+  'invoice.problem.cessionario.sdiCodePa':
+    'Il codice destinatario a 6 caratteri è di una pubblica amministrazione: Rotta emette solo fatture tra privati (FPR12)',
   'invoice.problem.cessionario.missing': 'Il cliente non esiste più',
   'invoice.xml': 'Scarica il file XML (FatturaPA)',
   'invoice.pdf': 'Copia di cortesia (PDF)',
   'invoice.sent': 'Inviata allo SdI',
   'invoice.sdiHelp':
-    'Rotta non trasmette allo SdI: carica il file XML nel portale «Fatture e Corrispettivi» dell’Agenzia delle Entrate o invialo tramite il tuo intermediario.',
+    'Senza il modulo SdI Rotta non trasmette: carica il file XML nel portale «Fatture e Corrispettivi» dell’Agenzia delle Entrate o invialo tramite il tuo intermediario. Il titolare può attivare l’invio tramite Invoicetronic in Integrazioni.',
   'invoice.err.DATE_ORDER': 'La data è precedente all’ultima fattura emessa quest’anno.',
   'invoice.err.FUTURE_DATE': 'La data della fattura non può essere futura.',
   'invoice.err.INVOICE_DATA': 'Mancano dati obbligatori.',

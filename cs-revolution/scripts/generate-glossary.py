@@ -11,7 +11,7 @@ Each term page is answer-first: a bold 1-2 sentence definition on the first line
 static HTML, no build step. JSON-LD @graph carries DefinedTerm + FAQPage +
 BreadcrumbList so answer engines can cite the definition directly.
 """
-import os, html, json
+import os, html, json, re
 
 BASE = "https://carbonstealth.eu"
 DATE = "2026-07-17"
@@ -1114,10 +1114,13 @@ def sitemap():
         urls.append(GLOS[lang])
         for t in TERMS:
             urls.append(term_path(lang, t["slug"]))
+    # lastmod само напред: по-нова дата в картата (друга промяна по страницата) остава
+    p = "public/sitemap-glossary.xml"
+    old = dict(re.findall(r"<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>", open(p, encoding="utf-8").read())) if os.path.exists(p) else {}
     body = ['<?xml version="1.0" encoding="UTF-8"?>',
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for u in urls:
-        body.append(f'<url><loc>{BASE}{u}</loc><lastmod>{DATE}</lastmod>'
+        body.append(f'<url><loc>{BASE}{u}</loc><lastmod>{max(old.get(BASE + u, DATE), DATE)}</lastmod>'
                     f'<changefreq>monthly</changefreq><priority>0.6</priority></url>')
     body.append('</urlset>\n')
     return "\n".join(body), len(urls)

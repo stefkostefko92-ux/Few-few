@@ -4,17 +4,18 @@
 // provisioned by exactly this Discord entitlement — Stripe-backed servers are
 // never touched.
 import { Events } from "discord.js";
-import { sendEntitlement } from "../utils/api.js";
+// Повторни опити при мрежа/5xx (одит за готовност 14.12.2026) — utils/entitlementForward.js.
+import { forwardEntitlement } from "../utils/entitlementForward.js";
 
 export default {
   name: Events.EntitlementDelete,
   once: false,
   async execute(entitlement) {
     try {
-      await sendEntitlement("delete", entitlement);
+      await forwardEntitlement("delete", entitlement);
       console.log(`💎 Entitlement deleted: sku=${entitlement.skuId} guild=${entitlement.guildId}`);
     } catch (err) {
-      console.error("Failed to forward entitlementDelete:", err?.response?.data?.error || err.message);
+      console.error("Failed to forward entitlementDelete after retries (the 6-hourly reconcile will converge):", err?.response?.data?.error || err.message);
     }
   },
 };

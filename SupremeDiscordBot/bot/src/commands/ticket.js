@@ -12,6 +12,7 @@ import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 export default {
   data: new SlashCommandBuilder()
     .setName("ticket")
+    .setDMPermission(false)
     .setDescription("Manage tickets")
     .setDescriptionLocalizations(CMD_DESC_L10N.ticket)
     .addSubcommand((sub) =>
@@ -84,7 +85,9 @@ export default {
       interaction.member?.roles?.cache?.has(r)
     );
     const isStaff = hasSupportRole || interaction.member?.permissions?.has("ManageGuild");
-    const isCreator = ticket.creatorId && interaction.user.id === ticket.creatorId;
+    // Обсъждане на кандидатура (3.12.1): създателят е кандидатът — затваря само екипът.
+    const isApplication = Boolean(ticket.applicationId);
+    const isCreator = !isApplication && ticket.creatorId && interaction.user.id === ticket.creatorId;
 
     if (["add", "remove", "claim", "unclaim"].includes(sub) && !isStaff) {
       return interaction.editReply(t("ticket.staffOnly", lang));
@@ -93,7 +96,7 @@ export default {
       return interaction.editReply(t("ticket.priorityStaffOnly", lang));
     }
     if (sub === "close" && !isStaff && !isCreator) {
-      return interaction.editReply(t("tkt.closeStaffOrCreator", lang));
+      return interaction.editReply(t(isApplication ? "ticket.staffOnly" : "tkt.closeStaffOrCreator", lang));
     }
 
     // Публично обявяване в канала (не ephemeral отговорът).

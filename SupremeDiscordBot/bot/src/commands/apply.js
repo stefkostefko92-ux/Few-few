@@ -3,10 +3,13 @@ import { MessageFlags, SlashCommandBuilder } from "discord.js";
 import api from "../utils/api.js";
 import { runFormSession } from "../utils/formSession.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
+import { checkAccessGate, formGateSettings } from "../utils/accessGate.js";
+import { resolveLang } from "../i18n/index.js";
 
 export default {
   data: new SlashCommandBuilder()
     .setName("apply")
+    .setDMPermission(false)
     .setDescription("Submit an application")
     .setDescriptionLocalizations(CMD_DESC_L10N.apply)
     .addStringOption((opt) =>
@@ -41,8 +44,10 @@ export default {
         return interaction.editReply("❌ Application form not found.");
       }
 
-      // Check if user already has a pending application for this form
-      // (Optional: implement a rate-limit check here)
+      // 3.12: вратата на формата (задължителни и забранени роли) важи и за /apply —
+      // досега командата я заобикаляше изцяло.
+      const gate = checkAccessGate({ member: interaction.member, settings: formGateSettings(form), lang: await resolveLang(interaction) });
+      if (!gate.allowed) return interaction.editReply({ content: gate.message });
 
       await interaction.editReply("📬 Check your DMs to start your application!");
       await runFormSession(interaction, form, { id: null, name: form.name, supportRoleIds: [], categoryId: null });

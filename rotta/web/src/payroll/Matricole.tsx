@@ -14,7 +14,7 @@ import { QueryState } from '@/ui/QueryState';
 import { payErrorKey } from './format';
 
 const INPUT =
-  'h-9 rounded-xl border border-line-strong bg-panel px-3 text-[13px] focus:border-sky-ink focus:outline-none';
+  'h-9 rounded-xl border border-line-strong bg-panel px-3 text-[13px] focus:border-sky-ink';
 
 /**
  * Ред за един шофьор: ADMIN сменя номера, вида на заетостта и (при командировки, инв. 93) дали е трасфертист по

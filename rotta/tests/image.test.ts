@@ -93,3 +93,22 @@ test('maxSide смалява по-голямата страна и пази пр
   const same = await normalizeImage(small, { maxSide: 512 });
   assert.deepEqual([same.width, same.height], [100, 40]);
 });
+
+test('точно на тавана (байтове и пиксели) се приема; един байт или пиксел отгоре → TOO_LARGE', async () => {
+  const png = await sharp({ create: { width: 40, height: 25, channels: 3, background: '#fff' } })
+    .png()
+    .toBuffer();
+  const ok = await normalizeImage(png, { maxBytes: png.length, maxPixels: 40 * 25 });
+  assert.equal(ok.mime, 'image/webp');
+  assert.equal(ok.width * ok.height, 1000);
+  for (const limits of [
+    { maxBytes: png.length - 1, maxPixels: 1000 },
+    { maxBytes: png.length, maxPixels: 999 },
+  ]) {
+    await assert.rejects(normalizeImage(png, limits), (e: unknown) => {
+      assert.ok(e instanceof ImageRejected);
+      assert.equal(e.code, 'TOO_LARGE');
+      return true;
+    });
+  }
+});

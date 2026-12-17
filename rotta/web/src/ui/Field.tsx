@@ -9,7 +9,7 @@ import {
 } from 'react';
 
 const control =
-  'w-full rounded-xl border border-line-strong bg-panel px-3 text-ink placeholder:text-ink-3 focus:border-sky-ink focus:outline-none';
+  'w-full rounded-xl border border-line-strong bg-panel px-3 text-ink placeholder:text-ink-3 focus:border-sky-ink';
 
 interface Labelled {
   label: string;
@@ -158,7 +158,7 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKey}
-      className="inline-flex rounded-full border border-line-strong bg-panel p-1"
+      className="inline-flex max-w-full flex-wrap rounded-3xl border border-line-strong bg-panel p-1"
     >
       {options.map((o, i) => (
         <button
@@ -171,7 +171,7 @@ export function Segmented<T extends string>({
           aria-checked={o.value === value}
           tabIndex={o.value === focusable ? 0 : -1}
           onClick={() => onChange(o.value)}
-          className={`h-8 rounded-full px-3 text-[13px] font-semibold ${
+          className={`h-8 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap ${
             o.value === value ? 'bg-sky text-on-sky' : 'text-ink-2 hover:bg-road'
           }`}
         >

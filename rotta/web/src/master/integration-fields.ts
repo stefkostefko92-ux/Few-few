@@ -102,6 +102,15 @@ export const FIELDS: Record<SettingKey, IntegrationField[]> = {
       fix: 'master.fix.senderId',
     },
   ],
+  vertex: [
+    {
+      name: 'projectId',
+      label: 'master.vertex.projectId',
+      max: 30,
+      rule: (v) => /^[a-z][a-z0-9-]{4,29}$/.test(v),
+      fix: 'master.fix.projectId',
+    },
+  ],
 };
 
 /** The names of the fields that would be refused, from the trimmed draft. */

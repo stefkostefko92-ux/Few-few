@@ -16,6 +16,7 @@ import { fakeRevolut, fakeVies, signWebhook, type FakeRevolut } from './fakes-bi
 import { reconcile, reconcilePending } from '../../src/billing/reconcile.js';
 import { driverCap } from '../../src/billing/cap.js';
 import { addMonths } from '../../src/billing/quote.js';
+import { addDays, romeDate } from '../../src/domain/deadlines.js';
 import type { MailMessage } from '../../src/mail/smtp.js';
 
 /** Абонаменти през Revolut (SPEC инв. 66). */
@@ -503,8 +504,7 @@ describe('абонаменти през Revolut (П5)', { skip }, () => {
     const rows = list.json.payments as { id: string; status: string; invoiceDue: string | null }[];
     const done = rows.find((p) => p.status === 'COMPLETED')!;
     assert.ok(done.invoiceDue);
-    const due = (new Date(done.invoiceDue!).getTime() - Date.now()) / DAY;
-    assert.ok(due > 4.9 && due <= 5, `срок ${due}`);
+    assert.equal(done.invoiceDue, addDays(romeDate(new Date()), 5), 'календарен ден в Рим');
     const inv = await call(h, 'POST', `/api/v1/master/billing/payments/${done.id}/invoice`, {
       cookie,
       body: { invoiceNumber: '0000000123', invoiceDate: new Date().toISOString().slice(0, 10) },

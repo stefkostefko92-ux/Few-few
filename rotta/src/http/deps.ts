@@ -6,6 +6,7 @@ import { DriverEvents } from '../services/driver-events.js';
 import { OfficeEvents } from '../services/events.js';
 import { Settings } from '../settings/service.js';
 import type { PushProvider } from '../push/provider.js';
+import type { OrderModel } from '../ai/vertex.js';
 
 export interface AppDeps {
   config: AppConfig;
@@ -22,6 +23,8 @@ export interface AppDeps {
   mailerFactory?: MailerFactory;
   /** Push веднага след записа (SPEC инв. 87): по подразбиране от мастър панела; тестовете подават свой. */
   push?: PushProvider;
+  /** Моделът за поръчки от документи (SPEC инв. 108): по подразбиране Vertex AI от мастър панела. */
+  orderModel?: OrderModel;
 }
 
 export type Tx = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];

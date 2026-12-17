@@ -11,6 +11,7 @@ import androidx.core.content.edit
 import eu.carbonstealth.rotta.net.RefreshTokenVault
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -105,6 +106,13 @@ class KeystoreVault(context: Context, private val cipher: TokenCipher) : Refresh
         } catch (_: IllegalArgumentException) {
             clear()
             null
+        } catch (_: ProviderException) {
+            // Some Keystores fail with a runtime exception instead (a hardware error after an update or a restore).
+            clear()
+            null
+        } catch (_: IllegalStateException) {
+            clear()
+            null
         }
     }
 
@@ -116,6 +124,10 @@ class KeystoreVault(context: Context, private val cipher: TokenCipher) : Refresh
         prefs.edit().putString(KEY, sealed).commit()
     } catch (_: GeneralSecurityException) {
         false
+    } catch (_: ProviderException) {
+        false
+    } catch (_: IllegalStateException) {
+        false
     }
 
     override fun clear() {
@@ -124,6 +136,10 @@ class KeystoreVault(context: Context, private val cipher: TokenCipher) : Refresh
             cipher.destroy()
         } catch (_: GeneralSecurityException) {
             // Nothing left to protect once the stored token is gone.
+        } catch (_: ProviderException) {
+            // The same: the token is already removed from the preferences.
+        } catch (_: IllegalStateException) {
+            // The same.
         }
     }
 

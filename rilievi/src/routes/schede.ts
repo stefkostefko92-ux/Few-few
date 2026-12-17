@@ -26,6 +26,7 @@ import {
 } from '../schede/format.js';
 import { fogliDi } from '../schizzi/service.js';
 import { listSchede } from '../schede/list.js';
+import { inMaiuscolo } from '../schede/maiuscole.js';
 import { riferimentiNormativi } from '../schede/regime.js';
 import { highlight } from '../schede/search.js';
 import { createScheda, getScheda, trashScheda, updateScheda } from '../schede/service.js';
@@ -183,7 +184,8 @@ schedeRouter.get('/schede/nuova', write, soloRicerca, async (req, res) => {
 
 schedeRouter.post('/schede', write, requireCsrf, async (req, res) => {
   const user = principalOf(req).user;
-  const body = req.body as Record<string, unknown>;
+  // „Solo lettere maiuscole“: при отметката текстовете се вдигат преди проверката — и без JavaScript.
+  const body = inMaiuscolo(req.body as Record<string, unknown>);
   const parsed = parseScheda(body);
   // Само фирма, в която човекът пише (MASTER — всяка активна); с една — винаги тя, каквото и да е пратил.
   const { choices, only } = await aziendeForNew(req);
@@ -299,7 +301,7 @@ schedeRouter.get('/schede/:id/modifica', write, async (req, res) => {
 schedeRouter.post('/schede/:id', write, requireCsrf, async (req, res) => {
   const scheda = await getScheda(scope(req, 'schede:write'), String(req.params.id));
   if (!scheda) return notFound(req, res);
-  const body = req.body as Record<string, unknown>;
+  const body = inMaiuscolo(req.body as Record<string, unknown>);
   const base = typeof body.base === 'string' ? body.base : '';
   const parsed = parseScheda(body);
   const formView = { scheda, base, aziende: [], azienda: scheda.aziendaId };

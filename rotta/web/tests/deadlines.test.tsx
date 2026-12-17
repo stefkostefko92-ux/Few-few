@@ -5,7 +5,8 @@ import { SessionProvider } from '@/app/session';
 import { I18nProvider } from '@/i18n/I18n';
 import { Deadlines } from '@/pages/Deadlines';
 import type { Me } from '@/api/schemas';
-import { ME, mockServer, renderWithQuery } from './helpers';
+import { MemoryRouter } from 'react-router';
+import { ME, mockServer, renderWithQuery, type Route } from './helpers';
 
 /** Сроковете в уеба (SPEC инв. 68). */
 afterEach(() => vi.unstubAllGlobals());
@@ -23,17 +24,25 @@ const item = (o: object) => ({
   subject: { type: 'VEHICLE', label: 'AB123CD', active: true },
   ...o,
 });
+/** Pallet vouchers falling due are on this page too (SPEC inv. 100): none unless a test says so. */
+const serve = (routes: Record<string, Route | Route[]>) =>
+  mockServer({
+    'GET /pallets/due': () => ({ status: 200, json: { vouchers: [] } }),
+    ...routes,
+  });
 const page = (me: Me) =>
   renderWithQuery(
     <I18nProvider locale="it">
       <SessionProvider me={me}>
-        <Deadlines />
+        <MemoryRouter>
+          <Deadlines />
+        </MemoryRouter>
       </SessionProvider>
     </I18nProvider>,
   );
 
 test('grouped by urgency; “Done” only for repeating ones; dispatchers only read', async () => {
-  const server = mockServer({
+  const server = serve({
     'GET /deadlines': () => ({
       status: 200,
       json: {
@@ -67,7 +76,7 @@ test('grouped by urgency; “Done” only for repeating ones; dispatchers only r
 });
 
 test('a dispatcher sees the list without editing', async () => {
-  mockServer({ 'GET /deadlines': () => ({ status: 200, json: { items: [item({})] } }) });
+  serve({ 'GET /deadlines': () => ({ status: 200, json: { items: [item({})] } }) });
   page(DISPATCHER);
   expect(await screen.findByText('Revisione')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Nuova scadenza/ })).not.toBeInTheDocument();
@@ -75,7 +84,7 @@ test('a dispatcher sees the list without editing', async () => {
 });
 
 test('a new deadline: the type list follows the subject, tachograph downloads repeat by themselves', async () => {
-  const server = mockServer({
+  const server = serve({
     'GET /deadlines': () => ({ status: 200, json: { items: [] } }),
     'GET /vehicles': () => ({ status: 200, json: { items: [] } }),
     'GET /trailers': () => ({ status: 200, json: { items: [] } }),
@@ -123,7 +132,7 @@ const NO_OPEN_ITEMS = {
 };
 
 test('a date the server refuses goes back to the saved one and says why (M24)', async () => {
-  mockServer({
+  serve({
     ...NO_OPEN_ITEMS,
     'GET /deadlines': () => ({ status: 200, json: { items: [item({})] } }),
     'PATCH /deadlines/d1': () => ({ status: 403, json: { error: 'FORBIDDEN' } }),
@@ -138,7 +147,7 @@ test('a date the server refuses goes back to the saved one and says why (M24)', 
 });
 
 test('a list that does not load says so instead of looking empty (M24)', async () => {
-  mockServer({
+  serve({
     ...NO_OPEN_ITEMS,
     'GET /deadlines': () => ({ status: 500, json: { error: 'INTERNAL' } }),
   });
@@ -148,7 +157,7 @@ test('a list that does not load says so instead of looking empty (M24)', async (
 });
 
 test('a repeat outside 1–3650 days is caught before it is sent (M24)', async () => {
-  const server = mockServer({
+  const server = serve({
     'GET /deadlines': () => ({ status: 200, json: { items: [] } }),
     'GET /vehicles': () => ({
       status: 200,
@@ -168,4 +177,52 @@ test('a repeat outside 1–3650 days is caught before it is sent (M24)', async (
   expect(repeat).toHaveAttribute('aria-invalid', 'true');
   await userEvent.click(within(dialog).getByRole('button', { name: /Nuova scadenza/ }));
   expect(server.calls.some((c) => c.key === 'POST /deadlines')).toBe(false);
+});
+
+test('pallet vouchers falling due are listed with their stage and lead to the pallets page (SPEC inv. 100)', async () => {
+  serve({
+    'GET /deadlines': () => ({ status: 200, json: { items: [] } }),
+    'GET /pallets/due': () => ({
+      status: 200,
+      json: {
+        vouchers: [
+          {
+            id: 'v1',
+            direction: 'ISSUED',
+            number: '3/2026',
+            issuedOn: '2026-06-10',
+            dueOn: '2026-12-10',
+            obligorName: 'Trasporti Esempio Srl',
+            obligorTaxId: 'IT01234567890',
+            obligorEmail: 'pec@trasporti.it',
+            beneficiaryName: 'Magazzini Reno Srl',
+            beneficiaryTaxId: 'IT09876543210',
+            palletType: 'EPAL',
+            palletTypeName: null,
+            quantity: 8,
+            quality: null,
+            customerId: null,
+            stopId: null,
+            status: 'OPEN',
+            returnedQty: 3,
+            recoveryRequestedOn: null,
+            paidCents: null,
+            paidOn: null,
+            cancelReason: null,
+            createdByName: 'Giulia Bianchi',
+            missing: [],
+            stage: { stage: 'RETURN', daysLeft: 4 },
+            indicative: null,
+          },
+        ],
+      },
+    }),
+  });
+  page(DISPATCHER);
+  const link = await screen.findByRole('link', { name: 'Buoni pallet' });
+  expect(link).toHaveAttribute('href', '/pallet');
+  const row = screen.getByText('3/2026').closest('li')!;
+  expect(row).toHaveTextContent('Magazzini Reno Srl');
+  expect(row).toHaveTextContent('5 EPAL');
+  expect(row).toHaveTextContent('Restituisci i pallet entro 4 giorni');
 });

@@ -16,7 +16,8 @@ const prismaMock = createPrismaMock();
 vi.mock("../lib/prisma.js", () => ({ prisma: prismaMock }));
 vi.mock("../middleware/auth.js", () => ({ requireBotSecret: (_req, _res, next) => next() }));
 const notifyBot = vi.fn().mockResolvedValue({ ok: true });
-vi.mock("../services/botNotifier.js", () => ({ notifyBot: (...a) => notifyBot(...a), notifyBotVerbose: vi.fn(), dmUser: vi.fn() }));
+const notifyBotVerbose = vi.fn();
+vi.mock("../services/botNotifier.js", () => ({ notifyBot: (...a) => notifyBot(...a), notifyBotVerbose: (...a) => notifyBotVerbose(...a), dmUser: vi.fn() }));
 vi.mock("../services/webhooks.js", async (orig) => ({ ...(await orig()), fireWebhooks: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("../lib/premium.js", async (orig) => {
   const real = await orig();
@@ -82,7 +83,8 @@ describe("томболите — само по (id, serverId)", () => {
     const r = await request(app).post("/api/bot/giveaway/gw_1/end").send({ serverId: MINE, actorId: "1" });
     expect(r.status).toBe(200);
     expect(r.body.winners).toEqual(["333333333333333333"]);
-    expect(notifyBot).toHaveBeenCalledWith("GIVEAWAY_ENDED", expect.objectContaining({ serverId: MINE, giveawayId: "gw_1" }));
+    // Обявата минава през lib/announce.js → notifyBotVerbose (потвърдена, с повторен опит — 14.12.2026).
+    expect(notifyBotVerbose).toHaveBeenCalledWith("GIVEAWAY_ENDED", expect.objectContaining({ serverId: MINE, giveawayId: "gw_1" }));
   });
 
   it("вече приключила → 409, не 500", async () => {
@@ -109,5 +111,21 @@ describe("томболите — само по (id, serverId)", () => {
     prismaMock.giveaway.findFirst.mockResolvedValueOnce(null);
     await request(app).post("/api/bot/giveaway/gw_1/end").send({ serverId: THEIRS });
     expect(prismaMock.giveaway.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "gw_1", serverId: THEIRS } }));
+  });
+});
+
+// Одит за готовност (14.12.2026): DELETE /sticky/:channelId триеше по channelId без serverId.
+// Командата ползва текущия канал, но правилото е „всяка мутация — в рамките на serverId“.
+describe("sticky — триенето е само в рамките на сървъра", () => {
+  it("без serverId → 400 и нищо не се трие", async () => {
+    const r = await request(app).delete("/api/bot/sticky/500000000000000001").send({});
+    expect(r.status).toBe(400);
+    expect(prismaMock.stickyMessage.deleteMany).not.toHaveBeenCalled();
+  });
+  it("със serverId → трие само (channelId, serverId)", async () => {
+    prismaMock.stickyMessage.deleteMany.mockResolvedValueOnce({ count: 1 });
+    const r = await request(app).delete("/api/bot/sticky/500000000000000001").send({ serverId: MINE });
+    expect(r.status).toBe(200);
+    expect(prismaMock.stickyMessage.deleteMany).toHaveBeenCalledWith({ where: { channelId: "500000000000000001", serverId: MINE } });
   });
 });

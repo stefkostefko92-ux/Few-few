@@ -219,4 +219,13 @@ describe('покани за членове със съгласие', { skip }, (
     assert.equal((await answer(inv.id, 'accept', cookie)).status, 200);
     assert.equal((await membershipIn(u.id, B.id))?.role, 'VIEWER');
   });
+
+  test('44: вече член на същата фирма → 409 ALREADY_MEMBER, без втора покана и без нова роля', async () => {
+    const before = await membershipIn(B.users.MANAGER.id, B.id);
+    const r = await invite(B.users.MANAGER.email, 'VIEWER');
+    assert.equal(r.status, 409);
+    assert.equal(r.json.error, 'ALREADY_MEMBER');
+    assert.equal((await pendingInB()).filter((i) => i.email === B.users.MANAGER.email).length, 0);
+    assert.equal((await membershipIn(B.users.MANAGER.id, B.id))?.role, before?.role);
+  });
 });

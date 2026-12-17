@@ -333,13 +333,13 @@ for (const [locale, t] of Object.entries(LANDING_TRANSLATIONS)) {
     ["Bait channel for spam bots", "A channel spam bots can't resist: whoever writes there is kicked (soft-ban, deletes their last hour of messages), banned or timed out for 24 hours. Owner and staff exempt; message text is never read. Free."],
     ["Polls & giveaways", "Live polls (up to 9 options) and giveaways with role requirements, scheduled end and re-roll."],
     ["Automation", "Sticky messages and one-off or recurring (daily/weekly/monthly) scheduled messages."],
-    ["AI auto-replies", "Optional automatic AI first reply to a new ticket, labelled as AI (EU AI Act Art. 50)."],
+    ["Support desk", "Knowledge-base suggestions in new tickets, canned replies with /tag and SLA alerts; every reply comes from your staff."],
     ["Webhooks & API", "HMAC-signed webhook events and a public REST API with scoped bearer keys."],
-    ["White-label bot", "White-label & Agency servers run their own branded bot from their own Discord bot application; its token is encrypted with AES-256-GCM."],
+    ["White-label bot", "White-label servers run their own branded bot from their own Discord bot application; its token is encrypted with AES-256-GCM."],
   ];
   const featuresHtml = EN_FEATURES.map(([t, d]) => `<li><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join("");
   const pricingHtml = `<div><h3>Free — €0</h3><ul><li>1 ticket panel</li><li>2 application forms (up to 5 questions each)</li><li>1 verification panel</li><li>Persistent transcripts (30-day retention)</li></ul></div>`
-    + `<div><h3>Premium — €4.99 / server / month</h3><ul><li>Up to 50 panels, 50 forms, 50 questions each</li><li>AI auto-replies and round-robin assignment</li><li>Webhooks (HMAC), public REST API, advanced analytics, unlimited retention</li></ul></div>`
+    + `<div><h3>Premium — €4.99 / server / month</h3><ul><li>Up to 50 panels, 50 forms, 50 questions each</li><li>Round-robin assignment and SLA alerts</li><li>Webhooks (HMAC), public REST API, advanced analytics, unlimited retention</li></ul></div>`
     + `<div><h3>White-label — €9.99 / server / month</h3><ul><li>Everything in Premium</li><li>White-label custom bot — connect your own Discord bot application (bot token from the Discord Developer Portal)</li><li>Runs under your own brand (name & avatar)</li></ul></div>`
     + `<p>All prices in EUR, VAT included · per server, monthly · sold and billed through the Discord store (Discord is the seller of record) · subscriptions renew automatically until cancelled.</p>`;
   // Free-vs-Premium comparison — the most AI-citable, answer-first content.
@@ -351,7 +351,6 @@ for (const [locale, t] of Object.entries(LANDING_TRANSLATIONS)) {
     ["Form logic", "—", "Conditional branching + regex validation"],
     ["Verification", "Button", "Button + math captcha + account-age gates"],
     ["Ticket workflow", "Basic", "Claim · escalate · rename · round-robin"],
-    ["AI auto-replies", "—", "Automatic first reply, labelled as AI"],
     ["White-label bot", "—", "Separate tier (White-label)"],
     ["Webhooks", "—", "20 HMAC-signed integrations"],
     ["Transcript retention", "30 days", "Unlimited"],
@@ -360,11 +359,11 @@ for (const [locale, t] of Object.entries(LANDING_TRANSLATIONS)) {
   const compareHtml = `<table><thead><tr><th>Capability</th><th>Free</th><th>Premium</th></tr></thead><tbody>${
     compareRows.map(([c, f, p]) => `<tr><td>${esc(c)}</td><td>${esc(f)}</td><td>${esc(p)}</td></tr>`).join("")
   }</tbody></table>`;
-  const upsellPassage = "Free gets you running; Premium gets you scaling. The Free tier gives one ticket panel, two application forms and 30-day transcript retention — enough to run real support today at no cost. Premium (€4.99 per server per month, sold as a monthly subscription in the Discord store) raises the limits to 50 panels, 50 forms and 50 questions each, and unlocks AI auto-replies, round-robin assignment, conditional form logic, 20 webhook integrations, a public REST API, advanced analytics and unlimited transcript retention. The White-label tier (€9.99/month) adds a custom bot that runs under your own brand. Billing is per server and handled by Discord, so a small community can stay on Free while your main server runs Premium; cancel anytime in Discord; panels, forms and settings are kept, while transcripts of tickets closed more than 30 days ago are deleted once the server is back on Free.";
+  const upsellPassage = "Free gets you running; Premium gets you scaling. The Free tier gives one ticket panel, two application forms and 30-day transcript retention — enough to run real support today at no cost. Premium (€4.99 per server per month, sold as a monthly subscription in the Discord store) raises the limits to 50 panels, 50 forms and 50 questions each, and unlocks round-robin assignment, conditional form logic, 20 webhook integrations, a public REST API, advanced analytics and unlimited transcript retention. The White-label tier (€9.99/month) adds a custom bot that runs under your own brand. Billing is per server and handled by Discord, so a small community can stay on Free while your main server runs Premium; cancel anytime in Discord; panels, forms and settings are kept, while transcripts of tickets closed more than 30 days ago are deleted once the server is back on Free.";
   const rootSnapshot = `<div class="prerender-content" style="max-width:72rem;margin:0 auto;padding:2rem;color:#c9c9c9;font-family:system-ui,sans-serif">
     <p>${esc(LANDING_CONCEPT.en.eyebrow)}</p>
     <h1>${esc(LANDING_CONCEPT.en.h1.join(" "))}</h1>
-    <p>${esc(LANDING_CONCEPT.en.sub)} Supreme Bot is a Discord ticket bot and all-in-one platform: tickets, applications, verification, giveaways, scheduled messages, webhooks and AI-assisted replies. Multi-tenant Discord bot management by Carbon Stealth VCC — EU-hosted (Germany), GDPR-native.</p>
+    <p>${esc(LANDING_CONCEPT.en.sub)} Supreme Bot is a Discord ticket bot and all-in-one platform: tickets, applications, verification, giveaways, scheduled messages and webhooks. Multi-tenant Discord bot management by Carbon Stealth VCC — EU-hosted (Germany), GDPR-native.</p>
     <section><h2>${esc(LANDING_CONCEPT.en.botsTitle)}</h2><p>${esc(LANDING_CONCEPT.en.botsSub)}</p><ul>${LANDING_CONCEPT.en.bots.map(([n, d]) => `<li><h3>${esc(n)}</h3><p>${esc(d)}</p></li>`).join("")}</ul></section>
     <section><h2>Free vs Premium</h2><p>${upsellPassage}</p>${compareHtml}</section>
     <section><h2>Everything, integrated</h2><ul>${featuresHtml}</ul></section>

@@ -100,7 +100,9 @@ export function Members() {
                   </span>
                 )}
               </span>
-              <span className="min-w-[220px] flex-1 text-ink-2">{m.user.email}</span>
+              <span className="min-w-[220px] flex-1 text-ink-2 [overflow-wrap:anywhere]">
+                {m.user.email}
+              </span>
               {editable ? (
                 <>
                   <select
@@ -138,7 +140,9 @@ export function Members() {
             {invites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-4 py-2.5">
                 <span className="min-w-[180px] flex-1 font-semibold">{i.name}</span>
-                <span className="min-w-[220px] flex-1 text-ink-2">{i.email}</span>
+                <span className="min-w-[220px] flex-1 text-ink-2 [overflow-wrap:anywhere]">
+                  {i.email}
+                </span>
                 <span className="text-[13px] text-ink-3">{t(`role.${i.role}`)}</span>
                 <span className="text-[13px] text-ink-3">
                   {t('members.inviteUntil', { at: new Date(i.expiresAt).toLocaleDateString(tag) })}

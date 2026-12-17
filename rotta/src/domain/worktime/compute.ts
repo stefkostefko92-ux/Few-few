@@ -1,16 +1,15 @@
-import { addDays, romeDate } from '../deadlines.js';
+import { addDays } from '../deadlines.js';
 import { absenceDays, type ApprovedAbsence } from './absence.js';
 import { romeInstant } from '../month.js';
 import { isHoliday } from './holidays.js';
 import { OVERTIME_YEAR_MAX, dayWarnings, gapsOf, noBreakDates, weekLimits } from './limits.js';
-import { punchIntervals } from './punches.js';
+import { MAX_SHIFT_MS } from './punches.js';
+import { collect, emptyBucket, sum, type Bucket } from './collect.js';
 import {
   datesBetween,
   lastDayOf,
-  minutesOf,
   overlapMin,
   romeDayStart,
-  splitByRomeDay,
   weekdayOf,
   worktimeRange,
 } from './time.js';
@@ -90,37 +89,8 @@ export interface WorktimeResult {
   absences: { id: string; date: string; minutes: number }[];
 }
 
-/**
- * Незатворена смяна се брои до сега, но най-много 15 ч от началото: денонощието минус най-кратката дневна
- * почивка по Рег. 561/2006 (9 ч). Забравеното „Fine turno“ не трупа дни работа.
- */
-export const MAX_OPEN_MS = 15 * 3_600_000;
-
-interface Bucket {
-  driving: number;
-  work: number;
-  available: number;
-  tachoWork: Interval[];
-  appWork: Interval[];
-  adjWork: number;
-  adjAvailable: number;
-  open: boolean;
-}
-
-const emptyBucket = (): Bucket => ({
-  driving: 0,
-  work: 0,
-  available: 0,
-  tachoWork: [],
-  appWork: [],
-  adjWork: 0,
-  adjAvailable: 0,
-  open: false,
-});
-
-/** До минута: картата на тахографа е по минути, отметките — със секунди. */
-const toMinute = (d: Date): Date => new Date(Math.floor(d.getTime() / 60_000) * 60_000);
-const sum = (xs: readonly Interval[]): number => xs.reduce((s, x) => s + minutesOf(x), 0);
+/** Незатворена смяна се брои до сега, но най-много `MAX_SHIFT_MS` (15 ч) от началото. */
+export const MAX_OPEN_MS = MAX_SHIFT_MS;
 
 function nightMinOf(date: string, work: readonly Interval[], c: WorktimeConfig): number {
   const dayEnd = romeDayStart(addDays(date, 1));
@@ -132,56 +102,6 @@ function nightMinOf(date: string, work: readonly Interval[], c: WorktimeConfig):
         ]
       : [{ start: romeInstant(date, c.nightFromMin), end: romeInstant(date, c.nightToMin) }];
   return work.reduce((s, x) => s + windows.reduce((t, w) => t + overlapMin(x, w), 0), 0);
-}
-
-function collect(input: WorktimeInput, from: Date, to: Date): Map<string, Bucket> {
-  const buckets = new Map<string, Bucket>();
-  const at = (date: string): Bucket => {
-    let b = buckets.get(date);
-    if (!b) buckets.set(date, (b = emptyBucket()));
-    return b;
-  };
-  const clip = (iv: Interval): Interval | null => {
-    const start = iv.start < from ? from : iv.start;
-    const end = iv.end > to ? to : iv.end;
-    return end > start ? { start, end } : null;
-  };
-  const parts = (iv: Interval) => {
-    const c = clip(iv);
-    return c ? splitByRomeDay(c) : [];
-  };
-
-  for (const t of input.tacho) {
-    if (t.kind !== 'DRIVING' && t.kind !== 'WORK' && t.kind !== 'AVAILABLE') continue;
-    for (const p of parts({ start: toMinute(t.start), end: toMinute(t.end) })) {
-      const b = at(p.date);
-      const m = minutesOf(p);
-      if (t.kind === 'AVAILABLE') b.available += m;
-      else {
-        if (t.kind === 'DRIVING') b.driving += m;
-        else b.work += m;
-        b.tachoWork.push({ start: p.start, end: p.end });
-      }
-    }
-  }
-
-  const punches = input.punches
-    .map((p) => ({ kind: p.kind, at: toMinute(p.at) }))
-    .sort((a, b) => a.at.getTime() - b.at.getTime());
-  const now = toMinute(input.now);
-  const first = punchIntervals(punches, now);
-  const cap = first.shiftStart ? new Date(first.shiftStart.getTime() + MAX_OPEN_MS) : null;
-  const iv = cap && cap < now ? punchIntervals(punches, cap) : first;
-  for (const w of iv.work)
-    for (const p of parts(w)) at(p.date).appWork.push({ start: p.start, end: p.end });
-  if (first.shiftStart) at(romeDate(first.shiftStart)).open = true;
-
-  for (const a of input.adjustments) {
-    const b = at(a.date);
-    if (a.category === 'WORK') b.adjWork += a.minutes;
-    else b.adjAvailable += a.minutes;
-  }
-  return buckets;
 }
 
 function dayRow(date: string, b: Bucket, c: WorktimeConfig, noBreak: Set<string>): DayRow {
@@ -210,6 +130,7 @@ function dayRow(date: string, b: Bucket, c: WorktimeConfig, noBreak: Set<string>
   const warnings = new Set<Warning>(dayWarnings(date, work));
   if (noBreak.has(date)) warnings.add('NO_BREAK_6H');
   if (b.open && c.useApp) warnings.add('OPEN_SHIFT');
+  if (b.long && c.useApp) warnings.add('LONG_SHIFT');
   if (source === 'MIXED' && Math.abs(appMin - (b.driving + b.work + b.available)) > 60) {
     warnings.add('PUNCH_TACHO_MISMATCH');
   }

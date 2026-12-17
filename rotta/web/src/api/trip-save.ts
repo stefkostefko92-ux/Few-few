@@ -1,3 +1,4 @@
+import type { PalletTerms, PalletType } from './cargo-schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { api } from './client';
@@ -37,6 +38,12 @@ export interface StopInput {
   /** SPEC инв. 86. */
   needs: string[];
   loadingDm: number | null;
+  /** SPEC инв. 100. */
+  palletType: PalletType | null;
+  palletTypeName: string | null;
+  palletCount: number | null;
+  palletQuality: string | null;
+  palletTerms: PalletTerms | null;
 }
 
 export interface TripInput {

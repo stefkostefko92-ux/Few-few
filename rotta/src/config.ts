@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import type { SmtpConfig } from './mail/smtp.js';
 import { VIES_URL } from './billing/vies.js';
+import { INVOICETRONIC_URL } from './sdi/invoicetronic.js';
+import { GEOTAB_URL } from './telematics/geotab.js';
+import { WEBFLEET_URL } from './telematics/webfleet.js';
 import type { GeocoderConfig } from './routing/geocode.js';
 import { isInternalUrl } from './routing/internal-url.js';
 
@@ -29,7 +32,9 @@ const EnvSchema = z
     PUBLIC_URL: blank(z.url().optional()),
     COOKIE_SECURE: z.enum(['true', 'false']).default('true'),
     HTTP_PORT: blank(z.coerce.number().int().min(1).max(65535).default(4390)),
-    TRUST_PROXY: z.enum(['true', 'false']).default('true'),
+    // Затворено по подразбиране: без nginx отпред X-Forwarded-For е на клиента и заобикаля броенето по IP.
+    // Compose го включва изрично (nginx на същата машина, портът е само на 127.0.0.1).
+    TRUST_PROXY: z.enum(['true', 'false']).default('false'),
     /** Push е изключен по подразбиране (SPEC инв. 34); fcm — след решение на собственика. */
     PUSH_PROVIDER: blank(z.enum(['none', 'fcm']).default('none')),
     FCM_SERVICE_ACCOUNT_FILE: blank(z.string().min(1).optional()),
@@ -58,6 +63,10 @@ const EnvSchema = z
     OPENCAGE_URL: blank(z.url().default('https://api.opencagedata.com/geocode/v1/json')),
     /** Изданието на приложението за обновяване от самото него (SPEC инв. 61). */
     APP_RELEASE_DIR: blank(z.string().min(1).optional()),
+    /** Поръчки от документи (SPEC инв. 108): извличания на фирма за денонощие по Рим — пази разхода. */
+    AI_ORDERS_DAILY_LIMIT: blank(z.coerce.number().int().min(1).max(10_000).default(100)),
+    /** Същото за всички фирми заедно — пази разхода на платформата. */
+    AI_PLATFORM_DAILY_LIMIT: blank(z.coerce.number().int().min(1).max(1_000_000).default(2000)),
   })
   .refine((e) => [e.SMTP_USER, e.SMTP_PASS, e.MAIL_FROM].filter(Boolean).length % 3 === 0, {
     message: 'SMTP_USER, SMTP_PASS и MAIL_FROM вървят заедно',
@@ -112,6 +121,14 @@ export interface AppConfig {
   /** Revolut Merchant API по среда и VIES (SPEC инв. 66) — константи; тестовете ги сменят с фалшиви. */
   revolutBase: { SANDBOX: string; PRODUCTION: string };
   viesUrl: string;
+  /**
+   * Invoicetronic (SPEC инв. 106) — константа, не настройка от средата: ключът на фирмата отива само тук;
+   * тестовете я сменят с фалшив сървър.
+   */
+  invoicetronicUrl: string;
+  /** Телематиката (SPEC инв. 109) — константи: данните за вход на фирмата отиват само тук; тестовете ги сменят. */
+  webfleetUrl: string;
+  geotabUrl: string;
   /** Колко чака заявка към Revolut; поръчката няма Idempotency-Key, затова след таймаут се търси по reference. */
   revolutTimeoutMs: number;
   /** Папката с release.json и APK-то; null — няма обновяване от приложението. */
@@ -120,6 +137,10 @@ export interface AppConfig {
   maxApkBytes: number;
   /** applicationId на приложението за клиентите (`android/app/build.gradle.kts`); демото и debug — не. */
   appPackage: string;
+  /** Извличания на поръчки от документи на фирма за денонощие (SPEC инв. 108). */
+  aiOrdersDailyLimit: number;
+  /** Извличанията на всички фирми заедно за денонощие (SPEC инв. 108). */
+  aiPlatformDailyLimit: number;
 }
 
 /** Папката на уеба, само ако в нея има index.html (SPEC инв. 49). */
@@ -176,6 +197,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       PRODUCTION: 'https://merchant.revolut.com',
     },
     viesUrl: VIES_URL,
+    invoicetronicUrl: INVOICETRONIC_URL,
+    webfleetUrl: WEBFLEET_URL,
+    geotabUrl: GEOTAB_URL,
     revolutTimeoutMs: 15_000,
+    aiOrdersDailyLimit: e.AI_ORDERS_DAILY_LIMIT,
+    aiPlatformDailyLimit: e.AI_PLATFORM_DAILY_LIMIT,
   };
 }

@@ -29,12 +29,14 @@ export interface Harness {
   base: string;
   config: AppConfig;
   logs: string[];
+  /** Часовникът на сървъра (ако тестът подава свой) — TOTP кодът се смята по него. */
+  now?: () => Date;
   close: () => Promise<void>;
 }
 
 export async function startHarness(
   over: Partial<AppConfig> = {},
-  extra: Pick<AppDeps, 'mailerFactory' | 'push' | 'now'> = {},
+  extra: Pick<AppDeps, 'mailerFactory' | 'push' | 'now' | 'orderModel'> = {},
 ): Promise<Harness> {
   const db = new PrismaClient({ datasourceUrl: DB_URL });
   const tables = await db.$queryRaw<{ tablename: string }[]>`
@@ -72,7 +74,12 @@ export async function startHarness(
     fcmApiUrl: 'http://127.0.0.1:9/v1',
     revolutBase: { SANDBOX: 'http://127.0.0.1:9', PRODUCTION: 'http://127.0.0.1:9' },
     viesUrl: 'http://127.0.0.1:9',
+    invoicetronicUrl: 'http://127.0.0.1:9/v1',
+    webfleetUrl: 'http://127.0.0.1:9/extern',
+    geotabUrl: 'http://127.0.0.1:9/apiv1',
     revolutTimeoutMs: 15_000,
+    aiOrdersDailyLimit: 100,
+    aiPlatformDailyLimit: 2000,
     ...over,
   };
   const logs: string[] = [];
@@ -92,6 +99,7 @@ export async function startHarness(
     base: `http://127.0.0.1:${port}`,
     config,
     logs,
+    ...(extra.now ? { now: extra.now } : {}),
     close: async () => {
       await new Promise<void>((r) => server.close(() => r()));
       await db.$disconnect();
@@ -233,15 +241,15 @@ export async function login(h: Harness, u: SeedUser, companyId?: string): Promis
   if (r.json.status !== 'TOTP_REQUIRED' || !u.totpSecret) {
     throw new Error(`входът не мина: ${r.status} ${JSON.stringify(r.json)}`);
   }
-  const code = totpCodeAt(u.totpSecret, Math.floor(Date.now() / 30_000));
+  const code = totpCodeAt(u.totpSecret, Math.floor((h.now?.() ?? new Date()).getTime() / 30_000));
   const t = await call(h, 'POST', '/api/v1/auth/totp', {
     body: { challenge: r.json.challenge, code },
   });
   return cookieOf(t);
 }
 
-export const currentTotp = (u: SeedUser): string =>
-  totpCodeAt(u.totpSecret ?? '', Math.floor(Date.now() / 30_000));
+export const currentTotp = (u: SeedUser, at: Date = new Date()): string =>
+  totpCodeAt(u.totpSecret ?? '', Math.floor(at.getTime() / 30_000));
 
 export interface DeviceTokens {
   accessToken: string;

@@ -144,6 +144,14 @@ say "nginx vhost + TLS"
 # сертификата и www. префикса).
 sed "s/panevascensori\.it/$DOMAIN/g" "$HERE/deploy/nginx/panev.conf" \
   > /etc/nginx/sites-available/panev.conf
+# Дневниците на vhost-а са в подпапка (deploy/logrotate.conf, DEPLOY.md §4а): без нея `nginx -t`
+# пада, а симлинкът в sites-enabled остава и чупи всеки следващ reload на машината. root:adm 0755
+# като /var/log/nginx: папка на www-data е шаблонът на CVE-2016-1247. Симлинк → отказ (CWE-59).
+if [[ -L /var/log/nginx/panev ]]; then
+  warn "/var/log/nginx/panev е СИМЛИНК — отказвам да го пипам; провери ръчно, иначе nginx -t пада."
+else
+  install -d -o root -g adm -m 0755 /var/log/nginx/panev
+fi
 
 if [[ ! -d "/etc/letsencrypt/live/$DOMAIN" ]]; then
   # Пилето и яйцето: пълният vhost сочи още несъществуващ сертификат и чупи

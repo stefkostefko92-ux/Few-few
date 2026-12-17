@@ -67,6 +67,16 @@ class TrackingRepositoryTest {
         assertEquals(serverStart + 1, f.db.track().head(1).single().recordedAt)
     }
 
+    @Test fun `the run is timed from the server's start, never from a phone clock that is off`() = runTest {
+        f.activeProfile(samplingSeconds = 300)
+        val id = (f.tracking.begin("T1") as TrackingRepository.Begin.Started).localId
+        assertNull("not confirmed: the phone's own start may be hours off", f.tracking.serverStartedAt(id))
+        val serverStart = t0 - 3 * 3_600_000L
+        f.server.on("POST /tracking/start", json(200, """{"sessionId":"S-1","startedAt":"${java.time.Instant.ofEpochMilli(serverStart)}"}"""))
+        assertEquals(TrackingRepository.Uplink.Done, f.tracking.uplink())
+        assertEquals(serverStart, f.tracking.serverStartedAt(id))
+    }
+
     @Test fun `fixes are kept only at the profile pace, rounded, and never while paused`() = runTest {
         val id = confirmed()
         assertTrue(f.tracking.record(id, t0, 44.4948871, 11.3426163, 14f))

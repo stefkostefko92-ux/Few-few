@@ -2,6 +2,9 @@
 
 _Carbon Stealth VCC · 2026-10-07 · Italiano · Documento di studio, **non** è un progetto esecutivo né una dichiarazione di conformità._
 
+> **Aggiornamento 2026-12-11:** lo studio di prodotto (PLC e inverter consigliati, Rust, app e portale, GSM/LTE, permessi e
+> diritto UE del prodotto connesso) è in [`06-sintesi-prodotto-connesso.md`](06-sintesi-prodotto-connesso.md) e nei file 07–10.
+
 ## 1. Risposta in breve
 
 Per un quadro **a costo minimo che resta a norma** (EN 81-20/50:2020 per il nuovo, UNI 10411:2024 per la modernizzazione) la

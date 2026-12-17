@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { loadProfile, seesPositions } from '../../services/tracking.js';
 import { REGEOCODE_MAX_DAYS, regeocodeDay } from '../../routing/jobs.js';
 import { daysBetween, romeDate } from '../../domain/deadlines.js';
+import { customerEta } from '../../domain/eta.js';
 import { badRequest, conflict, parse } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import { nowOf, settingsOf, type AppDeps } from '../deps.js';
@@ -24,6 +25,7 @@ export function boardRoutes(deps: AppDeps): Router {
     const o = officeOf(res);
     const profile = await loadProfile(deps.db, companyId);
     const live = seesPositions(profile, o);
+    const now = nowOf(deps);
     const trips = await deps.db.trip.findMany({
       where: { companyId, date: new Date(`${q.data.date}T00:00:00Z`) },
       orderBy: [{ createdAt: 'asc' }],
@@ -58,6 +60,7 @@ export function boardRoutes(deps: AppDeps): Router {
             delayNote: true,
             delayAt: true,
             delayEtaAt: true,
+            gps: { select: { etaAt: true, etaBasisAt: true, nearAt: true } },
             parcels: { select: { scannedAt: true } },
             _count: { select: { attachments: true } },
           },
@@ -84,8 +87,20 @@ export function boardRoutes(deps: AppDeps): Router {
           ...t,
           checklist: checklistRun,
           stops: stops.map(
-            ({ parcels, _count, delayReason, delayNote, delayAt, delayEtaAt, ...s }) => ({
+            ({ parcels, _count, delayReason, delayNote, delayAt, delayEtaAt, gps, ...s }) => ({
               ...s,
+              // ETA от позициите (инв. 107): закръглено, като за клиента — за всички роли на таблото.
+              eta:
+                customerEta(
+                  {
+                    ...s,
+                    delayEtaAt,
+                    gps: gps && { etaAt: gps.etaAt, basisAt: gps.etaBasisAt },
+                  },
+                  now,
+                )?.etaAt ?? null,
+              // Пристигането в зоната — само за ролите, които виждат позициите (инв. 18, 107).
+              ...(live ? { nearAt: s.status === 'PENDING' ? (gps?.nearAt ?? null) : null } : {}),
               parcels: {
                 total: parcels.length,
                 scanned: parcels.filter((p) => p.scannedAt).length,

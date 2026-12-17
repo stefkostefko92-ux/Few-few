@@ -79,7 +79,7 @@ export function Km() {
       {report.isSuccess && rows.length === 0 && <p className="text-ink-2">{t('km.empty')}</p>}
       {rows.length > 0 && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
-          <Panel className="overflow-x-auto p-5">
+          <Panel className="overflow-x-auto p-5" scrollLabel={t('nav.km')}>
             <table className="num w-full min-w-[640px] text-[14px]">
               <thead className="text-left text-[12px] text-ink-3">
                 <tr>

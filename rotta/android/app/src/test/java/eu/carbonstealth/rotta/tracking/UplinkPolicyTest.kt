@@ -2,6 +2,7 @@ package eu.carbonstealth.rotta.tracking
 
 import eu.carbonstealth.rotta.tracking.UplinkPolicy.Effect
 import eu.carbonstealth.rotta.tracking.UplinkPolicy.Outcome
+import eu.carbonstealth.rotta.net.ApiResult
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -27,6 +28,17 @@ class UplinkPolicyTest {
 
     @Test fun `a bad request is never retried forever`() {
         assertEquals(Effect.DeleteStep, UplinkPolicy.decide(Outcome.BadRequest))
+    }
+
+    @Test fun `only an answer about the request itself drops positions, a refusal that may pass keeps them`() {
+        for (code in listOf(400, 413, 422)) {
+            assertEquals("$code", Outcome.BadRequest, TrackingRepository.outcomeOf(ApiResult.Failure(code, null)))
+        }
+        for (code in listOf(401, 402, 403, 408, 423, 425, 429, 500, 503)) {
+            assertEquals("$code", Outcome.Server, TrackingRepository.outcomeOf(ApiResult.Failure(code, null)))
+        }
+        assertEquals(Outcome.NotFound, TrackingRepository.outcomeOf(ApiResult.Failure(404, null)))
+        assertEquals(Outcome.Conflict("NO_SESSION"), TrackingRepository.outcomeOf(ApiResult.Failure(409, "NO_SESSION")))
     }
 
     @Test fun `an unknown conflict is not retried forever either`() {

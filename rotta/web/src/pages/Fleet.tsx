@@ -7,12 +7,12 @@ import { Assignments } from '@/fleet/Assignments';
 import { todayIso } from '@/lib/format';
 import { parseMassKg, vehicleFuelClass } from '@/lib/fuel';
 import { matches } from '@/lib/search';
-import type { Vehicle } from '@/api/schemas';
+import { EURO_CLASSES, type EuroClass, type Vehicle } from '@/api/schemas';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
-import { Segmented, TextField } from '@/ui/Field';
+import { Segmented, SelectField, TextField } from '@/ui/Field';
 import { SearchField } from '@/ui/SearchField';
 import { Empty, Notice, PageHeader, Panel } from '@/ui/Page';
 import { ImportRegistry } from '@/import/ImportRegistry';
@@ -35,6 +35,7 @@ export function Fleet() {
   const [plate, setPlate] = useState('');
   const [description, setDescription] = useState('');
   const [mass, setMass] = useState('');
+  const [euro, setEuro] = useState<EuroClass | ''>('');
   const [error, setError] = useState<MessageKey | null>(null);
   const [tried, setTried] = useState(false);
   const plateOk = PLATE.test(plate.trim());
@@ -63,6 +64,7 @@ export function Fleet() {
     setPlate(v.plate ?? '');
     setDescription(v.description ?? '');
     setMass(v.massKg ? String(v.massKg) : '');
+    setEuro(v.euroClass ?? '');
     setError(null);
     setTried(false);
   };
@@ -76,7 +78,7 @@ export function Fleet() {
         ...(editing?.id ? { id: editing.id } : {}),
         plate: plate.trim(),
         description: description.trim() || null,
-        ...(trucks ? { massKg } : {}),
+        ...(trucks ? { massKg, euroClass: euro || null } : {}),
       });
       setEditing(null);
     } catch (err) {
@@ -136,6 +138,7 @@ export function Fleet() {
                     <span className="num block text-[13px] text-ink-3">
                       {v.massKg?.toLocaleString(tag)} kg ·{' '}
                       {t('fuel.class', { cls: vehicleFuelClass(v.massKg) ?? '' })}
+                      {v.euroClass && ` · ${t(`ftx.euro.${v.euroClass}`)}`}
                     </span>
                   )}
                   {kind === 'vehicles' && (
@@ -211,6 +214,21 @@ export function Fleet() {
               value={mass}
               onChange={(e) => setMass(e.target.value)}
             />
+          )}
+          {trucks && (
+            <SelectField
+              label={t('ftx.euro.label')}
+              hint={t('ftx.euro.hint')}
+              value={euro}
+              onChange={(e) => setEuro(e.target.value as EuroClass | '')}
+            >
+              <option value="">{t('ftx.euro.unknown')}</option>
+              {EURO_CLASSES.map((c) => (
+                <option key={c} value={c}>
+                  {t(`ftx.euro.${c}`)}
+                </option>
+              ))}
+            </SelectField>
           )}
           {error && <Notice tone="error">{t(error)}</Notice>}
           <div className="flex justify-end gap-2">

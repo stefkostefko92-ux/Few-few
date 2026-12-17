@@ -24,12 +24,18 @@ export interface Leg {
   durationS: number;
 }
 
-export async function osrmLegs(baseUrl: string, points: Point[]): Promise<Leg[]> {
+/** `signal` — общ срок на извикващия (напр. „Applica tariffa“); заявката пак не чака над 10 s. */
+export async function osrmLegs(
+  baseUrl: string,
+  points: Point[],
+  signal?: AbortSignal,
+): Promise<Leg[]> {
   if (points.length < 2) return [];
   const coords = points.map((p) => `${p.lng},${p.lat}`).join(';');
+  const timeout = AbortSignal.timeout(10_000);
   const res = await fetch(
     `${baseUrl.replace(/\/$/, '')}/route/v1/driving/${coords}?overview=false`,
-    { signal: AbortSignal.timeout(10_000), redirect: 'error' },
+    { signal: signal ? AbortSignal.any([signal, timeout]) : timeout, redirect: 'error' },
   );
   if (!res.ok) throw new Error(`OSRM ${res.status}`);
   const body = RouteAnswer.parse(await res.json());

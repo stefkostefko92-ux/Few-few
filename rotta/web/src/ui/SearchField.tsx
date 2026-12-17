@@ -22,7 +22,7 @@ export function SearchField({
         placeholder={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 w-full rounded-full border border-line-strong bg-panel pr-3 pl-9 text-ink placeholder:text-ink-3 focus:border-sky-ink focus:outline-none"
+        className="h-10 w-full rounded-full border border-line-strong bg-panel pr-3 pl-9 text-ink placeholder:text-ink-3 focus:border-sky-ink"
       />
     </label>
   );

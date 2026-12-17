@@ -83,6 +83,12 @@ test('the GPS rules ask for a reason below 300 s and go out with password and co
     routeClause: null,
     routeReconstruction: false,
     disciplinaryUse: false,
+    etaFromPositions: false,
+    arrivalDetection: false,
+    arrivalRadiusM: 300,
+    positionUseClause: null,
+    telematicsPositions: false,
+    telematicsClause: null,
   };
   const user = userEvent.setup();
   renderWithQuery(
@@ -128,6 +134,12 @@ const ROUTE_PROFILE: Profile = {
   routeClause: null,
   routeReconstruction: false,
   disciplinaryUse: false,
+  etaFromPositions: false,
+  arrivalDetection: false,
+  arrivalRadiusM: 300,
+  positionUseClause: null,
+  telematicsPositions: false,
+  telematicsClause: null,
 };
 
 test('83: the route rules — reasons, route with its clause, rebuilding only with the route', async () => {

@@ -10,12 +10,61 @@ import { prisma } from "./prisma.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { ensureArchiveToken, tokenizedArchiveUrl } from "./archiveToken.js";
 import { sealTranscript } from "./transcriptAtRest.js";
+import { sealText, openTicket } from "./textAtRest.js";
+import { withTranscriptLock, isLockTimeout } from "./transcriptLock.js";
 import { awardTicketSlaXp } from "./game/xp.js";
 import { writeAudit } from "./auditLog.js";
 import { fireWebhooks } from "../services/webhooks.js";
+import { normalizeTicketSettings } from "./ticketSettings.js";
 
 export const CLOSEABLE_STATUSES = ["OPEN", "CLAIMED"];
 export const CLOSE_REASON_MAX = 1000;
+
+/**
+ * В транзакцията `tx`: условното затваряне (печели точно един), после тикетът с всичко за
+ * затварянето и токенът на архива. `null` — не спечели (вече затворен, няма го, активен).
+ */
+async function claimAndLoad(tx, { ticketId, serverId, inactiveBefore, reason }) {
+  const won = await tx.ticket.updateMany({
+    where: {
+      id: ticketId,
+      status: { in: CLOSEABLE_STATUSES },
+      ...(serverId && { serverId }),
+      ...(inactiveBefore && { lastActivityAt: { lt: inactiveBefore } }),
+    },
+    // К2.2 — причината се пази запечатана; без причина остава null.
+    data: { status: "CLOSED", closeReason: sealText(reason), closedAt: new Date() },
+  });
+  if (won.count === 0) return null;
+
+  // К2.4 — отворен веднъж тук: транскриптът, XP, одитът и отговорът към бота/таблото получават
+  // открит текст, никога шифротекст.
+  const t = openTicket(await tx.ticket.findUnique({
+    where: { id: ticketId },
+    include: {
+      messages: { orderBy: { createdAt: "asc" } },
+      creator: true,
+      assignee: true,
+      panel: { select: { transcriptChannelId: true, name: true, slaFirstResponseMinutes: true, slaResolutionMinutes: true } },
+      form: { select: { ticketSettings: true } },
+      server: { select: { archiveChannelId: true, name: true, customBotName: true } },
+    },
+  }));
+  // v60: тикет от форма — транскриптът и SLA (за XP) са на формата.
+  if (t.formId && t.form) {
+    const s = normalizeTicketSettings(t.form.ticketSettings);
+    t.panel = {
+      ...(t.panel || {}),
+      transcriptChannelId: s.transcriptChannelId,
+      slaFirstResponseMinutes: s.slaFirstResponseMinutes,
+      slaResolutionMinutes: s.slaResolutionMinutes,
+    };
+  }
+  delete t.form;
+  // Токенът — през транзакцията: редът вече е заключен от нея (updateMany горе).
+  const token = await ensureArchiveToken(t.id, t.archiveToken || null, tx);
+  return { ticket: t, archiveUrl: tokenizedArchiveUrl(t.id, token) };
+}
 
 /**
  * @param {string} ticketId
@@ -34,17 +83,38 @@ export async function closeTicketIfOpen(ticketId, opts = {}) {
     ? opts.reason.trim().slice(0, CLOSE_REASON_MAX)
     : null;
 
-  const won = await prisma.ticket.updateMany({
-    where: {
-      id: ticketId,
-      status: { in: CLOSEABLE_STATUSES },
-      ...(serverId && { serverId }),
-      ...(inactiveBefore && { lastActivityAt: { lt: inactiveBefore } }),
-    },
-    data: { status: "CLOSED", closeReason: reason, closedAt: new Date() },
-  });
+  // Затварянето и транскриптът — в ЕДНА транзакция под споделената заключалка с изтриването
+  // по искане (lib/transcriptLock.js). Иначе изтриване между четенето и записа оставяше
+  // името и текста на изтрития човек в транскрипта (ревю на Кодаджията 16.12.2026).
+  const claim = { ticketId, serverId, inactiveBefore, reason };
+  let closed;
+  try {
+    closed = await withTranscriptLock(async (tx) => {
+      const c = await claimAndLoad(tx, claim);
+      if (!c) return null;
+      await tx.ticket.update({
+        where: { id: c.ticket.id },
+        // Discord Developer Terms §5(c)(i) — транскриптът при покой е шифриран.
+        data: { archiveHtml: sealTranscript(generateHtmlTranscript(c.ticket)), archiveUrl: c.archiveUrl },
+      });
+      return c;
+    });
+  } catch (err) {
+    if (!isLockTimeout(err)) throw err;
+    // Изтриване по искане държи заключалката по-дълго от чакането. Затваряме БЕЗ транскрипт —
+    // с одит и webhook, както винаги. Транскриптът се генерира по-късно под заключалката, от
+    // вече анонимизираните редове: при първото отваряне на архива (routes/archive.js) или от
+    // нощното възстановяване. Иначе затварянето падаше, а при изтрит канал тикетът оставаше
+    // OPEN — Discord праща събитието веднъж (ревю на Кодаджията 16.12.2026).
+    console.warn(`[ticket:close] ${ticketId}: транскриптът се отлага — изтриване по искане държи заключалката`);
+    closed = await prisma.$transaction(async (tx) => {
+      const c = await claimAndLoad(tx, claim);
+      if (c) await tx.ticket.update({ where: { id: c.ticket.id }, data: { archiveUrl: c.archiveUrl } });
+      return c;
+    });
+  }
 
-  if (won.count === 0) {
+  if (!closed) {
     const cur = await prisma.ticket.findFirst({
       where: { id: ticketId, ...(serverId && { serverId }) },
       select: { status: true },
@@ -55,28 +125,10 @@ export async function closeTicketIfOpen(ticketId, opts = {}) {
     return { ok: false, code: "ALREADY_CLOSED" };
   }
 
-  const ticket = await prisma.ticket.findUnique({
-    where: { id: ticketId },
-    include: {
-      messages: { orderBy: { createdAt: "asc" } },
-      creator: true,
-      assignee: true,
-      panel: { select: { transcriptChannelId: true, name: true, slaFirstResponseMinutes: true, slaResolutionMinutes: true } },
-      server: { select: { archiveChannelId: true, name: true, customBotName: true } },
-    },
-  });
+  const { ticket, archiveUrl } = closed;
 
   // v50 — XP за персонал, затворил тикет без пробив на SLA.
   if (closedById) awardTicketSlaXp(ticket, closedById)?.catch?.(() => {});
-
-  const html = generateHtmlTranscript(ticket);
-  const token = await ensureArchiveToken(ticket.id, ticket.archiveToken);
-  const archiveUrl = tokenizedArchiveUrl(ticket.id, token);
-  await prisma.ticket.update({
-    where: { id: ticket.id },
-    // Discord Developer Terms §5(c)(i) — транскриптът при покой е шифриран.
-    data: { archiveHtml: sealTranscript(html), archiveUrl },
-  });
 
   await writeAudit({
     actorId: closedById || null,
@@ -84,7 +136,8 @@ export async function closeTicketIfOpen(ticketId, opts = {}) {
     serverId: ticket.serverId,
     action: source === "inactivity" ? "TICKET_AUTO_CLOSED" : "TICKET_CLOSED",
     targetId: ticket.id,
-    metadata: { reason, source },
+    // KA: текстът на причината е запечатан в Ticket.closeReason — в одита само флаг (и за TICKET_AUTO_CLOSED).
+    metadata: { hasReason: Boolean(reason), source },
   });
 
   // А2: webhook на ВСЕКИ път (бот, табло, планировчик) — на едно място.

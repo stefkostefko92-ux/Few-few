@@ -95,6 +95,14 @@ export function ModuleSwitch({
               >
                 {t('pay.set.readDpa')}
               </a>
+              <a
+                href={`/legale/condizioni-abbonamento-${version}.pdf`}
+                target="_blank"
+                rel="noopener"
+                className="ml-6 text-[13px] font-semibold text-sky-ink underline underline-offset-2"
+              >
+                {t('pay.set.readConditions')}
+              </a>
             </div>
           )}
           {enabled && (

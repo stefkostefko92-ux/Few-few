@@ -217,3 +217,19 @@ describe("реакциите не бият Discord преди кеша", () => {
     });
   }
 });
+
+// Тестер (15.12.2026): отговор от таблото → „ботът е недостъпен“, а ботът е жив
+// и просто не може да пише. Отказът трябва да носи причината от Discord.
+describe("отговорът от таблото казва защо не е доставен", () => {
+  const INDEX = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), "../index.js"),
+    "utf-8",
+  );
+  const BLOCK = INDEX.slice(INDEX.indexOf('app.post("/internal/ticket-reply"'), INDEX.indexOf("// ─── Резервни копия"));
+
+  it("провалът на channel.send връща съобщението на Discord, не общ текст", () => {
+    expect(BLOCK).toMatch(/sendError = err/);
+    expect(BLOCK).toMatch(/reason: `Discord refused the message: \$\{/);
+    expect(BLOCK).not.toContain('reason: "Failed to send the reply to Discord"');
+  });
+});

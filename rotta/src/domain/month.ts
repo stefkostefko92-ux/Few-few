@@ -16,8 +16,26 @@ const PARTS = new Intl.DateTimeFormat('en-US', {
   second: '2-digit',
 });
 
+const HOUR_MS = 3_600_000;
+/**
+ * Отместването по UTC час: в Рим часът се сменя точно в 01:00 UTC, затова в един UTC час е едно и също.
+ * `formatToParts` е скъп (около 87% от CPU на месеца в Presenze); кешът е ограничен.
+ */
+const offsetCache = new Map<number, number>();
+const OFFSET_CACHE_MAX = 100_000;
+
 /** С колко милисекунди Рим е пред UTC в този момент (един или два часа). */
 function offsetAt(at: Date): number {
+  const hour = Math.floor(at.getTime() / HOUR_MS);
+  const hit = offsetCache.get(hour);
+  if (hit !== undefined) return hit;
+  const off = offsetOf(new Date(hour * HOUR_MS));
+  if (offsetCache.size >= OFFSET_CACHE_MAX) offsetCache.clear();
+  offsetCache.set(hour, off);
+  return off;
+}
+
+function offsetOf(at: Date): number {
   const p = Object.fromEntries(PARTS.formatToParts(at).map((x) => [x.type, x.value]));
   const wall = Date.UTC(
     Number(p.year),
@@ -36,6 +54,13 @@ export function romeInstant(date: string, minuteOfDay: number): Date {
   const wall = Date.UTC(y, m - 1, d) + minuteOfDay * 60_000;
   const guess = wall - offsetAt(new Date(wall));
   return new Date(wall - offsetAt(new Date(guess)));
+}
+
+/** Дали стенният час съществува в Рим на тази дата (при пролетната смяна 02:00–02:59 липсва). */
+export function isRomeWallTime(date: string, minuteOfDay: number): boolean {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  const at = romeInstant(date, minuteOfDay);
+  return at.getTime() + offsetAt(at) === Date.UTC(y, m - 1, d) + minuteOfDay * 60_000;
 }
 
 /** Полунощ в Рим на първо число. */

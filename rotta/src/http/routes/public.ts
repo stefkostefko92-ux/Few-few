@@ -45,8 +45,11 @@ export function publicRoutes(deps: AppDeps): Router {
                 status: true,
                 requiredAt: true,
                 windowFrom: true,
+                windowTo: true,
                 completedAt: true,
                 delayEtaAt: true,
+                // ETA от позициите (инв. 107): в изгледа влиза само закръгленият час.
+                gps: { select: { etaAt: true, etaBasisAt: true } },
               },
             },
           },
@@ -56,7 +59,16 @@ export function publicRoutes(deps: AppDeps): Router {
     if (!link || link.revokedAt || (link.expiresAt && link.expiresAt <= now)) throw notFound();
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    const view = publicTripView(link.trip, now);
+    const view = publicTripView(
+      {
+        status: link.trip.status,
+        stops: link.trip.stops.map(({ gps, ...st }) => ({
+          ...st,
+          gps: gps && { etaAt: gps.etaAt, basisAt: gps.etaBasisAt },
+        })),
+      },
+      now,
+    );
     // Браузърът иска text/html изрично; всичко друго (*/*, application/json) получава JSON (както порталът).
     if (req.accepts(['json', 'html']) === 'json') {
       res.json(view);

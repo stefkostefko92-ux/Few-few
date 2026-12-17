@@ -8,8 +8,10 @@ import { loadPayrollSettings, lockPayrollSettings } from '../../payroll/config.j
 import { forbidsDisciplinary } from '../../payroll/disciplinary.js';
 import { audit } from '../../services/audit.js';
 import { closeSessions } from '../../services/devices.js';
+import { holdModule, isModuleOn } from '../../services/modules.js';
+import { dropStopGps } from '../../services/stop-gps.js';
 import { loadProfile, profileView } from '../../services/tracking.js';
-import { badRequest, parse } from '../errors.js';
+import { badRequest, conflict, parse } from '../errors.js';
 import { companyOf, officeOf, requireExactly, requireRole } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
@@ -41,6 +43,14 @@ const ProfileBody = z.strictObject({
   routeClause: z.string().trim().min(1).max(120).optional(),
   routeReconstruction: z.boolean().default(false),
   disciplinaryUse: z.boolean().default(false),
+  // Инв. 107 (модулът GPS_ETA): изключени, ако не са изпратени.
+  etaFromPositions: z.boolean().default(false),
+  arrivalDetection: z.boolean().default(false),
+  arrivalRadiusM: z.number().int().min(100).max(1000).default(300),
+  positionUseClause: z.string().trim().min(1).max(120).optional(),
+  // Инв. 109 (модулът TELEMATICS): изключено, ако не е изпратено.
+  telematicsPositions: z.boolean().default(false),
+  telematicsClause: z.string().trim().min(1).max(120).optional(),
   password: z.string().max(256).optional(),
   totpCode: z.string().max(10).optional(),
 });
@@ -79,6 +89,16 @@ export function complianceRoutes(deps: AppDeps): Router {
     if ((body.routeView || body.liveViewRoles.length > 0) && body.accessPurposes.length === 0) {
       throw badRequest('PURPOSES_REQUIRED');
     }
+    // ETA и пристигането в зоната (инв. 107): с клаузата, която ги покрива; пристигането — само с кой да го види.
+    const usesPositions = body.etaFromPositions || body.arrivalDetection;
+    if (usesPositions && !body.positionUseClause) throw badRequest('POSITION_USE_CLAUSE_REQUIRED');
+    if (body.arrivalDetection && body.liveViewRoles.length === 0) {
+      throw badRequest('ARRIVAL_NEEDS_VIEWERS');
+    }
+    // Позициите от уреда на камиона (инв. 109): само с клаузата по чл. 4, ал. 1 L. 300/1970, която ги покрива.
+    if (body.telematicsPositions && !body.telematicsClause) {
+      throw badRequest('TELEMATICS_CLAUSE_REQUIRED');
+    }
     if (body.active) {
       if (!body.legalBasis || !body.legalReference || !body.legalDate) {
         throw badRequest('LEGAL_BASIS_REQUIRED');
@@ -96,6 +116,13 @@ export function complianceRoutes(deps: AppDeps): Router {
       forbidsDisciplinary(await loadPayrollSettings(deps.db, companyId))
     ) {
       throw badRequest('CCNL_FORBIDS_DISCIPLINARY');
+    }
+
+    if (usesPositions && !(await isModuleOn(deps.db, companyId, 'GPS_ETA'))) {
+      throw conflict('MODULE_OFF');
+    }
+    if (body.telematicsPositions && !(await isModuleOn(deps.db, companyId, 'TELEMATICS'))) {
+      throw conflict('MODULE_OFF');
     }
 
     const now = nowOf(deps);
@@ -118,6 +145,12 @@ export function complianceRoutes(deps: AppDeps): Router {
       routeClause: body.routeView ? (body.routeClause ?? null) : null,
       routeReconstruction: body.routeReconstruction,
       disciplinaryUse: body.disciplinaryUse,
+      etaFromPositions: body.etaFromPositions,
+      arrivalDetection: body.arrivalDetection,
+      arrivalRadiusM: body.arrivalRadiusM,
+      positionUseClause: usesPositions ? (body.positionUseClause ?? null) : null,
+      telematicsPositions: body.telematicsPositions,
+      telematicsClause: body.telematicsPositions ? (body.telematicsClause ?? null) : null,
       updatedById: o.userId,
     };
     const saved = await deps.db.$transaction(async (tx) => {
@@ -126,6 +159,9 @@ export function complianceRoutes(deps: AppDeps): Router {
       if (body.disciplinaryUse && forbidsDisciplinary(await loadPayrollSettings(tx, companyId))) {
         throw badRequest('CCNL_FORBIDS_DISCIPLINARY');
       }
+      // Модулът под заключване преди профила (редът е като при изключването): изключен междувременно → 409.
+      if (usesPositions) await holdModule(tx, companyId, 'GPS_ETA');
+      if (body.telematicsPositions) await holdModule(tx, companyId, 'TELEMATICS');
       const before = await tx.complianceProfile.findUnique({ where: { companyId } });
       // От кога важи дисциплинарната употреба: повторен запис не я мести, изключването я маха (инв. 83).
       const disciplinarySince = body.disciplinaryUse
@@ -141,6 +177,7 @@ export function complianceRoutes(deps: AppDeps): Router {
       const closed = body.active
         ? 0
         : await closeSessions(tx, { companyId }, now, 'PROFILE_DISABLED');
+      await dropStopGps(tx, companyId, { eta: p.etaFromPositions, near: p.arrivalDetection });
       const { liveViewRoles: lb, ...beforeRest } = profileView(before);
       const { liveViewRoles: la, ...afterRest } = profileView(p);
       await audit(tx, {

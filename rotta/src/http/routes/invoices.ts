@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { centsSchema } from '../../domain/money.js';
+import { SDI_MANAGED, locksManualMark } from '../../domain/sdi.js';
 import type { Cedente, Cessionario } from '../../invoicing/fatturapa.js';
 import { fuelQuotaOf } from '../../invoicing/fuel-quota.js';
 import { courtesyPdf } from '../../invoicing/pdf.js';
@@ -15,7 +16,10 @@ import { conflict, notFound, parse, uuidParam, conflictOnUnique } from '../error
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps } from '../deps.js';
 
-/** Фактурите FatturaPA (SPEC инв. 71): MANAGER+ чете и пише; Rotta не изпраща към SdI. */
+/**
+ * Фактурите FatturaPA (SPEC инв. 71): MANAGER+ чете и пише. Изпращането към SdI е отделно — през посредника на
+ * фирмата, с нейния ключ (`routes/sdi.ts`, инв. 106).
+ */
 
 const day = z.iso.date();
 const CreateBody = z.strictObject({
@@ -173,8 +177,17 @@ export function invoiceRoutes(deps: AppDeps): Router {
     const id = uuidParam(req);
     const body = parse(StatusBody, req.body);
     await deps.db.$transaction(async (tx) => {
+      // Заключено като при изпращането към SdI: отметката и новият опит не се разминават (SPEC инв. 106).
+      await tx.$queryRaw`SELECT 1 FROM "Invoice" WHERE "id" = ${id}::uuid AND "companyId" = ${companyId}::uuid FOR UPDATE`;
       const inv = await loadInvoice(tx, companyId, id);
       if (inv.status !== 'ISSUED') throw conflict('NOT_ISSUED');
+      // Опит през SdI в ход или със стигнал резултат: датата идва от SdI, ръчната отметка не я пипа.
+      // `SENT` със спряна проверка не заключва: човекът записва видяното в Invoicetronic.
+      const subs = await tx.sdiSubmission.findMany({
+        where: { invoiceId: id, status: { in: [...SDI_MANAGED] } },
+        select: { status: true, nextAttemptAt: true },
+      });
+      if (subs.some(locksManualMark)) throw conflict('SDI_MANAGED');
       const now = new Date();
       await tx.invoice.update({
         where: { id },

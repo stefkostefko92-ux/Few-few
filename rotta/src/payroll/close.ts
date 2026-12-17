@@ -115,7 +115,8 @@ export async function latestSnapshot(
 
 /**
  * Редът на отметките на шофьора след промяната: прозорец от 7 дни около засегнатите часове, започнат от
- * състоянието след последната отметка преди него. `without` — анулираните; `add` — новата.
+ * състоянието след последната отметка преди него и затворен с първата след него. `without` — анулираните;
+ * `add` — новата.
  */
 export async function punchOrderValid(
   tx: Tx,
@@ -141,10 +142,17 @@ export async function punchOrderValid(
     orderBy: [{ at: 'asc' }, { receivedAt: 'asc' }],
     select: { kind: true, at: true },
   });
+  // Първата след прозореца: състоянието след нея зависи само от вида ѝ, затова е достатъчно тя да пасва —
+  // иначе START без END преди отпуск би „отворил“ смяна до следващата отметка седмици по-късно.
+  const next = await tx.shiftPunch.findFirst({
+    where: { driverId, voidedAt: null, at: { gt: new Date(max) }, id: { notIn: [...without] } },
+    orderBy: [{ at: 'asc' }, { receivedAt: 'asc' }],
+    select: { kind: true, at: true },
+  });
   // При равен час новата отива след съществуващите — както ако е дошла от телефона по-късно.
   const all = add ? [...window, add].sort((a, b) => a.at.getTime() - b.at.getTime()) : window;
   return validSequence(
-    all.map((p) => p.kind),
+    [...all, ...(next ? [next] : [])].map((p) => p.kind),
     before?.kind ?? null,
   );
 }

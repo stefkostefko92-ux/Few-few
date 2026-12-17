@@ -162,9 +162,24 @@ model Company {
   absences             Absence[]
   trasfertaCorrections TrasfertaCorrection[]
   maintenanceRecords   MaintenanceRecord[]
+  vehicleTxImports     VehicleTxImport[]
+  vehicleTxs           VehicleTx[]
   invoicePayments      InvoicePayment[]
   carriers             Carrier[]
   carrierInvoices      CarrierInvoice[]
+  tariffs              Tariff[]
+  palletVouchers       PalletVoucher[]
+  palletCounters       PalletVoucherCounter[]
+  palletValues         PalletValue[]
+  moduleConsents       ModuleConsent[]
+  apiKeys              ApiKey[]
+  webhookEndpoints     WebhookEndpoint[]
+  sdiAccount           SdiAccount?
+  telematicsAccount    TelematicsAccount?
+  sdiSubmissions       SdiSubmission[]
+  sdiInbox             SdiInbox[]
+  webhookDeliveries    WebhookDelivery[]
+  stopGps              StopGps[]
   memberships          Membership[]
   memberInvites        MemberInvite[]
   supportGrants        SupportGrant[]
@@ -193,7 +208,7 @@ model PlatformSetting {
   key         String   @id
   /// Нешифрованата част: адреси, порт, подател, публичните данни на Firebase.
   value       Json
-  /// SMTP ключ, ключ на OpenCage или service account на Firebase — AES-256-GCM; никога в отговор.
+  /// SMTP ключ, ключ на OpenCage или service account на Firebase и Vertex AI — AES-256-GCM; никога в отговор.
   secretEnc   String?
   updatedAt   DateTime @updatedAt
   updatedById String?  @db.Uuid
@@ -285,45 +300,53 @@ model SubscriptionPlan {
 
 /// Плащане на план (SPEC инв. 66). Сумите са смятани на сървъра; правата — само след прочетената поръчка.
 model Payment {
-  id             String            @id @default(uuid()) @db.Uuid
-  companyId      String?           @db.Uuid
-  company        Company?          @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  id               String            @id @default(uuid()) @db.Uuid
+  companyId        String?           @db.Uuid
+  company          Company?          @relation(fields: [companyId], references: [id], onDelete: SetNull)
   /// Данните за фактурата остават и след изтриването на фирмата (счетоводство, 10 години).
-  companyName    String
-  planId         String?           @db.Uuid
-  plan           SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
-  maxDrivers     Int?
-  months         Int
-  netCents       Int
-  vatCents       Int
-  totalCents     Int
-  vatRegime      VatRegime
-  vatNumber      String
-  billingName    String
-  billingAddress String
-  viesName       String?
-  viesAddress    String?
-  viesRequestId  String?
-  viesCheckedAt  DateTime?
-  environment    RevolutEnv
-  revolutOrderId String?           @unique
-  status         PaymentStatus     @default(PENDING)
-  reviewReason   String?
-  periodFrom     DateTime?
-  periodTo       DateTime?
-  createdAt      DateTime          @default(now())
-  createdById    String?           @db.Uuid
-  completedAt    DateTime?
-  invoiceNumber  String?
-  invoiceDate    DateTime?
-  invoicedAt     DateTime?
-  refundedAt     DateTime?
+  companyName      String
+  planId           String?           @db.Uuid
+  plan             SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  maxDrivers       Int?
+  months           Int
+  netCents         Int
+  vatCents         Int
+  totalCents       Int
+  vatRegime        VatRegime
+  vatNumber        String
+  billingName      String
+  billingAddress   String
+  viesName         String?
+  viesAddress      String?
+  viesRequestId    String?
+  viesCheckedAt    DateTime?
+  environment      RevolutEnv
+  revolutOrderId   String?           @unique
+  status           PaymentStatus     @default(PENDING)
+  reviewReason     String?
+  periodFrom       DateTime?
+  periodTo         DateTime?
+  createdAt        DateTime          @default(now())
+  createdById      String?           @db.Uuid
+  completedAt      DateTime?
+  invoiceNumber    String?
+  invoiceDate      DateTime?
+  invoicedAt       DateTime?
+  refundedAt       DateTime?
+  /// Върнатото (евроцентове, с ДДС) и ДДС частта му — пишат се веднъж при връщането (SPEC инв. 66).
+  refundedCents    Int?
+  refundedVatCents Int?
+  /// Кредитното известие по връщането (чл. 115 ЗДДС) — издава се извън Rotta, тук се отбелязва.
+  creditNoteNumber String?
+  creditNoteDate   DateTime?
+  creditNotedAt    DateTime?
   /// Последният опит на сверката да прочете поръчката — подредбата, за да не остават едни и същи начело.
-  checkedAt      DateTime?
+  checkedAt        DateTime?
   /// Версията на условията, приети при поръчката.
-  termsVersion   String?
-  disputes       Dispute[]
+  termsVersion     String?
+  disputes         Dispute[]
 
+  @@index([planId])
   @@index([companyId, createdAt])
   @@index([status, createdAt])
   @@index([companyId, status, periodFrom])
@@ -514,25 +537,31 @@ model Driver {
 }
 
 model Vehicle {
-  id          String    @id @default(uuid()) @db.Uuid
-  companyId   String    @db.Uuid
-  plate       String
-  description String?
-  active      Boolean   @default(true)
-  createdAt   DateTime  @default(now())
+  id             String     @id @default(uuid()) @db.Uuid
+  companyId      String     @db.Uuid
+  plate          String
+  description    String?
+  active         Boolean    @default(true)
+  createdAt      DateTime   @default(now())
   /// Последното (най-голямото) показание на таблото от курсовете (SPEC инв. 60).
-  odometerKm  Int?
-  odometerAt  DateTime?
+  odometerKm     Int?
+  odometerAt     DateTime?
   /// Масата при пълно натоварване (kg) — за класа тегло на MIT (SPEC инв. 90).
-  massKg      Int?
+  massKg         Int?
+  /// Класът Евро — за справката за акциза (SPEC инв. 103); null — неизвестен.
+  euroClass      EuroClass?
+  /// Уредът на телематиката (Webfleet objectuid, Geotab Device.id; SPEC инв. 109) — уникален във фирмата.
+  telematicsUnit String?
 
   company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   trips       Trip[]
   deadlines   Deadline[]
   assignments VehicleAssignment[]
   maintenance MaintenanceRecord[]
+  fuelTolls   VehicleTx[]
 
   @@unique([companyId, plate])
+  @@unique([companyId, telematicsUnit])
 }
 
 /// Кой шофьор кара кой камион и от кога до кога (SPEC инв. 77). Историята остава — започнатото само се приключва.
@@ -709,6 +738,10 @@ model Customer {
   commesse      Commessa[]
   commessaStops CommessaStop[]
   contracts     TransportContract[]
+  tariffs       Tariff[]
+  pallets       PalletVoucher[]
+  apiKeys       ApiKey[]
+  webhooks      WebhookEndpoint[]
 
   @@index([companyId, name])
 }
@@ -732,6 +765,12 @@ model Trip {
   /// Възложителят, който плаща, и уговорената цена без ДДС в евроцентове (SPEC инв. 71).
   customerId      String?    @db.Uuid
   priceCents      Int?
+  /// Проверките на превозвача по ADR 1.4.2.2.1 (SPEC инв. 101): само отметките, авторът и часът.
+  adrDocument     Boolean    @default(false)
+  adrInstructions Boolean    @default(false)
+  adrEquipment    Boolean    @default(false)
+  adrCheckedAt    DateTime?
+  adrCheckedById  String?    @db.Uuid
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -748,6 +787,7 @@ model Trip {
   reports      Report[]
   checklistRun ChecklistRun?
   commesse     Commessa[]
+  stopGps      StopGps[]
 
   @@index([companyId, date])
   @@index([driverId, date])
@@ -790,8 +830,16 @@ model Stop {
   marks            String?
   dangerousGoods   String?
   /// Изискванията на мястото и метрите от пода в десети, 1–136 (SPEC инв. 86; CHECK в миграцията).
-  needs            StopNeed[] @default([])
+  needs            StopNeed[]   @default([])
   loadingDm        Int?
+  /// Палетите за размяна (SPEC инв. 100, чл. 17-bis DL 21/2022): вид, брой, клас, условие; CHECK в миграцията.
+  palletType       PalletType?
+  palletTypeName   String?
+  palletCount      Int?
+  palletQuality    String?
+  palletTerms      PalletTerms?
+  /// Празните палети, сменени на място (0 – palletCount); пише го офисът при или след приключването.
+  palletsReturned  Int?
 
   /// Наложен платеж: очаквано (офисът) и събрано (шофьорът), в евроцентове — SPEC инв. 25.
   expectedCents  Int?
@@ -824,14 +872,16 @@ model Stop {
   version             Int        @default(0)
   updatedAt           DateTime   @updatedAt
 
-  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  trip          Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  customer      Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  deliveryCheck DeliveryCheck? @relation(fields: [deliveryCheckId], references: [id], onDelete: SetNull)
-  commessa      Commessa?      @relation(fields: [commessaId], references: [id], onDelete: SetNull)
+  company       Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trip          Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  customer      Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  deliveryCheck DeliveryCheck?  @relation(fields: [deliveryCheckId], references: [id], onDelete: SetNull)
+  commessa      Commessa?       @relation(fields: [commessaId], references: [id], onDelete: SetNull)
   parcels       Parcel[]
   attachments   Attachment[]
   reports       Report[]
+  vouchers      PalletVoucher[]
+  gps           StopGps?
 
   @@index([tripId, seq])
   @@index([companyId, completedAt])
@@ -1014,6 +1064,16 @@ model ComplianceProfile {
   disciplinaryUse       Boolean         @default(false)
   /// От кога важи disciplinaryUse — пробите отпреди нея не са годни за дисциплинарна употреба.
   disciplinarySince     DateTime?
+  /// Инв. 107 (модулът GPS_ETA): ETA от приетите позиции и пристигането в зоната — изключени по подразбиране.
+  etaFromPositions      Boolean         @default(false)
+  arrivalDetection      Boolean         @default(false)
+  /// 100–1000 m (CHECK в миграцията).
+  arrivalRadiusM        Int             @default(300)
+  /// Клаузата по чл. 4, ал. 1 L. 300/1970, която покрива двете употреби на позициите.
+  positionUseClause     String?
+  /// Инв. 109 (модулът TELEMATICS): позициите от уреда на камиона — изключени по подразбиране, само с клаузата.
+  telematicsPositions   Boolean         @default(false)
+  telematicsClause      String?
   updatedAt             DateTime        @updatedAt
   updatedById           String?         @db.Uuid
 
@@ -1055,17 +1115,25 @@ model TrackingBreak {
   @@index([sessionId])
 }
 
+/// Източникът на позицията (SPEC инв. 109).
+enum PositionSource {
+  PHONE
+  TELEMATICS
+}
+
 model PositionSample {
-  id         BigInt   @id @default(autoincrement())
-  companyId  String   @db.Uuid
-  sessionId  String   @db.Uuid
-  tripId     String   @db.Uuid
-  driverId   String   @db.Uuid
+  id         BigInt         @id @default(autoincrement())
+  companyId  String         @db.Uuid
+  sessionId  String         @db.Uuid
+  tripId     String         @db.Uuid
+  driverId   String         @db.Uuid
   recordedAt DateTime
-  receivedAt DateTime @default(now())
+  receivedAt DateTime       @default(now())
   lat        Float
   lng        Float
   accuracyM  Int?
+  /// Откъде е пробата: телефонът или уредът на камиона (SPEC инв. 109).
+  source     PositionSource @default(PHONE)
   /// Срокът за изтриване, записан при приемане — удължен срок не важи назад (SPEC инв. 17).
   purgeAt    DateTime
 
@@ -1093,11 +1161,14 @@ model Attachment {
   createdAt         DateTime       @default(now())
   /// Снимка към запис за сервиз (SPEC инв. 94) — чете се само през записа, не през /attachments/:id.
   maintenanceId     String?        @db.Uuid
+  /// Идентификаторът на снимката в телефона (SPEC инв. 23): повторената заявка връща същия файл.
+  clientId          String?        @db.Uuid
 
   company     Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
   stop        Stop?              @relation(fields: [stopId], references: [id], onDelete: Cascade)
   maintenance MaintenanceRecord? @relation(fields: [maintenanceId], references: [id], onDelete: Cascade)
 
+  @@unique([createdByDeviceId, clientId])
   @@index([companyId])
   @@index([stopId])
   @@index([maintenanceId])
@@ -1119,6 +1190,8 @@ model AuditLog {
 
   @@index([companyId, at])
   @@index([subjectDriverId])
+  /// Таванът на платформата за черновите от AI брои по действие за деня (SPEC инв. 108).
+  @@index([action, at])
 }
 
 model ExportJob {
@@ -1313,6 +1386,7 @@ model Invoice {
   customer Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
   lines    InvoiceLine[]
   payments InvoicePayment[]
+  sdi      SdiSubmission[]
 
   @@unique([companyId, year, number])
   @@index([companyId, issueDate])
@@ -1429,6 +1503,10 @@ model Commessa {
   /// Курсът, в който е; null — свободна.
   tripId       String?        @db.Uuid
   createdById  String?        @db.Uuid
+  /// Номерът на поръчката в системата на клиента, пратена през API-то (SPEC инв. 104): повторът не прави нова.
+  externalId   String?
+  /// Записана от чернова на AI (SPEC инв. 108): знак за проследимост, слага се само при създаване и не се сменя.
+  aiDraft      Boolean        @default(false)
   version      Int            @default(0)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
@@ -1440,6 +1518,7 @@ model Commessa {
   tripStops Stop[]
 
   @@unique([companyId, year, number])
+  @@unique([companyId, customerId, externalId])
   @@index([companyId, status, loadDate])
   @@index([tripId])
   @@index([customerId])
@@ -1447,18 +1526,18 @@ model Commessa {
 
 /// Спирка на commessa: полетата за планиране на `Stop` (същата zod схема), без статус и доказателства.
 model CommessaStop {
-  id               String     @id @default(uuid()) @db.Uuid
-  companyId        String     @db.Uuid
-  commessaId       String     @db.Uuid
+  id               String       @id @default(uuid()) @db.Uuid
+  companyId        String       @db.Uuid
+  commessaId       String       @db.Uuid
   seq              Int
   kind             StopKind
-  customerId       String?    @db.Uuid
+  customerId       String?      @db.Uuid
   name             String
   address          String
   city             String?
   postalCode       String?
   province         String?
-  country          String     @default("IT")
+  country          String       @default("IT")
   lat              Float?
   lng              Float?
   windowFrom       DateTime?
@@ -1475,8 +1554,13 @@ model CommessaStop {
   marks            String?
   dangerousGoods   String?
   expectedCents    Int?
-  needs            StopNeed[] @default([])
+  needs            StopNeed[]   @default([])
   loadingDm        Int?
+  palletType       PalletType?
+  palletTypeName   String?
+  palletCount      Int?
+  palletQuality    String?
+  palletTerms      PalletTerms?
 
   company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   commessa Commessa  @relation(fields: [commessaId], references: [id], onDelete: Cascade)
@@ -1720,6 +1804,7 @@ model WorkAdjustment {
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
 
+  @@index([driverId])
   @@index([companyId, driverId, date])
   @@index([purgeAt])
 }
@@ -1834,6 +1919,7 @@ model TrasfertaCorrection {
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
 
+  @@index([driverId])
   @@index([companyId, driverId, date])
   @@index([purgeAt])
 }
@@ -1937,4 +2023,593 @@ model CarrierInvoice {
 
   @@unique([carrierId, year, number])
   @@index([companyId, dueDate])
+}
+
+/// Листинг с цените на фирмата (SPEC инв. 98): общ (customerId null) или за клиент; датите не се застъпват.
+model Tariff {
+  id         String    @id @default(uuid()) @db.Uuid
+  companyId  String    @db.Uuid
+  customerId String?   @db.Uuid
+  name       String
+  validFrom  DateTime  @db.Date
+  validTo    DateTime? @db.Date
+  /// Минимумът за поръчка без ДДС, в евроцентове (CHECK).
+  minCents   Int?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  company    Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer   Customer?         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  rules      TariffRule[]
+  surcharges TariffSurcharge[]
+
+  @@index([companyId, customerId, validFrom])
+  @@index([customerId])
+}
+
+/// Правило на листинга (SPEC инв. 98): първото по `seq`, което съвпада по място, km и kg, дава цената.
+model TariffRule {
+  id                String  @id @default(uuid()) @db.Uuid
+  tariffId          String  @db.Uuid
+  seq               Int
+  fromCountry       String?
+  fromProvince      String?
+  toCountry         String?
+  toProvince        String?
+  maxKm             Int?
+  maxKg             Int?
+  fixedCents        Int     @default(0)
+  perKmCents        Int     @default(0)
+  perQuintalCents   Int     @default(0)
+  perExtraStopCents Int     @default(0)
+
+  tariff Tariff @relation(fields: [tariffId], references: [id], onDelete: Cascade)
+
+  @@unique([tariffId, seq])
+}
+
+/// Надбавка за спирка с изискване на мястото (SPEC инв. 86, 98).
+model TariffSurcharge {
+  id       String   @id @default(uuid()) @db.Uuid
+  tariffId String   @db.Uuid
+  need     StopNeed
+  cents    Int
+
+  tariff Tariff @relation(fields: [tariffId], references: [id], onDelete: Cascade)
+
+  @@unique([tariffId, need])
+}
+
+/// Видът палет за размяна (SPEC инв. 100): стандартизираните с регистрирана марка; OTHER — с името си.
+enum PalletType {
+  EPAL
+  EUR_UIC
+  OTHER
+}
+
+/// Условието за палетите на спирката: размяна (законът важи), продадени или подарени (не важи).
+enum PalletTerms {
+  EXCHANGE
+  SOLD
+  FREE
+}
+
+enum VoucherDirection {
+  ISSUED
+  RECEIVED
+}
+
+enum VoucherStatus {
+  OPEN
+  RETURNED
+  PAID
+  CANCELLED
+}
+
+/// Ваучер за палети (buono pallet, чл. 17-ter DL 21/2022; SPEC инв. 100). Не се трие и не се редактира.
+model PalletVoucher {
+  id                  String           @id @default(uuid()) @db.Uuid
+  companyId           String           @db.Uuid
+  direction           VoucherDirection
+  /// ISSUED: „seq/year“ от брояча (без дупки); RECEIVED: както е написан, по избор.
+  number              String?
+  year                Int?
+  seq                 Int?
+  issuedOn            DateTime         @db.Date
+  /// Задълженият да върне (при ISSUED — фирмата към момента на издаване) и бенефициентът.
+  obligorName         String?
+  obligorTaxId        String?
+  obligorEmail        String?
+  beneficiaryName     String?
+  beneficiaryTaxId    String?
+  palletType          PalletType
+  palletTypeName      String?
+  quantity            Int
+  quality             String?
+  customerId          String?          @db.Uuid
+  stopId              String?          @db.Uuid
+  /// issuedOn + 6 месеца (последният ден на месеца, ако такъв ден няма).
+  dueOn               DateTime         @db.Date
+  status              VoucherStatus    @default(OPEN)
+  returnedQty         Int              @default(0)
+  recoveryRequestedOn DateTime?        @db.Date
+  paidCents           Int?
+  paidOn              DateTime?        @db.Date
+  cancelReason        String?
+  closedAt            DateTime?
+  /// Кой го е издал или въвел — името влиза в PDF-а („Compilato con Rotta da …“).
+  createdById         String?          @db.Uuid
+  createdByName       String
+  /// Данните на лицата са изтрити по искане (чл. 16–17 GDPR); остават номерът, видът, броят и състоянието.
+  anonymizedAt        DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  stop     Stop?     @relation(fields: [stopId], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, year, seq])
+  @@index([companyId, status, dueOn])
+  @@index([customerId])
+  @@index([stopId])
+}
+
+/// Броячът на издадените ваучери по фирма и година (както InvoiceCounter).
+model PalletVoucherCounter {
+  companyId String @db.Uuid
+  year      Int
+  last      Int    @default(0)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, year])
+}
+
+/// Пазарната стойност на палет, публикувана от системата на марката (SPEC инв. 100). Въвежда я фирмата.
+model PalletValue {
+  id          String     @id @default(uuid()) @db.Uuid
+  companyId   String     @db.Uuid
+  palletType  PalletType
+  valueCents  Int
+  publishedOn DateTime   @db.Date
+  source      String
+  createdAt   DateTime   @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, palletType, publishedOn])
+}
+
+/// Функция с нови лични данни или нов подобработващ (SPEC инв. 102): изключена по подразбиране.
+enum AppModule {
+  PALLET_VOUCHERS
+  FUEL_TOLL
+  /// Публичното API и уебхуците (SPEC инв. 104–105).
+  API
+  /// Фактурите към SdI и получените през Invoicetronic с ключа на фирмата (SPEC инв. 106).
+  SDI
+  /// „Arrivi stimati“: ETA от позициите и пристигането в зоната (SPEC инв. 107).
+  GPS_ETA
+  /// „Commesse da documenti“: чернова от PDF или имейл през Claude във Vertex AI, ЕС (SPEC инв. 108).
+  AI_ORDERS
+  /// „Telematica del veicolo“: позициите на камиона от Webfleet или Geotab, само в сесията на шофьора (SPEC инв. 109).
+  TELEMATICS
+}
+
+/// Включеният модул: от кого, кога и с коя приета версия на договора. Без запис — изключен; историята е в одита.
+model ModuleConsent {
+  companyId       String    @db.Uuid
+  module          AppModule
+  contractVersion String
+  enabledAt       DateTime
+  enabledById     String?   @db.Uuid
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, module])
+}
+
+/// Какво е прието при включване на функция (условия т. 8.3).
+enum AcceptanceSubject {
+  PRESENZE
+  ASSENZE
+  TRASFERTE
+  PALLET_VOUCHERS
+  FUEL_TOLL
+  API
+  SDI
+  GPS_ETA
+  AI_ORDERS
+  TELEMATICS
+}
+
+/// Доказателството за приемането на версия на договора при включване на функция (условия т. 8.3 и 9.2; SPEC
+/// инв. 102). Без връзка към фирмата: остава след изключването и след изтриването ѝ; срокът (5 години) тече от
+/// изтриването — дотогава `purgeAt` е празно.
+model ContractAcceptance {
+  id              String            @id @default(uuid()) @db.Uuid
+  companyRef      String            @db.Uuid
+  companyName     String
+  companyTaxId    String?
+  subject         AcceptanceSubject
+  contractVersion String
+  acceptedAt      DateTime
+  acceptedByName  String
+  purgeAt         DateTime?
+
+  @@index([companyRef, acceptedAt])
+  @@index([purgeAt])
+}
+
+/// Известието за нова версия на договора (условия т. 8.2; SPEC инв. 110): версията е от кода, датата на влизане в
+/// сила е поне 30 дни след издаването. Едно известие на версия.
+model ContractNotice {
+  id              String                   @id @default(uuid()) @db.Uuid
+  version         String                   @unique
+  previousVersion String?
+  /// Денят на влизане в сила (Рим), YYYY-MM-DD.
+  effectiveOn     String
+  createdAt       DateTime                 @default(now())
+  createdById     String?                  @db.Uuid
+  deliveries      ContractNoticeDelivery[]
+}
+
+/// Доказателството за известието (условия т. 9.2): до кого и кога, или защо не. Без връзка към фирмата, като
+/// `ContractAcceptance`: остава след изтриването ѝ; срокът (5 години) тече от изтриването.
+model ContractNoticeDelivery {
+  id          String         @id @default(uuid()) @db.Uuid
+  noticeId    String         @db.Uuid
+  notice      ContractNotice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  companyRef  String         @db.Uuid
+  companyName String
+  /// Титулярят (id без връзка) и адресът; при `NO_OWNER` — празни.
+  userRef     String?        @db.Uuid
+  email       String?
+  sentAt      DateTime?
+  /// Денят на влизане в сила за този получател (Рим, YYYY-MM-DD): по-късният от датата на известието и деня на
+  /// изпращане + 30 (т. 8.2). Пише се при изпращането.
+  effectiveOn String?
+  /// `SEND_FAILED` или `NO_OWNER`; изчиства се при изпращане.
+  error       String?
+  purgeAt     DateTime?
+
+  @@unique([noticeId, companyRef, userRef])
+  @@index([companyRef])
+  @@index([purgeAt])
+}
+
+// ── Карти за гориво и пътни такси (SPEC инв. 103) ──
+
+enum EuroClass {
+  EURO0
+  EURO1
+  EURO2
+  EURO3
+  EURO4
+  EURO5
+  EURO6
+}
+
+enum VehicleTxKind {
+  FUEL
+  TOLL
+}
+
+enum FuelProduct {
+  DIESEL
+  HVO
+  ADBLUE
+  PETROL
+  OTHER
+}
+
+/// Един внесен файл: отмяната му трие транзакциите му.
+model VehicleTxImport {
+  id          String        @id @default(uuid()) @db.Uuid
+  companyId   String        @db.Uuid
+  kind        VehicleTxKind
+  rows        Int
+  duplicates  Int
+  createdById String?       @db.Uuid
+  createdAt   DateTime      @default(now())
+
+  company Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  tx      VehicleTx[]
+
+  @@index([companyId, createdAt])
+}
+
+/// Зареждане от карта за гориво или преминаване с пътна такса — по камион, без шофьор; от картата само 4 цифри.
+model VehicleTx {
+  id          String        @id @default(uuid()) @db.Uuid
+  companyId   String        @db.Uuid
+  importId    String        @db.Uuid
+  vehicleId   String        @db.Uuid
+  kind        VehicleTxKind
+  at          DateTime
+  /// Денят в Europe/Rome — за маржа, тримесечието и сроковете.
+  day         DateTime      @db.Date
+  /// Само за FUEL: литрите в милилитри и продуктът.
+  ml          Int?
+  product     FuelProduct?
+  netCents    Int
+  vatCents    Int?
+  country     String?
+  station     String?
+  cardLast4   String?
+  docNumber   String?
+  entry       String?
+  exit        String?
+  tollClass   String?
+  fingerprint String
+  purgeAt     DateTime
+
+  company Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  import  VehicleTxImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  vehicle Vehicle         @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, fingerprint])
+  @@index([importId])
+  @@index([vehicleId, day])
+  @@index([companyId, day])
+  @@index([purgeAt])
+}
+
+/// Сумата за възстановяване на 1000 литра дизел по подпериод (информатив на ADM), обща за платформата; без застъпване.
+model ExciseRefundRate {
+  id            String   @id @default(uuid()) @db.Uuid
+  fromDate      DateTime @db.Date
+  toDate        DateTime @db.Date
+  centsPer1000L Int
+  admProtocol   String
+  publishedOn   DateTime @db.Date
+  sourceUrl     String
+  updatedById   String?  @db.Uuid
+  createdAt     DateTime @default(now())
+
+  @@index([fromDate])
+}
+
+/// Ключ за публичното API (SPEC инв. 104): само SHA-256 на тайната; токенът се показва веднъж.
+model ApiKey {
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @db.Uuid
+  name        String
+  /// `trips:read`, `orders:write`, `pod:read` (CHECK в миграцията).
+  scopes      String[]
+  secretHash  String
+  createdById String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+  /// Пише се най-много веднъж в минута.
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  revokedById String?   @db.Uuid
+  /// Ключ за един клиент (B1): вижда само каквото вижда порталът му (инв. 73). Задава се само при създаване.
+  customerId  String?   @db.Uuid
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, revokedAt])
+  @@index([customerId])
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+/// Адрес за уебхуци (SPEC инв. 105): тайната е шифрована (AES-256-GCM, AAD = id).
+model WebhookEndpoint {
+  id             String    @id @default(uuid()) @db.Uuid
+  companyId      String    @db.Uuid
+  url            String
+  /// Събитията от `WEBHOOK_EVENTS` (CHECK в миграцията).
+  events         String[]
+  secretEnc      String
+  active         Boolean   @default(true)
+  disabledAt     DateTime?
+  /// `MANUAL` или `FAILURES`.
+  disabledReason String?
+  /// Поредните неуспешни доставки; успех го нулира.
+  failureCount   Int       @default(0)
+  createdById    String?   @db.Uuid
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  /// Адрес за един клиент (B1): само събитията, които порталът му би показал. Задава се само при създаване.
+  customerId     String?   @db.Uuid
+
+  company    Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer   Customer?         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([companyId])
+  @@index([customerId])
+}
+
+/// Една доставка на едно събитие до един адрес; пише я тригерът в базата, праща я работникът. 30 дни.
+model WebhookDelivery {
+  id            String                @id @default(uuid()) @db.Uuid
+  companyId     String                @db.Uuid
+  endpointId    String                @db.Uuid
+  /// Едно събитие — едно id за всички адреси.
+  eventId       String                @db.Uuid
+  eventType     String
+  data          Json
+  status        WebhookDeliveryStatus @default(PENDING)
+  attempts      Int                   @default(0)
+  nextAttemptAt DateTime              @default(now())
+  lastStatus    Int?
+  /// Само видът: TIMEOUT, DNS, BLOCKED_ADDRESS, TLS, CONNECTION, HTTP_<код>.
+  lastError     String?
+  deliveredAt   DateTime?
+  createdAt     DateTime              @default(now())
+
+  company  Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  endpoint WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([endpointId, createdAt])
+  @@index([companyId])
+  @@index([createdAt])
+}
+
+/// Средата на ключа на Invoicetronic (SPEC инв. 106): ik_live_… или ik_test_… (пясъчникът).
+enum SdiMode {
+  LIVE
+  TEST
+}
+
+/// Опитът да се прати фактура към SdI (инв. 106).
+enum SdiStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  NOT_DELIVERABLE
+  REJECTED
+  INVALID
+  FAILED
+  /// Отказ 00404: фактурата вече е при SdI по друг канал — издадена е, нов опит не се предлага.
+  DUPLICATE
+}
+
+/// Ключът на Invoicetronic на фирмата (модел „собствен ключ“), шифрован; никога не излиза навън.
+/// Доставчикът на телематиката (SPEC инв. 109).
+enum TelematicsProvider {
+  WEBFLEET
+  GEOTAB
+}
+
+/// Акаунтът на фирмата при доставчика на телематиката (SPEC инв. 109). Данните за вход и сесията — шифровани.
+model TelematicsAccount {
+  companyId    String             @id @db.Uuid
+  provider     TelematicsProvider
+  /// AES-256-GCM със settingsKey, AAD = „<companyId>:telematics“ — JSON с данните за вход.
+  secretEnc    String
+  /// Сесията на Geotab (сървър + sessionId), шифрована със същия AAD; null — няма.
+  sessionEnc   String?
+  /// Акаунтът (Webfleet) или базата (Geotab) — не е тайна, показва се.
+  label        String
+  username     String
+  setById      String?            @db.Uuid
+  setAt        DateTime
+  lastPollAt   DateTime?
+  lastOkAt     DateTime?
+  /// Само кодът: AUTH_FAILED, RATE_LIMITED, UNAVAILABLE, BAD_RESPONSE.
+  lastError    String?
+  /// Отказан вход — четенето спира до нов запис на входа.
+  pausedAt     DateTime?
+  /// След лимит на доставчика — не преди този час.
+  backoffUntil DateTime?
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model SdiAccount {
+  companyId     String    @id @db.Uuid
+  /// AES-256-GCM със settingsKey, AAD = „<companyId>:sdi“.
+  keyEnc        String
+  mode          SdiMode
+  keyLast4      String
+  setById       String?   @db.Uuid
+  setAt         DateTime
+  /// Пасивният цикъл: до кога са прочетени получените фактури (прозорецът се застъпва с 15 min).
+  inboxSyncedTo DateTime?
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+/// Един опит за изпращане: файлът, който тръгва (XML-ът на фактурата или същият с нов ProgressivoInvio).
+model SdiSubmission {
+  id            String    @id @default(uuid()) @db.Uuid
+  companyId     String    @db.Uuid
+  invoiceId     String    @db.Uuid
+  attempt       Int
+  mode          SdiMode
+  fileName      String
+  progressivo   String
+  xml           String
+  xmlSha256     String
+  status        SdiStatus @default(QUEUED)
+  /// id на изпращането при Invoicetronic.
+  remoteId      Int?
+  /// Идентификаторът на SdI.
+  identifier    String?
+  /// Последното състояние, както го дава Invoicetronic (Inviato, Consegnato, Scartato…).
+  sdiState      String?
+  /// Грешките на SdI или на проверката: [{ code, description }], до 20, по 500 знака.
+  errors        Json?
+  /// Видът на нашата грешка: KEY, USAGE_LIMIT, COMPANY_ELSEWHERE, REQUEST, UNREACHABLE, NAME_TAKEN, NO_KEY, MODULE_OFF.
+  error         String?
+  tries         Int       @default(0)
+  /// QUEUED — кога се праща; SENT — кога се проверява резултатът; null — нищо не чака.
+  nextAttemptAt DateTime?
+  sentAt        DateTime?
+  /// Кога SdI е дал резултата (last_update на Invoicetronic).
+  outcomeAt     DateTime?
+  createdById   String?   @db.Uuid
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@unique([invoiceId, attempt])
+  @@unique([companyId, fileName])
+  @@index([status, nextAttemptAt])
+  @@index([companyId])
+}
+
+/// Получена фактура: само данните от списъка на Invoicetronic; файлът се сваля при поискване и не се пази.
+model SdiInbox {
+  id             String    @id @default(uuid()) @db.Uuid
+  companyId      String    @db.Uuid
+  mode           SdiMode
+  remoteId       Int
+  identifier     String?
+  fileName       String?
+  /// ДДС номерът или данъчният код на доставчика.
+  supplierVat    String?
+  supplierName   String?
+  /// [{ number, date }], до 20.
+  documents      Json
+  dateSent       DateTime?
+  downloadedAt   DateTime?
+  downloadedById String?   @db.Uuid
+  createdAt      DateTime  @default(now())
+  /// Получаването (или записът, без дата) + SDI_INBOX_MONTHS; работникът трие след това.
+  purgeAt        DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, mode, remoteId])
+  @@index([companyId, dateSent])
+  @@index([purgeAt])
+}
+
+/// Изведеното от приетите позиции за спирка (SPEC инв. 107): ориентировъчно, отделно от `Stop`, за да не стига
+/// до досегашните изгледи, телефона и уебхуците. Работникът го трие, щом спирката не чака или курсът е приключил,
+/// и при изтекъл `purgeAt` (срокът на позицията, инв. 17).
+model StopGps {
+  stopId     String    @id @db.Uuid
+  companyId  String    @db.Uuid
+  tripId     String    @db.Uuid
+  etaAt      DateTime?
+  /// Часът на позицията, от която е ETA-то; за клиента важи само ако е от последните 30 мин.
+  etaBasisAt DateTime?
+  /// Първата приета позиция до радиуса от спирката.
+  nearAt     DateTime?
+  purgeAt    DateTime
+
+  stop    Stop    @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trip    Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([tripId])
+  @@index([purgeAt])
 }

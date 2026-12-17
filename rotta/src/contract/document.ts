@@ -8,7 +8,7 @@ import { supplierLine } from './supplier.js';
  * Договорът на Rotta (SPEC инв. 67): един източник за подписания договор (от мастър панела, с данните на клиента)
  * и за общите текстове, които се приемат онлайн. Нова редакция = нова версия.
  */
-export const CONTRACT_VERSION = '2026-12.5';
+export const CONTRACT_VERSION = '2026-12.6';
 
 export type Block =
   | { k: 'title' | 'subtitle' | 'h2' | 'p' | 'li'; text: string; lead?: string; left?: boolean }

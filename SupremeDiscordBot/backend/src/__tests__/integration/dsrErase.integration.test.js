@@ -36,6 +36,7 @@ async function seed() {
   });
   await prisma.giveawayEntry.create({ data: { giveawayId: giveaway.id, userId: UID } });
   await prisma.memberRoleSnapshot.create({ data: { serverId, userId: UID, roleIds: ["900000000000000003"] } });
+  await prisma.server.update({ where: { id: serverId }, data: { roundRobinStaffIds: [OTHER, UID] } });
   return { ticket, giveaway };
 }
 
@@ -64,6 +65,8 @@ describe("eraseDiscordUser по истинската схема", () => {
     expect(await prisma.giveawayEntry.count({ where: { userId: UID } })).toBe(0);
     expect(await prisma.memberRoleSnapshot.count({ where: { userId: UID } })).toBe(0);
     expect((await prisma.giveaway.findUnique({ where: { id: giveaway.id } })).winnerIds).toEqual([OTHER]);
+    // PR1 (финално ревю): и от списъка за round-robin, чуждите ID-та остават.
+    expect((await prisma.server.findUnique({ where: { id: serverId } })).roundRobinStaffIds).toEqual([OTHER]);
     const msg = await prisma.ticketMessage.findFirst({ where: { authorId: UID } });
     expect(msg.authorTag).not.toBe("stefan");
     expect(msg.content, "обхват identity пази текста — той е запис на оператора").toBe("личен текст");

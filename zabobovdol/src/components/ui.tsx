@@ -74,9 +74,22 @@ export function PageHero({
           src="/brand/za-bobov-dol-mark.png"
           alt=""
           aria-hidden
-          className="pointer-events-none absolute right-4 top-1/2 hidden h-40 max-h-[85%] w-auto -translate-y-1/2 select-none opacity-[0.06] lg:right-8 lg:block print:hidden"
+          className="xmas-off pointer-events-none absolute right-4 top-1/2 hidden h-40 max-h-[85%] w-auto -translate-y-1/2 select-none opacity-[0.06] lg:right-8 lg:block print:hidden"
           width={200}
           height={200}
+        />
+        {/* По празниците (html[data-season]) на мястото на знака висят 3D топките —
+            от горния ръб, под светлините на хедъра. lazy: извън сезона (скрити) не се теглят. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/festive/ornaments.webp"
+          alt=""
+          aria-hidden
+          loading="lazy"
+          decoding="async"
+          className="xmas-only xmas-deco pointer-events-none absolute right-4 top-0 h-[85%] max-h-48 w-auto select-none lg:right-8 print:hidden"
+          width={165}
+          height={192}
         />
         <div className="relative">
           {all && <Breadcrumbs crumbs={all} />}

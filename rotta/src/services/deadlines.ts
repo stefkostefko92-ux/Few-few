@@ -115,7 +115,9 @@ export async function remindDeadlines(
       where: { companyId, role: { in: ['OWNER', 'ADMIN', 'MANAGER'] } },
       select: { user: { select: { email: true } } },
     });
-    let ok = people.length > 0;
+    // Прагът се записва, щом поне един получател е приел писмото: един отхвърлен адрес не бива да праща същото
+    // писмо на останалите на всеки час. Неприетите се записват в дневника (без адреса).
+    let delivered = 0;
     for (const p of people) {
       const sent = await deps
         .send({
@@ -135,15 +137,17 @@ export async function remindDeadlines(
           ].join('\n'),
         })
         .catch(() => false);
-      ok = ok && sent;
+      if (sent) delivered += 1;
     }
-    if (!ok) {
+    if (delivered < people.length) {
       deps.logger?.warn(
-        { companyId },
-        'scadenze: l’email non è partita — si riprova al prossimo giro',
+        { companyId, failed: people.length - delivered },
+        delivered
+          ? 'scadenze: alcuni indirizzi non hanno accettato l’email'
+          : 'scadenze: l’email non è partita — si riprova al prossimo giro',
       );
-      continue;
     }
+    if (!delivered) continue;
     for (const i of g.items) {
       // Срокът сменен, докато писмото тръгваше: новият праг си има свои напомняния — нищо не се записва.
       await deps.db.deadline.updateMany({
