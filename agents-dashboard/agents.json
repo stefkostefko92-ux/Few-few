@@ -1322,7 +1322,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 937
+        "lessons": 939
       },
       "evolution": [
         {
@@ -2218,9 +2218,20 @@
           "date": "2026-12-17",
           "event": "v88.7 — учене",
           "detail": "Научи: .pr-review/645.diff при sha 1b3906f1c е отрязан на 35 от 245 файла; origin/main е базат… (+22 още)"
+        },
+        {
+          "version": "88.9.0",
+          "date": "2026-12-17",
+          "event": "v88.9 — учене",
+          "detail": "Научи: AST гейт за недекларирани имена, който пуска всичко от Object.getOwnPropertyNames(globa… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „AST гейт за недекларирани имена, който пуска всичко от Object.getOwnPropertyNames(globa…\" (+1 още) · 1 в карантина"
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
