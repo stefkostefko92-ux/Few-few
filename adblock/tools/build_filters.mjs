@@ -78,14 +78,17 @@ const convertList = (text, key, popups = true) =>
 // answers, instead of keeping every enabled list's whole map parsed (4.8 MB by default, ≈ 42 MB of its process).
 // One source per directory, so each file carries one list (and one licence). The same function is in
 // background.js (tests/cosmetic_parts.test.mjs checks they agree): FNV-1a of the key, modulo n, two hex digits.
-function cosmeticPart(key, n) {
+function cosmeticHash(key) {
   let h = 0x811c9dc5;
   for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193); }
-  return ((h >>> 0) % n).toString(16).padStart(2, "0");
+  return h >>> 0;
+}
+function cosmeticPart(key, n) {
+  return (cosmeticHash(key) % n).toString(16).padStart(2, "0");
 }
 const PART_TARGET = 40 * 1024; // bytes of JSON per part, on average
 const PARTS_WRITTEN = new Set();
-// specific/unhide: { key: [selector] }, genericHide: [key] → rules/cosmetic/<src>/<NN>.json; returns the part count
+// specific/unhide: { key: [selector] }, genericHide: [key] → rules/cosmetic/<src>/<NN>.json + keys.bin; returns the part count
 function writeCosmeticParts(src, specific, unhide, genericHide) {
   const entries = new Map();
   const at = (k) => { if (!entries.has(k)) entries.set(k, {}); return entries.get(k); };
@@ -102,6 +105,12 @@ function writeCosmeticParts(src, specific, unhide, genericHide) {
   for (const k of [...entries.keys()].sort()) parts[parseInt(cosmeticPart(k, n), 16)][k] = entries.get(k);
   mkdirSync(dir, { recursive: true });
   parts.forEach((p, i) => writeFileSync(join(dir, i.toString(16).padStart(2, "0") + ".json"), JSON.stringify(p)));
+  // keys.bin: the sorted hashes of every key, uint32 little-endian — the worker reads a part only for a key of
+  // the page that is here (most keys of most pages are in no list: without it a new site read ~25 parts)
+  const hashes = [...new Set([...entries.keys()].map(cosmeticHash))].sort((a, b) => a - b);
+  const index = Buffer.alloc(hashes.length * 4);
+  hashes.forEach((h, i) => index.writeUInt32LE(h, i * 4));
+  writeFileSync(join(dir, "keys.bin"), index);
   return n;
 }
 

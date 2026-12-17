@@ -85,6 +85,9 @@ if (ran) {
   const spec = readCosmeticSource(out, "base"); // 6.5: the parts in rules/cosmetic/base/
   ok("specific cosmetic + generichide collected", (spec.specific["example.com"] || []).includes(".sponsored-box") && spec.genericHide.includes("gh.example"));
   ok("rules/cosmetic_specific.json says how many parts the base has, nothing else", JSON.stringify(Object.keys(read("rules", "cosmetic_specific.json"))) === '["parts"]' && read("rules", "cosmetic_specific.json").parts === spec.parts && spec.parts >= 1);
+  const keysBin = readFileSync(join(out, "rules", "cosmetic", "base", "keys.bin"));
+  const keyCount = new Set([...Object.keys(spec.specific), ...Object.keys(spec.unhide), ...spec.genericHide]).size;
+  ok(`the build writes the key index next to the parts (keys.bin: ${keysBin.length / 4} hashes for ${keyCount} keys)`, keysBin.length > 0 && keysBin.length === keyCount * 4);
   ok("--report prints the skip histogram", /skip reasons/.test(stdout));
   void ids;
 }

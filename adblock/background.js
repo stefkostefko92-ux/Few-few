@@ -1551,10 +1551,35 @@ async function syncUserRulesNow() {
 // преди цялата козметика на всеки включен лист (4,8 MB по подразбиране) живееше разпарсена тук (≈ 42 MB от
 // процеса, tools/perf_memory.mjs) и се парсваше наново при всяко събуждане, преди първата страница да получи нещо.
 // Същата функция е в tools/build_filters.mjs (tests/cosmetic_parts.test.mjs проверява, че са еднакви).
-function cosmeticPart(key, n) {
+function cosmeticHash(key) {
   let h = 0x811c9dc5;
   for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193); }
-  return ((h >>> 0) % n).toString(16).padStart(2, "0");
+  return h >>> 0;
+}
+function cosmeticPart(key, n) {
+  return (cosmeticHash(key) % n).toString(16).padStart(2, "0");
+}
+// rules/cosmetic/<src>/keys.bin: the sorted hashes of the source's keys (uint32 LE). Most keys of most pages are in
+// no list — without it a new site read ~25 parts (~14 ms, and the cache churned). Read once per source (≤ 72 KB),
+// searched without parsing anything; a missing file means "read the parts", as before.
+const keyIndex = new Map(); // src → Promise<DataView|null>
+function loadKeyIndex(src) {
+  let p = keyIndex.get(src);
+  if (!p) {
+    p = fetch(chrome.runtime.getURL(`rules/cosmetic/${src}/keys.bin`)).then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((b) => (b ? new DataView(b) : null)).catch(() => null);
+    keyIndex.set(src, p);
+  }
+  return p;
+}
+function hasKeyHash(view, h) {
+  let lo = 0, hi = (view.byteLength >> 2) - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1, v = view.getUint32(mid << 2, true);
+    if (v === h) return true;
+    if (v < h) lo = mid + 1; else hi = mid - 1;
+  }
+  return false;
 }
 const PART_CACHE_MAX = 48; // ≈ 2 MB JSON at most; the worker sleeps after 30 s anyway
 const partCache = new Map(); // "<src>/<NN>" → Promise<object|null>, oldest first
@@ -1571,8 +1596,10 @@ function loadCosmeticPart(src, nn) {
 async function cosmeticFromParts(src, parts, chain) {
   const out = { hide: [], unhide: [], genericHide: false };
   if (!parts) return out;
-  const found = await Promise.all(chain.map((d) => loadCosmeticPart(src, cosmeticPart(d, parts))));
-  chain.forEach((d, i) => {
+  const index = await loadKeyIndex(src);
+  const keys = index ? chain.filter((d) => hasKeyHash(index, cosmeticHash(d))) : chain;
+  const found = await Promise.all(keys.map((d) => loadCosmeticPart(src, cosmeticPart(d, parts))));
+  keys.forEach((d, i) => {
     const e = found[i] && Object.prototype.hasOwnProperty.call(found[i], d) ? found[i][d] : null;
     if (!e) return;
     if (e.h) out.hide.push(...e.h);

@@ -102,7 +102,7 @@ report/                 „Сайтът е счупен?" — бързи поп�
 welcome/                първо пускане: бързи избори (setFeatures/setList — features се праща ЦЯЛ), вносът, клавишите
 icons/ · _locales/      икони · локализация
 tools/                  build_filters.mjs (EasyList→DNR + каталога tools/lists.json → rules/list_<id>.json,
-                        rules/cosmetic_<id>.json, rules/cosmetic/<id>/NN.json, rules/lists.json, THIRD_PARTY_NOTICES.txt;
+                        rules/cosmetic_<id>.json, rules/cosmetic/<id>/NN.json + keys.bin, rules/lists.json, THIRD_PARTY_NOTICES.txt;
                         синхронизира rule_resources в manifest-а) + build_scriptlets.mjs (+ uBO scriptlet-ите в
                         scriptlets/ubo/dNN.js по TLD) + генератори + package.sh (Chrome + Firefox zip)
                         + compare_blockers.mjs (публични тестове срещу конкурентите — числата за landing-а)
@@ -208,6 +208,11 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   всяка заявка — 1 блокирана заявка показваше 7). `blocks()` = `logListKey() !== null` и не е в `rules/passive.json`
   (генерира го `tools/build_who.mjs` с who.json; `--check` в tests/who.test.mjs — пусни го след build_filters).
   Белегът по раздел е в `storage.session` (`countBlocked`), никога в паметта на SW.
+- **Козметиката по сайт е на части (6.5).** `rules/cosmetic/<src>/NN.json` (по FNV-1a на ключа, ~40 KB) + `keys.bin`
+  (сортираните хешове на ключовете, uint32 LE); `cosmetic_<id>.json`/`cosmetic_specific.json` носят само `{css, parts}`.
+  SW (`cosmeticFromParts`) чете част САМО за ключ от `keys.bin` и пази ≤ 48 части (LRU) — никога цял лист в паметта
+  (6.4: 4,8 MB JSON → ~42 MB от процеса и ~100 ms при всяко събуждане). `cosmeticHash`/`cosmeticPart` са в SW и в
+  build_filters.mjs (MIT) — еднакви, гейт в tests/cosmetic_parts.test.mjs.
 - **Allow правила по двойки (6.1).** `allowAllRequests` се закача за рамката при потвърждаване на навигацията —
   ранна заявка може да мине покрай него (измерено: 1/6 паузи, 1/10 разрешавания). Паузата = 69999 allowAllRequests
   + 69997 `allow` с празно условие; всеки разрешен сайт = 90000+2i allowAllRequests + 90000+2i+1 `allow` по

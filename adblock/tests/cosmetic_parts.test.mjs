@@ -13,12 +13,17 @@ const bgSrc = readFileSync(join(ROOT, "background.js"), "utf8");
 const buildSrc = readFileSync(join(ROOT, "tools", "build_filters.mjs"), "utf8");
 
 // ---- one hash, two copies (the build is MIT, the worker is ours): same function, same answers ----
-const fnOf = (src, name) => {
+const textOf = (src, name) => {
   const a = src.indexOf(`function ${name}(`);
   if (a < 0) return null;
   let depth = 0, i = src.indexOf("{", a);
   for (; i < src.length; i++) { if (src[i] === "{") depth++; else if (src[i] === "}" && --depth === 0) break; }
-  return new Function(`${src.slice(a, i + 1)}; return ${name};`)();
+  return src.slice(a, i + 1);
+};
+// cosmeticPart uses cosmeticHash (6.5): both are taken from the same file
+const fnOf = (src, name) => {
+  const own = textOf(src, name), hash = textOf(src, "cosmeticHash");
+  return own ? new Function(`${hash || ""}\n${name === "cosmeticHash" ? "" : own}; return ${name};`)() : null;
 };
 const swPart = fnOf(bgSrc, "cosmeticPart");
 const buildPart = fnOf(buildSrc, "cosmeticPart");
@@ -49,6 +54,23 @@ for (const [src, m] of sources) {
 ok("every part file exists (an empty part is `{}`, never a 404 in the worker)", missing === 0);
 ok("every key is in the part its hash names", misplaced === 0);
 ok(`no part is over 96 KB (biggest ${biggest} B)`, biggest > 0 && biggest <= 96 * 1024);
+// ---- the key index (rules/cosmetic/<src>/keys.bin): the worker reads a part only for a key that is there ----
+const swHash = fnOf(bgSrc, "cosmeticHash"), buildHash = fnOf(buildSrc, "cosmeticHash");
+ok("background.js and tools/build_filters.mjs both define cosmeticHash(key), and agree",
+  typeof swHash === "function" && typeof buildHash === "function" && sample.every((k) => swHash(k) === buildHash(k)) && sample.every((k) => swPart(k, 7) === (swHash(k) % 7).toString(16).padStart(2, "0")));
+let badIndex = [];
+for (const [src, m] of sources) {
+  if (!m.parts) continue;
+  const f = join(ROOT, "rules", "cosmetic", src, "keys.bin");
+  if (!existsSync(f)) { badIndex.push(src + ": missing"); continue; }
+  const b = readFileSync(f), got = [];
+  for (let i = 0; i < b.length; i += 4) got.push(b.readUInt32LE(i));
+  const c = readCosmeticSource(ROOT, src);
+  const want = [...new Set([...Object.keys(c.specific), ...Object.keys(c.unhide), ...c.genericHide].map(swHash))].sort((x, y) => x - y);
+  if (b.length % 4 || got.join() !== want.join()) badIndex.push(src);
+}
+ok(`every source with parts has keys.bin = the sorted hashes of exactly its keys (${badIndex.join(", ") || "all"})`, badIndex.length === 0);
+
 const base = readCosmeticSource(ROOT, "base");
 ok("EasyList site-specific cosmetics are there (thousands of keys)", Object.keys(base.specific).length > 5000);
 ok("AdGuard Base cosmetics are there", Object.keys(readCosmeticSource(ROOT, "ag-base").specific).length > 10000);
@@ -61,10 +83,11 @@ globalThis.fetch = async (url) => {
   fetched.push(p);
   const f = join(ROOT, p);
   if (!existsSync(f)) return { ok: false, status: 404, json: async () => { throw new Error("404 " + p); } };
-  const text = readFileSync(f, "utf8");
-  return { ok: true, status: 200, json: async () => JSON.parse(text), text: async () => text };
+  const buf = readFileSync(f), text = buf.toString("utf8");
+  return { ok: true, status: 200, json: async () => JSON.parse(text), text: async () => text,
+    arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length) };
 };
-const bg = loadBackground({ chrome: mock.chrome, exports: "cosmeticFor, listState, domainChain, entityKeysOf, cosmeticCacheSize: () => partCache.size" });
+const bg = loadBackground({ chrome: mock.chrome, exports: "cosmeticFor, listState, domainChain, entityKeysOf, cosmeticCacheSize: () => partCache.size, clearPartCache: () => partCache.clear()" });
 
 // Reference: the 6.2 algorithm over the whole maps (put back together from every part by the helper).
 const whole = new Map(sources.map(([src, m]) => [src, { ...readCosmeticSource(ROOT, src), css: m.css || "" }]));
@@ -109,8 +132,15 @@ const partReads = fetched.filter((p) => p.startsWith("rules/cosmetic/"));
 const { on } = await bg.listState();
 const onSources = 1 + catalog.filter((e) => e.delivery === "bundled" && on.has(e.id)).length;
 ok(`a lookup reads at most one part per key and source (${partReads.length} ≤ ${keys.length} × ${onSources})`, partReads.length <= keys.length * onSources);
+ok(`a site in no list reads no part at all — only the key indexes (${partReads.filter((p) => p.endsWith(".json")).length} parts)`, partReads.filter((p) => p.endsWith(".json")).length === 0);
 ok("…and every part it reads is a part of one of the page's keys",
-  partReads.every((p) => { const [, , src, f] = p.split("/"); const n = (whole.get(src) || {}).parts; return keys.some((k) => swPart(k, n) + ".json" === f); }));
+  partReads.every((p) => { const [, , src, f] = p.split("/"); const n = (whole.get(src) || {}).parts; return f === "keys.bin" || keys.some((k) => swPart(k, n) + ".json" === f); }));
+bg.clearPartCache();
+fetched.length = 0;
+const fresh = "www." + pick("ag-base", 200)[150];
+await bg.cosmeticFor(fresh);
+const freshParts = fetched.filter((p) => p.startsWith("rules/cosmetic/") && p.endsWith(".json"));
+ok(`a site in the lists reads only the parts of keys it has (${fresh}: ${freshParts.length} parts)`, freshParts.length > 0 && freshParts.length <= 4);
 ok("…and no lookup reads a whole cosmetic map over 64 KB",
   fetched.every((p) => !existsSync(join(ROOT, p)) || readFileSync(join(ROOT, p)).length <= 64 * 1024 || !p.startsWith("rules/cosmetic")));
 
