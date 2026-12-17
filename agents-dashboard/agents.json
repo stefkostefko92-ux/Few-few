@@ -13961,7 +13961,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 253
+        "lessons": 254
       },
       "evolution": [
         {
@@ -14323,9 +14323,20 @@
           "date": "2026-12-17",
           "event": "v25.0 — учене",
           "detail": "Научи: Round-robin проверката на роли (К10) важи само ако панелът или формата имат зададени su… (+20 още)"
+        },
+        {
+          "version": "25.1.0",
+          "date": "2026-12-17",
+          "event": "v25.1 — учене",
+          "detail": "Научи: Discord има два кода за „не мога да пиша на този потребител“ — 50007 (CannotSendMessage…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „Discord има два кода за „не мога да пиша на този потребител“ — 50007 (CannotSendMessage…\""
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
