@@ -186,8 +186,8 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 > custom bot token, name and avatar; the transcripts are then rebuilt without their
 > name. A second button also replaces the text of their ticket messages and their
 > application answers with "[erased]". Their Discord ID remains as a plain number:
-> on their profile record (name, avatar and email removed), in tickets they opened or
-> were assigned, in the author field of ticket messages, in applications they
+> on their profile record (name, avatar and email removed), in tickets they opened,
+> were assigned or closed, in the author field of ticket messages, in applications they
 > submitted or reviewed, on server items they created (polls, giveaways, scheduled
 > and sticky messages, saved replies, webhooks, knowledge-base articles), on their
 > revoked API keys, in audit and billing records, and as owner ID of servers they
@@ -208,7 +208,8 @@ discord.js (`Options.DefaultMakeCacheSettings`: `MessageManager: 200`; `bot/src/
 `backend/src/lib/archiveToken.js:17,29,47` (`ARCHIVE_LINK_DAYS = 30`); какво остава след
 `/privacy delete` — `bot/src/commands/privacy.js:95-97,141`, `frontend/src/pages/PrivacyPage.jsx:430-441,449-453`,
 `backend/src/lib/dsr.js:14-22` (бисквитните сесии и името в одита — 3.18.1, `dsr.js` стъпки `webSessions`,
-`auditActorTags`; транскриптите и на назначените тикети — `regenerateTranscriptsFor`).
+`auditActorTags`; транскриптите и на назначените тикети — `regenerateTranscriptsFor`; от 3.18.4 и на
+затворените от човека тикети, които показват „Closed by“).
 
 ### 3.2 Server Members (`GatewayIntentBits.GuildMembers`, `bot/src/index.js`)
 
@@ -358,8 +359,8 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > attempts, memberships and game data, revokes their API keys and, for owned
 > servers, wipes the custom bot token, name and avatar; a second button also erases
 > the text of their ticket messages and application answers; the user's Discord ID
-> remains as a plain number on their profile record, in tickets they opened or were
-> assigned, in the author field of ticket messages, in applications they submitted
+> remains as a plain number on their profile record, in tickets they opened, were
+> assigned or closed, in the author field of ticket messages, in applications they submitted
 > or reviewed, on server items they created (polls, giveaways, scheduled and sticky
 > messages, saved replies, webhooks, knowledge-base articles), on their revoked API
 > keys, in audit and billing records, and as owner ID of servers they own);

@@ -479,6 +479,9 @@ export default {
   "tkt.userAddedBody": "{{user}} wurde zu diesem Ticket hinzugefügt.",
   "tkt.userAddedBodyBy": "{{user}} wurde von {{by}} zu diesem Ticket hinzugefügt.",
   "tkt.userRemoved": "✅ {{user}} wurde aus dem Ticket entfernt.",
+  "tkt.userRemovedTitle": "👤 Mitglied entfernt",
+  "tkt.userRemovedBody": "{{user}} wurde aus diesem Ticket entfernt.",
+  "tkt.userRemovedBodyBy": "{{user}} wurde von {{by}} aus diesem Ticket entfernt.",
   "tkt.viewFullTranscript": "📜 Vollständiges Protokoll ansehen",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
   "giveaway.rolesRequired": "❌ Zum Mitmachen brauchst du diese Rollen: {{roles}}",

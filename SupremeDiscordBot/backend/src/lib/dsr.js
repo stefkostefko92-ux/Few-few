@@ -100,7 +100,9 @@ async function regenerateTranscriptsFor(uid) {
     // 3.18.1 (K1/R2): транскриптът печата и назначения („Handled by“, utils/archive.js). Назначен човек,
     // който не е писал и не е отворил тикета, иначе оставаше с името си в стария HTML.
     const assigned = await prisma.ticket.findMany({ where: { assigneeId: uid, archiveHtml: { not: null } }, select: { id: true } });
-    const ids = [...new Set([...authored.map((m) => m.ticketId), ...created.map((t) => t.id), ...assigned.map((t) => t.id)])];
+    // 3.18.4: и затворилия („Closed by“) — същата причина.
+    const closed = await prisma.ticket.findMany({ where: { closedById: uid, archiveHtml: { not: null } }, select: { id: true } });
+    const ids = [...new Set([...authored.map((m) => m.ticketId), ...created.map((t) => t.id), ...assigned.map((t) => t.id), ...closed.map((t) => t.id)])];
     for (const id of ids) {
       // Под общата заключалка (lib/transcriptLock.js), тикет по тикет: път, който е прочел
       // стария текст, не може да го запише върху регенерирания. Провал на един тикет не
@@ -109,7 +111,7 @@ async function regenerateTranscriptsFor(uid) {
         done += await withTranscriptLock(async (tx) => {
           const full = await tx.ticket.findUnique({
             where: { id },
-            include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, server: { select: { name: true, customBotName: true } } },
+            include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, closedBy: true, server: { select: { name: true, customBotName: true } } },
           });
           if (!full || !full.archiveHtml) return 0;
           if (String(full.archiveHtml).startsWith(RETENTION_MARKER_PREFIX)) return 0; // вече изчистен от ретенцията

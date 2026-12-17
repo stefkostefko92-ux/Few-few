@@ -336,13 +336,15 @@ export async function finalizeTicketClose(client, {
  * @returns {Promise<{ok:true, ticket:object, warnings:string[]}|{ok:false, code:string}>}
  */
 export async function closeTicket(client, {
-  ticketId, guildId, closedById = null, reason = null,
+  ticketId, guildId, closedById = null, closedByName = null, reason = null,
   inactiveBeforeMs = null, source = "manual", channel = null, lang,
 }) {
   let data;
   try {
     const res = await api.post(`/bot/ticket/${ticketId}/close`, {
-      closedById, reason: reason ? String(reason).slice(0, CLOSE_REASON_MAX) : null,
+      // 3.18.4: името — за „Closed by“ в HTML транскрипта (бекендът знае само ID-то).
+      closedById, closedByName: closedById && closedByName ? String(closedByName) : null,
+      reason: reason ? String(reason).slice(0, CLOSE_REASON_MAX) : null,
       serverId: guildId, inactiveBeforeMs, source,
     });
     data = res.data;

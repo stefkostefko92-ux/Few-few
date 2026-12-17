@@ -147,6 +147,7 @@ export function generateHtmlTranscript(ticket, opts = {}) {
         ${duration ? metaCard("Duration", duration) : ""}
         ${metaCard("Opened by", ticket.creator?.username || "Unknown")}
         ${metaCard("Handled by", ticket.assignee?.username || "Unassigned")}
+        ${ticket.closedBy?.username ? metaCard("Closed by", ticket.closedBy.username) : ""}
         ${metaCard("Messages", String(messages.length))}
         ${ticket.priority && ticket.priority !== "NORMAL" ? metaCard("Priority", ticket.priority) : ""}
         ${ticket.closeReason ? metaCard("Close reason", ticket.closeReason) : ""}
