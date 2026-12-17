@@ -35,6 +35,20 @@ describe("няма име без импорт или декларация (backe
     expect(undeclaredNames(parse(src), src).map((h) => h.name)).toEqual(["INFO"]);
   });
 
+  // Ревю 3.18.2 (Кодаджията, мутация): Node има ГЛОБАЛЕН уеб `crypto` без createHmac/createHash —
+  // махнат `import crypto from "node:crypto"` (напр. services/webhooks.js) минаваше зелен.
+  it("махнат импорт на `crypto` се хваща (глобалният уеб crypto не е node:crypto)", () => {
+    const src = `export function sign(k, b) { return crypto.createHmac("sha256", k).update(b).digest("hex"); }`;
+    expect(undeclaredNames(parse(src), src).map((h) => h.name)).toEqual(["crypto"]);
+    const ok = `export const id = () => globalThis.crypto.randomUUID();`;
+    expect(undeclaredNames(parse(ok), ok)).toEqual([]);
+  });
+
+  it("без лъжливи находки за `export * as ns from` и `with { type: \"json\" }`", () => {
+    const src = `export * as ns from "./x.js";\nimport d from "./a.json" with { type: "json" };\nexport const v = d;`;
+    expect(undeclaredNames(parse(src), src)).toEqual([]);
+  });
+
   it("всеки модул в src/", () => {
     const hits = [];
     for (const f of files(SRC)) {

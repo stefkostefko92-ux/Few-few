@@ -5,7 +5,8 @@
 //
 // Без списък с глобалните имена на браузъра (window, document…, стотици): флагва се име, което НЕ е
 // декларирано никъде във файла, а Е експортирано от наш модул в src/ или от пряка зависимост
-// (react, react-router-dom…). Точно това е формата на дефекта — експортът съществува, импортът липсва.
+// (react, react-router-dom…), или е default/namespace импорт от наш модул в друг файл (`api`).
+// Точно това е формата на дефекта — експортът съществува, импортът липсва.
 // Парсер: rolldown/parseAst (идва с Vite 8, разбира JSX).
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -93,7 +94,43 @@ function exportedNames(ast) {
   return out;
 }
 
+/**
+ * Ревю 3.18.2 (Кодаджията, мутация): default и namespace импортите от НАШИ модули (`import api from
+ * "../api"`) нямат име в износа — модулът изнася `default`. Затова тук името идва от страната на
+ * импорта: щом някой файл в src/ импортира `api` от относителен път, `api` е име на наш модул и
+ * файл, който го ползва без импорт, се флагва.
+ */
+function localModuleBindings(ast) {
+  const out = new Set();
+  for (const s of ast.body) {
+    if (s.type !== "ImportDeclaration" || !String(s.source.value).startsWith(".")) continue;
+    for (const sp of s.specifiers) if (sp.type !== "ImportSpecifier") out.add(sp.local.name);
+  }
+  return out;
+}
+
+/** all: [{ f, src, ast }]; depExports: имената, изнесени от преките зависимости. */
+function missingImports(all, depExports = []) {
+  const exported = new Set(depExports);
+  for (const x of all) {
+    for (const n of exportedNames(x.ast)) exported.add(n);
+    for (const n of localModuleBindings(x.ast)) exported.add(n);
+  }
+  const hits = [];
+  for (const x of all) {
+    const { declared, refs } = declaredAndRefs(x.ast);
+    const seen = new Set();
+    for (const r of refs) {
+      if (declared.has(r.name) || !exported.has(r.name) || seen.has(r.name)) continue;
+      seen.add(r.name);
+      hits.push(`${relative(SRC, x.f)}:${x.src.slice(0, r.start).split("\n").length} ${r.name}`);
+    }
+  }
+  return { hits, exported };
+}
+
 const pkg = JSON.parse(readFileSync(join(SRC, "..", "package.json"), "utf8"));
+const mod = (rel, src) => ({ f: join(SRC, rel), src, ast: parse(src, rel) });
 
 describe("няма липсващ импорт (frontend/src)", () => {
   it("помощникът хваща име, изнесено от друг модул, но неимпортирано тук", () => {
@@ -103,25 +140,24 @@ describe("няма липсващ импорт (frontend/src)", () => {
     expect(missing).toEqual(["useState", "INFO"]);
   });
 
+  it("махнат default импорт от наш модул (`import api from \"../api\"`) се хваща", () => {
+    const { hits } = missingImports([
+      mod("api/index.js", `const api = { get: () => 1 };\nexport default api;`),
+      mod("components/A.jsx", `import api from "../api";\nexport function A() { return api.get("/a"); }`),
+      mod("components/B.jsx", `export function B() {\n  return api.get("/b");\n}`),
+    ]);
+    expect(hits).toEqual(["components/B.jsx:2 api"]);
+  });
+
   it("всеки модул в src/", async () => {
     const all = files(SRC).map((f) => ({ f, src: readFileSync(f, "utf8") }));
     for (const x of all) x.ast = parse(x.src, x.f);
-    const exported = new Set();
-    for (const x of all) for (const n of exportedNames(x.ast)) exported.add(n);
+    const depExports = [];
     for (const dep of Object.keys(pkg.dependencies || {})) {
       if (dep.startsWith("@fontsource/")) continue; // само CSS
-      try { for (const n of Object.keys(await import(dep))) if (n !== "default") exported.add(n); } catch { /* без ESM вход в Node */ }
+      try { for (const n of Object.keys(await import(dep))) if (n !== "default") depExports.push(n); } catch { /* без ESM вход в Node */ }
     }
-    const hits = [];
-    for (const x of all) {
-      const { declared, refs } = declaredAndRefs(x.ast);
-      const seen = new Set();
-      for (const r of refs) {
-        if (declared.has(r.name) || !exported.has(r.name) || seen.has(r.name)) continue;
-        seen.add(r.name);
-        hits.push(`${relative(SRC, x.f)}:${x.src.slice(0, r.start).split("\n").length} ${r.name}`);
-      }
-    }
+    const { hits, exported } = missingImports(all, depExports);
     expect(hits).toEqual([]);
     expect(exported.size).toBeGreaterThan(100); // наистина са прочетени износите
   });

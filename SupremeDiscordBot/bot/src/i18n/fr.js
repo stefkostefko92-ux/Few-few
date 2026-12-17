@@ -36,7 +36,7 @@ export default {
   "form.dmCheck": "📬 Consultez vos MP pour compléter le formulaire !",
   "form.cooldownActive": "❌ Vous pourrez renvoyer dans {{time}}.",
   "form.closedByAdmin": "❌ Ce formulaire est actuellement fermé.",
-  "form.maxSubmissionsReached": "❌ Tu as déjà envoyé ce formulaire le nombre maximum de fois.",
+  "form.maxSubmissionsReached": "❌ Vous avez déjà envoyé ce formulaire le nombre maximum de fois.",
   "form.alreadyActive": "⚠️ Vous avez déjà une session de formulaire en cours. Terminez-la d'abord.",
   "form.dmFailed": "❌ Je n'ai pas pu vous envoyer de MP. Autorisez les messages privés des membres du serveur et réessayez.",
   "form.startFailed": "❌ Impossible de démarrer le formulaire — le problème vient de chez nous, pas de vos MP. Réessayez dans un instant.",

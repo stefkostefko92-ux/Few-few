@@ -96,6 +96,38 @@ describe("DM формулярът стартира (3.18.2)", () => {
     expect(interaction.editReply).not.toHaveBeenCalled();
   });
 
+  // Ревю 3.18.2 (Дискорджията + Кодаджията): Discord има ДВА кода за „не мога да пиша на този човек“ —
+  // discord-api-types изнася CannotSendMessagesToThisUserErrorCodes = [50007, 50278] (50278 = няма общ сървър).
+  it("няма общ сървър (Discord 50278) → също „разреши ЛС“, не „грешката е при нас“", async () => {
+    const err = Object.assign(new Error("Cannot send messages to this user"), { code: 50278 });
+    const { interaction } = setup({ dmError: err });
+    await runFormSession(interaction, form("TEXT"), { id: null });
+    expect(interaction.editReply).toHaveBeenCalledWith(t("form.dmFailed", "en"));
+  });
+
+  it("isDmClosedError: точно двата кода на Discord, нищо друго", async () => {
+    const { isDmClosedError, DM_CLOSED_CODES } = await import("../utils/discordErrors.js");
+    expect([...DM_CLOSED_CODES]).toEqual([50007, 50278]);
+    for (const code of [50007, 50278, "50007"]) expect(isDmClosedError({ code })).toBe(true);
+    for (const code of [10013, 50001, 20001, "ECONNRESET", undefined]) expect(isDmClosedError({ code })).toBe(false);
+    expect(isDmClosedError(null)).toBe(false);
+  });
+
+  // Ревю 3.18.2 (Дискорджията): при вече активна сесия ЛС-то „вече имаш активен формуляр“ се пращаше в
+  // гол `catch {}` — ако не стигне, човекът вижда само „провери ЛС“ и нищо в ЛС. Сега го вижда в отговора.
+  it("вече активна сесия и ЛС не стига → съобщението идва в отговора, грешката се логва", async () => {
+    const { dm, interaction } = setup();
+    const f = form("TEXT");
+    await runFormSession(interaction, f, { id: null }); // заключва човека — сесията тече
+    dm.send.mockImplementation(async () => { throw Object.assign(new Error("Cannot send messages to this user"), { code: 50007 }); });
+    interaction.editReply.mockClear();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await runFormSession(interaction, f, { id: null });
+    expect(interaction.editReply).toHaveBeenCalledWith(t("form.alreadyActive", "en"));
+    expect(warn.mock.calls.flat().join(" ")).toMatch(/50007/);
+    warn.mockRestore();
+  });
+
   it("ключът form.startFailed съществува и не е същият текст като dmFailed", () => {
     expect(t("form.startFailed", "en")).not.toBe("form.startFailed");
     expect(t("form.startFailed", "en")).not.toBe(t("form.dmFailed", "en"));

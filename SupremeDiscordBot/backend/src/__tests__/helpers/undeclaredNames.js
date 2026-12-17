@@ -3,8 +3,13 @@
 // ESTree AST (acorn). Без обхвати: хваща липсващ импорт или печатна грешка в име, не засенчване.
 // КОПИЕ на bot/src/__tests__/helpers/undeclaredNames.js (пакетите не споделят код).
 
+// Глобални имена, които СЪЩЕСТВУВАТ, но не са вграденият модул със същото име: уеб `crypto` няма
+// createHmac/createHash — махнат `import crypto from "node:crypto"` иначе минава (ревю 3.18.2).
+// Глобалният уеб crypto се пише изрично: `globalThis.crypto`.
+const SHADOWED_BUILTINS = ["crypto"];
+
 const NODE_GLOBALS = new Set([
-  ...Object.getOwnPropertyNames(globalThis),
+  ...Object.getOwnPropertyNames(globalThis).filter((n) => !SHADOWED_BUILTINS.includes(n)),
   "require", "module", "exports", "__dirname", "__filename", "arguments", "undefined", "NaN", "Infinity",
 ]);
 
@@ -28,6 +33,8 @@ export function undeclaredNames(ast, src, extraGlobals = []) {
       case "ExportNamedDeclaration":
         if (node.source) return; // `export { x } from "./y"` — x е от другия модул, не тук
         break;
+      case "ExportAllDeclaration": return; // `export * as ns from "./y"` — ns е име на износ, не препратка
+      case "ImportAttribute": return; // `with { type: "json" }` — type е ключ, не препратка
       case "VariableDeclarator": addPattern(node.id); break;
       case "FunctionDeclaration": case "FunctionExpression": case "ArrowFunctionExpression":
         if (node.id) declared.add(node.id.name);
