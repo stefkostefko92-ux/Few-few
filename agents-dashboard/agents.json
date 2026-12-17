@@ -4151,7 +4151,7 @@
           "wshobson/agents — структура и trigger-rich описания",
           "Наследява SEO/GEO/AEO проучването на Правния Разбирач"
         ],
-        "lessons": 272
+        "lessons": 273
       },
       "evolution": [
         {
@@ -4627,9 +4627,20 @@
           "date": "2026-12-17",
           "event": "v26.6 — учене",
           "detail": "Научи: Във fakturist датата на последна промяна на витрината (`CONTENT_UPDATED`) се сменя на р…"
+        },
+        {
+          "version": "26.7.0",
+          "date": "2026-12-17",
+          "event": "v26.7 — учене",
+          "detail": "Научи: За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R…\""
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
@@ -13526,6 +13537,11 @@
       ],
       "activity": [
         {
+          "date": "2026-12-17",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „adblock 6.2.3 (PR #598 worktree) npm test минава 40/40 тестови файла; applyState няма с…\""
+        },
+        {
           "date": "2026-12-09",
           "type": "learning",
           "summary": "Научи: „content.js toRegex отхвърляше регекс над 200 знака, затова дългият списък „/Sponsored|P…\" (+15 още) · 3 в карантина"
@@ -15701,7 +15717,7 @@
           "Meta Advertising Standards + Conversions API + Platform Terms/Developer Policies",
           "OWASP ASVS/MASVS (via CASA/MASA), fastlane precheck (metadata lint модел)"
         ],
-        "lessons": 260
+        "lessons": 264
       },
       "evolution": [
         {
@@ -15835,9 +15851,20 @@
           "date": "2026-12-01",
           "event": "v24.4 — учене",
           "detail": "Научи: iOS ползва ли Bluetooth, NSBluetoothAlwaysUsageDescription е задължителен (въведен в iO… (+8 още)"
+        },
+        {
+          "version": "24.8.0",
+          "date": "2026-12-17",
+          "event": "v24.8 — учене",
+          "detail": "Научи: AMO source-code submission — reviewers rebuild and compare (\"There must be no differenc… (+3 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „AMO source-code submission — reviewers rebuild and compare (\"There must be no differenc…\" (+3 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
