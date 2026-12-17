@@ -369,7 +369,7 @@ export const COMMAND_CATALOG = [
         dashboard: "Privacy settings page (dashboard account)",
         permission: "Everyone" },
       { name: "/privacy delete", signature: "/privacy delete",
-        description: "Deletes the data Supreme Bot holds about you across all servers, with two buttons. The first removes your identity (profile, author signature on ticket messages, sessions, API keys, role snapshots, verification attempts, memberships, game data). The second does the same and also replaces the text of your ticket messages and application answers with [erased]. For servers you own, it also erases the custom bot token, name and avatar — the white-label bot stops. Your Discord ID remains in some records (see the Privacy Policy).",
+        description: "Deletes the data Supreme Bot holds about you across all servers, with two buttons. The first removes your identity (profile, author signature on ticket messages, sessions, role snapshots, verification attempts, memberships, game data) and revokes your API keys. The second does the same and also replaces the text of your ticket messages and application answers with [erased]. For servers you own, it also erases the custom bot token, name and avatar — the white-label bot stops. Your Discord ID remains in some records (see the Privacy Policy).",
         dashboard: "Privacy settings page · Delete account",
         permission: "Everyone" },
     ],

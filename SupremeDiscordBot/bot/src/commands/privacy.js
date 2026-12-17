@@ -92,8 +92,9 @@ export default {
           .setTitle("⚠️ Delete your data?")
           .setColor(DANGER)
           .setDescription(
-            "This anonymises your profile and the author signature on your ticket messages, deletes your sessions, API keys, role snapshots, " +
-            "verification attempts and membership records across **all servers** that use Supreme Bot. It cannot be undone.\n\n" +
+            // 17.12.2026 (ревюто на Разбивача): ключовете се отменят (revokedAt), не се трият — dsr.js.
+            "This anonymises your profile and the author signature on your ticket messages, deletes your sessions, role snapshots, " +
+            "verification attempts and membership records, and revokes your API keys, across **all servers** that use Supreme Bot. It cannot be undone.\n\n" +
             // LG5 (3.18.0): dsr.js (К16.2) трие белия бот на притежаваните сървъри — казваме го преди необратимото.
             "For servers you own, it also erases the custom bot token, name and avatar — the white-label bot stops.\n\n" +
             "**Yes, delete my data** keeps the text of your ticket messages as the server's record, under an anonymous name. " +
@@ -136,7 +137,8 @@ export default {
             `role snapshots: ${c.roleSnapshots ?? 0} · verification attempts: ${c.verificationAttempts ?? 0} · memberships: ${c.memberships ?? 0} · ` +
             // LG5: броят идва от backend-а (dsr.js, стъпка ownedCustomBots → counts.ownedCustomBots).
             `custom bots: ${c.ownedCustomBots ?? 0}.\n` +
-            `Your Discord ID remains in tickets you opened, in the author field of ticket messages, in your applications, in audit and billing records, and as owner ID of servers you own. Questions: ${PRIVACY_EMAIL}`,
+            // 17.12.2026: пълният списък на колоните, които dsr.js оставя (гейт: backend dsrRetainedDisclosure.test.js).
+            `Your Discord ID remains as a plain number: on your profile record (name, avatar and email removed), in tickets you opened or were assigned, in the author field of ticket messages, in applications you submitted or reviewed, on server items you created (polls, giveaways, scheduled and sticky messages, saved replies, webhooks, knowledge-base articles), on your revoked API keys, in audit and billing records, and as owner ID of servers you own. Questions: ${PRIVACY_EMAIL}`,
           embeds: [], components: [],
         });
       } catch (err) {

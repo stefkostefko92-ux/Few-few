@@ -267,3 +267,45 @@ describe("К7.3 — канарчета през опциите (beforeSend и be
     expect(leaked(errorEvent())).toEqual(expect.arrayContaining([C.cookie, C.auth, C.botSecret, C.apiKey, C.body, C.q, C.ua]));
   });
 });
+
+// 3.18.1, трето ревю (Разбивача R1, PoC с канарче): Prisma рендира аргументите на заявката (стойности
+// от query и тялото) в съобщението на грешката. `setupExpressErrorHandler` праща 5xx към Sentry като
+// exception с това съобщение, а конзолните редове (напр. „[audit] записът пропадна“ с err.message)
+// стигат като breadcrumbs. scrubEvent не пипаше нито едното. Писан ПРЕДИ кода.
+describe("3.18.1 — съобщението на Prisma грешка не стига до Sentry", () => {
+  const PC = CANARY("prismaargs");
+  const prismaMsg = `\nInvalid \`prisma.ticket.findMany()\` invocation:\n\n{ where: { OR: [ { id: { contains: "${PC}" } } ] } }\n\nInvalid value for argument \`status\`. Provided "${PC}".`;
+
+  it("exception от тип PrismaClient* губи съобщението, кадрите остават", () => {
+    const ev = { exception: { values: [{ type: "PrismaClientValidationError", value: prismaMsg, stacktrace: { frames: [{ filename: "/app/src/routes/tickets.js", lineno: 110 }] } }] } };
+    const out = instrument.sentryOptions().beforeSend(ev, {});
+    expect(JSON.stringify(out)).not.toContain(PC);
+    expect(out.exception.values[0].type).toBe("PrismaClientValidationError");
+    expect(out.exception.values[0].stacktrace.frames[0].lineno).toBe(110);
+  });
+
+  it("всеки клас Prisma грешка (KnownRequest, Unknown, Rust panic) — също", () => {
+    for (const type of ["PrismaClientKnownRequestError", "PrismaClientUnknownRequestError", "PrismaClientRustPanicError"]) {
+      const out = instrument.scrubEvent({ exception: { values: [{ type, value: prismaMsg }] } });
+      expect(JSON.stringify(out)).not.toContain(PC);
+    }
+  });
+
+  it("съобщение с рендирана Prisma заявка и под друг тип (обвита грешка) — изрязано", () => {
+    const out = instrument.scrubEvent({ exception: { values: [{ type: "Error", value: `wrapped:${prismaMsg}` }] } });
+    expect(JSON.stringify(out)).not.toContain(PC);
+    expect(out.exception.values[0].value).toContain("wrapped:");
+  });
+
+  it("обикновена грешка запазва съобщението си (нужно за отстраняване)", () => {
+    const out = instrument.scrubEvent({ exception: { values: [{ type: "Error", value: "db down" }] } });
+    expect(out.exception.values[0].value).toBe("db down");
+  });
+
+  it("конзолен breadcrumb с Prisma съобщение — без аргументите и без рендираната заявка", () => {
+    const ev = { breadcrumbs: [{ category: "console", level: "error", message: `[audit] записът пропадна (X): ${prismaMsg}`, data: { arguments: ["[audit] записът пропадна (X):", prismaMsg], logger: "console" } }] };
+    const out = instrument.scrubEvent(ev);
+    expect(JSON.stringify(out)).not.toContain(PC);
+    expect(out.breadcrumbs[0].message).toContain("[audit] записът пропадна");
+  });
+});

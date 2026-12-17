@@ -1389,6 +1389,31 @@ supreme_persist_env() {
   chmod 700 "$SUPREME_ENV_DIR"
 }
 
+# Сложи липсващите .env файлове от $SUPREME_ENV_DIR в Supreme папката $1 на release-а —
+# при ВСЕКИ пробег, не само когато се деплойва Supreme (инцидент 17.12.2026): пробег за
+# друг продукт местеше `current` към release без тях, а дневният бекъп
+# (supreme-backup.service), restore-drill, restore-postgres и smoke вървят от
+# /opt/few-few/current/SupremeDiscordBot и падаха на интерполацията на
+# ${POSTGRES_PASSWORD:?}. Само ДОПЪЛВА: съществуващ файл (или symlink) не се пипа;
+# липсваща подпапка не се създава; липсващ shared → тихо нищо. Печата само пътища.
+# Вика се с `|| warn` → под него set -e е изключен, затова всяка стъпка връща сама.
+supreme_env_into_release() {
+  local d="$1" f rc=0
+  [ -d "$d" ] && [ ! -L "$d" ] || return 0
+  [ -d "$SUPREME_ENV_DIR" ] || return 0
+  for f in $SUPREME_ENV_FILES; do
+    [ -f "$SUPREME_ENV_DIR/$f" ] || continue
+    if [ -e "$d/$f" ] || [ -L "$d/$f" ]; then continue; fi
+    [ -d "$(dirname "$d/$f")" ] && [ ! -L "$(dirname "$d/$f")" ] || continue
+    if cp -a "$SUPREME_ENV_DIR/$f" "$d/$f" && chmod 600 "$d/$f"; then
+      ok "Supreme: пренесох SupremeDiscordBot/$f в $d (от $SUPREME_ENV_DIR)"
+    else
+      rm -f "$d/$f" 2>/dev/null || true; rc=1
+    fi
+  done
+  return "$rc"
+}
+
 # v40 — тайната за Redis: генерирай, ако липсва, и изравни REDIS_URL.
 #
 # ЗАЩО: docker-compose.yml вече пуска Redis с `--requirepass` и е нарочно
@@ -3332,6 +3357,12 @@ install_cert_watch() {
   ok "cert-watch: ежедневно самолечение на сертификатите е активно"
 }
 install_cert_watch || warn "cert-watch не се инсталира — сертификатите се подновяват само от certbot.timer"
+
+# ── 3я) Тайните на Supreme във ВСЕКИ release, преди `current` да се премести ──────
+# След цикъла: ако пробегът деплойва Supreme, deploy_supreme вече е пренесъл и проверил
+# файловете (тук нищо не се пипа); ако е за друг продукт — release-ът пак ги получава,
+# защото бекъпът и репетицията на Supreme вървят от `current` (инцидент 17.12.2026).
+supreme_env_into_release "$SRC/SupremeDiscordBot" || warn "Supreme: не пренесох всички .env в $SRC/SupremeDiscordBot — провери ги (бекъпът на Supreme върви от current)."
 
 # ── 4) Маркирай текущия release + почисти старите ─────────────────────────────
 # Само УСПЕШЕН пробег става `current`.

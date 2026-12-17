@@ -33,7 +33,7 @@
 
 | Channel | Who | Scope | Record |
 |---|---|---|---|
-| `/privacy info` · `/privacy delete` in Discord | any Discord user the bot has data about (no dashboard account needed) | identity: profile, message author signature, sessions, API keys, role snapshots, verification attempts, memberships; game (Activity 18): progress counters, reward keys, companions, purchases, quest contributions, trivia answers (wins and catches anonymised). Second button (3.17.0): full — also the user's ticket message text and application answers → "[erased]"; only for the user who runs the command | audit `DSR_ERASED` (via: bot, scope) |
+| `/privacy info` · `/privacy delete` in Discord | any Discord user the bot has data about (no dashboard account needed) | identity: profile, message author signature, sessions (OAuth and dashboard login), role snapshots, verification attempts, memberships, actor name in the audit log; revokes the user's API keys; game (Activity 18): progress counters, reward keys, companions, purchases, quest contributions, trivia answers (wins and catches anonymised). Second button (3.17.0): full — also the user's ticket message text and application answers → "[erased]"; only for the user who runs the command | audit `DSR_ERASED` (via: bot, scope) |
 | Dashboard → Privacy settings | dashboard users | Art. 15 export, Art. 17 account deletion, Art. 7(3) consent withdrawal | audit `GDPR_*` |
 | info@carbonstealth.eu → Admin console → Compliance | anyone; handled by Main Owner with a fresh second factor | identity or full (also ticket message text and application answers → "[erased]") | audit `DSR_ERASED` (via: admin, note = request reference, encrypted at rest since 3.18.0) |
 

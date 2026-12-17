@@ -1,4 +1,4 @@
-# Discord App Verification + Privileged Intents — готовите отговори (v3.17.0)
+# Discord App Verification + Privileged Intents — готовите отговори (v3.18.0)
 
 Един документ за трите формуляра в Developer Portal, които собственикът попълва
 **сам**: App Verification, Privileged Intent review (при 10 000+ потребители и
@@ -8,7 +8,7 @@
 кода се разминат с този документ. Промениш ли intent или право — първо кода,
 после тук, после гейта.
 
-**Източници (сверени 18.09.2026; ревюто на intents — пресверено 16.12.2026):**
+**Източници (help-center статиите и guide-ът на intent ревюто — сверени на живо 17.12.2026; останалите docs страници — 16.12.2026):**
 - „How Do I Get My App Verified?" — help-center статия 23926564536471 (edited 2024-08-30)
 - „What are Privileged Intents?" — 6207308062871 (2026-06-10); „How do I get Privileged
   Intents for my bot?" — 6205754771351 (2026-06-11); „Changes to Privileged Intent Access
@@ -84,7 +84,9 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 Ревюто сравнява декларираното с реалното поведение. Копира се само текстът в
 цитатите (`>`); редовете „Код:“ под тях са за нас — ревюерът няма достъп до репото.
 Пресверено ред по ред на 16.12.2026 (3.15.2) от двама агенти (Кодаджията — кода,
-Дискорджията — твърденията срещу кода и docs.discord.com) и пренаписано за 3.17.0 след
+Дискорджията — твърденията срещу кода и docs.discord.com); изреченията за данните (шифроване,
+`/privacy delete`, Redis, ЛС, подизпълнители, ретенция) са пренаписани за 3.18.0 на 17.12.2026.
+Текстът за 3.17.0 е пренаписан след
 промените, които махат две употреби: броенето вече не чете обикновени съобщения (Р1), а
 разпределянето по ред не тегли списъка с членове (Р5). Списъкът с членове се тегли само на
 едно място — `bot/src/utils/memberCacheWarm.js`; `backend/src/services/roundRobin.js` вече
@@ -98,7 +100,9 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 >    a private channel or thread. New and edited messages inside that ticket
 >    channel are recorded (author id, author name, text, attachment URLs, message
 >    id) so that the server's administrators get a transcript when the ticket
->    closes — the record of the support case. Edits keep the original text and
+>    closes — the record of the support case. The message text and the attachment
+>    URLs are stored encrypted (AES-256-GCM). A shareable transcript link expires
+>    30 days after it is issued; staff get a new link from the dashboard. Edits keep the original text and
 >    deletions are marked, not erased. Before any text leaves the bot, the bot asks
 >    our backend, sending only the channel id, whether the channel is a ticket. In
 >    every other channel the message is ignored and its text is never sent anywhere
@@ -154,8 +158,10 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 **Data handling:**
 
 > Message text is stored only for ticket channels, as part of the ticket record.
-> The rendered transcript is encrypted at rest at application level (AES-256-GCM).
-> Each server's administrators choose how long closed tickets keep their messages
+> The rendered transcript, every ticket message (text, the original text of edits and
+> attachment URLs), the close reason, the feedback comment, application answers and
+> review notes are encrypted at rest at application level (AES-256-GCM). Rows written
+> before version 3.18.0 are sealed by a nightly job. Each server's administrators choose how long closed tickets keep their messages
 > and transcript: 7, 14 or 30 days on the Free tier (30 by default), and also 90,
 > 180 or 365 days or no limit on Premium. After that period the messages and the
 > transcript are deleted; only the ticket number, the opener's id, the status and
@@ -173,10 +179,19 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 > a reaction-role panel posted on that message can be marked as removed; no text.
 > Activity-log text is only posted to the server's own log channel and is not
 > stored by us. Any user can run `/privacy delete` in Discord
-> (no dashboard needed): one button removes their identity from our data across
-> all servers and regenerates the transcripts without it; a second button also
-> replaces the text of their ticket messages and their application answers with
-> "[erased]". Billing records required by law are kept. Message content is never
+> (no dashboard needed): the first button anonymises their profile and their author
+> signature on ticket messages, deletes their sessions, role snapshots, verification
+> attempts, memberships and game data, removes them from round-robin staff lists and
+> revokes their API keys, across all servers; for servers they own it also wipes the
+> custom bot token, name and avatar; the transcripts are then rebuilt without their
+> name. A second button also replaces the text of their ticket messages and their
+> application answers with "[erased]". Their Discord ID remains as a plain number:
+> on their profile record (name, avatar and email removed), in tickets they opened or
+> were assigned, in the author field of ticket messages, in applications they
+> submitted or reviewed, on server items they created (polls, giveaways, scheduled
+> and sticky messages, saved replies, webhooks, knowledge-base articles), on their
+> revoked API keys, in audit and billing records, and as owner ID of servers they
+> own. Billing records required by law are kept. Message content is never
 > used to train machine-learning models, never sold and never shared for
 > advertising.
 
@@ -188,6 +203,12 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 discord.js (`Options.DefaultMakeCacheSettings`: `MessageManager: 200`; `bot/src/index.js` не го
 сменя), `backend/src/lib/dsr.js` (`identity` и `full`; заявките не са ограничени по сървър),
 `bot/src/commands/privacy.js` (двата бутона, `full` само за `interaction.user.id`).
+Код (3.18.0): шифроване на текста — `backend/src/lib/textAtRest.js:4-10` (`enc1:`, AES-256-GCM),
+стари редове — `backend/src/lib/atRestBackfill.js:4-11` (нощна задача 04:30); срок на линка —
+`backend/src/lib/archiveToken.js:17,29,47` (`ARCHIVE_LINK_DAYS = 30`); какво остава след
+`/privacy delete` — `bot/src/commands/privacy.js:95-97,141`, `frontend/src/pages/PrivacyPage.jsx:430-441,449-453`,
+`backend/src/lib/dsr.js:14-22` (бисквитните сесии и името в одита — 3.18.1, `dsr.js` стъпки `webSessions`,
+`auditActorTags`; транскриптите и на назначените тикети — `regenerateTranscriptsFor`).
 
 ### 3.2 Server Members (`GatewayIntentBits.GuildMembers`, `bot/src/index.js`)
 
@@ -231,13 +252,17 @@ discord.js (`Options.DefaultMakeCacheSettings`: `MessageManager: 200`; `bot/src/
 > looked up by id), round-robin ticket assignment (Premium, opt-in: the
 > administrator picks up to 25 staff members in the dashboard, and for a new
 > ticket our backend looks up only those members by id, in turn, to skip anyone who
-> has left), the dashboard's member search for adding someone to a ticket or to the
+> has left or who holds none of the support roles that the panel or form sets; a
+> lookup that returns no roles counts as no match), the dashboard's member search for adding someone to a ticket or to the
 > round-robin list (Discord's member search, at most 10 results) and the display
 > names of game players on the dashboard (looked up per id, never stored).
 > Discord's documentation lists no intent requirement for these single lookups.
 
 Код: разпределянето — `backend/src/services/roundRobin.js` (`roundRobinStaffIds`, по един Get Guild
-Member `GET /guilds/{guild}/members/{user}`, най-много 5 проверки на тикет, нула `members?limit`),
+Member `GET /guilds/{guild}/members/{user}`, най-много 5 проверки на тикет, нула `members?limit`;
+от 3.18.0 същата справка проверява и ролите — `roundRobin.js:36,56-62,158-166`: получава тикета само
+избран член със поне една от поддръжните роли на панела/формата, ако такива са зададени; липсващо
+поле `roles` = няма съвпадение),
 викан от `backend/src/routes/bot.js` при създаване на тикет; търсенето — `bot/src/utils/ticketManage.js`
 (`guild.members.search({ query, limit: 10 })` = Search Guild Members през REST); раздаването —
 по един член (3.15.2). Документацията (`…/resources/guild`) има бележка за intent само при List
@@ -268,8 +293,11 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 
 **Where and how is the data stored?**
 
-> PostgreSQL on a dedicated VPS at netcup GmbH (Germany, EU); Redis for
-> short-lived counters and form sessions. All services listen on localhost behind
+> PostgreSQL on a dedicated VPS at netcup GmbH (Germany, EU); Redis, used only as a
+> memory cache (no snapshots and no append-only file; any old dump files are deleted
+> on start), for short-lived counters and form sessions. Forms in progress and
+> rate-limit counters (keyed by IP or user) are lost when Redis restarts and are
+> never written to disk. All services listen on localhost behind
 > a TLS-terminating reverse proxy (HTTPS only, HSTS with preload). The application
 > containers (API, bot and web) run with all Linux capabilities dropped and
 > no-new-privileges. Secrets live only on the server (mode 600), never in the
@@ -278,10 +306,15 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 **Encryption:**
 
 > In transit: HTTPS everywhere. At rest, at application level with AES-256-GCM:
-> Discord OAuth tokens, white-label bot tokens, webhook secrets, staff TOTP
-> secrets and the rendered ticket transcripts. Individual ticket message rows are
-> stored in PostgreSQL until the retention rules delete them. Database volume
-> encryption is the hosting layer's responsibility.
+> Discord OAuth tokens, white-label bot tokens, outgoing webhook URLs and secrets,
+> staff TOTP secrets, the rendered ticket transcripts, ticket messages (text,
+> original text of edits, attachment URLs), ticket close reasons and feedback
+> comments, and application answers and review notes. Webhook URLs are shown only
+> as a masked preview. Ticket message rows are stored in PostgreSQL in encrypted
+> form and are deleted by the retention rules; rows from before version 3.18.0 are
+> sealed by a nightly job. Internal staff notes (admin notes, blacklist reasons,
+> verification answers) are not encrypted. Database volume encryption is the
+> hosting layer's responsibility.
 
 **Who has access?**
 
@@ -289,7 +322,10 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > second factor (mandatory for staff roles), a fresh re-verification for
 > destructive actions and an optional admin IP allowlist. Sessions are
 > server-side, in httpOnly, secure, sameSite cookies, for 7 days. All admin actions
-> are written to an audit log (2-year retention). Brute-force protection escalates
+> are written to an audit log (2-year retention); ticket close reasons and
+> application review notes appear there only as hasReason/hasNote flags, not as
+> text, and the person who acted is recorded by Discord ID, not by username.
+> Brute-force protection escalates
 > from per-IP to per-subnet blocks and alerts the owner.
 
 **Retention and deletion:**
@@ -301,18 +337,33 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > window has passed. Administrators can delete any closed ticket from the
 > dashboard, together with its channel or thread in Discord. When the bot is
 > removed from a server, the server's personal data (tickets and their messages,
-> forms, panels, the round-robin staff list of up to 25 Discord IDs, sticky-role
-> snapshots, game data) is purged 30 days later, unless the server still holds an active paid
-> subscription or is within its export window; billing and audit records are kept
-> as the law requires. Sticky-role snapshots: 180 days. Verification attempts: 90
-> days. Sessions: 7 days. Error monitoring: 30 days. Database backups: daily
+> applications, forms, panels, API keys, webhooks, scheduled and sticky messages,
+> polls and giveaways, the round-robin staff list of up to 25 Discord IDs,
+> sticky-role snapshots, game data, the white-label bot token, name and avatar, and
+> the welcome texts) is purged 30 days later, unless the server still has an active
+> paid plan or free grant, or is within its export window. The server record (server ID, name,
+> owner ID, settings) is kept, and so are billing and audit records as the law
+> requires. Sticky-role snapshots: 180 days. Verification attempts: 90
+> days. Sessions: 7 days. Error monitoring: 30 days. White-label bot token, name and
+> avatar: destroyed no later than 30 days after the White-label right ends or the
+> bot is removed. Shareable transcript links: 30 days. Request logs keep only IP,
+> time, method, path and status, and rotate at 30 MB (3 files of 10 MB).
+> Rate-limit counters expire with their window. Database backups: daily
 > encrypted backups are deleted after 30 days; snapshots taken before a software
 > update or a restore are encrypted the same way, kept in an administrator-only
 > folder and deleted after 30 days. Data deleted in the live system leaves the
 > backups only when they rotate out. Deletion on request:
-> `/privacy delete` in Discord for any user (identity removed across all servers
-> and transcripts regenerated without it; a second button also erases the text of
-> their ticket messages and application answers); dashboard self-service (GDPR
+> `/privacy delete` in Discord for any user (the first button anonymises the
+> profile and message signatures, deletes sessions, snapshots, verification
+> attempts, memberships and game data, revokes their API keys and, for owned
+> servers, wipes the custom bot token, name and avatar; a second button also erases
+> the text of their ticket messages and application answers; the user's Discord ID
+> remains as a plain number on their profile record, in tickets they opened or were
+> assigned, in the author field of ticket messages, in applications they submitted
+> or reviewed, on server items they created (polls, giveaways, scheduled and sticky
+> messages, saved replies, webhooks, knowledge-base articles), on their revoked API
+> keys, in audit and billing records, and as owner ID of servers they own);
+> dashboard self-service (GDPR
 > Art. 15 export and Art. 17 deletion); the admin console for requests received by
 > e-mail at info@carbonstealth.eu (target ≤72 h).
 
@@ -327,9 +378,15 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > for a ticket they opened. When a staff member opens a ticket on a member's behalf,
 > the member receives the same optional ticket messages (opening notice, closing
 > notice, rating request) that the server's administrators set on that panel. To
-> the server's staff and owner: a ticket assigned to them, response-time (SLA)
-> alerts, service, billing and security notices, and setup guidance to the owner
-> who has just added the bot when no channel is writable.
+> the server's staff and owner, sent by the bot: a ticket assigned to the staff
+> member, and setup guidance to the owner who has just added the bot when no channel
+> is writable. Sent by our backend, for only five fixed purposes, each with one
+> possible recipient: payment-failed, Premium-off (dunning) and
+> strong-customer-authentication notices go to the server owner; a response-time
+> (SLA) alert goes to the assigned staff member, or to the server owner if nobody is
+> assigned. Security alerts go only to our own product owner, never to a server's
+> staff or owner. Customer service notices are sent by email, not by direct
+> message, and only once email is switched on.
 > Optional and off by default: a notice to an account caught in the spam-bot trap
 > channel, before the action the administrator configured. The bot sends no
 > direct message when a member joins, and no marketing.
@@ -339,7 +396,11 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > No sale, no advertising, no data brokers. Sub-processors under DPA/SCC only:
 > netcup (hosting, EU), Discord (delivery and seller of record for Premium Apps),
 > Stripe (legacy card subscriptions only, EU), Sentry (error monitoring, no message
-> content). The app uses no artificial
+> content, no request bodies, cookies, authentication headers or query strings),
+> Brevo (Sendinblue SAS, France, EU; service notices by email; in use from the day
+> the email key is set; it receives the server owner's Discord-confirmed email
+> address and the subject and text of the notice; plain-text emails; any open and
+> click statistics are anonymised; no marketing). The app uses no artificial
 > intelligence: message content is never sent to a model provider and never used to
 > train machine-learning models.
 
@@ -355,6 +416,18 @@ postgres и redis — без), `frontend/nginx-security-headers.conf` (HSTS prel
 `backend/src/lib/crypto.js`, `backend/src/lib/transcriptAtRest.js` (само `archiveHtml`),
 `backend/src/jobs/dataRetention.js`, `backend/src/instrument.js` (`beforeSend`),
 `legal/breach-procedure.md`. TLS версията е на хост проксито — не е в репото.
+
+Код (3.18.0, §4): Redis без диск — `docker-compose.yml:82-97`; шифроване — `backend/src/lib/textAtRest.js:4-8`,
+`backend/src/routes/webhooks.js:25-30,51,58`, `backend/src/lib/atRestBackfill.js:4-13`; одит без свободен текст —
+`backend/src/lib/auditLog.js:31-43,118-123` (флаговете вместо текст; без потребителско име при известно ID — 3.18.1, миграция v68), `backend/src/jobs/dataRetention.js:133` (2 години); изчистване след махане на бота —
+`backend/src/jobs/dataRetention.js:240-290`; бял токен — `backend/src/jobs/whitelabelToken.js:4-6,22-25`; линк —
+`backend/src/lib/archiveToken.js:17`; логове — `docker-compose.yml:41-42`, `frontend/nginx.conf:15-16`;
+Brevo — `backend/src/lib/mailer.js:8,17,64-80` (пощата е изключена без `BREVO_API_KEY`), `legal/DPA.md:71,73`,
+`legal/ROPA.md:50,54`; Sentry без тела/бисквитки/query и без съобщенията на Prisma — `backend/src/instrument.js:16,34-81`; редът за грешка — `backend/src/lib/redactUrl.js` (`errorLogArgs`, `stackFrames`).
+
+Код (ЛС, 3.18.0): целите на ЛС от backend-а — `backend/src/lib/dmPurposes.js:19-25`, `bot/src/utils/dmPurposes.js:7-13,27-30`;
+`SECURITY_ALERT` само до собственика на продукта — `backend/src/lib/securityAlerts.js:2,61`; имейл вместо ЛС —
+`backend/src/lib/customerNotice.js:2-7,101`; ЛС при назначаване — `bot/src/index.js:918-926`.
 
 Код (ЛС): гейтът Р4.4 (`bot/src/__tests__/reviewReadiness317.test.js`, `DM_ALLOWED`) брои
 всяко `user.send(`/`createDM(` по файл и иска причина: `utils/welcomeRules.js`, `utils/bait.js`
@@ -438,20 +511,46 @@ Monetization Terms и Policy. После: две месечни **guild** SKU-т
 - [ ] **Sentry пази грешките до 30 дни.** Политиката, ROPA, TIA и §4 вече казват 30 (решение от
       16.12.2026). Провери срока в настройките на Sentry. Ако планът ти пази повече и не се
       сменя — кажи ми и връщам текста; не подавай с 30, ако не е 30.
-- [ ] **3.16.0 и 3.17.0 са деплойнати.** Декларираме поведението на 3.17.0: броене с `/count` или
-      споменаване, приветствие с бутон вместо ЛС, капанът без ЛС по подразбиране, разпределяне по
-      списък с хора, логът без тикет каналите, срок и триене на тикети от таблото, двата бутона на
-      `/privacy delete`. Преди деплоя на 3.17.0 — нищо от това не е на живо.
-- [ ] **`BILLING_PROVIDER=discord` на живо.** §2 казва „no new card subscription is sold“ — вярно е
-      само тогава. Провери `backend/.env` на сървъра.
+- [x] **3.18.0 е деплойнат (17.12.2026).** Потвърдено от изхода на сървъра: release `20261217-141213`,
+      health `{"status":"ok","database":"up"}`, smoke 14/14, миграции v65–v67. Декларираме поведението на 3.18.0 (включва 3.17.0):
+      броене с `/count` или споменаване, приветствие с бутон вместо ЛС, капанът без ЛС по
+      подразбиране, разпределяне по списък с хора (и проверка на ролите), логът без тикет каналите,
+      срок и триене на тикети от таблото, двата бутона на `/privacy delete`, шифроване на текста на
+      тикетите и кандидатурите, Redis без диск, ЛС само по петте цели, 30-дневен срок на линка към
+      транскрипта и на белия токен. Преди деплоя на 3.18.0 — нищо от това не е на живо.
+- [x] **Старите редове са запечатани.** §4 казва, че съобщенията са шифровани. Редовете отпреди 3.18.0
+      се запечатват от нощната задача (04:30) или от `backend/scripts/seal-at-rest.mjs`, „докато не върне
+      sealed = 0“ (`backend/src/lib/atRestBackfill.js:12`). Потвърдено 17.12.2026: първо `sealed=38`,
+      после `sealed=0 skipped=15 errors=0` (`skipped` = редове без текст за запечатване).
+- [ ] **3.18.1 е деплойнат (с миграция v68).** Поправките след ревюто на отговорите (17.12.2026): в
+      лога на заявките и на грешките влиза само пътят (без query и без тялото), Sentry на сайта филтрира
+      адресите, бисквитките и тялото, `/privacy delete` трие и входа в таблото и регенерира и
+      транскриптите на назначените тикети, одитът пази актьора по ID, не по име (v68 чисти старите
+      имена), и пълният списък къде остава Discord ID (ботът, политиката). §4 и §3.1 описват 3.18.1 —
+      не подавай преди деплоя. Проверка след деплоя: `/api/health` → `"status":"ok"` и
+      `20261224000000_v68_audit_actor_names` с `finished_at` в `_prisma_migrations` (заявката от
+      `deploy/RELEASE-3.18.0.md` §3.1, ред `SELECT migration_name, finished_at, rolled_back_at …`).
+- [x] **Логът на хост проксито е изключен за supremebot.** §4 казва „Request logs keep only IP, time,
+      method, path and status“. Потвърдено 17.12.2026: `access_log off; # VP5 3.18.0` на редове 3 и 29
+      в `/etc/nginx/sites-available/supremebot.conf`, `nginx -t` OK, презареден
+      (`deploy/RELEASE-3.18.0.md` §1.7.2). Старите редове в `/var/log/nginx/access.log` изтичат с logrotate.
+- [ ] **Имейл през Brevo (само ако го включваш).** §4 назовава Brevo като подизпълнител „in use from the
+      day the email key is set“ — не твърди, че вече работи. Без `BREVO_API_KEY` и `MAIL_FROM` пощата е
+      изключена. Преди ключа: поискано от Brevo изключване на проследяването и проверено тестово писмо
+      (`deploy/RELEASE-3.18.0.md` §1.8). Ако ключът още не е сложен, текстът остава верен; ако го
+      слагаш — направи двете стъпки първо.
+- [x] **`BILLING_PROVIDER=discord` на живо.** §2 казва „no new card subscription is sold“ — вярно е
+      само тогава. Потвърдено 17.12.2026 от smoke на сървъра („BILLING_PROVIDER е discord, но SKU/client
+      id липсват“ — магазинът още не е настроен, продажба няма).
 - [ ] **Хостингът** е netcup, Германия (§4 го казва).
-- [ ] **Шифроване на диска (T7).** §4 казва вярното днес: AES-256-GCM за транскриптите и тайните,
+- [ ] **Шифроване на диска (T7).** §4 казва вярното днес: AES-256-GCM за транскриптите, текста на тикетите и кандидатурите и тайните,
       а за томa — „hosting layer's responsibility“. Ако netcup шифрова диска (или включиш LUKS),
       кажи ми и добавям изречението; без потвърждение не го пишем.
 - [ ] **Сървърите с роля за разпределяне.** След 3.17.0 разпределянето работи само по списък с
       хора. Сървър, който е имал само роля, вижда подкана в таблото, а до избора тикетите не се
       назначават на никого.
-- [ ] `https://supremebot.carbonstealth.eu/privacy` и `/terms` се отварят.
+- [x] `https://supremebot.carbonstealth.eu/privacy` и `/terms` се отварят (HTTP 200, 17.12.2026). След
+      деплоя на 3.18.1 политиката носи и пълния списък за `/privacy delete`.
 
 **Какво да приготвиш:**
 - [ ] Тестов сървър с бота и включени: тикет панел, лог „messages“ + „members“, counting канал,

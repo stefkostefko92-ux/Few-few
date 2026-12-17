@@ -12,8 +12,9 @@
 // (самообслужване) и админ конзолата (обработка на заявка, дошла по друг канал).
 //
 // Два обхвата:
-//   identity — анонимизира ИДЕНТИФИКАТОРИТЕ (профил, подпис на съобщенията,
-//              сесии, ключове, снимки на роли, опити за верификация, членство).
+//   identity — анонимизира ИДЕНТИФИКАТОРИТЕ (профил, подпис на съобщенията, името на
+//              актьора в одита), трие сесиите (OAuth и бисквитните за таблото), снимките
+//              на роли, опитите за верификация и членството, отменя API ключовете.
 //              Съдържанието на тикетите остава: то е запис на сървърния
 //              оператор (контролър по чл. 28), а ние сме обработващ.
 //   full     — и съдържанието на съобщенията/отговорите в кандидатури се
@@ -96,7 +97,10 @@ async function regenerateTranscriptsFor(uid) {
   try {
     const authored = await prisma.ticketMessage.findMany({ where: { authorId: uid }, select: { ticketId: true }, distinct: ["ticketId"] });
     const created = await prisma.ticket.findMany({ where: { creatorId: uid, archiveHtml: { not: null } }, select: { id: true } });
-    const ids = [...new Set([...authored.map((m) => m.ticketId), ...created.map((t) => t.id)])];
+    // 3.18.1 (K1/R2): транскриптът печата и назначения („Handled by“, utils/archive.js). Назначен човек,
+    // който не е писал и не е отворил тикета, иначе оставаше с името си в стария HTML.
+    const assigned = await prisma.ticket.findMany({ where: { assigneeId: uid, archiveHtml: { not: null } }, select: { id: true } });
+    const ids = [...new Set([...authored.map((m) => m.ticketId), ...created.map((t) => t.id), ...assigned.map((t) => t.id)])];
     for (const id of ids) {
       // Под общата заключалка (lib/transcriptLock.js), тикет по тикет: път, който е прочел
       // стария текст, не може да го запише върху регенерирания. Провал на един тикет не
@@ -209,6 +213,13 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
         data: { username: tag, discriminator: "0", avatar: null, email: null, mfaSecret: null, mfaEnabledAt: null, mfaBackupCodes: null, mfaLastUsedStep: null },
       }));
       await c("sessions", () => tx.session.deleteMany({ where: { userId: uid } }));
+      // 3.18.1 (K2/R1): и бисквитните сесии за таблото (connect-pg-simple, `sess->>'userId'`) — иначе
+      // човекът оставаше влязъл на другите си устройства до 7 дни, а текстът казва „deletes your sessions“.
+      // Същата заявка като при нулирането на втория фактор (routes/adminOps.js).
+      await c("webSessions", () => tx.$executeRaw`DELETE FROM express_sessions WHERE sess->>'userId' = ${uid}`);
+      // 3.18.1 (R3): потребителското име в Discord на актьора в одита (стари записи на проверяващ
+      // кандидатури) — в одита остава само числото. writeAudit вече не записва име при известно ID.
+      await c("auditActorTags", () => tx.auditLog.updateMany({ where: { actorId: uid, actorTag: { not: null } }, data: { actorTag: null } }));
       await c("apiKeys", () => tx.apiKey.updateMany({ where: { userId: uid, revokedAt: null }, data: { revokedAt: new Date() } }));
     }
     await c("messageTags", () => tx.ticketMessage.updateMany({ where: { authorId: uid }, data: { authorTag: tag } }));
@@ -297,7 +308,7 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
   // Транскриптите (archiveHtml) са ГОТОВ HTML със снимка на подписите и
   // текста от момента на затваряне — анонимизацията на редовете не ги
   // променя. Регенерираме ги от вече анонимизираните съобщения за всеки
-  // тикет, в който човекът е писал или който е отворил. Извън транзакцията:
+  // тикет, в който човекът е писал, който е отворил или на който е бил назначен. Извън транзакцията:
   // много редове, а провал тук не бива да връща анонимизацията назад.
   counts.transcriptsRegenerated = await regenerateTranscriptsFor(uid);
 

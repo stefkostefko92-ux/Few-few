@@ -4623,28 +4623,17 @@
           "detail": "Научи: Във vizitka `og:type` идва от `pageMeta.type` (head.ejs), иначе `website`; страница с `… (+4 още)"
         },
         {
-          "version": "26.6.0",
-          "date": "2026-12-17",
-          "event": "v26.6 — учене",
-          "detail": "Научи: Във fakturist датата на последна промяна на витрината (`CONTENT_UPDATED`) се сменя на р…"
-        },
-        {
           "version": "26.7.0",
           "date": "2026-12-17",
           "event": "v26.7 — учене",
-          "detail": "Научи: За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R…"
+          "detail": "Научи: За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R… (+1 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R…\""
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „Във fakturist датата на последна промяна на витрината (`CONTENT_UPDATED`) се сменя на р…\""
+          "summary": "Научи: „За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R…\" (+1 още)"
         },
         {
           "date": "2026-12-01",
@@ -5413,7 +5402,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 336
+        "lessons": 337
       },
       "evolution": [
         {
@@ -5957,17 +5946,17 @@
           "detail": "Научи: В deja/_locales славянските, балтийските и ro локали заобикалят склонението след число … (+8 още)"
         },
         {
-          "version": "36.2.0",
+          "version": "36.3.0",
           "date": "2026-12-17",
-          "event": "v36.2 — учене",
-          "detail": "Научи: В SupremeDiscordBot админ конзолата (AdminOpsTabs.jsx) е само на английски; когато зада… (+12 още)"
+          "event": "v36.3 — учене",
+          "detail": "Научи: В SupremeDiscordBot backend/src/__tests__/dsrRetainedDisclosure.test.js чете описанието… (+13 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „В SupremeDiscordBot админ конзолата (AdminOpsTabs.jsx) е само на английски; когато зада…\" (+12 още) · 1 в карантина"
+          "summary": "Научи: „В SupremeDiscordBot backend/src/__tests__/dsrRetainedDisclosure.test.js чете описанието…\" (+13 още) · 1 в карантина"
         },
         {
           "date": "2026-12-01",
@@ -13961,7 +13950,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 252
+        "lessons": 253
       },
       "evolution": [
         {
@@ -14319,17 +14308,17 @@
           "detail": "Научи: discord.js EmbedBuilder валидира при setTitle/setDescription и хвърля при заглавие >256… (+2 още)"
         },
         {
-          "version": "24.9.0",
+          "version": "25.0.0",
           "date": "2026-12-17",
-          "event": "v24.9 — учене",
-          "detail": "Научи: PR #645 (3.18.0) пази 3 s за интеракциите с общ бюджет startBudget/budgetLeft в bot/src… (+19 още)"
+          "event": "v25.0 — учене",
+          "detail": "Научи: Round-robin проверката на роли (К10) важи само ако панелът или формата имат зададени su… (+20 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „PR #645 (3.18.0) пази 3 s за интеракциите с общ бюджет startBudget/budgetLeft в bot/src…\" (+19 още) · 4 в карантина"
+          "summary": "Научи: „Round-robin проверката на роли (К10) важи само ако панелът или формата имат зададени su…\" (+20 още) · 4 в карантина"
         },
         {
           "date": "2026-12-15",
@@ -17260,7 +17249,7 @@
           "Метод сензор ≠ съдия + adversarial verify (.claude/agents/_evals/reliability.md)",
           "Границата: Кодаджията (пасивен ревю), Изпитателят (функционални тестове), Правния (закон)"
         ],
-        "lessons": 307
+        "lessons": 309
       },
       "evolution": [
         {
@@ -17402,17 +17391,17 @@
           "detail": "Научи: Гард по ранг при даване на права, който сравнява със записания в момента entitlement, з… (+2 още)"
         },
         {
-          "version": "40.2.0",
+          "version": "40.4.0",
           "date": "2026-12-17",
-          "event": "v40.2 — учене",
-          "detail": "Научи: Гейт „някога влизал“, построен от следи с изтичане (OAuth сесии, изчиствани по cron, ex… (+6 още)"
+          "event": "v40.4 — учене",
+          "detail": "Научи: V8 рендира err.stack лениво при първия достъп, затова err.name, сменено преди това, вли… (+8 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „Гейт „някога влизал“, построен от следи с изтичане (OAuth сесии, изчиствани по cron, ex…\" (+6 още)"
+          "summary": "Научи: „V8 рендира err.stack лениво при първия достъп, затова err.name, сменено преди това, вли…\" (+8 още)"
         },
         {
           "date": "2026-12-15",
