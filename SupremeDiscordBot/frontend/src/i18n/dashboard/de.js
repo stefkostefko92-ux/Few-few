@@ -133,6 +133,7 @@ export default {
   "apps.notePlaceholder": "Optionale Notiz an den Bewerber…",
   "apps.loadingAnswers": "Antworten werden geladen…",
   "apps.noQuestions": "Keine Fragen erfasst.",
+  "apps.orphanAnswers": "Antworten auf Fragen, die geändert oder entfernt wurden",
   "apps.linkedTicket": "Verknüpftes Ticket:",
   "apps.history.title": "Bewerbungsverlauf",
   "apps.history.summary": "{total} frühere: {approved} angenommen, {denied} abgelehnt",

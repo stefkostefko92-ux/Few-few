@@ -133,6 +133,7 @@ export default {
   "apps.notePlaceholder": "Opcjonalna notatka wysłana do kandydata…",
   "apps.loadingAnswers": "Wczytywanie odpowiedzi…",
   "apps.noQuestions": "Brak zapisanych pytań.",
+  "apps.orphanAnswers": "Odpowiedzi na pytania, które zostały zmienione lub usunięte",
   "apps.linkedTicket": "Powiązane zgłoszenie:",
   "apps.history.title": "Historia kandydata",
   "apps.history.summary": "{total} poprzednich: {approved} zatwierdzonych, {denied} odrzuconych",

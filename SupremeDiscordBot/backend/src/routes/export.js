@@ -6,6 +6,7 @@ import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
 import PDFDocument from "pdfkit";
 import { openText, openTicket, openApplication } from "../lib/textAtRest.js";
+import { answerRows, ORPHAN_HEADING } from "../lib/appTranscript.js";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -290,13 +291,21 @@ router.get("/:serverId/ticket/:ticketId/pdf", requireServerAdmin, async (req, re
       doc.font(FONT_BOLD).fontSize(12).fill(DARK).text("Application Transcript");
       doc.moveDown(0.3);
 
-      const answers = ticket.application.answers || {};
-      (ticket.application.form?.questions || []).forEach((q) => {
-        doc.font(FONT_BOLD).fontSize(9).fill(GRAY).text(q.label.toUpperCase());
+      // 3.18.5 — answerRows: отговорите без текущ въпрос се показват отделно, не се губят.
+      const { rows, orphans } = answerRows(ticket.application.form?.questions, ticket.application.answers);
+      rows.forEach((r) => {
+        doc.font(FONT_BOLD).fontSize(9).fill(GRAY).text(String(r.label).toUpperCase());
         doc.font(FONT).fontSize(10).fill(DARK)
-          .text(String(answers[q.id] || "—"), { width: 500 });
+          .text(r.answer || "—", { width: 500 });
         doc.moveDown(0.3);
       });
+      if (orphans.length) {
+        doc.font(FONT_BOLD).fontSize(9).fill(GRAY).text(ORPHAN_HEADING.toUpperCase());
+        orphans.forEach((t, i) => {
+          doc.font(FONT).fontSize(10).fill(DARK).text(`${i + 1}. ${t}`, { width: 500 });
+        });
+        doc.moveDown(0.3);
+      }
     }
 
     // Messages
