@@ -1,4 +1,4 @@
-// Supreme AdBlock — scriptlet engine (clean-room, MIT).
+// Supreme AdBlock — scriptlet engine (clean-room; proprietary, see LICENSE).
 //
 // Runs in the page's MAIN world at document_start, BEFORE the site's own
 // scripts, so it can neutralise anti-adblock detectors and ad-tech APIs that

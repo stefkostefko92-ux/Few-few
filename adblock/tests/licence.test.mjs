@@ -44,7 +44,9 @@ ok("the permissions FAQ answers „No“", /Is Supreme AdBlock open source\?", "
   const others = [];
   const scan = (d) => { for (const f of readdirSync(join(ROOT, d))) { const p = join(d, f); const st = statSync(join(ROOT, p));
     if (st.isDirectory()) { if (!["node_modules", "dist", "sources", "licenses", "tests"].includes(f)) scan(p); }
-    else if (/\.(m?js|py|sh|css|html)$/.test(f) && !TOOLS.includes(p) && /SPDX-License-Identifier:\s*MIT/.test(read(p))) others.push(p); } };
+    else if (/\.(m?js|py|sh|css|html)$/.test(f) && !TOOLS.includes(p) &&
+      // 6.2.4: и хедър-коментар „clean-room, MIT“ / „(MIT)“ в първите 3 реда (engine.js се копираше в main.js и ubo_engine.js)
+      (/SPDX-License-Identifier:\s*MIT/.test(read(p)) || /\bMIT\b/.test(read(p).split("\n").slice(0, 3).join("\n")))) others.push(p); } };
   scan(".");
   ok(`no other file of ours declares MIT (${others.join(", ") || "none"})`, others.length === 0);
   ok("LICENSE stays proprietary and carries the exact exception for the three tools",

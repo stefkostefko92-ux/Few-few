@@ -649,13 +649,25 @@ async function dropListsStepwise(enable, disable, catalog) {
     gone.push(id);
     try { await attempt(gone); return gone.map((x) => x.slice(5)); } catch (e) { console.warn("ruleset toggle failed without", id, e); }
   }
-  try { await attempt(all); } catch (e2) { console.warn("core ruleset toggle failed", e2); }
-  return all.map((x) => x.slice(5));
+  try { await attempt(all); return all.map((x) => x.slice(5)); } catch (e2) { console.warn("core ruleset toggle failed", e2); }
+  return []; // 6.2.4: Chrome refused even the core alone — nothing changed (every call is atomic); listsError says why
+}
+
+// 6.2.4: one applyState at a time. The drop ladder awaits a call per step; a toggle from the popup in the middle
+// must not let the older set of rulesets land after the newer one. A call made while another one still waits to
+// start shares that run — it reads storage when it starts, so it applies the latest choice.
+let applyChain = Promise.resolve(), applyWaiting = null;
+function applyState() {
+  if (applyWaiting) return applyWaiting;
+  const run = applyChain.then(() => { applyWaiting = null; return applyStateNow(); });
+  applyWaiting = run;
+  applyChain = run.catch(() => {});
+  return run;
 }
 
 // Enable or disable the bundled static rulesets. The YouTube ruleset also
 // follows the "youtube" feature toggle so it can be turned off independently.
-async function applyState() {
+async function applyStateNow() {
   const { enabled, features } = await chrome.storage.local.get(["enabled", "features"]);
   const on = enabled !== false;
   const f = features || DEFAULTS.features;

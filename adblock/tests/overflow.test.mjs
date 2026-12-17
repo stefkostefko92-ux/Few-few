@@ -53,4 +53,35 @@ ok("the attempts walk down one step at a time (not straight to 'no lists')", r.a
 r = await scenario(1e9, ON);
 ok("a later successful run clears the record", (r.store.get("listsDropped") || []).length === 0);
 
+// 6.2.4: когато Chrome откаже и последния опит (само ядрото), нищо не се е сменило — Настройки не бива да
+// казват „всички листи са изключени“. Грешката остава видима (listsError).
+r = await scenario(5000, ON);
+ok("every attempt refused (even the core alone): nothing is recorded as dropped, the error stays visible",
+  Array.isArray(r.store.get("listsDropped")) && r.store.get("listsDropped").length === 0 && r.store.get("listsError") !== "" && r.enabled.length === 0);
+
+// 6.2.4: два applyState един след друг (превключване от popup, докато стълбата още върви) не се преплитат —
+// последният прочетен избор е и последният приложен.
+{
+  const mock = makeChrome({ storage: { enabled: true, lists: ON, allowlist: [] } });
+  let enabled = new Set(), started;
+  const firstCall = new Promise((res) => { started = res; });
+  mock.chrome.declarativeNetRequest.updateEnabledRulesets = async ({ enableRulesetIds = [], disableRulesetIds = [] }) => {
+    started(); // първият applyState вече е прочел избора си
+    await new Promise((res) => setTimeout(res, 1)); // Chrome отговаря асинхронно
+    const next = new Set(enabled); enableRulesetIds.forEach((i) => next.add(i)); disableRulesetIds.forEach((i) => next.delete(i));
+    const total = [...next].reduce((n, id) => n + cost(id), 0);
+    if (total > 31000) throw new Error("Rule count exceeded: " + total);
+    enabled = next;
+  };
+  mock.chrome.declarativeNetRequest.getEnabledRulesets = async () => [...enabled];
+  globalThis.chrome = mock.chrome;
+  const first = bg.applyState(); // ON → стълбата: три опита
+  await firstCall;
+  mock.store.set("lists", {}); // потребителят изключва регионалните листи, докато стълбата върви
+  const second = bg.applyState();
+  await Promise.all([first, second]);
+  ok("concurrent applyState runs one after another: the latest choice wins (no regional list left on)",
+    !lst([...enabled]).some((i) => i.startsWith("list_reg-")) && (mock.store.get("listsDropped") || []).length === 0);
+}
+
 done();
