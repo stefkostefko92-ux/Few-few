@@ -13526,6 +13526,11 @@
       ],
       "activity": [
         {
+          "date": "2026-12-17",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „adblock 6.2.3 (PR #598 worktree) npm test минава 40/40 тестови файла; applyState няма с…\""
+        },
+        {
           "date": "2026-12-09",
           "type": "learning",
           "summary": "Научи: „content.js toRegex отхвърляше регекс над 200 знака, затова дългият списък „/Sponsored|P…\" (+15 още) · 3 в карантина"
