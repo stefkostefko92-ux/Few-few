@@ -423,7 +423,7 @@ postgres и redis — без), `frontend/nginx-security-headers.conf` (HSTS prel
 `backend/src/jobs/dataRetention.js:240-290`; бял токен — `backend/src/jobs/whitelabelToken.js:4-6,22-25`; линк —
 `backend/src/lib/archiveToken.js:17`; логове — `docker-compose.yml:41-42`, `frontend/nginx.conf:15-16`;
 Brevo — `backend/src/lib/mailer.js:8,17,64-80` (пощата е изключена без `BREVO_API_KEY`), `legal/DPA.md:71,73`,
-`legal/ROPA.md:50,54`; Sentry без тела/бисквитки — `backend/src/instrument.js:14,27-50`.
+`legal/ROPA.md:50,54`; Sentry без тела/бисквитки/query и без съобщенията на Prisma — `backend/src/instrument.js:16,34-81`; редът за грешка — `backend/src/lib/redactUrl.js` (`errorLogArgs`, `stackFrames`).
 
 Код (ЛС, 3.18.0): целите на ЛС от backend-а — `backend/src/lib/dmPurposes.js:19-25`, `bot/src/utils/dmPurposes.js:7-13,27-30`;
 `SECURITY_ALERT` само до собственика на продукта — `backend/src/lib/securityAlerts.js:2,61`; имейл вместо ЛС —

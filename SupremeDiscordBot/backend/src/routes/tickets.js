@@ -81,8 +81,11 @@ router.use(requireAuth, loadUser);
 const LIST_QUERY = z.object({
   status: z.enum(["OPEN", "CLAIMED", "CLOSED", "ARCHIVED"]).optional(),
   priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).optional(),
-  // Търсенето се отрязва (не се отказва): до 100 знака стигат за ID или потребителско име.
-  search: z.string().transform((v) => v.slice(0, 100)).optional(),
+  // Търсенето се отрязва (не се отказва): до 100 знака стигат за ID или потребителско име. Реже се по
+  // кодови точки — четвърти кръг (RR1): по UTF-16 единици емоджи на позиция 100 оставаше самотен
+  // сурогат и Prisma връщаше 500. NUL не се приема (RR2): Postgres го отхвърля в text (22021) → 500.
+  search: z.string().refine((v) => !v.includes("\u0000") && v.isWellFormed())
+    .transform((v) => Array.from(v).slice(0, 100).join("")).optional(),
 }).passthrough();
 
 router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
@@ -92,8 +95,9 @@ router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
   const { dateFrom, dateTo } = req.query;
   // Клампваме page/limit — клиентски подаван `limit` беше неограничен `take`
   // (напр. limit=999999 → пълно изсипване + натиск върху базата).
-  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
-  const page = Math.max(1, Number(req.query.page) || 1);
+  // Цели и крайни (четвърти кръг, RR2): page=1e400 даваше skip: Infinity, а дробните — нецели skip/take → 500.
+  const limit = Math.min(100, Math.max(1, Math.trunc(Number(req.query.limit)) || 20));
+  const page = Math.min(10_000, Math.max(1, Math.trunc(Number(req.query.page)) || 1));
 
   try {
     const where = {

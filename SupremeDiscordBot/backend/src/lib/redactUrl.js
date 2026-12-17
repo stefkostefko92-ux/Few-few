@@ -24,14 +24,24 @@ export function logPath(url) {
 /**
  * Само кадрите на стека (`    at …`), без съобщението. 3.18.1, трето ревю (K3/R1): първият ред на
  * стека е `${name}: ${message}`, а Prisma рендира в съобщението аргументите на заявката — стойности от
- * query частта и тялото. Съобщението се маха ТОЧНО (може да е на няколко реда, и такива, които приличат
- * на кадри), после остават само редовете-кадри.
+ * query частта и тялото. Махат се САМО заглавието и съобщението в началото на стека (може да е на
+ * няколко реда, и такива, които приличат на кадри) — четвърти кръг (K1): глобално триене на кратко
+ * съобщение („at“, „src“) изтриваше и кадрите. После остават само редовете-кадри.
  */
 export function stackFrames(err) {
   if (typeof err?.stack !== "string") return undefined;
   let s = err.stack;
   const msg = typeof err.message === "string" ? err.message : "";
-  if (msg) s = s.split(msg).join("");
+  const name = typeof err.name === "string" ? err.name : "";
+  // Ретест (K1b): заглавието се маха цяло по точния префикс „<име>: <съобщение>“ — иначе име, което
+  // съдържа съобщението, поема първото срещане и копието в заглавието остава. Резервът (името е сменено
+  // след първия достъп до стека, затова заглавието е със старото) е първото срещане на съобщението.
+  const head = name && msg ? `${name}: ${msg}` : name || msg;
+  if (head && s.startsWith(head)) s = s.slice(head.length);
+  else if (msg) {
+    const at = s.indexOf(msg);
+    if (at >= 0) s = s.slice(0, at) + s.slice(at + msg.length);
+  }
   const frames = s.split("\n").filter((l) => /^\s+at /.test(l));
   return frames.length ? frames.join("\n") : undefined;
 }
@@ -47,9 +57,16 @@ export function stackFrames(err) {
  * (Stripe SDK) връща 500, а в лога беше „400“ и без стек. Без подаден статус — същото правило като
  * обработчика: `err.status`, иначе 500.
  */
+// Име, код и тип влизат само ако приличат на идентификатор („PrismaClientKnownRequestError“, „P2002“,
+// „ECONNREFUSED“, „entity.parse.failed“) — ретест K1b: свободен текст там (име = съобщението) е канал
+// за същото изтичане, което стекът вече не пропуска.
+const IDENT = /^[\w$.:-]{1,64}$/;
+const ident = (v) =>
+  (typeof v === "string" || typeof v === "number") && IDENT.test(String(v)) ? v : undefined;
+
 export function errorLogArgs(err, req, id, status = Number(err?.status) || 500) {
   const line = `[err ${id}] ${req?.method || "?"} ${logPath(req?.originalUrl || req?.url)} ${status}`;
-  const info = { name: err?.name, code: err?.code, type: err?.type };
+  const info = { name: ident(err?.name), code: ident(err?.code), type: ident(err?.type) };
   if (status >= 500) info.stack = stackFrames(err);
   return [line, Object.fromEntries(Object.entries(info).filter(([, v]) => v != null))];
 }

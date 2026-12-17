@@ -57,6 +57,11 @@ beforeEach(async () => {
   await audit("m_array", { actorId: ADMIN, action: "SERVER_RESET", serverId, metadata: ["resetBy"] });
   await audit("m_null", { actorId: ADMIN, action: "SERVER_RESET", serverId });
 
+  // Проверка на поправката (Разбивача RR3): известието за адрес извън allowlist-а пазеше целия адрес.
+  await audit("ip_q", { actorId: ADMIN, actorTag: null, action: "SECURITY_ADMIN_IP_DENIED", targetId: "admin", metadata: { ip: "198.51.100.7", path: "/api/admin/users?query=victim#x" } });
+  await audit("ip_frag", { actorId: null, actorTag: "SYSTEM", action: "SECURITY_ADMIN_IP_DENIED", targetId: "admin", metadata: { ip: "198.51.100.8", path: "/api/admin/stats#top" } });
+  await audit("ip_clean", { actorId: ADMIN, actorTag: null, action: "SECURITY_ADMIN_IP_DENIED", targetId: "admin", metadata: { ip: "198.51.100.9", path: "/api/admin/users" } });
+
   // payment_logs — точно форматите от admin.js преди 3.18.1
   await pay("p_grant_reason", "Manually granted by stefan — promo for a friend");
   await pay("p_grant", "Manually granted by stefan");
@@ -98,6 +103,13 @@ describe("v68: имена в одита и в ръчните плащания", 
     expect(await m("m_null")).toBeNull();
     const [{ n }] = await prisma.$queryRawUnsafe(`SELECT count(*)::int AS n FROM audit_logs WHERE metadata::text LIKE '%stefan%' OR metadata::text LIKE '%victim%' OR "actorTag" IN ('stefan','alice','bob')`);
     expect(n).toBe(0);
+  });
+
+  it("SECURITY_ADMIN_IP_DENIED: path без query и фрагмент; IP-то остава", async () => {
+    await applyV68();
+    expect((await row("ip_q")).metadata).toEqual({ ip: "198.51.100.7", path: "/api/admin/users" });
+    expect((await row("ip_frag")).metadata).toEqual({ ip: "198.51.100.8", path: "/api/admin/stats" });
+    expect((await row("ip_clean")).metadata).toEqual({ ip: "198.51.100.9", path: "/api/admin/users" });
   });
 
   it("payment_logs: името на админа → „an admin“, причината след „ — “ остава", async () => {

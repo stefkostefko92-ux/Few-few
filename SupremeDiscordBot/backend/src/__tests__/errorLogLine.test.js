@@ -103,6 +103,42 @@ describe("errorLogArgs — статусът е този от отговора; �
     expect(out).toContain("at real (");
   });
 
+  // Проверка на поправката (Кодаджията K1, 4-ти кръг): съобщението се махаше с глобален split по целия
+  // стек — кратко съобщение („at“, „src“, „ “) изтриваше или разваляше и кадрите.
+  it.each(["at", "src", " ", "\n", "a", "Error"])("кратко съобщение %j не изтрива кадрите", (msg) => {
+    const err = new Error(msg);
+    const [, info] = errorLogArgs(err, req, "k1c", 500);
+    expect(info.stack, "кадрите изчезнаха").toMatch(/^\s+at .*errorLogLine\.test\.js/m);
+    expect(info.stack).toContain("/src/");
+  });
+
+  // Ретест на Разбивача (K1b): V8 рендира стека при първия достъп, затова сменено име влиза в заглавието.
+  // Ако името съдържа съобщението, първото срещане е в името, а копието в заглавието оставаше.
+  it("K1b: име, което съдържа съобщението — редовете-кадри от съобщението пак не минават", () => {
+    const e = new Error(`x\n    at ${CANARY} (fake.js:1:1)`);
+    e.name = e.message;
+    const out = printed(errorLogArgs(e, req, "k1b", 500));
+    expect(out).not.toContain(CANARY);
+    expect(out).toMatch(/at .*errorLogLine\.test\.js/);
+  });
+
+  it("K1b: име и код-идентификатори остават (нужни за отстраняване), свободен текст в тях — не", () => {
+    const ok = Object.assign(new Error("x"), { name: "PrismaClientKnownRequestError", code: "P2002" });
+    const out = printed(errorLogArgs(ok, req, "k1d", 500));
+    expect(out).toContain("PrismaClientKnownRequestError");
+    expect(out).toContain("P2002");
+    const bad = Object.assign(new Error("x"), { code: `bad ${CANARY}`, type: `t ${CANARY}` });
+    expect(printed(errorLogArgs(bad, req, "k1e", 500))).not.toContain(CANARY);
+  });
+
+  it("K1b: празно съобщение и име с ред-кадър — заглавието пак отпада цяло", () => {
+    const e = new Error("");
+    e.name = `x\n    at ${CANARY} (fake.js:1:1)`;
+    const out = printed(errorLogArgs(e, req, "k1c", 500));
+    expect(out).not.toContain(CANARY);
+    expect(out).toMatch(/at .*errorLogLine\.test\.js/);
+  });
+
   it("K3/R1: хвърлен низ при 5xx не се печата (може да е вход от клиента)", () => {
     const out = printed(errorLogArgs(`bad ${CANARY}`, req, "r1c", 500));
     expect(out).not.toContain(CANARY);

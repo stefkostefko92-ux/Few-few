@@ -16,6 +16,8 @@
 --   5. Описанието на ръчните плащания (payment_logs, status 'manual_grant'): „Manually granted by <име>“ и
 --      „Plan "<план>" manually set by <име>“ → „… by an admin“; причината след първото „ — “ остава.
 --      Discord потребителските имена са без интервали, затова първото „ — “ след името е разделителят.
+--   6. (четвърти кръг, RR3) SECURITY_ADMIN_IP_DENIED пазеше целия адрес в metadata.path — с query частта
+--      (напр. търсено име в админ конзолата). Остава само пътят, както в новите записи (adminIpAllowlist.js).
 -- Идемпотентна: след първия пуск условията не съвпадат.
 
 BEGIN;
@@ -70,5 +72,12 @@ FROM (
 WHERE p."id" = m."id"
   AND m."prefix" IS NOT NULL
   AND m."rest" NOT LIKE 'an admin%';
+
+UPDATE "audit_logs"
+SET "metadata" = jsonb_set("metadata", '{path}', to_jsonb(split_part(split_part("metadata"->>'path', '#', 1), '?', 1)))
+WHERE "action" = 'SECURITY_ADMIN_IP_DENIED'
+  AND jsonb_typeof("metadata") = 'object'
+  AND jsonb_typeof("metadata"->'path') = 'string'
+  AND "metadata"->>'path' ~ '[?#]';
 
 COMMIT;

@@ -63,6 +63,33 @@ describe("GET /api/tickets/:serverId — филтрите се проверяв�
     expect(where).not.toHaveProperty("OR");
   });
 
+  // Проверка на поправката (Разбивача RR2): NUL стигаше до Postgres (22021) → 500.
+  it("NUL в търсенето → 400, Prisma не се вика", async () => {
+    const res = await request(app).get(`/api/tickets/${SID}?search=%00x`);
+    expect(res.status).toBe(400);
+    expect(prismaMock.ticket.findMany).not.toHaveBeenCalled();
+  });
+
+  // RR2: page=1e400 → Infinity → skip: Infinity → PrismaClientValidationError → 500; дробни page/limit — също.
+  it.each([["page=1e400", 10_000 - 1], ["page=1.3", 0], ["page=-5", 0], ["page=abc", 0]])("%s → цели, крайни skip/take", async (qs, pagesBack) => {
+    const res = await request(app).get(`/api/tickets/${SID}?${qs}&limit=2.5`);
+    expect(res.status).toBe(200);
+    const args = prismaMock.ticket.findMany.mock.calls[0][0];
+    expect(Number.isInteger(args.skip) && Number.isFinite(args.skip)).toBe(true);
+    expect(Number.isInteger(args.take)).toBe(true);
+    expect(args.take).toBe(2);
+    expect(args.skip).toBe(pagesBack * 2);
+  });
+
+  // RR1: slice по UTF-16 единици разполовяваше емоджи на позиция 100 → самотен сурогат → Prisma 500.
+  it("отрязването не разполовява емоджи (без самотен сурогат)", async () => {
+    const res = await request(app).get(`/api/tickets/${SID}?search=${"a".repeat(99)}%F0%9F%98%80tail`);
+    expect(res.status).toBe(200);
+    const s = prismaMock.ticket.findMany.mock.calls[0][0].where.OR[0].id.contains;
+    expect(s.isWellFormed()).toBe(true);
+    expect(Array.from(s)).toHaveLength(100);
+  });
+
   it("твърде дълго търсене се отрязва до 100 знака, не стига цяло до базата", async () => {
     const res = await request(app).get(`/api/tickets/${SID}?search=${"x".repeat(500)}`);
     expect(res.status).toBe(200);
