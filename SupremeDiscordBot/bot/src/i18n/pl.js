@@ -475,6 +475,9 @@ export default {
   "tkt.unclaimedTitle": "🔓 Zgłoszenie zwolnione",
   "tkt.useButtonForForm": "❌ Ten panel wymaga formularza — otwórz zgłoszenie przyciskiem panelu.",
   "tkt.userAdded": "✅ Dodano {{user}} do zgłoszenia.",
+  "tkt.userAddedTitle": "👤 Dodano członka",
+  "tkt.userAddedBody": "Dodano {{user}} do tego zgłoszenia.",
+  "tkt.userAddedBodyBy": "Dodano {{user}} do tego zgłoszenia — dodał(a) {{by}}.",
   "tkt.userRemoved": "✅ Usunięto {{user}} ze zgłoszenia.",
   "tkt.viewFullTranscript": "📜 Zobacz pełną transkrypcję",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
