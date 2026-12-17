@@ -73,9 +73,10 @@ router.get("/server/:serverId", async (req, res, next) => {
       return res.json({ id: req.params.serverId, isPremium: false, panels: [], forms: [] });
     }
 
-    // Ботът гейтва функциите на server.isPremium — суровата колона изпуска
-    // agency-покритите (и trial) сървъри. Наложи ЕФЕКТИВНИЯ tier, за да
-    // работят платените функции под бота при agency seat.
+    // Ботът гейтва функциите на server.isPremium — суровата колона може да
+    // изостава от гранта (и trial). Наложи ЕФЕКТИВНИЯ tier, за да работят
+    // платените функции под бота при активен безплатен White-label грант.
+    // `...server` носи и grantPlan/grantUntil/grantReason — `/premium status` ги показва.
     const tier = await getServerTier(req.params.serverId);
 
     // Свалянето на плана трябва да СВАЛЯ и функциите. Досега тук формите и
@@ -151,8 +152,8 @@ router.get("/server/:serverId/token", async (req, res, next) => {
     if (!server) return res.status(404).json({ error: "Server not found" });
     // v51: спрян от админ конзолата → като без токен (ботът сваля клиента и не го вдига).
     if (server.customBotPausedAt) return res.json({ token: null, paused: true });
-    // White-label bot runs only while the server holds the White-label / Agency
-    // tier (getServerTier resolves own plan, active trial and agency seats).
+    // White-label bot runs only while the server holds the White-label tier
+    // (getServerTier resolves own plan, active trial and the White-label grant).
     const { hasWhiteLabel } = await getServerTier(req.params.serverId);
     if (!hasWhiteLabel || !server.customBotToken) {
       return res.json({ token: null });
@@ -1156,7 +1157,7 @@ router.get("/panel/:panelId", async (req, res, next) => {
       },
     });
     if (!panel) return res.status(404).json({ error: "Panel not found" });
-    // Ефективен tier (agency/trial не са в суровата колона) — панелните
+    // Ефективен tier (грант/trial не са в суровата колона) — панелните
     // функции се гейтват на panel.server.isPremium.
     // `null` = НЕ знаем плана (сървърът не е резолвнат). Различава се от "free":
     // с "free" по подразбиране един неуспял резолв би ОКАСТРИЛ панелите на
@@ -1263,7 +1264,7 @@ router.patch("/server/:serverId", async (req, res, next) => {
     });
     if (!server) return res.status(404).json({ error: "Server not found" });
 
-    // White-label е ОТДЕЛЕН tier (White-label/Agency), не „Premium или trial“.
+    // White-label е ОТДЕЛЕН tier, не „Premium или trial“.
     // Дотук гейтът пускаше обикновен Premium (и trial) да сетва custom bot —
     // платена White-label функция, раздавана под цената си (premium bypass).
     const { hasWhiteLabel } = await getServerTier(req.params.serverId);
@@ -1347,7 +1348,7 @@ router.get("/servers/with-custom-tokens", async (req, res, next) => {
     // ЕДИН източник на истина за „кой има право на бранд бот“.
     //
     // Тук стоеше ВТОРА, паралелна дефиниция на white-label правото (Prisma
-    // `where` с планове/агенция/гратис), докато `/token` гейтваше на
+    // `where` с планове/гратис), докато `/token` гейтваше на
     // `getServerTier().hasWhiteLabel`. Две дефиниции на едно правило дрейфват —
     // и цената е кръстосана: метлата на бота сваля клиенти по СВОЯ списък, тоест
     // разминаване по ЕДИН сървър можеше да свали бранд бота на ДРУГИ наематели
@@ -1355,7 +1356,7 @@ router.get("/servers/with-custom-tokens", async (req, res, next) => {
     //
     // Затова: филтрираме кандидатите (имат токен) през СЪЩАТА функция, която
     // решава и при `/token`. Множеството е малко по конструкция — токен имат
-    // само white-label/agency клиенти. (Одит 07.08.2026)
+    // само white-label клиенти. (Одит 07.08.2026)
     const candidates = await prisma.server.findMany({
       where: { customBotToken: { not: null }, customBotPausedAt: null },
       select: { id: true, name: true },

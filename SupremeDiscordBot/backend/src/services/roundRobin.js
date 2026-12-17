@@ -66,8 +66,8 @@ export async function pickNextAssignee(serverId, botToken) {
     });
     const staff = Array.isArray(server?.roundRobinStaffIds) ? server.roundRobinStaffIds : [];
     if (!server?.roundRobinEnabled || !staff.length) return null;
-    // Ефективен tier (собствен план + trial + agency) — суровият isPremium
-    // изпуска agency-покрити сървъри.
+    // Ефективен tier (собствен план + trial + грант) — суровият isPremium
+    // може да изостане за сървър с активен грант.
     const { isPremium, hasWhiteLabel } = await getServerTier(serverId);
     if (!isPremium) return null;
     const bots = lookupBots(server, hasWhiteLabel, botToken);

@@ -147,10 +147,7 @@ export async function activeSubscriptionsFor(userId) {
   const servers = await safeCount(() => prisma.server.count({
     where: { ownerId: uid, isPremium: true, OR: [{ stripeSubscriptionId: { not: null } }, { planSource: "discord" }] },
   }));
-  const agencies = await safeCount(() => prisma.agency.count({
-    where: { ownerUserId: uid, active: true, OR: [{ stripeSubscriptionId: { not: null } }, { planSource: "discord" }] },
-  }));
-  return { servers, agencies };
+  return { servers };
 }
 
 /**
@@ -172,7 +169,7 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
     return { ok: false, code: "STAFF_ACCOUNT", error: "Staff accounts cannot be erased while they hold a staff role. Demote first." };
   }
   const subs = await activeSubscriptionsFor(uid);
-  if (subs.servers > 0 || subs.agencies > 0) {
+  if (subs.servers > 0) {
     return { ok: false, code: "ACTIVE_SUBSCRIPTIONS", error: "Active paid subscriptions exist for this account. Cancel them first (Discord → User Settings → Subscriptions), then request erasure again.", subscriptions: subs };
   }
 

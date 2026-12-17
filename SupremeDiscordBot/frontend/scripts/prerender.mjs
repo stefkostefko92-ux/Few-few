@@ -335,7 +335,7 @@ for (const [locale, t] of Object.entries(LANDING_TRANSLATIONS)) {
     ["Automation", "Sticky messages and one-off or recurring (daily/weekly/monthly) scheduled messages."],
     ["Support desk", "Knowledge-base suggestions in new tickets, canned replies with /tag and SLA alerts; every reply comes from your staff."],
     ["Webhooks & API", "HMAC-signed webhook events and a public REST API with scoped bearer keys."],
-    ["White-label bot", "White-label & Agency servers run their own branded bot from their own Discord bot application; its token is encrypted with AES-256-GCM."],
+    ["White-label bot", "White-label servers run their own branded bot from their own Discord bot application; its token is encrypted with AES-256-GCM."],
   ];
   const featuresHtml = EN_FEATURES.map(([t, d]) => `<li><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join("");
   const pricingHtml = `<div><h3>Free — €0</h3><ul><li>1 ticket panel</li><li>2 application forms (up to 5 questions each)</li><li>1 verification panel</li><li>Persistent transcripts (30-day retention)</li></ul></div>`

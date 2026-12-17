@@ -248,19 +248,6 @@ export const getAuditLogs = (params) => api.get("/admin/audit-logs", { params })
 export const openPortal = (serverId) =>
   api.post(`/stripe/portal/${serverId}`).then((r) => r.data);
 
-// v3.0 — Agency планове (до 5 / до 10 сървъра, един абонамент). Отделен
-// endpoint, добавян от друг workstream; тук само окабеляваме извикването.
-// plan: "agency5" | "agency10"; interval: "month" | "year".
-
-// Agency управление (собственикът на агенцията): моят план + seats,
-// закачане/махане на сървър seat, Stripe billing portal на агенцията.
-export const getMyAgency = () => api.get(`/agency/mine`).then((r) => r.data);
-export const attachAgencyServer = (agencyId, serverId) =>
-  api.post(`/agency/${agencyId}/servers/${serverId}`).then((r) => r.data);
-export const detachAgencyServer = (agencyId, serverId) =>
-  api.delete(`/agency/${agencyId}/servers/${serverId}`).then((r) => r.data);
-export const openAgencyPortal = () => api.post(`/agency/portal`).then((r) => r.data);
-
 // ─── Export (Premium) ─────────────────────────────────────────────────────────
 // These return Blob URLs for direct download — use with an anchor tag.
 

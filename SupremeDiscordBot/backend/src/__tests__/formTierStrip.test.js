@@ -98,8 +98,8 @@ describe("платените планове запазват своето", () =
     expect(f.questions[0].branches).toEqual({ да: "q2" });
   });
 
-  it("whitelabel и agency също", () => {
-    for (const plan of ["whitelabel", "agency5", "agency10"]) {
+  it("whitelabel също", () => {
+    for (const plan of ["whitelabel"]) {
       const f = sanitizeFormForTier(form(), plan);
       expect(f.maxSubmissions, plan).toBe(1);
       expect(f.questions[0].branches, plan).toEqual({ да: "q2" });

@@ -58,7 +58,6 @@ beforeEach(async () => {
   // Потвърждението иска СОБСТВЕНИЯ Discord ID, а изтриването се блокира при
   // активен платен абонамент — и двете са реални гардове, не тестова украса.
   prismaMock.server.count.mockResolvedValue(0);
-  prismaMock.agency.count.mockResolvedValue(0);
   prismaMock.user.update.mockResolvedValue({ ...USER });
   prismaMock.auditLog.create.mockResolvedValue({});
 });
@@ -144,11 +143,16 @@ describe("POST /api/gdpr/delete-account — гардове преди изтри
     expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
 
-  it("отказва при активна Agency — тя не виси на сървър, затова е отделна проверка", async () => {
-    prismaMock.agency.count.mockResolvedValue(1);
+  // 3.18.0: агенционните абонаменти ги няма — единствената проверка е по сървърите,
+  // а съобщението не праща клиента към несъществуващ портал.
+  it("проверява само собствените абонаменти на сървърите; текстът е без Agency", async () => {
+    prismaMock.server.count.mockResolvedValue(2);
     const res = await request(app()).post("/api/gdpr/delete-account").send({ confirmDiscordId: "100000000000000001" });
     expect(res.status).toBe(400);
     expect(res.body.code).toBe("ACTIVE_SUBSCRIPTIONS");
+    expect(res.body.error).toContain("2 active Premium subscription(s)");
+    expect(res.body.error).not.toMatch(/agency/i);
+    expect(prismaMock.server.count.mock.calls.at(-1)[0].where).toMatchObject({ ownerId: "100000000000000001" });
   });
 
   it("отказва при грешно потвърждение (иска собствения Discord ID)", async () => {

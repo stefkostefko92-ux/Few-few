@@ -335,7 +335,7 @@ router.get("/fleet/bots", async (_req, res, next) => {
   try {
     const rows = await prisma.server.findMany({
       where: { customBotToken: { not: null } },
-      select: { id: true, name: true, plan: true, planSource: true, customBotName: true, customBotAvatar: true, customBotPausedAt: true, agencyId: true, accessUntil: true, updatedAt: true },
+      select: { id: true, name: true, plan: true, planSource: true, customBotName: true, customBotAvatar: true, customBotPausedAt: true, accessUntil: true, grantPlan: true, grantUntil: true, updatedAt: true },
       orderBy: { name: "asc" }, take: 500,
     });
     const status = await botGet("/internal/whitelabel-status");

@@ -72,6 +72,7 @@ export default {
 
 
   "premium.required": "❌ Тази функция изисква Premium.",
+  "premium.grantFreeUntil": "Безплатен White-label до {{date}} — планът Agency приключи.",
 
 
   "welcome.title": "👋 Благодарим, че добави Supreme Bot!",

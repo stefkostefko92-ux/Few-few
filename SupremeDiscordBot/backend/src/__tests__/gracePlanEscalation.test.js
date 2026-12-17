@@ -32,7 +32,7 @@ const { getServerTier, syncServerPaidFlag } = await import("../lib/premium.js");
 
 const DAY = 24 * 60 * 60 * 1000;
 const row = (o) => ({
-  agency: null, agencyId: null, trialEndsAt: null, accessUntil: null,
+  grantPlan: null, grantUntil: null, trialEndsAt: null, accessUntil: null,
   gracePlan: null, planSource: null, stripeStatus: null, stripeSubscriptionId: null,
   isPremium: false, plan: "free", archiveRetentionDays: null, ...o,
 });
@@ -113,13 +113,13 @@ describe("гратисът не СВАЛЯ жив по-висок план", () 
     expect(t.plan).toBe("whitelabel");
   });
 
-  it("агенцийно място бие по-нисък личен гратис", async () => {
+  it("безплатен грант (3.18.0) бие по-нисък личен гратис", async () => {
     store.set("s", row({
-      id: "s", isPremium: true, plan: "free", agencyId: "ag1",
-      agency: { plan: "agency10", active: true, seatLimit: 10 },
+      id: "s", isPremium: true, plan: "free",
+      grantPlan: "whitelabel", grantUntil: new Date(Date.now() + 30 * DAY),
       accessUntil: new Date(Date.now() + 5 * DAY), gracePlan: "premium",
     }));
     const t = await getServerTier("s");
-    expect(t.plan).toBe("agency10");
+    expect(t.plan).toBe("whitelabel");
   });
 });

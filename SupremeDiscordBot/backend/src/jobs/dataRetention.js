@@ -65,9 +65,10 @@ export async function runRetentionJob() {
       where: {
         status: { in: ["CLOSED", "ARCHIVED"] },
         closedAt: { lt: thirtyDaysAgo },
-        // Only anonymize if the server is not EFFECTIVELY premium — agency
-        // seats and trials don't set the raw isPremium flag, and deleting a
-        // paying agency customer's transcripts is irreversible data loss.
+        // Only anonymize if the server is not EFFECTIVELY premium — a free
+        // White-label grant (3.18.0) and trials don't set `plan`, the raw
+        // isPremium flag can lag, and deleting a covered server's transcripts
+        // is irreversible data loss.
         //
         // И НЕ в 30-дневния прозорец за експорт след края на платения период
         // (А1): клиентът има право да си изтегли съдържанието (чл. 16(4) Дир.
@@ -221,7 +222,7 @@ export async function runRetentionJob() {
           // доказано срещу реален Prisma 5.22 — тестът ми не го хвана, защото
           // имитираше филтъра с JS `includes` вместо да гледа формата на where.
           { OR: [{ stripeStatus: null }, { stripeStatus: { notIn: ACTIVE_PAID } }] },
-          // Плащащ по ДРУГ път (активен agency seat или течащ trial) също не се
+          // Покрит по ДРУГ път (активен безплатен грант или течащ trial) също не се
           // пипа — статусът в Stripe не покрива тези случаи.
           effectiveFreeWhere(),
           // И не в прозореца за експорт (А1) — виж секция 1.

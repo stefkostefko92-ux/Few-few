@@ -241,11 +241,12 @@ describe("формата на заявката за кандидати", () => {
     );
   });
 
-  it("изключва плащащите по друг път (agency seat / активен trial)", async () => {
+  it("изключва покритите по друг път (безплатен грант / активен trial)", async () => {
     await runRetentionJob();
     const flat = JSON.stringify(db.lastWhere);
     expect(flat).toContain("trialEndsAt");   // от effectiveFreeWhere
-    expect(flat).toContain("agencyId");
+    expect(flat).toContain("grantPlan");     // 3.18.0 — грантът
+    expect(flat).not.toContain("agency");
   });
 
   it("не пипа вече изчистените (маркерът е дедуп ключ)", async () => {

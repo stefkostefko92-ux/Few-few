@@ -8,7 +8,7 @@ import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js
 import { encrypt, decrypt, decryptSafe } from "../lib/crypto.js";
 import { notifyBot } from "../services/botNotifier.js";
 import { isSupportedLanguage } from "../lib/languages.js";
-import { getServerTier } from "../lib/premium.js";
+import { getServerTier, grantActive } from "../lib/premium.js";
 import { guildIconUrl } from "../lib/discordCdn.js";
 import { fetchMemberNames } from "../lib/memberNames.js";
 import { memberJoinSettingsSchema } from "../lib/serverSettingsSchema.js";
@@ -44,10 +44,12 @@ function sanitizeServer(server) {
   // past-due банерът), не от id-тата. Изнесен customer/subscription id е удобна
   // отправна точка за социално инженерство към поддръжката на Stripe и няма
   // причина да го вижда всеки с Manage Server (червен екип, 07.08.2026).
+  // `grantRef` е id на стар Stripe абонамент (3.18.0) — по същата причина.
   const {
     customBotToken: _token,
     stripeCustomerId: _cus,
     stripeSubscriptionId: _sub,
+    grantRef: _grantRef,
     ...safe
   } = server;
   // `icon` в базата е СУРОВИЯТ хеш (ботът го записва така). Клиентът рисува
@@ -103,28 +105,28 @@ router.get("/", async (req, res, next) => {
     // Cross-reference with our DB to get premium status etc.
     // Exclude servers where the bot has been kicked (botRemovedAt != null).
     const serverIds = adminGuilds.map((g) => g.id);
-    // Ефективно premium в списъка: собствен план ИЛИ активен trial ИЛИ активна
-    // агенция (agency seat не сетва суровия isPremium — виж premium.js). Без
-    // agency/trial проверката badge-ът липсваше на платени сървъри.
+    // Ефективно premium в списъка: собствен план ИЛИ активен trial ИЛИ гратис ИЛИ
+    // активен безплатен White-label грант. Суровият isPremium може да изостава
+    // (тих провал на синхрона), затова грантът се проверява и тук.
     const now = new Date();
     const dbServers = await prisma.server.findMany({
       where: { id: { in: serverIds }, botRemovedAt: null },
       select: {
         id: true, isPremium: true, stripeStatus: true, trialEndsAt: true,
         accessUntil: true,
-        agencyId: true, agency: { select: { active: true } },
+        grantPlan: true, grantUntil: true,
       },
     });
     const dbMap = Object.fromEntries(dbServers.map((s) => [s.id, s]));
 
     // Огледало на effectivePremiumWhere (premium.js): собствен план ИЛИ активен
-    // trial ИЛИ v40 гратис ИЛИ активна агенция. Без `accessUntil` отменен-но-
+    // trial ИЛИ v40 гратис ИЛИ активен грант. Без `accessUntil` отменен-но-
     // платен сървър (gracePlan) се показваше като безплатен в списъка.
     const effectivePremium = (s) =>
       !!s && (s.isPremium
         || (s.trialEndsAt && s.trialEndsAt > now)
         || (s.accessUntil && s.accessUntil > now)
-        || (s.agencyId && s.agency?.active));
+        || grantActive(s, now));
 
     const result = adminGuilds.map((g) => ({
       id: g.id,
@@ -154,37 +156,19 @@ router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
     if (!server) return res.status(404).json({ error: "Server not found" });
 
     // v2.0 — Enrich with computed tier state. getServerTier резолвира
-    // собствен план + активен trial + AGENCY seat — суровият isPremium
-    // изпускаше agency-покритите сървъри (dashboard ги показваше безплатни
-    // дори платената функция да работи; при стара колона — обратното).
+    // собствен план + активен trial + гратис + безплатен White-label грант —
+    // суровият isPremium може да изостава от тях (dashboard би показал платен
+    // сървър като безплатен; при стара колона — обратното).
     const tier = await getServerTier(req.params.serverId);
 
     const response = sanitizeServer(server);
-    response.isPremium = tier.isPremium;     // собствен план ИЛИ гратис ИЛИ agency
+    response.isPremium = tier.isPremium;     // собствен план ИЛИ гратис ИЛИ грант
     response.plan = tier.plan;
     response.hasWhiteLabel = tier.hasWhiteLabel;
     // v3.3 — trial полетата (isTrial/trialDaysLeft/trialUsed/trialEndsAt) вече
     // не се излъчват: продуктът няма пробен период. Източникът на правата
-    // (Discord/Stripe-легаси/агенция) се чете от GET /api/billing/:serverId.
+    // (Discord/Stripe-легаси/грант) се чете от GET /api/billing/:serverId.
     response.planSource = server.planSource;
-
-    // Покритие от агенция + заетост на местата. Гербът на командния екран го
-    // показва поименно („3/5 места“) — числото е РЕАЛНО, брои се тук, не се
-    // догажда в клиента. Само за покрит сървър: за останалите е излишна заявка.
-    if (server.agencyId) {
-      const agency = await prisma.agency.findUnique({
-        where: { id: server.agencyId },
-        select: { active: true, plan: true, seatLimit: true },
-      });
-      response.agencyCovered = !!agency?.active;
-      if (agency?.active) {
-        response.agencyPlan = agency.plan;
-        response.agencySeatLimit = agency.seatLimit;
-        response.agencySeatsUsed = await prisma.server.count({ where: { agencyId: server.agencyId } });
-      }
-    } else {
-      response.agencyCovered = false;
-    }
 
     res.json(response);
   } catch (err) {
@@ -244,14 +228,14 @@ router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
     const server = await prisma.server.findUnique({ where: { id: req.params.serverId } });
     if (!server) return res.status(404).json({ error: "Server not found" });
 
-    // Tier guards — uses getServerTier() which honors active trial + agency.
-    // White-label (custom bot) needs the White-label/Agency tier; round-robin
+    // Tier guards — uses getServerTier() which honors active trial + grant.
+    // White-label (custom bot) needs the White-label tier; round-robin
     // needs Premium or above.
     const tier = await getServerTier(req.params.serverId);
     const whiteLabelFields = [customBotToken, customBotName, customBotAvatar];
     if (whiteLabelFields.some((v) => v !== undefined) && !tier.hasWhiteLabel) {
       return res.status(403).json({
-        error: "White-label custom bot requires the White-label or Agency plan.",
+        error: "White-label custom bot requires the White-label plan.",
         code: "PREMIUM_REQUIRED", requiredPlan: "whitelabel", currentPlan: tier.plan,
       });
     }

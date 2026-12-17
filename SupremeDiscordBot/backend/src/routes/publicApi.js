@@ -173,7 +173,7 @@ async function authenticateApiKey(req, res, next) {
   // Тарифен гейт при ПОЛЗВАНЕ, не само при издаване: ключ, издаден по време на
   // 14-дневния trial (или преди изтичане на абонамента), иначе продължаваше да
   // работи вечно — платена функция, раздавана безплатно. Проверката е върху
-  // ЕФЕКТИВНИЯ tier (собствен план + активен trial + agency seat).
+  // ЕФЕКТИВНИЯ tier (собствен план + активен trial + безплатен White-label грант).
   const tier = await getServerTier(apiKey.serverId);
   if (!planHasFeature(tier.plan, "integrations.restApi")) {
     return res.status(403).json({
@@ -249,7 +249,7 @@ api.get("/me", async (req, res, next) => {
       where: { id: req.serverId },
       select: { id: true, name: true, icon: true },
     });
-    // Ефективен tier (agency/trial не са в суровата колона).
+    // Ефективен tier (грант/trial не са в суровата колона): преместен сървър е "whitelabel".
     const { isPremium, plan } = await getServerTier(req.serverId);
     res.json({
       // `icon` е адрес, не суров хеш — виж lib/discordCdn.js.

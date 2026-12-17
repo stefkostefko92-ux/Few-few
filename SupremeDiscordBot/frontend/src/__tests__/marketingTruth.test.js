@@ -44,7 +44,9 @@ const MARKETING = readdirSync(join(SRC, "pages"))
   .filter((f) => /^(Feature|Compare|.*Guide|Landing|Commands).*\.jsx$/.test(f))
   .map((f) => read("pages", f));
 const MARKETING_DATA = existsSync(join(SRC, "data"))
-  ? readdirSync(join(SRC, "data")).filter((f) => /\.(js|jsx|json)$/.test(f)).map((f) => read("data", f))
+  // Коментарите в данните не стигат до потребител — махат се (както в agencyRemoved.test.js).
+  ? readdirSync(join(SRC, "data")).filter((f) => /\.(js|jsx|json)$/.test(f)).map((f) => read("data", f)
+      .replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1"))
   : [];
 
 const ALL_TEXT = [
@@ -59,9 +61,8 @@ const ALL_TEXT = [
   readFileSync(join(SRC, "..", "public", "llms.txt"), "utf8"),
 ].join("\n");
 
-// Таблото НЕ е маркетинг (там „Agency 5“ е легитимен етикет за заварени
-// клиенти), но описва плановете на 8 езика — затова само избрани твърдения
-// (`alsoDashboard`) се проверяват и в него.
+// Таблото НЕ е маркетинг, но описва плановете на 8 езика — затова само избрани
+// твърдения (`alsoDashboard`) се проверяват и в него.
 const DASHBOARD_TEXT = readdirSync(join(SRC, "i18n", "dashboard"))
   .filter((f) => f.endsWith(".js")).map((f) => read("i18n", "dashboard", f)).join("\n");
 
@@ -107,12 +108,14 @@ const FORBIDDEN = [
 
   // ── Планове, които не се продават (одит 24.09.2026) ─────────────────────
   // От 12.09.2026 продажбите са САМО през Discord: месечно, Premium и
-  // White-label, без годишни, без Agency, без пробен период (CLAUDE.md, billing.js).
-  // Лендингът и JSON-LD още рекламираха €49/€99 годишно и Agency 5/10.
+  // White-label, без годишни, без пробен период (CLAUDE.md, billing.js).
+  // Agency е махнат изцяло в 3.18.0. Лендингът и JSON-LD още рекламираха €49/€99 годишно.
   { claim: "годишен план / Agency / пробен период / Stripe абонамент", contradicts: "lib/billing.js (Discord-only, monthly) + docs/DISCORD_MONETIZATION.md", patterns: [
     /€\s?\d+(?:[.,]\d+)?\s*\/\s*(?:yr|year)\b/i,
     /\d+\s*EUR\s*\/\s*year/i,
-    /Agency\s*(?:5|10)\b/,
+    // „Agency“ като име на план; марката „Carbon Stealth Agency“ е позволена.
+    /(?<!Carbon Stealth )\bAgency\b/,
+    /agency(?:5|10)/i,
     /\b14-day\s+free\s+trial\b/i,
     /Stripe\s+subscriptions/i,
   ]},

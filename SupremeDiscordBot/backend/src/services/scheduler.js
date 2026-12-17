@@ -135,7 +135,7 @@ cron.schedule("0 3 * * *", job("archive-cleanup", async () => {
 }), TZ);
 
 // ─── Job 1б: Възстановяване на Premium транскрипти (3.16.0) ─────────────────
-// Всяка нощ в 03:30 UTC, след метлата. До 3.16.0 Premium през Discord и агенцията имаха
+// Всяка нощ в 03:30 UTC, след метлата. До 3.16.0 Premium през Discord и многосървърните пакети имаха
 // срок 30 дни и метлата триеше транскриптите им; съобщенията остават, затова
 // транскриптът се генерира наново (lib/transcriptRestore.js). По 200 на обход —
 // натрупаното се изчиства за няколко нощи, без да товари базата.
@@ -171,7 +171,7 @@ cron.schedule("0 4 * * 0", job("retention-weekly", async () => {
   try {
     // Set archiveRetentionDays = 30 for any non-premium server that has null retention
     // (null means "forever" which is a Premium perk)
-    // „Ефективно free“ — agency-покрити/trial сървъри пазят unlimited retention.
+    // „Ефективно free“ — сървъри с грант/trial пазят unlimited retention.
     // updateMany не поддържа relation филтри → findMany + updateMany по id.
     // 3.17.0 (Р3.3/Р3.4): и срок над 30 дни (90/180/365) е платен избор → 30.
     const downgraded = await prisma.server.findMany({
@@ -201,7 +201,7 @@ cron.schedule("0 4 * * 0", job("retention-weekly", async () => {
 
 cron.schedule("*/30 * * * *", job("inactivity-autoclose", async () => {
   try {
-    // Premium-gated — вкл. agency/trial покритие
+    // Premium-gated — вкл. грант/trial покритие
     const targets = await listInactivityTargets(prisma, effectivePremiumWhere());
 
     if (!targets.length) return;
@@ -517,7 +517,7 @@ cron.schedule("*/5 * * * *", job("application-reminders", async () => {
 cron.schedule("*/10 * * * *", job("sla-watch", async () => {
   try {
     const now = new Date();
-    // SLA is a Premium feature — agency/trial covered too. v60: тикет от форма — по
+    // SLA is a Premium feature — grant/trial covered too. v60: тикет от форма — по
     // формата; без форма — по панела (listSlaTargets, всеки тикет само веднъж).
     const targets = await listSlaTargets(prisma, effectivePremiumWhere(now));
 

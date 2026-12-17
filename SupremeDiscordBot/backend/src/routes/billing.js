@@ -6,7 +6,8 @@
 //                                    (същото стои и в URL-а на магазина).
 //   GET /api/billing/:serverId     — състоянието на конкретен сървър: ефективен
 //                                    план, източник на правата, Discord абонамент,
-//                                    гратис, агенция, легаси Stripe.
+//                                    гратис, безплатен White-label грант,
+//                                    легаси Stripe.
 //
 // ЗАЩО отделен маршрут, а не `/api/stripe/status`: старият е зад `requireStripe`
 // и връща 503, когато няма Stripe ключ. При Discord-only инсталация (решението на
@@ -17,7 +18,7 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
-import { getServerTier, exportWindowUntil } from "../lib/premium.js";
+import { getServerTier, exportWindowUntil, grantActive } from "../lib/premium.js";
 import { billingConfig, discordSkuUrl } from "../lib/billing.js";
 import { discordSubscriptionLabel } from "../lib/discordSubscription.js";
 
@@ -44,9 +45,9 @@ router.get("/:serverId", requireAuth, loadUser, requireServerAdmin, async (req, 
         accessUntil: true, gracePlan: true,
         // Котвите на 30-дневния прозорец за експорт (v55: край на абонамент през Discord).
         paidAccessEndedAt: true, trialEndsAt: true,
-        // Агенция (легаси — вече не се продава)
-        agencyId: true,
-        agency: { select: { plan: true, active: true, ownerUserId: true } },
+        // Безплатен White-label грант (3.18.0, бившите многосървърни места). `grantRef`
+        // (Stripe id на стария абонамент) нарочно не се чете — таблото няма нужда от него.
+        grantPlan: true, grantUntil: true, grantReason: true,
       },
     });
     if (!server) return res.status(404).json({ error: "Server not found" });
@@ -54,7 +55,10 @@ router.get("/:serverId", requireAuth, loadUser, requireServerAdmin, async (req, 
     const now = new Date();
     const tier = await getServerTier(req.params.serverId);
     const graceActive = !!(server.accessUntil && server.accessUntil > now);
-    const agencyCovered = !!(server.agencyId && server.agency?.active);
+    // Грантът се показва само докато е активен — честна дата, не история.
+    const grant = grantActive(server, now)
+      ? { plan: server.grantPlan, until: server.grantUntil, reason: server.grantReason }
+      : null;
     const config = billingConfig();
 
     // Откъде идват правата ДНЕС. Един източник, една дума — таблото не гадае
@@ -63,7 +67,7 @@ router.get("/:serverId", requireAuth, loadUser, requireServerAdmin, async (req, 
     if (server.planSource === "discord" && server.discordEntitlementId) source = "discord";
     else if (server.planSource === "stripe" || server.stripeSubscriptionId) source = "stripe";
     else if (server.planSource === "manual") source = "manual";
-    else if (agencyCovered) source = "agency";
+    else if (grant) source = "grant";
     else if (graceActive) source = "grace";
 
     res.json({
@@ -81,8 +85,9 @@ router.get("/:serverId", requireAuth, loadUser, requireServerAdmin, async (req, 
       // null). Таблото показва експорта по това поле, не по `isPremium`: иначе
       // правото на експорт остава на хартия точно когато е нужно (А1).
       exportUntil: exportWindowUntil(server),
-      agencyCovered,
-      agencyOwnedByMe: agencyCovered && server.agency.ownerUserId === req.user.id,
+      // Отделен от собствения план: при собствен абонамент `source` остава неговият,
+      // а грантът пак се вижда, за да знае клиентът докога е безплатният период.
+      grant,
       discord: {
         entitlementId: server.discordEntitlementId,
         skuId: server.discordSkuId,

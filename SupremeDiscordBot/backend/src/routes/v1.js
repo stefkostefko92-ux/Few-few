@@ -31,7 +31,7 @@ router.get("/server", requireApiKey("server:read"), async (req, res, next) => {
       },
     });
     if (!server) return res.json(null);
-    // Ефективен tier (agency/trial не са в суровата колона).
+    // Ефективен tier (грант/trial не са в суровата колона): преместен сървър е "whitelabel".
     const { isPremium, plan } = await getServerTier(req.params.serverId);
     // `icon` е адрес, не суров хеш — виж lib/discordCdn.js.
     res.json({ ...withIconUrl(server), isPremium, plan });

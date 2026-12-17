@@ -165,7 +165,6 @@ describe("Б18 лични данни", () => {
   it("чл. 17: идентичността излиза от копията и възстановяванията, копието на общността остава", async () => {
     prismaMock.user.findUnique.mockResolvedValue(null);
     prismaMock.server.count.mockResolvedValue(0);
-    prismaMock.agency.count.mockResolvedValue(0);
     prismaMock.shopPurchase.findMany.mockResolvedValue([]);
     prismaMock.giveaway.findMany.mockResolvedValue([]);
     prismaMock.ticketMessage.findMany.mockResolvedValue([]);

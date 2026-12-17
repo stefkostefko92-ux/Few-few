@@ -212,7 +212,7 @@ router.post("/users/:userId/mfa/reset", requireMainOwner, stepUp, async (req, re
 // ─── GET /api/admin/billing ──────────────────────────────────────────────────
 router.get("/billing", async (_req, res, next) => {
   try {
-    const [discord, stripe, agencies, grace] = await Promise.all([
+    const [discord, stripe, grace] = await Promise.all([
       prisma.server.findMany({
         where: { planSource: "discord" },
         select: { id: true, name: true, plan: true, discordEntitlementId: true, discordSkuId: true, discordSubscriptionId: true, discordSubscriptionStatus: true, discordCurrentPeriodEnd: true, premiumSince: true },
@@ -223,10 +223,6 @@ router.get("/billing", async (_req, res, next) => {
         select: { id: true, name: true, plan: true, billingInterval: true, stripeStatus: true, accessUntil: true, gracePlan: true, pastDueSince: true, premiumSince: true },
         orderBy: { premiumSince: "desc" }, take: 500,
       }),
-      prisma.agency.findMany({
-        select: { id: true, ownerUserId: true, plan: true, seatLimit: true, planSource: true, stripeStatus: true, active: true, accessUntil: true, createdAt: true, _count: { select: { servers: true } } },
-        orderBy: { createdAt: "desc" }, take: 200,
-      }).catch(() => []),
       prisma.server.count({ where: { accessUntil: { gt: new Date() } } }),
     ]);
     const lastReconcile = await prisma.auditLog.findFirst({ where: { action: "PREMIUM_GRANTED_DISCORD", metadata: { path: ["via"], equals: "reconcile" } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }).catch(() => null);
@@ -234,7 +230,6 @@ router.get("/billing", async (_req, res, next) => {
       config: billingConfig(),
       discord: discord.map((s) => ({ ...s, statusLabel: discordSubscriptionLabel(s.discordSubscriptionStatus) })),
       stripe,
-      agencies,
       graceServers: grace,
       lastReconcileGrantAt: lastReconcile?.createdAt || null,
     });
@@ -257,7 +252,7 @@ router.get("/fleet", async (_req, res, next) => {
   try {
     const entitled = await prisma.server.findMany({
       where: { customBotToken: { not: null } },
-      select: { id: true, name: true, plan: true, planSource: true, customBotName: true, agencyId: true, accessUntil: true },
+      select: { id: true, name: true, plan: true, planSource: true, customBotName: true, accessUntil: true, grantPlan: true, grantUntil: true },
       take: 500,
     });
     const health = await botCall("get", "/health");

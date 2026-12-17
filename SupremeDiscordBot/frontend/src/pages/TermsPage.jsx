@@ -8,7 +8,7 @@ export default function TermsPage() {
   const COUNTRY    = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="Terms of Service" updated="13 September 2026">
+    <LegalPage title="Terms of Service" updated="17 December 2026">
       <Seo
         title="Terms of Service — Supreme Bot"
         description="Terms of Service for Supreme Bot, the multi-tenant Discord bot SaaS platform by Carbon Stealth VCC."
@@ -106,10 +106,20 @@ export default function TermsPage() {
 
         <p><strong>5.3 No free trial; no annual plans.</strong> We do not offer free trials,
         annual billing or multi-server bundles. Every server subscribes separately, month by
-        month. Subscriptions purchased before payments moved to Discord (card subscriptions
-        processed by Stripe, Inc., and multi-server &quot;Agency&quot; plans) remain valid under the
-        terms in force at the time of purchase until cancelled; they are managed from the
-        billing portal on the Premium page and no new subscriptions of that kind are sold.</p>
+        month. Card subscriptions purchased before payments moved to Discord (processed by
+        Stripe, Inc.) remain valid under the terms in force at the time of purchase until
+        cancelled; they are managed from the billing portal on the Premium page and no new
+        subscriptions of that kind are sold.</p>
+
+        <p><strong>5.3b Agency plans have ended.</strong> The multi-server &quot;Agency&quot; plans
+        ended with version 3.18.0. Each server that held a seat in an active Agency plan when
+        the plans ended received the White-label tier free of charge for a transition period
+        lasting until the later of the end of the period already paid and at least 30 days
+        after the change took effect on our service. The exact end date is shown on the server's
+        Premium page and by the bot&apos;s /premium command. After that,
+        White-label is bought separately for each server in Discord. Agency subscriptions
+        processed by Stripe are set to stop at the end of the current period and are not
+        charged again.</p>
 
         <p><strong>5.3a Confirming an order.</strong> The paid order is placed in Discord's
         checkout, which labels the confirming button with the obligation to pay and the exact

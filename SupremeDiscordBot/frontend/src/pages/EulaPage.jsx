@@ -13,7 +13,7 @@ export default function EulaPage() {
   const COUNTRY = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="End User License Agreement (EULA)" updated="16 December 2026">
+    <LegalPage title="End User License Agreement (EULA)" updated="17 December 2026">
       <Seo
         title="End User License Agreement — Supreme Bot"
         description="End User License Agreement for Supreme Bot: SaaS access, bot deployment, premium features, white-label terms, and API usage."
@@ -42,7 +42,7 @@ export default function EulaPage() {
           <li><strong className="text-cs-text">"Premium Features"</strong> means features accessible only to Licensees with an active Premium subscription, as described in Section 7.</li>
           <li><strong className="text-cs-text">"Subscription Term"</strong> means the period during which you have an active, paid Premium subscription.</li>
           <li><strong className="text-cs-text">"Free Tier"</strong> means the no-cost access to the Service subject to the limitations described in Section 6.</li>
-          <li><strong className="text-cs-text">"White-label Bot"</strong> means the White-label-tier (or Agency-tier) feature permitting a Licensee to operate the bot under a custom Discord application token, name, and avatar.</li>
+          <li><strong className="text-cs-text">"White-label Bot"</strong> means the White-label-tier feature permitting a Licensee to operate the bot under a custom Discord application token, name, and avatar.</li>
           <li><strong className="text-cs-text">"API"</strong> means the application programming interface exposed by the backend service at port 3000.</li>
           <li><strong className="text-cs-text">"Effective Date"</strong> means the date on which you first authenticate via Discord OAuth2 or begin using the Service, whichever is earlier.</li>
         </ul>
@@ -222,10 +222,12 @@ export default function EulaPage() {
             to Section 8).
           </li>
           <li>
-            <strong className="text-cs-text">Legacy plans</strong> — multi-server
-            &quot;Agency&quot; subscriptions and annual card subscriptions purchased before
-            payments moved to Discord remain valid until cancelled under the terms in force at
-            purchase; they are no longer sold.
+            <strong className="text-cs-text">Legacy plans</strong> — annual card
+            subscriptions purchased before payments moved to Discord remain valid until
+            cancelled under the terms in force at purchase; they are no longer sold. The
+            multi-server plans ended with version 3.18.0; servers that held a seat received
+            White-label free for a transition period, as described in the Terms of Service
+            (Section 5.3b).
           </li>
         </ul>
         <p>
@@ -273,7 +275,7 @@ export default function EulaPage() {
 
       <S title="8. White-Label Bot — Special Terms">
         <p>
-          The White-label Bot feature permits Licensees on the White-label or Agency tier to operate the Service's bot
+          The White-label Bot feature permits Licensees on the White-label tier to operate the Service's bot
           functionality under a custom Discord application. The following special terms apply:
         </p>
         <p>
@@ -299,7 +301,7 @@ export default function EulaPage() {
         </p>
         <p>
           <strong className="text-cs-text">8.4 Termination.</strong>{" "}
-          Upon termination of your White-label or Agency subscription, the White-label Bot will be automatically
+          Upon termination of your White-label subscription (or the end of a free White-label transition period), the White-label Bot will be automatically
           shut down. The Licensor will destroy any stored copy of your bot token within 30 days.
         </p>
         <p>
@@ -317,8 +319,8 @@ export default function EulaPage() {
           for no other purpose. By supplying your bot token you instruct the Licensor accordingly
           and agree in writing, as those Terms require, that the Licensor will comply with the
           Developer Terms as if in your place. The Licensor keeps the token encrypted, does not
-          permit any other application to use it, stops using it when your subscription ends or
-          you remove it, and deletes it and any related API Data within 30 days (Section 8.4).
+          permit any other application to use it, stops using it when your subscription or free
+          White-label transition period ends, or you remove it, and deletes it and any related API Data within 30 days (Section 8.4).
         </p>
       </S>
 
@@ -657,7 +659,7 @@ export default function EulaPage() {
           <li>Support Server: <a href={SUPPORT} target="_blank" rel="noopener noreferrer" className="text-cs-cyan hover:underline">{SUPPORT_LABEL}</a></li>
         </ul>
         <p className="mt-4 text-xs text-cs-muted">
-          This EULA was last updated on 16 December 2026.
+          This EULA was last updated on 17 December 2026.
           It covers the {COMPANY} platform as deployed with Node.js, React, Discord.js v14,
           PostgreSQL, Redis, Discord Premium Apps and Stripe (legacy) integrations.
         </p>

@@ -2,7 +2,7 @@
 // v3.3 — плащанията са САМО през Discord (решение на собственика, 12.09.2026).
 //
 // Гейтва: (1) lib/billing.js — провайдър по подразбиране discord, Stripe продажба
-// само при stripe/both; (2) Stripe checkout (per-server + agency) → 410 при
+// само при stripe/both; (2) Stripe checkout (per-server) → 410 при
 // Discord-only, позволен при stripe; (3) GET /api/billing/config без тайни;
 // (4) GET /api/billing/:serverId — един източник на правата („source“).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -14,7 +14,6 @@ process.env.STRIPE_SECRET_KEY = "sk_test_fake";
 process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_fake";
 process.env.FRONTEND_URL = "https://supreme.example.com";
 process.env.STRIPE_PRICE_PREMIUM_MONTH = "price_pm";
-process.env.STRIPE_PRICE_AGENCY5_MONTH = "price_a5";
 process.env.DISCORD_CLIENT_ID = "app123";
 process.env.DISCORD_SKU_PREMIUM = "sku_prem";
 process.env.DISCORD_SKU_WHITELABEL = "sku_wl";
@@ -42,13 +41,11 @@ vi.mock("../middleware/auth.js", () => ({
 
 const billing = await import("../lib/billing.js");
 const stripeRouter = (await import("../routes/stripe.js")).default;
-const agencyRouter = (await import("../routes/agency.js")).default;
 const billingRouter = (await import("../routes/billing.js")).default;
 
 const app = express();
 app.use(express.json());
 app.use("/api/stripe", stripeRouter);
-app.use("/api/agency", agencyRouter);
 app.use("/api/billing", billingRouter);
 
 beforeEach(() => { vi.resetAllMocks(); delete process.env.BILLING_PROVIDER; });
@@ -76,12 +73,13 @@ describe("lib/billing — провайдърът", () => {
     expect(billing.discordPurchasesEnabled()).toBe(true);
   });
 
-  it("каталогът е САМО месечен и само Premium/White-label (Discord няма годишни, Agency не се мапва)", () => {
+  it("каталогът е САМО месечен и само Premium/White-label (Discord няма годишни)", () => {
     expect(Object.keys(billing.DISCORD_PLANS)).toEqual(["premium", "whitelabel"]);
     for (const p of Object.values(billing.DISCORD_PLANS)) {
       expect(Object.keys(p)).toEqual(["label", "monthlyEur"]);
     }
-    expect(billing.discordSkuFor("agency5")).toBeNull();
+    // Само двата плана имат SKU; всичко друго (вкл. free) → null, не чужд SKU.
+    expect(billing.discordSkuFor("free")).toBeNull();
   });
 
   it("магазинът и SKU адресите са по официалния формат", () => {
@@ -108,15 +106,6 @@ describe("Stripe checkout при Discord-only", () => {
     expect(res.body.store).toBe("https://discord.com/application-directory/app123/store");
     expect(stripeInstance.checkout.sessions.create).not.toHaveBeenCalled();
     expect(prismaMock.server.findUnique).not.toHaveBeenCalled();
-  });
-
-  it("agency checkout → 410, без Stripe повикване", async () => {
-    const res = await request(app)
-      .post("/api/agency/checkout")
-      .send({ plan: "agency5", interval: "month", withdrawalConsent: true });
-    expect(res.status).toBe(410);
-    expect(res.body.code).toBe("STRIPE_PURCHASES_DISABLED");
-    expect(stripeInstance.checkout.sessions.create).not.toHaveBeenCalled();
   });
 
   it("при BILLING_PROVIDER=stripe гардът пропуска (стига до валидацията на тялото)", async () => {
@@ -159,7 +148,8 @@ describe("GET /api/billing/:serverId — един източник на прав
     discordEntitlementId: null, discordSkuId: null, discordSubscriptionId: null,
     discordSubscriptionStatus: null, discordCurrentPeriodEnd: null,
     stripeSubscriptionId: null, stripeStatus: null, stripeCustomerId: null,
-    accessUntil: null, gracePlan: null, agencyId: null, agency: null,
+    accessUntil: null, gracePlan: null,
+    grantPlan: null, grantUntil: null, grantReason: null,
   };
 
   it("discord → source=discord, статусът е етикет по документацията", async () => {
@@ -185,17 +175,18 @@ describe("GET /api/billing/:serverId — един източник на прав
     expect(res.body.stripe).toMatchObject({ legacy: true, status: "active", portalAvailable: true });
   });
 
-  it("гратис след отмяна → source=grace; агенция → source=agency", async () => {
+  it("гратис след отмяна → source=grace; безплатен White-label грант → source=grant (3.18.0)", async () => {
     const future = new Date(Date.now() + 86400000);
     prismaMock.server.findUnique.mockResolvedValue({ ...base, isPremium: true, accessUntil: future, gracePlan: "premium" });
     let res = await request(app).get("/api/billing/s1");
     expect(res.body.source).toBe("grace");
     expect(res.body.graceActive).toBe(true);
+    expect(res.body.grant).toBeNull();
 
-    prismaMock.server.findUnique.mockResolvedValue({ ...base, agencyId: "ag1", agency: { plan: "agency5", active: true, ownerUserId: "u1" } });
+    prismaMock.server.findUnique.mockResolvedValue({ ...base, isPremium: true, grantPlan: "whitelabel", grantUntil: future, grantReason: "agency_ended" });
     res = await request(app).get("/api/billing/s1");
-    expect(res.body.source).toBe("agency");
-    expect(res.body.agencyOwnedByMe).toBe(true);
+    expect(res.body.source).toBe("grant");
+    expect(res.body.grant).toEqual({ plan: "whitelabel", until: future.toISOString(), reason: "agency_ended" });
   });
 
   // А1 (docs/LAUNCH_READINESS_SPEC.md): таблото показва експорта, докато трае

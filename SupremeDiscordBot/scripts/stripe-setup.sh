@@ -5,8 +5,9 @@
 #   1. Продукти + цени (месечни и годишни) за всички тарифи:
 #        Premium      €4.99/мес · €49/год
 #        White-label  €9.99/мес · €99/год
-#        Agency 5     €19.99/мес · €199/год   (до 5 сървъра)
-#        Agency 10    €39.99/мес · €399/год   (до 10 сървъра)
+#      (3.18.0: многосървърните планове са махнати — скриптът не създава техни
+#      продукти и цени и ги маха от портала; старите им STRIPE_PRICE_* остават в
+#      backend/.env само като легаси маркери, виж backend/.env.example)
 #      → отпечатва STRIPE_PRICE_* за backend/.env (имената съвпадат с lib/premium.js)
 #      Ценова ПРОМЯНА: Stripe цените са неизменими — при разминаване в сумата
 #      скриптът създава НОВА цена и МЕСТИ lookup key-а върху нея
@@ -27,7 +28,7 @@
 set -euo pipefail
 
 # ЛЕГАСИ (v3.3, решение на собственика 12.09.2026): новите абонаменти се продават
-# САМО през Discord Premium Apps — без годишни, без Agency, без пробен период
+# САМО през Discord Premium Apps — без годишни, без пробен период
 # (lib/billing.js). Този скрипт създава точно тях, затова по подразбиране ОТКАЗВА.
 # Пуска се само съзнателно, за поддръжка на заварените Stripe абонати.
 if [ "${LEGACY_STRIPE_SETUP:-0}" != "1" ]; then
@@ -104,23 +105,19 @@ ensure_tier() { # $1=key_base $2=name $3=desc $4=month_cents $5=year_cents
 }
 
 echo "→ Създавам/проверявам тарифите..."
-PREMIUM=$(ensure_tier    supreme_premium    "Supreme Bot Premium"     "Up to 50 panels/forms, AI auto-replies, verification, giveaways, webhooks, REST API, unlimited retention. Per server." 499   4900)
+PREMIUM=$(ensure_tier    supreme_premium    "Supreme Bot Premium"     "Up to 50 panels/forms, verification, giveaways, webhooks, REST API, unlimited retention. Per server." 499   4900)
 WHITELABEL=$(ensure_tier supreme_whitelabel "Supreme Bot White-label" "Premium + white-label custom bot (your own Discord bot token, your brand). Per server."                          999  9900)
-AGENCY5=$(ensure_tier    supreme_agency5    "Supreme Bot Agency 5"    "White-label tier for up to 5 servers, one subscription, reseller-friendly."                                       1999 19900)
-AGENCY10=$(ensure_tier   supreme_agency10   "Supreme Bot Agency 10"   "White-label tier for up to 10 servers, one subscription, reseller-friendly."                                      3999 39900)
 
 # 4 полета: нов месечен | нов годишен | стар месечен | стар годишен
 # (старите са празни, когато сумата не се е променила)
 IFS='|' read -r PREM_M PREM_Y PREM_OM PREM_OY <<< "$PREMIUM"
 IFS='|' read -r WL_M   WL_Y   WL_OM   WL_OY   <<< "$WHITELABEL"
-IFS='|' read -r A5_M   A5_Y   A5_OM   A5_OY   <<< "$AGENCY5"
-IFS='|' read -r A10_M  A10_Y  A10_OM  A10_OY  <<< "$AGENCY10"
 echo "  ✓ Тарифите са готови (цените са с включен ДДС)."
 
 # ─── 1б. Customer Portal конфигурация (plan switch Premium↔White-label) ──────
 # Без изрична конфигурация порталът по подразбиране позволява само отказ/карта —
 # смяна на план е ИЗКЛЮЧЕНА, т.е. съществуващ абонат няма път за upgrade.
-# Създаваме конфигурация със subscription_update за 4-те продукта и я подаваме
+# Създаваме конфигурация със subscription_update за 2-та продукта и я подаваме
 # от backend-а (STRIPE_PORTAL_CONFIGURATION_ID) при създаване на portal сесия.
 #
 # cancellation_reason: churn анкета при отказ — Stripe събира причината и я
@@ -148,7 +145,6 @@ PORTAL_ID=$(curl -sS "${AUTH[@]}" "$API/billing_portal/configurations?limit=100"
 if [ -z "$PORTAL_ID" ]; then
   echo "→ Създавам Customer Portal конфигурация (plan switch)..."
   PREM_PROD=$(product_of_price "$PREM_M"); WL_PROD=$(product_of_price "$WL_M")
-  A5_PROD=$(product_of_price "$A5_M");     A10_PROD=$(product_of_price "$A10_M")
   PORTAL_ID=$(curl -sS "${AUTH[@]}" "$API/billing_portal/configurations" \
     -d "business_profile[headline]=Supreme Bot — manage your subscription" \
     -d "features[invoice_history][enabled]=true" \
@@ -170,12 +166,6 @@ if [ -z "$PORTAL_ID" ]; then
     -d "features[subscription_update][products][1][product]=$WL_PROD" \
     -d "features[subscription_update][products][1][prices][]=$WL_M" \
     -d "features[subscription_update][products][1][prices][]=$WL_Y" \
-    -d "features[subscription_update][products][2][product]=$A5_PROD" \
-    -d "features[subscription_update][products][2][prices][]=$A5_M" \
-    -d "features[subscription_update][products][2][prices][]=$A5_Y" \
-    -d "features[subscription_update][products][3][product]=$A10_PROD" \
-    -d "features[subscription_update][products][3][prices][]=$A10_M" \
-    -d "features[subscription_update][products][3][prices][]=$A10_Y" \
     -d "metadata[marker]=$PORTAL_MARKER" \
     | jq_id bpc)
   [ -n "$PORTAL_ID" ] && echo "  ✓ Portal конфигурация: $PORTAL_ID" \
@@ -200,9 +190,11 @@ else
   # Идемпотентен ъпдейт №2: plan-switch цените. При ценова промяна старата
   # конфигурация сочи СТАРИТЕ price id-та → порталът би предлагал смяна към
   # старите (по-скъпи) цени. Пренаписваме subscription_update с ТЕКУЩИТЕ.
+  # Масивът `products` се подава наново с ТОЧНО двата продукта, за да отпаднат от
+  # вече създаден портал и продуктите на махнатите многосървърни планове (3.18.0).
+  # Провери след пускането в Dashboard → Billing → Customer portal, че са само два.
   echo "→ Обновявам plan-switch цените върху $PORTAL_ID ..."
   PREM_PROD=$(product_of_price "$PREM_M"); WL_PROD=$(product_of_price "$WL_M")
-  A5_PROD=$(product_of_price "$A5_M");     A10_PROD=$(product_of_price "$A10_M")
   curl -sS "${AUTH[@]}" "$API/billing_portal/configurations/$PORTAL_ID" \
     -d "features[subscription_update][enabled]=true" \
     -d "features[subscription_update][default_allowed_updates][]=price" \
@@ -212,13 +204,7 @@ else
     -d "features[subscription_update][products][0][prices][]=$PREM_Y" \
     -d "features[subscription_update][products][1][product]=$WL_PROD" \
     -d "features[subscription_update][products][1][prices][]=$WL_M" \
-    -d "features[subscription_update][products][1][prices][]=$WL_Y" \
-    -d "features[subscription_update][products][2][product]=$A5_PROD" \
-    -d "features[subscription_update][products][2][prices][]=$A5_M" \
-    -d "features[subscription_update][products][2][prices][]=$A5_Y" \
-    -d "features[subscription_update][products][3][product]=$A10_PROD" \
-    -d "features[subscription_update][products][3][prices][]=$A10_M" \
-    -d "features[subscription_update][products][3][prices][]=$A10_Y" >/dev/null \
+    -d "features[subscription_update][products][1][prices][]=$WL_Y" >/dev/null \
     && echo "  ✓ Plan-switch цените са актуални." \
     || echo "  ⚠ Ъпдейтът на цените не мина — провери ръчно в Dashboard → Billing → Customer portal."
 fi
@@ -283,10 +269,6 @@ env_line STRIPE_PRICE_PREMIUM_MONTH    "$PREM_M" "$PREM_OM"
 env_line STRIPE_PRICE_PREMIUM_YEAR     "$PREM_Y" "$PREM_OY"
 env_line STRIPE_PRICE_WHITELABEL_MONTH "$WL_M"   "$WL_OM"
 env_line STRIPE_PRICE_WHITELABEL_YEAR  "$WL_Y"   "$WL_OY"
-env_line STRIPE_PRICE_AGENCY5_MONTH    "$A5_M"   "$A5_OM"
-env_line STRIPE_PRICE_AGENCY5_YEAR     "$A5_Y"   "$A5_OY"
-env_line STRIPE_PRICE_AGENCY10_MONTH   "$A10_M"  "$A10_OM"
-env_line STRIPE_PRICE_AGENCY10_YEAR    "$A10_Y"  "$A10_OY"
 echo "  STRIPE_PORTAL_CONFIGURATION_ID=${PORTAL_ID:-<виж Dashboard>}"
 echo ""
 echo "══ РЪЧНИ стъпки (Dashboard/НАП — API не ги покрива) ══"

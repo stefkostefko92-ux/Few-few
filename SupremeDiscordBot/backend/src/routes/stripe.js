@@ -3,26 +3,37 @@ import { Router } from "express";
 import Stripe from "stripe";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
-import { stripePriceId, planFromStripePrice, PLANS, syncAgencyServersPaidFlag, syncServerPaidFlag, getServerTier, LIVE_OWN_SUB_STATUSES } from "../lib/premium.js";
+import { stripePriceId, planFromStripePrice, getServerTier, LIVE_OWN_SUB_STATUSES } from "../lib/premium.js";
+import { paidThroughFromSubscription } from "../lib/stripePaidThrough.js";
+import {
+  isLegacyAgencySubscription, isLegacyAgencyInvoice, isLegacyAgencyCheckout, isLegacyAgencyCustomer,
+  legacyAgencyPriceTier, sunsetPaidThrough, legacyPaymentCovered, LEGACY_AGENCY_AUDIT, SUNSET_AUDIT_ACTION,
+} from "../lib/legacyAgency.js";
+import { alertOwner } from "../lib/securityAlerts.js";
 import { dmUser, reconcileWhitelabel } from "../services/botNotifier.js";
 import { stripePurchasesEnabled, discordStoreUrl } from "../lib/billing.js";
 
-// Single-server tiers sold via the per-server checkout. Agency (multi-server)
-// plans are sold through /api/agency (routes/agency.js).
+// Тарифите на сървърния checkout — единствените, които Stripe дава на сървър.
 const SERVER_PLANS = ["premium", "whitelabel"];
 
-// Agency subscription lookup (mirrors findServerForSubscription).
-async function findAgencyForSub(sub) {
-  const byId = await prisma.agency.findFirst({ where: { stripeSubscriptionId: sub.id } });
-  if (byId) return byId;
-  const agencyId = sub.metadata?.agencyId;
-  return agencyId ? prisma.agency.findUnique({ where: { id: agencyId } }) : null;
+/**
+ * { plan, interval } по цена — само сървърни тарифи.
+ *
+ * Легаси агенционна цена (смяна през портала) → White-label (спец Д6): същият
+ * ранг като старото място, а не тихият резервен Premium. Непозната или
+ * несървърна тарифа → null (вика се drift guard-ът).
+ */
+function serverTierFromPrice(priceId) {
+  const legacy = legacyAgencyPriceTier(priceId);
+  if (legacy) return legacy;
+  const tier = planFromStripePrice(priceId);
+  return tier && SERVER_PLANS.includes(tier.plan) ? tier : null;
 }
 
 // Resolve { plan, interval } for a Stripe subscription/invoice from its price.
 function planFromSubscription(sub) {
   const priceId = sub?.items?.data?.[0]?.price?.id;
-  return planFromStripePrice(priceId);
+  return serverTierFromPrice(priceId);
 }
 function planFromInvoice(invoice) {
   // API 2026-06-24.dahlia (Basil+) moved the price off invoice line items into
@@ -31,7 +42,7 @@ function planFromInvoice(invoice) {
     (l) => l?.pricing?.price_details?.price || l?.price?.id
   );
   const priceId = line?.pricing?.price_details?.price || line?.price?.id;
-  return planFromStripePrice(priceId);
+  return serverTierFromPrice(priceId);
 }
 
 const router = Router();
@@ -106,8 +117,7 @@ router.post(
     });
   }
 
-  // Tier + billing interval (default: Premium monthly). Agency plans are not
-  // sold here — they are account-level (routes/agency.js).
+  // Tier + billing interval (default: Premium monthly).
   const plan = SERVER_PLANS.includes(req.body?.plan) ? req.body.plan : "premium";
   const interval = req.body?.interval === "year" ? "year" : "month";
   const priceId = stripePriceId(plan, interval);
@@ -321,9 +331,6 @@ router.post(
 // (Продавача, 07.08.2026)
 const LIVE_SUBSCRIPTION_STATUSES = new Set(["active", "trialing"]);
 
-// Местата по agency план — единственият източник на истина при активация.
-const AGENCY_SEATS = { agency5: 5, agency10: 10 };
-
 /** id-то на абонамента от фактура (SDK 22.x: няма скаларно invoice.subscription). */
 function subscriptionIdFromInvoice(invoice) {
   return invoice?.parent?.subscription_details?.subscription || null;
@@ -405,34 +412,8 @@ function keepStickyStatus(current, next) {
   return STICKY_STATUSES.has(String(current || "").toLowerCase()) ? current : next;
 }
 
-/**
- * Край на платения период. В API 2026-06-24.dahlia `current_period_end` живее
- * на нивото на subscription ITEM, не на самия абонамент (същото откритие като
- * в GET /status/:serverId) — затова четем оттам и вземаме най-късния елемент.
- * `cancel_at` печели, ако Stripe вече е насрочил края — и това наистина е така,
- * а не само в текста.
- *
- * ДЕФЕКТЪТ (червен екип, 07.08.2026): коментарът обещаваше приоритет на
- * `cancel_at`, но кодът пишеше `items… || cancel_at`, тоест го достигаше САМО
- * когато items не дадат нищо. При насрочена ранна отмяна (`cancel_at` преди
- * края на периода) достъпът се даваше до по-късната дата — раздавахме повече,
- * отколкото сме обещали. Правилната посока при две валидни дати е ПО-РАННАТА:
- * достъпът свършва, когато абонаментът свършва.
- *
- * @returns {Date|null}
- */
-function paidThroughFromSubscription(sub) {
-  const periodEnd = sub?.items?.data?.reduce(
-    (max, it) => Math.max(max, Number(it?.current_period_end) || 0),
-    0,
-  ) || 0;
-  const cancelAt = Number(sub?.cancel_at) || 0;
-  // И двете налични → по-ранната. Само едната → тя.
-  const seconds = periodEnd && cancelAt ? Math.min(periodEnd, cancelAt) : (periodEnd || cancelAt);
-  if (!seconds) return null;
-  const at = new Date(seconds * 1000);
-  return Number.isFinite(at.getTime()) ? at : null;
-}
+// Краят на платения период (`paidThroughFromSubscription`) живее в
+// lib/stripePaidThrough.js — същата логика ползва и agency-sunset стъпката.
 
 /**
  * Отменя абонамента в Stripe веднага (refund/chargeback).
@@ -458,6 +439,47 @@ async function cancelSubscriptionNow(subscriptionId, why) {
     if (err?.code === "resource_missing" || err?.statusCode === 404) return false;
     throw err;
   }
+}
+
+// ─── Легаси пазач за бившите Agency абонаменти (3.18.0, спец раздел Д) ───────
+// Таблицата с агенциите я няма; абонаментите и клиентите в Stripe — още да.
+// Пазачът не дава и не отнема права: спира таксуването, пише одит и алармира.
+// Пари не връща (решение б) — refund-ът е ръчен, в Stripe Dashboard.
+
+/** Статуси, при които абонаментът вече не може да таксува — няма какво да се спира. */
+const ENDED_SUBSCRIPTION_STATUSES = new Set(["canceled", "incomplete_expired"]);
+
+/**
+ * Абонаментите на агенционен клиент, или null, ако клиентът не е агенционен.
+ * Липсващ/изтрит клиент → null (окончателен отговор); мрежова грешка → хвърля
+ * (Stripe ретрайва — по-добре от тихо пропуснато спиране на таксуване).
+ */
+async function legacyAgencyCustomerSubscriptions(customerId) {
+  if (!customerId) return null;
+  let customer;
+  try {
+    customer = await stripe.customers.retrieve(String(customerId));
+  } catch (err) {
+    if (err?.code === "resource_missing" || err?.statusCode === 404) return null;
+    throw err;
+  }
+  if (!isLegacyAgencyCustomer(customer)) return null;
+
+  // Всички абонаменти на клиента (и отменените — за пълен одит). Страниране
+  // ръчно: `autoPagingToArray` живее на promise-а, не на резултата.
+  const subscriptions = [];
+  let startingAfter;
+  for (let page = 0; page < 20; page++) {
+    const list = await stripe.subscriptions.list({
+      customer: String(customerId), status: "all", limit: 100,
+      ...(startingAfter && { starting_after: startingAfter }),
+    });
+    const data = Array.isArray(list?.data) ? list.data : [];
+    subscriptions.push(...data);
+    if (!list?.has_more || data.length === 0) break;
+    startingAfter = data[data.length - 1].id;
+  }
+  return subscriptions;
 }
 
 router.post("/webhook", requireStripe, async (req, res) => {
@@ -551,52 +573,96 @@ router.post("/webhook", requireStripe, async (req, res) => {
     }
   }
 
+  // Легаси пазач: един одит ред, идемпотентен по event.id. Без сървър и без
+  // платежен лог — бившата агенция няма ред в нашата база.
+  function legacyAudit(action, targetId, metadata) {
+    return runOnce(async (tx) => {
+      await tx.auditLog.create({
+        data: { actorTag: "STRIPE", action, targetId: targetId ?? null, metadata: { eventId: event.id, ...metadata } },
+      });
+    });
+  }
+
+  // Аларма към собственика. Видът носи id-то на обекта, за да не я глътне
+  // 15-минутният дросел на alertOwner при второ такова събитие. Никога не хвърля.
+  function legacyAlert(objectId, title, description) {
+    return Promise.resolve(alertOwner(`agency-legacy:${objectId}`, title, description)).catch(() => false);
+  }
+
+  // Д3 — събитие по бивш агенционен абонамент: само одит, 200.
+  function legacySubscriptionEvent(sub) {
+    return legacyAudit(LEGACY_AGENCY_AUDIT.EVENT, sub?.id, {
+      type: event.type, subscriptionId: sub?.id ?? null, status: sub?.status ?? null,
+    });
+  }
+  function legacyInvoiceEvent(invoice) {
+    const subId = subscriptionIdFromInvoice(invoice);
+    return legacyAudit(LEGACY_AGENCY_AUDIT.EVENT, subId, {
+      type: event.type, subscriptionId: subId, status: invoice?.status ?? null, invoiceId: invoice?.id ?? null,
+    });
+  }
+
+  /**
+   * Пълен refund или спор по бивш агенционен клиент, когато нито един сървър
+   * няма този Stripe клиент (Д5). Спира всеки жив абонамент, пише одит и
+   * алармира. Грантовете НЕ се пипат — собственикът решава през админа.
+   * @returns {Promise<boolean>} true, ако клиентът е агенционен и е обработен
+   */
+  async function legacyAgencyMoneyBack(customerId, action, extra) {
+    const subscriptions = await legacyAgencyCustomerSubscriptions(customerId);
+    if (!subscriptions) return false;
+    const subscriptionIds = subscriptions.map((s) => s.id).filter(Boolean);
+    const toCancel = subscriptions.filter((s) => !ENDED_SUBSCRIPTION_STATUSES.has(s.status)).map((s) => s.id);
+    const serversWithGrant = subscriptionIds.length
+      ? (await prisma.server.findMany({
+          where: { grantRef: { in: subscriptionIds } },
+          select: { id: true },
+        })).map((s) => s.id)
+      : [];
+
+    const did = await legacyAudit(action, String(customerId), {
+      customerId: String(customerId), subscriptionIds, serversWithGrant, ...extra,
+    });
+    if (did) {
+      await legacyAlert(
+        `${action}:${customerId}`,
+        action === LEGACY_AGENCY_AUDIT.DISPUTE ? "Dispute on a former Agency customer" : "Full refund on a former Agency customer",
+        `Stripe customer ${customerId} (former Agency plan). Its live subscriptions are being canceled now; ` +
+          `no rights were changed. Servers with a White-label grant from these subscriptions: ` +
+          `${serversWithGrant.length ? serversWithGrant.join(", ") : "none"}. ` +
+          "Decide in the admin panel whether to remove their grant.",
+      );
+    }
+    // Извън транзакцията и при всеки опит (и при ретрай след 500): отмяната е
+    // идемпотентна, а пропусната отмяна значи ново таксуване по върната карта.
+    for (const id of toCancel) await cancelSubscriptionNow(id, `${action} ${customerId}`);
+    return true;
+  }
+
   try {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object;
 
-        // Agency (multi-server) checkout → activate the Agency, not a server.
-        if (session.metadata?.kind === "agency" && session.metadata?.agencyId) {
-          const agencyId = session.metadata.agencyId;
-          // Същият гард като при сървърния клон — тук изобщо липсваше, значи
-          // неплатена agency сесия активираше агенция с до 10 сървъра.
-          if (!PAID_SESSION_STATUSES.has(session.payment_status)) {
-            console.warn(
-              `⚠️  agency checkout ${agencyId} с payment_status=${session.payment_status} — пропускам активацията`
-            );
-            break;
-          }
-          const did = await runOnce(async (tx) => {
-            await tx.agency.update({
-              where: { id: agencyId },
-              data: {
-                active: true,
-                stripeSubscriptionId: session.subscription || undefined,
-                stripeStatus: "active",
-                billingInterval: session.metadata.interval === "year" ? "year" : "month",
-                // Планът и местата идват от МЕТАДАННИТЕ на платената сесия.
-                // Досега се четяха от реда Agency, който agency.js мутира при
-                // ВСЯКО отваряне на checkout (pending редът се преизползва):
-                // отваряш agency10, не плащаш, отваряш agency5 (редът става 5),
-                // плащаш първия таб → Stripe таксува 39,99 €, а получаваш 5
-                // места. И обратното. (Продавача, 07.08.2026)
-                ...(AGENCY_SEATS[session.metadata.plan] && {
-                  plan: session.metadata.plan,
-                  seatLimit: AGENCY_SEATS[session.metadata.plan],
-                }),
-                pastDueSince: null,
-              },
-            });
+        // Легаси: агенционен checkout не може да се случи (410 от 3.3, Agency е
+        // махнат в 3.18.0). Случи ли се — права НЯМА; одит и аларма (Д4).
+        if (isLegacyAgencyCheckout(session)) {
+          const did = await legacyAudit(LEGACY_AGENCY_AUDIT.CHECKOUT, session.id, {
+            type: event.type,
+            sessionId: session.id ?? null,
+            subscriptionId: session.subscription ?? null,
+            customerId: session.customer ?? null,
+            paymentStatus: session.payment_status ?? null,
           });
           if (did) {
-            // Активацията прави покритите сървъри платени → синхронизирай
-            // суровата isPremium колона (четци на суровата колона: bot config,
-            // dashboard, panel функции). Извън runOnce — след commit-а.
-            await syncAgencyServersPaidFlag(agencyId).catch(() => {});
-            // Активирана агенция → член-сървъри с токен вдигат бранд бот сега.
-            reconcileWhitelabel();
-            console.log(`✅ Agency ${agencyId} activated`);
+            await legacyAlert(
+              `checkout:${session.id}`,
+              "Agency checkout completed after the Agency plan ended",
+              `Checkout session ${session.id} (customer ${session.customer ?? "unknown"}, ` +
+                `subscription ${session.subscription ?? "none"}, payment ${session.payment_status ?? "unknown"}) ` +
+                "carries the removed Agency plan. No rights were granted. " +
+                "Cancel the subscription and refund it in the Stripe Dashboard if money was taken.",
+            );
           }
           break;
         }
@@ -699,49 +765,45 @@ router.post("/webhook", requireStripe, async (req, res) => {
         const invoice = event.data.object;
         const customer = invoice.customer;
 
-        // Agency invoice → keep the agency active (recurring payment).
-        const agency = await prisma.agency.findFirst({ where: { stripeCustomerId: String(customer) } });
-        if (agency) {
-          // Същият гард като сървърния път по-долу — липсваше само тук, а
-          // асиметрията е дупка: Stripe ретрайва webhook-и с дни и доставя
-          // извън ред, значи закъснял `invoice.paid` след refund/chargeback
-          // връщаше `active: true` + `stripeStatus: "active"` върху агенция,
-          // която току-що беше отнета — и то безсрочно, защото нищо после не я
-          // сваля. Agency 10 е €399/година върху 10 сървъра.
-          // (Продавача, одит 07.08.2026)
-          const agencySub = await liveSubscription(subscriptionIdFromInvoice(invoice));
-          if (!agencySub) {
-            console.warn(
-              `⚠️ invoice.paid за агенция ${agency.id}: абонаментът вече не е активен — НЕ провизирам (закъсняло/повторно събитие)`,
-            );
-            break;
-          }
-          const did = await runOnce(async (tx) => {
-            await tx.agency.update({ where: { id: agency.id }, data: { active: true, stripeStatus: "active", pastDueSince: null } });
-            // Този `break` по-долу прескачаше `paymentLog.create` в сървърния клон,
-            // значи ВСЯКО agency плащане липсваше във финансовия регистър — а
-            // `calculateMRR()` (routes/admin.js) агрегира точно `paymentLog`.
-            // Резултат: agency приходите не се виждаха никъде в отчета.
-            //
-            // `stripeInvoiceId` е @unique — при повторно доставяне на същия invoice
-            // записът пада с P2002 и `runOnce` го хваща като „вече обработено".
-            await tx.paymentLog.create({
-              data: {
-                agencyId: agency.id,
-                stripeInvoiceId: invoice.id,
-                amount: invoice.amount_paid,
-                currency: invoice.currency || "eur",
-                status: "paid",
-                description: "Agency subscription payment",
-              },
-            });
+        // Легаси: плащане по бивш агенционен абонамент (Д2). Права НЯМА и запис
+        // в servers/payment_logs няма; таксуването спира веднага. Покрито ли е
+        // плащането от безплатния White-label грант, решава одит редът на
+        // sunset стъпката: период, почнал преди платено-до, е покрит.
+        if (isLegacyAgencyInvoice(invoice)) {
+          const subId = subscriptionIdFromInvoice(invoice);
+          const sunsetRows = subId
+            ? await prisma.auditLog.findMany({
+                where: { action: SUNSET_AUDIT_ACTION, metadata: { path: ["subscriptionId"], equals: subId } },
+                select: { metadata: true },
+                orderBy: { createdAt: "desc" },
+                take: 20,
+              })
+            : [];
+          const paidThrough = sunsetPaidThrough(sunsetRows, subId);
+          const covered = legacyPaymentCovered(invoice, paidThrough);
+          const action = covered ? LEGACY_AGENCY_AUDIT.PAYMENT_COVERED : LEGACY_AGENCY_AUDIT.PAYMENT_UNCOVERED;
+
+          const did = await legacyAudit(action, subId, {
+            type: event.type,
+            subscriptionId: subId,
+            invoiceId: invoice.id ?? null,
+            customerId: customer ? String(customer) : null,
+            amountPaid: invoice.amount_paid ?? null,
+            currency: invoice.currency || null,
+            paidThrough: paidThrough ? paidThrough.toISOString() : null,
           });
-          // Recovery от past_due обратно в active → покритите сървъри пак стават
-          // платени; синхронизирай суровата колона (симетрично на cancel пътя).
-          if (did) {
-            await syncAgencyServersPaidFlag(agency.id).catch(() => {});
-            reconcileWhitelabel(); // tier на членовете се промени → сверявай бранд ботовете
+          if (did && !covered) {
+            await legacyAlert(
+              `payment:${invoice.id}`,
+              "Payment on a former Agency subscription without rights",
+              `Invoice ${invoice.id} (subscription ${subId ?? "unknown"}, customer ${customer ?? "unknown"}) ` +
+                `was paid (${invoice.amount_paid ?? "?"} ${String(invoice.currency || "").toUpperCase()} in cents), ` +
+                "but the Agency plan has ended and this payment is not covered by the free White-label period. " +
+                "The subscription is being canceled now. Refund it in the Stripe Dashboard — the code never refunds.",
+            );
           }
+          // Извън транзакцията и при всеки опит: идемпотентна отмяна, без refund.
+          await cancelSubscriptionNow(subId, `legacy agency invoice ${invoice.id}`);
           break;
         }
 
@@ -844,6 +906,13 @@ router.post("/webhook", requireStripe, async (req, res) => {
       case "invoice.payment_failed": {
         const invoice = event.data.object;
 
+        // Легаси: бивш агенционен абонамент → само одит (Д3). Без ЛС, без права,
+        // без платежен лог — не е на нито един сървър.
+        if (isLegacyAgencyInvoice(invoice)) {
+          await legacyInvoiceEvent(invoice);
+          break;
+        }
+
         // ЗАСТОЯЛО СЪБИТИЕ не бива да сваля жив платец.
         //
         // `invoice.paid` вече иска абонаментът да е жив СЕГА, а този клон
@@ -859,18 +928,6 @@ router.post("/webhook", requireStripe, async (req, res) => {
           console.warn(
             `⚠️ invoice.payment_failed за ${invoice.customer}: абонаментът е ${failedSub.status} — застояло/повторно събитие, НЕ свалям`,
           );
-          break;
-        }
-
-        // Agency dunning: mark past_due (grace); unpaid/canceled later deactivates.
-        const agency = await prisma.agency.findFirst({ where: { stripeCustomerId: String(invoice.customer) } });
-        if (agency) {
-          await runOnce(async (tx) => {
-            await tx.agency.update({
-              where: { id: agency.id },
-              data: { stripeStatus: "past_due", ...(agency.pastDueSince ? {} : { pastDueSince: new Date() }) },
-            });
-          });
           break;
         }
 
@@ -946,48 +1003,15 @@ router.post("/webhook", requireStripe, async (req, res) => {
       case "customer.subscription.deleted": {
         const sub = event.data.object;
 
-        // v40 — докога е платено. При ОТМЯНА местата/планът живеят дотогава.
-        const paidThrough = paidThroughFromSubscription(sub);
-
-        // Agency subscription ended → местата остават до края на платения
-        // период (`active` пада чак когато accessUntil мине — виж jobs/dunning).
-        const agency = await findAgencyForSub(sub);
-        if (agency) {
-          // Върнати пари → без гратис. Статусът е записан от charge.refunded /
-          // charge.dispute.created, които идват ПРЕДИ или СЛЕД това събитие —
-          // затова и там зануляваме accessUntil (двупосочна защита).
-          // Гратис само ако периодът е бил ПЛАТЕН (виж PAID_PERIOD_STATUSES).
-          // Изчерпан дунинг (`past_due` → `unpaid`) не е „отмяна“, а неплащане.
-          const graceUntil = periodWasPaid(agency.stripeStatus) && paidThrough && paidThrough > new Date()
-            ? paidThrough
-            : null;
-
-          const did = await runOnce(async (tx) => {
-            await tx.agency.update({
-              where: { id: agency.id },
-              data: {
-                active: !!graceUntil,
-                accessUntil: graceUntil,
-                stripeStatus: keepStickyStatus(agency.stripeStatus, "canceled"),
-                stripeSubscriptionId: null,
-                pastDueSince: null,
-              },
-            });
-          });
-          if (did) {
-            // Край на агенцията → покритите сървъри губят платения tier.
-            // Recompute: сървър със СОБСТВЕН план остава premium, иначе → free.
-            // При активен гратис агенцията още е `active`, значи нищо не пада.
-            await syncAgencyServersPaidFlag(agency.id).catch(() => {});
-            reconcileWhitelabel(); // отмяна/grace на агенция → сверявай бранд ботовете
-            console.log(
-              graceUntil
-                ? `⏳ Agency ${agency.id} отменена — местата живеят до ${graceUntil.toISOString()}`
-                : `❌ Agency ${agency.id} subscription canceled`,
-            );
-          }
+        // Легаси: бивш агенционен абонамент → само одит (Д3). Грантът на
+        // преместените сървъри е отделен и не зависи от този абонамент.
+        if (isLegacyAgencySubscription(sub)) {
+          await legacySubscriptionEvent(sub);
           break;
         }
+
+        // v40 — докога е платено. При ОТМЯНА планът живее дотогава.
+        const paidThrough = paidThroughFromSubscription(sub);
 
         // B4 — lookup с fallback по sub.metadata.serverId (out-of-order).
         const server = await findServerForSubscription(sub);
@@ -1061,57 +1085,9 @@ router.post("/webhook", requireStripe, async (req, res) => {
       case "customer.subscription.updated": {
         const sub = event.data.object;
 
-        // Agency subscription status change (active/past_due/unpaid/canceled).
-        const agencyForSub = await findAgencyForSub(sub);
-        if (agencyForSub) {
-          const onA = ["active", "trialing"].includes(sub.status);
-          const offA = ["unpaid", "incomplete_expired", "canceled", "paused"].includes(sub.status);
-          const tierA = planFromSubscription(sub); // agency5 | agency10
-          const newSeatLimit = onA && tierA && PLANS[tierA.plan] ? PLANS[tierA.plan].maxServers : null;
-          let droppedIds = [];
-          await runOnce(async (tx) => {
-            await tx.agency.update({
-              where: { id: agencyForSub.id },
-              data: {
-                ...(agencyForSub.stripeSubscriptionId ? {} : { stripeSubscriptionId: sub.id }),
-                stripeStatus: sub.status,
-                ...(onA && {
-                  active: true, pastDueSince: null,
-                  ...(tierA && PLANS[tierA.plan] && { plan: tierA.plan, seatLimit: newSeatLimit, billingInterval: tierA.interval }),
-                }),
-                ...(offA && { active: false }),
-                ...(sub.status === "past_due" && !agencyForSub.pastDueSince && { pastDueSince: new Date() }),
-              },
-            });
-
-            // Downgrade (e.g. agency10 → agency5): release seats over the new
-            // limit so the customer can't keep provisioning more servers than
-            // they now pay for. Drop the most-recently-created members first.
-            if (newSeatLimit != null) {
-              const members = await tx.server.findMany({
-                where: { agencyId: agencyForSub.id },
-                orderBy: { createdAt: "desc" },
-                select: { id: true },
-              });
-              if (members.length > newSeatLimit) {
-                droppedIds = members.slice(0, members.length - newSeatLimit).map((s) => s.id);
-                await tx.server.updateMany({ where: { id: { in: droppedIds } }, data: { agencyId: null } });
-              }
-            }
-          });
-
-          // ПАРИЧЕН ИНВАРИАНТ: всеки от тези преходи мени ефективния tier на
-          // покрити сървъри, а суровата isPremium колона НЕ се движи сама.
-          // Без ресинк:
-          //   • downgrade → разкачените задържат isPremium=true → безплатен
-          //     white-label завинаги (red-team HIGH);
-          //   • деактивация през updated (offA) → всички покрити остават
-          //     „платени“ без плащане.
-          // syncServerPaidFlag recompute-ва от текущото състояние (agency.active
-          // + собствен план), затова е коректен и за трите посоки.
-          await syncAgencyServersPaidFlag(agencyForSub.id).catch(() => {});
-          for (const id of droppedIds) await syncServerPaidFlag(id).catch(() => {});
-          reconcileWhitelabel(); // agency status/seat промяна → сверявай бранд ботовете
+        // Легаси: бивш агенционен абонамент → само одит (Д3).
+        if (isLegacyAgencySubscription(sub)) {
+          await legacySubscriptionEvent(sub);
           break;
         }
 
@@ -1250,6 +1226,11 @@ router.post("/webhook", requireStripe, async (req, res) => {
       // (Продавача, одит 07.08.2026)
       case "invoice.payment_action_required": {
         const invoice = event.data.object;
+        // Легаси: бивш агенционен абонамент → само одит (Д3), без ЛС.
+        if (isLegacyAgencyInvoice(invoice)) {
+          await legacyInvoiceEvent(invoice);
+          break;
+        }
         const actionServer = invoice.customer
           ? await prisma.server.findFirst({ where: { stripeCustomerId: String(invoice.customer) } })
           : null;
@@ -1307,34 +1288,13 @@ router.post("/webhook", requireStripe, async (req, res) => {
           const pi = await stripe.paymentIntents.retrieve(String(dispute.payment_intent));
           customerId = pi?.customer || null;
         }
-        // Клиентът може да е АГЕНЦИЯ — тя няма ред в `servers`, затова без този
-        // клон chargeback по agency абонамент не отнемаше нищо (най-скъпият
-        // план оставаше жив с върнати пари).
-        const disputedAgency = customerId
-          ? await prisma.agency.findFirst({ where: { stripeCustomerId: customerId } })
-          : null;
-        if (disputedAgency) {
-          const agencySubId = disputedAgency.stripeSubscriptionId;
-          await runOnce(async (tx) => {
-            await tx.agency.update({
-              where: { id: disputedAgency.id },
-              // id-то остава — виж бележката при сървърите: ретраят на отмяната
-              // в Stripe има нужда от него.
-              data: { active: false, accessUntil: null, stripeStatus: "disputed", pastDueSince: null },
-            });
-            await tx.auditLog.create({ data: { actorTag: "STRIPE", action: "AGENCY_REVOKED_DISPUTE", targetId: disputedAgency.id, metadata: { disputeId: dispute.id, canceledSubscriptionId: agencySubId ?? null } } });
-          });
-          await syncAgencyServersPaidFlag(disputedAgency.id).catch(() => {});
-          reconcileWhitelabel(); // chargeback → член-сървърите губят бранд бот
-          await cancelSubscriptionNow(agencySubId, `chargeback ${dispute.id}`);
-          console.log(`⚠️ Agency ${disputedAgency.id} отнета — chargeback`);
-          break;
-        }
-
         const server = customerId
           ? await prisma.server.findFirst({ where: { stripeCustomerId: customerId } })
           : null;
         if (!server) {
+          // Легаси: никой сървър няма клиента, но той е бивш агенционен (Д5) →
+          // спиране на абонаментите, одит и аларма; грантовете не се пипат.
+          if (await legacyAgencyMoneyBack(customerId, LEGACY_AGENCY_AUDIT.DISPUTE, { disputeId: dispute.id })) break;
           console.warn(`⚠️ dispute ${dispute.id}: няма сървър за customer ${customerId ?? "неизвестен"}`);
           break;
         }
@@ -1406,32 +1366,16 @@ router.post("/webhook", requireStripe, async (req, res) => {
           }
           break;
         }
-        // Същото като при chargeback: клиентът може да е агенция.
-        const refundedAgency = charge.customer
-          ? await prisma.agency.findFirst({ where: { stripeCustomerId: charge.customer } })
-          : null;
-        if (refundedAgency) {
-          const agencySubId = refundedAgency.stripeSubscriptionId;
-          await runOnce(async (tx) => {
-            await tx.agency.update({
-              where: { id: refundedAgency.id },
-              // id-то остава — виж бележката при сървърите: ретраят на отмяната
-              // в Stripe има нужда от него.
-              data: { active: false, accessUntil: null, stripeStatus: "refunded", pastDueSince: null },
-            });
-            await tx.auditLog.create({ data: { actorTag: "STRIPE", action: "AGENCY_REVOKED_REFUND", targetId: refundedAgency.id, metadata: { chargeId: charge.id, canceledSubscriptionId: agencySubId ?? null } } });
-          });
-          await syncAgencyServersPaidFlag(refundedAgency.id).catch(() => {});
-          reconcileWhitelabel(); // refund → член-сървърите губят бранд бот
-          await cancelSubscriptionNow(agencySubId, `refund ${charge.id}`);
-          console.log(`↩️ Agency ${refundedAgency.id} отнета — пълно връщане`);
-          break;
-        }
-
         const server = charge.customer
           ? await prisma.server.findFirst({ where: { stripeCustomerId: charge.customer } })
           : null;
-        if (!server) break;
+        if (!server) {
+          // Легаси: пълен refund по бивш агенционен клиент без сървър (Д5).
+          if (charge.customer) {
+            await legacyAgencyMoneyBack(charge.customer, LEGACY_AGENCY_AUDIT.REFUND, { chargeId: charge.id });
+          }
+          break;
+        }
         // v40 — върнати пари: и абонаментът спира, и гратисът се занулява.
         const refundedSubId = server.stripeSubscriptionId;
         await runOnce(async (tx) => {
@@ -1492,18 +1436,10 @@ router.get("/status/:serverId", requireAuth, loadUser, requireServerAdmin, requi
         stripeStatus: true, stripeSubscriptionId: true,
         // v40 — отменен, но платен до края: планът е "free", достъпът не е.
         accessUntil: true, gracePlan: true,
-        // Agency seat: сурово server.plan остава "free" за покрит сървър —
-        // без това Premium страницата предлагаше ПОКУПКА на сървър, който
-        // вече е white-label през агенция (реален UX капан, открит при
-        // изграждането на Agency UI).
-        agencyId: true,
-        agency: { select: { plan: true, active: true, ownerUserId: true } },
       },
     });
 
     if (!server) return res.status(404).json({ error: "Server not found" });
-
-    const agencyCovered = !!(server.agencyId && server.agency?.active);
 
     let subscriptionDetails = null;
     if (server.stripeSubscriptionId) {
@@ -1527,10 +1463,8 @@ router.get("/status/:serverId", requireAuth, loadUser, requireServerAdmin, requi
       }
     }
 
-    // Effective поглед: agency seat дава white-label tier на сървъра, дори
-    // собствената му колона plan да е "free". Суровите полета остават за
-    // обратна съвместимост; agency обектът никога не изтича навън целият
-    // (само планът и дали викащият е собственикът на агенцията).
+    // Effective поглед: суровите полета остават за обратна съвместимост, а
+    // ефективният план (вкл. безплатния White-label грант) идва от getServerTier.
     // v40 — резолвът на плана вече не се преписва тук. Локалната формула не
     // знаеше за гратиса след отмяна (accessUntil/gracePlan) и връщаше „free“ на
     // клиент, който ползва платен период — дашбордът му предлагаше да купи
@@ -1538,15 +1472,12 @@ router.get("/status/:serverId", requireAuth, loadUser, requireServerAdmin, requi
     const tier = await getServerTier(req.params.serverId);
     const graceActive = !!(server.accessUntil && server.accessUntil > new Date());
 
-    const { agency, agencyId, ...raw } = server;
     res.json({
-      ...raw,
+      ...server,
       isPremium: tier.isPremium,
       effectivePlan: tier.plan,
       // Гратис след отмяна — фронтендът показва „достъп до …“ вместо „купи“.
       graceActive,
-      agencyCovered,
-      agencyOwnedByMe: agencyCovered && agency.ownerUserId === req.user.id,
       subscriptionDetails,
     });
   } catch (err) {

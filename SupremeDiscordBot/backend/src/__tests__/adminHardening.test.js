@@ -149,7 +149,7 @@ describe("POST /users/:id/mfa/reset", () => {
 describe("DSR — транскрипти и reviewNote", () => {
   it("full: reviewNote → null; транскриптите на засегнатите тикети се регенерират шифрирани", async () => {
     prismaMock.user.findUnique.mockResolvedValue(null);
-    prismaMock.server.count.mockResolvedValue(0); prismaMock.agency.count.mockResolvedValue(0);
+    prismaMock.server.count.mockResolvedValue(0);
     prismaMock.ticketMessage.updateMany.mockResolvedValue({ count: 2 });
     prismaMock.memberRoleSnapshot.deleteMany.mockResolvedValue({ count: 0 });
     prismaMock.verificationAttempt.deleteMany.mockResolvedValue({ count: 0 });
@@ -189,7 +189,7 @@ describe("MFA pending тайна", () => {
 describe("bot DSR охлаждане", () => {
   it("второ изтриване в рамките на 5 min → 429 DSR_COOLDOWN", async () => {
     prismaMock.user.findUnique.mockResolvedValue(null);
-    prismaMock.server.count.mockResolvedValue(0); prismaMock.agency.count.mockResolvedValue(0);
+    prismaMock.server.count.mockResolvedValue(0);
     prismaMock.ticketMessage.updateMany.mockResolvedValue({ count: 0 });
     prismaMock.memberRoleSnapshot.deleteMany.mockResolvedValue({ count: 0 });
     prismaMock.verificationAttempt.deleteMany.mockResolvedValue({ count: 0 });

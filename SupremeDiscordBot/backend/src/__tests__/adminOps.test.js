@@ -135,12 +135,13 @@ describe("billing / fleet", () => {
     prismaMock.server.findMany
       .mockResolvedValueOnce([{ id: "g1", name: "G", plan: "premium", discordEntitlementId: "e1", discordSkuId: "sku_prem", discordSubscriptionId: "s1", discordSubscriptionStatus: 2, discordCurrentPeriodEnd: new Date(), premiumSince: new Date() }])
       .mockResolvedValueOnce([]);
-    prismaMock.agency.findMany.mockResolvedValue([]);
     prismaMock.server.count.mockResolvedValue(0);
     const r = await request(app).get("/api/admin/billing");
     expect(r.status).toBe(200);
     expect(r.body.discord[0].statusLabel).toBe("ending");
     expect(r.body.config.provider).toBe("discord");
+    // 3.18.0: Agency е махнат — билингът няма списък с агенции.
+    expect(r.body).not.toHaveProperty("agencies");
   });
 
   it("POST /billing/reconcile вика бота с тайната и одитира; 502 при паднал бот", async () => {
@@ -182,7 +183,7 @@ describe("DSR", () => {
     r = await request(app).post("/api/admin/dsr/123456/erase").send({ scope: "identity", confirm: true });
     expect(r.status).toBe(409); expect(r.body.code).toBe("STAFF_ACCOUNT");
     prismaMock.user.findUnique.mockResolvedValue({ id: "123456", globalRole: "USER" });
-    prismaMock.server.count.mockResolvedValue(1); prismaMock.agency.count.mockResolvedValue(0);
+    prismaMock.server.count.mockResolvedValue(1);
     r = await request(app).post("/api/admin/dsr/123456/erase").send({ scope: "identity", confirm: true });
     expect(r.status).toBe(409); expect(r.body.code).toBe("ACTIVE_SUBSCRIPTIONS");
     prismaMock.server.count.mockResolvedValue(0);
@@ -204,7 +205,7 @@ describe("DSR", () => {
 
   it("identity обхватът НЕ пипа съдържанието", async () => {
     prismaMock.user.findUnique.mockResolvedValue(null);
-    prismaMock.server.count.mockResolvedValue(0); prismaMock.agency.count.mockResolvedValue(0);
+    prismaMock.server.count.mockResolvedValue(0);
     prismaMock.ticketMessage.updateMany.mockResolvedValue({ count: 2 });
     prismaMock.memberRoleSnapshot.deleteMany.mockResolvedValue({ count: 0 });
     prismaMock.verificationAttempt.deleteMany.mockResolvedValue({ count: 0 });

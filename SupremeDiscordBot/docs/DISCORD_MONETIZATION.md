@@ -2,9 +2,9 @@
 
 **Решение на собственика (12.09.2026):** Supreme Bot се продава **само** през
 Discord Premium Apps. Stripe остава единствено за **заварени** абонати (webhook +
-портал); нова покупка през Stripe няма (`POST /api/stripe/create-checkout` и
-`POST /api/agency/checkout` връщат **410** при `BILLING_PROVIDER=discord`, което е
-подразбирането). **Пробен период няма** по никой път.
+портал); нова покупка през Stripe няма (`POST /api/stripe/create-checkout` връща
+**410** при `BILLING_PROVIDER=discord`, което е подразбирането). Agency е премахнат в
+3.18.0 (`docs/AGENCY_REMOVAL_SPEC.md`). **Пробен период няма** по никой път.
 
 Всичко по-долу е сверено с живата документация на Discord на 12.09.2026 —
 **сверявай пак преди промяна на цени/SKU**, Discord обновява политиките (Developer
@@ -18,7 +18,7 @@ Policy — 11.09.2026; Premium Apps FAQ — 29.08.2026; Paid Services Terms — 
 |---|---|
 | **Developer Policy**: от 07.10.2024 приложение с платени функции трябва да ги предлага през Premium Apps **и** на цена не по-висока от която и да е друга опция | С един канал паритетът е тривиален; няма риск „Stripe по-евтино → нарушение“ |
 | **Premium Apps FAQ**: поддържат се само **месечни** абонаменти и еднократни покупки; годишни, ограничени във времето отстъпки и дарения **не** | Няма годишен план. `DISCORD_PLANS` в `lib/billing.js` е само месечен |
-| **Guild vs user SKU не съжителстват**; guild абонамент = един сървър | Няма мулти-сървърен Agency SKU → Agency **не се продава** (заварените работят) |
+| **Guild vs user SKU не съжителстват**; guild абонамент = един сървър | Няма мулти-сървърен Agency SKU → Agency е премахнат в 3.18.0; местата станаха безплатен White-label грант с крайна дата |
 | **Monetization Terms (06.06.2024)**: в ЕС/UK Discord е **препродавач** — начислява и внася ДДС, издава разписки, обработва възстановяванията по своята политика | Ние не виждаме карта, не сме продавач; Общите условия го казват (Terms §5–6) |
 | **Payout**: 85/15 до $1M, после 70/30; праг $100 → $25; 45 дни след края на месеца | Приходът е нетен от комисионата на Discord; ДДС не е наш оборот |
 | **Entitlement-ът е източникът на истината**; отмяната идва като `SUBSCRIPTION_UPDATE` (ENDING), изтичането като `ENTITLEMENT_UPDATE` с `ends_at`, refund като `ENTITLEMENT_DELETE`/`deleted:true` | Правата се дават/отнемат **само** от entitlement събития; абонаментът е само „защо/докога“ |
@@ -84,7 +84,7 @@ Discord checkout ──► ENTITLEMENT_CREATE ─► bot/events/entitlementCreat
 - **Grant** само за guild SKU (premium/whitelabel), само за съществуващ сървър,
   **никога** върху Stripe-обезпечен сървър (взаимно изключване в двете посоки).
 - **Revoke** при `type=delete`, `deleted:true` или минал `endsAt` — само ако сървърът
-  е обезпечен точно от този entitlement; после `syncServerPaidFlag` (агенция може да
+  е обезпечен точно от този entitlement; после `syncServerPaidFlag` (активен грант може да
   го държи платен) и `reconcileWhitelabel` (бранд ботът слиза).
 - **Reconcile** (`POST /entitlements/reconcile`) при старт и на всеки 6 ч
   (`ENTITLEMENT_RECONCILE_MS`): Discord не преизпраща gateway събития. Празен активен
@@ -99,7 +99,7 @@ Discord checkout ──► ENTITLEMENT_CREATE ─► bot/events/entitlementCreat
 ## 6. Какво вижда клиентът
 
 - **Табло → Premium**: състояние (източник на правата: discord / stripe-легаси /
-  agency / grace), „от €…“, линк към магазина (нов таб). Няма наш бутон за поръчка и
+  grant / grace), „от €…“, линк към магазина (нов таб). Няма наш бутон за поръчка и
   няма отметка за чл. 16(а) — и двете са в checkout-а на Discord (продавачът).
 - **Бот**: `/premium status` показва източника, „подновява се на …“/„отменен —
   достъп до …“ (Discord timestamp) и линк към магазина; при Free — native premium

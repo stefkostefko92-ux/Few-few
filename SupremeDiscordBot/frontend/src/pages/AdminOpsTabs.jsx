@@ -308,13 +308,6 @@ export function BillingTab() {
           ))}
         </tbody></table></div>
       </Section>
-      {d.agencies?.length > 0 && (
-        <Section title="Legacy agencies" icon={Server}>
-          <div className="overflow-x-auto"><table className="cs-table"><thead><tr><th>Agency</th><th>Owner</th><th>Plan</th><th>Seats</th><th>Source</th><th>Status</th><th>Active</th></tr></thead><tbody>
-            {d.agencies.map((a) => <tr key={a.id}><td className="font-mono text-[11px]">{a.id}</td><td className="font-mono text-[11px]">{a.ownerUserId}</td><td>{a.plan}</td><td>{a._count?.servers ?? "?"}/{a.seatLimit}</td><td>{a.planSource}</td><td className="font-mono text-xs">{a.stripeStatus || "—"}</td><td><Bool v={a.active} /></td></tr>)}
-          </tbody></table></div>
-        </Section>
-      )}
     </div>
   );
 }
@@ -335,7 +328,7 @@ export function FleetTab() {
         <Tile label="Main bot" value={d.bot?.gateway || "DOWN"} ok={d.bot?.gateway === "connected"} sub={d.bot?.uptime ? `up ${Math.floor(d.bot.uptime / 3600)} h` : d.bot?.error} />
         <Tile label="Brand bots running" value={`${bb.ready ?? 0}/${bb.total ?? 0}`} ok={bb.down === 0} sub={bb.down ? `${bb.down} down — check customer tokens` : "all ready"} />
         <Tile label="Servers with token" value={d.withToken?.length ?? 0} sub="candidates for a brand bot" />
-        <Tile label="Entitled now" value={(d.withToken || []).filter((s) => ["whitelabel", "agency5", "agency10"].includes(s.plan) || s.agencyId).length} sub="white-label / agency plan" />
+        <Tile label="Entitled now" value={(d.withToken || []).filter((s) => s.plan === "whitelabel" || (s.grantPlan === "whitelabel" && s.grantUntil && new Date(s.grantUntil) > Date.now())).length} sub="white-label plan or free grant" />
       </div>
       <Section title="White-label fleet" icon={Bot}
         right={<button onClick={() => reconcile.mutate()} disabled={reconcile.isPending} className="cs-btn-secondary text-xs flex items-center gap-1"><RefreshCw className={`w-3 h-3 ${reconcile.isPending ? "animate-spin" : ""}`} /> Reconcile brand bots now</button>}>
@@ -387,7 +380,7 @@ function FleetBots() {
               <td className="min-w-[10rem]">{b.name} <div className="font-mono text-[11px] text-cs-dim">{b.id}</div></td>
               <td className="min-w-[9rem]">{b.customBotName || b.live?.tag || "—"}{b.live?.ping != null && <div className="text-[11px] tabular-nums text-cs-dim">{b.live.ping} ms</div>}</td>
               <td><span className={cls}>{state}</span>{b.customBotPausedAt && <div className="text-[11px] tabular-nums text-cs-dim">since {fmt(b.customBotPausedAt)}</div>}</td>
-              <td className="font-mono text-xs">{b.plan}{b.agencyId ? " · agency" : ""}</td>
+              <td className="font-mono text-xs">{b.plan}{b.grantPlan && b.grantUntil && new Date(b.grantUntil) > Date.now() ? " · grant" : ""}</td>
               <td className="text-xs">{fmt(b.accessUntil)}</td>
               <td className="text-right whitespace-nowrap">
                 {b.customBotPausedAt

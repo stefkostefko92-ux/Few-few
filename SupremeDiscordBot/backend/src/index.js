@@ -64,7 +64,7 @@ if (envCheck.fatal.length) {
 
 // Живият Stripe с непълна карта на цените е по-опасен от изключен Stripe:
 // checkout за конфигурираните тарифи работи, но webhook-ът не разпознава цената
-// и пада на резервния клон „premium“ — клиент плаща Agency 10 и получава
+// и пада на резервния клон „premium“ — клиент плаща White-label и получава
 // Premium. Парите влизат, правата са грешни, нищо не гърми. Крещим при старт.
 // (VPS-аджията, одит 07.08.2026)
 //
@@ -105,7 +105,6 @@ import ticketsRouter from "./routes/tickets.js";
 import applicationsRouter from "./routes/applications.js";
 import adminRouter from "./routes/admin.js";
 import stripeRouter from "./routes/stripe.js";
-import agencyRouter from "./routes/agency.js";
 import discordEntitlementsRouter from "./routes/discordEntitlements.js";
 import topggRouter from "./routes/topgg.js";
 import botRouter from "./routes/bot.js";
@@ -372,7 +371,6 @@ app.use("/api/tickets", ticketsRouter);
 app.use("/api/applications", applicationsRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/stripe", stripeRouter);
-app.use("/api/agency", agencyRouter);         // v3.0 Agency (multi-server) billing + seat management
 app.use("/api/discord", discordEntitlementsRouter); // v3.0 Native Discord monetization (entitlement events from the bot)
 app.use("/api/topgg", topggRouter);           // top.gg vote webhook (secret-gated) + публичен брояч
 app.use("/api/bot", botRouter); // Internal bot <-> API communication

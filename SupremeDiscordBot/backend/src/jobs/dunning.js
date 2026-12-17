@@ -24,7 +24,7 @@
 // връщане към active/trialing / успешно плащане / отмяна (виж routes/stripe.js).
 //
 // v40 — ТУК Е И МЕТЛАТА ЗА ГРАТИСА СЛЕД ОТМЯНА. Отмененият клиент ползва до
-// края на платения период (Server.accessUntil / Agency.accessUntil), а Stripe
+// края на платения период (Server.accessUntil), а Stripe
 // НЕ праща събитие в момента на изтичането. Без метла отмененият клиент пази
 // тарифата си завинаги. Refund/chargeback НЕ минава оттук — там достъпът пада
 // веднага във webhook-а.
@@ -41,7 +41,7 @@ const GRACE_DAYS = Number(process.env.DUNNING_GRACE_DAYS ?? 14);
 export async function runDunningJob() {
   const startedAt = new Date();
   const cutoff = new Date(Date.now() - GRACE_DAYS * MS_PER_DAY);
-  const result = { downgraded: 0, agenciesDeactivated: 0, graceExpired: 0, errors: [] };
+  const result = { downgraded: 0, graceExpired: 0, grantExpired: 0, errors: [] };
 
   console.log(
     `[dunning] 🕐 Старт ${startedAt.toISOString()} — праг ${GRACE_DAYS} дни (преди ${cutoff.toISOString()})`
@@ -70,20 +70,17 @@ export async function runDunningJob() {
             // активира пак случайно". Постигаше се обратното: "past_due" значи
             // ГРАТИС (дунингът още тече), затова е нарочно извън списъка с
             // прекратени статуси в premium.js. Резултат: сървър, на когото
-            // ТОЗИ job вече е отнел достъпа, минаваше през grandfather клаузата
-            // при следващ agency-seat цикъл и ставаше платен завинаги.
+            // ТОЗИ job вече е отнел достъпа, можеше да мине пак като платен.
             // "unpaid" е собственият статус на Stripe за „опитите свършиха“ и
             // е недвусмислен. pastDueSince остава за одит.
             // `isPremium` НЕ се хардкодва: свършва СОБСТВЕНИЯТ абонамент на
-            // сървъра, но той може да е покрит от АКТИВНА агенция — тогава
-            // премиумът му е напълно законен и идва от друго място.
-            // Хардкодваното false отнемаше платен достъп на агенционен клиент
-            // заради чужд, изтекъл личен абонамент. Същият файл вече го прави
-            // правилно по пътя за изтекъл гратис (по-долу) — тук беше
-            // пропуснато. (Одит етап 1, 12.08.2026)
+            // сървъра, но той може да има АКТИВЕН White-label грант — тогава
+            // премиумът му е напълно законен и идва от друго място. Затова
+            // достъпът се пресмята (syncServerPaidFlag), не се обявява.
+            // (Одит етап 1, 12.08.2026)
             data: { plan: "free", billingInterval: null, stripeStatus: "unpaid" },
           });
-          // Пресмята ефективния достъп (собствен план + trial + agency seat).
+          // Пресмята ефективния достъп (собствен план + trial + грант).
           await syncServerPaidFlag(server.id, tx);
           await tx.auditLog.create({
             data: {
@@ -129,46 +126,6 @@ export async function runDunningJob() {
     }
 
     console.log(`[dunning] ✅ Свалени от Premium: ${result.downgraded}`);
-
-    // Same safeguard for Agency plans: an agency stuck in past_due past the
-    // grace window is deactivated → all its member servers lose the tier via
-    // getServerTier (which gates on agency.active).
-    const stuckAgencies = await prisma.agency.findMany({
-      where: { active: true, stripeStatus: "past_due", pastDueSince: { not: null, lt: cutoff } },
-      select: { id: true, pastDueSince: true },
-      take: 500,
-    });
-    for (const agency of stuckAgencies) {
-      try {
-        await prisma.$transaction(async (tx) => {
-          await tx.agency.update({ where: { id: agency.id }, data: { active: false } });
-          // Паричен инвариант: деактивацията прави покритите сървъри неплатени
-          // → синхронизирай суровата isPremium (иначе остават grandfather-нат
-          // безплатен white-label; същият пропуск като webhook пътищата).
-          const members = await tx.server.findMany({ where: { agencyId: agency.id }, select: { id: true } });
-          for (const s of members) await syncServerPaidFlag(s.id, tx);
-          await tx.auditLog.create({
-            data: {
-              actorId: null,
-              actorTag: "SYSTEM_DUNNING_JOB",
-              action: "AGENCY_DEACTIVATED_DUNNING",
-              targetId: agency.id,
-              metadata: {
-                reason: "past_due exceeded grace window",
-                graceDays: GRACE_DAYS,
-                pastDueSince: agency.pastDueSince?.toISOString() ?? null,
-                revokedAt: new Date().toISOString(),
-              },
-            },
-          });
-        });
-        result.agenciesDeactivated++;
-        console.log(`[dunning] ❌ Agency ${agency.id} → деактивиран (past_due >${GRACE_DAYS}д)`);
-      } catch (err) {
-        result.errors.push({ agencyId: agency.id, error: err.message });
-      }
-    }
-    console.log(`[dunning] ✅ Деактивирани агенции: ${result.agenciesDeactivated}`);
 
     // ─── v40 · изтекъл гратис след ОТМЯНА ────────────────────────────────
     // customer.subscription.deleted записва докога е платено (accessUntil), а
@@ -220,7 +177,7 @@ export async function runDunningJob() {
             },
           });
           // isPremium вече е false от subscription.deleted; синхронизираме за
-          // всеки случай (agency seat може да го държи вдигнат съвсем законно).
+          // всеки случай (активен грант може да го държи вдигнат съвсем законно).
           await syncServerPaidFlag(server.id, tx);
         });
         result.graceExpired++;
@@ -229,54 +186,81 @@ export async function runDunningJob() {
       }
     }
 
-    const expiredAgencies = await prisma.agency.findMany({
-      where: { accessUntil: { not: null, lte: startedAt } },
-      select: { id: true, accessUntil: true },
+    console.log(`[dunning] ✅ Изтекъл гратис след отмяна: ${result.graceExpired}`);
+
+    // ─── 3.18.0 · изтекъл White-label грант (бившите места в агенция) ────
+    // Грантът (`grantPlan` + `grantUntil`) е отделен, безплатен източник на
+    // права, независим от собствения абонамент. Никой не праща събитие в
+    // момента на изтичането — тази метла е единственото, което го гаси
+    // (docs/AGENCY_REMOVAL_SPEC.md, Г1–Г4).
+    //
+    // По шаблона на PREMIUM_GRACE_EXPIRED:
+    //   - `grantUntil` ОСТАВА като история („подарено до X“); всеки четец
+    //     сравнява с датата, значи изтекла стойност не дава нищо;
+    //   - `grantPlan` става маркерът „вече обработен“ — иначе редът се избира
+    //     всяка нощ и пълни одита;
+    //   - `paidAccessEndedAt` се вдига до `grantUntil` (никога назад) — котвата
+    //     на 30-дневния прозорец за експорт (`exportAnchor` в lib/premium.js).
+    //     По-късна дата (напр. край на собствен Discord абонамент) се пази.
+    // Собственият план на сървъра не се пипа: сървър със собствен White-label
+    // остава такъв, а `syncServerPaidFlag` пресмята достъпа наново.
+    const expiredGrants = await prisma.server.findMany({
+      where: { grantPlan: { not: null }, grantUntil: { lte: startedAt } },
+      select: {
+        id: true, grantPlan: true, grantUntil: true, grantReason: true, grantRef: true,
+        paidAccessEndedAt: true,
+      },
       take: 500,
     });
-    for (const agency of expiredAgencies) {
+    for (const server of expiredGrants) {
       try {
+        const prevEnded = server.paidAccessEndedAt;
+        const paidAccessEndedAt =
+          prevEnded && prevEnded.getTime() > server.grantUntil.getTime()
+            ? prevEnded
+            : server.grantUntil;
         await prisma.$transaction(async (tx) => {
-          await tx.agency.update({
-            where: { id: agency.id },
-            data: { active: false, accessUntil: null },
+          await tx.server.update({
+            where: { id: server.id },
+            data: { grantPlan: null, grantReason: null, grantRef: null, paidAccessEndedAt },
           });
-          const members = await tx.server.findMany({ where: { agencyId: agency.id }, select: { id: true } });
-          for (const s of members) await syncServerPaidFlag(s.id, tx);
           await tx.auditLog.create({
             data: {
               actorId: null,
               actorTag: "SYSTEM_DUNNING_JOB",
-              action: "AGENCY_GRACE_EXPIRED",
-              targetId: agency.id,
+              serverId: server.id,
+              action: "WHITELABEL_GRANT_EXPIRED",
+              targetId: server.id,
               metadata: {
-                accessUntil: agency.accessUntil?.toISOString() ?? null,
-                expiredAt: startedAt.toISOString(),
+                grantUntil: server.grantUntil.toISOString(),
+                grantReason: server.grantReason ?? null,
+                grantRef: server.grantRef ?? null,
               },
             },
           });
+          await syncServerPaidFlag(server.id, tx);
         });
-        result.graceExpired++;
+        result.grantExpired++;
       } catch (err) {
-        result.errors.push({ agencyId: agency.id, error: err.message });
+        result.errors.push({ serverId: server.id, error: err.message });
       }
     }
-    console.log(`[dunning] ✅ Изтекъл гратис след отмяна: ${result.graceExpired}`);
+    console.log(`[dunning] ✅ Изтекъл White-label грант: ${result.grantExpired}`);
   } catch (err) {
     console.error(`[dunning] ❌ Job се провали:`, err.message);
     result.errors.push({ type: "dunning", error: err.message });
   }
 
-  // Ако нещо е паднало (сървър, агенция или изтекъл гратис), приведи бранд
+  // Ако нещо е паднало (сървър, изтекъл гратис или изтекъл грант), приведи бранд
   // ботовете към новия tier — иначе бранд бот на свален сървър виси до рестарт.
   // Едно пълно сверяване покрива всички засегнати наведнъж; fire-and-forget.
-  if (result.downgraded || result.agenciesDeactivated || result.graceExpired) {
+  if (result.downgraded || result.graceExpired || result.grantExpired) {
     reconcileWhitelabel();
   }
 
   const duration = Date.now() - startedAt.getTime();
   console.log(
-    `[dunning] 🏁 Готово за ${duration}ms — ${result.downgraded} свалени, ${result.graceExpired} изтекъл гратис`,
+    `[dunning] 🏁 Готово за ${duration}ms — ${result.downgraded} свалени, ${result.graceExpired} изтекъл гратис, ${result.grantExpired} изтекъл грант`,
   );
   return result;
 }

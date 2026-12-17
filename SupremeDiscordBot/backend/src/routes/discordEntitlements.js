@@ -12,8 +12,8 @@
 // entitlement is no longer in the active set.
 //
 // Discord subscription SKUs are per-guild → only `premium` and `whitelabel` are
-// mappable here (env DISCORD_SKU_PREMIUM / DISCORD_SKU_WHITELABEL). Agency is
-// multi-server and stays Stripe-only — planFromDiscordSku never returns it.
+// mappable here (env DISCORD_SKU_PREMIUM / DISCORD_SKU_WHITELABEL); any other
+// SKU is ignored.
 //
 // Only the bot calls this (requireBotSecret). Grants are idempotent and never
 // touch Stripe-provisioned servers (mutual exclusivity, both directions).
@@ -97,8 +97,7 @@ function isExpired(ent, now = new Date()) {
  */
 async function grantEntitlement(ent, via, { activeIds = null } = {}) {
   const plan = planFromDiscordSku(ent.skuId);
-  // Hard-guard: only per-guild SKUs (premium/whitelabel) are Discord-grantable;
-  // Agency stays Stripe-only even if an agency SKU env were mis-configured.
+  // Hard-guard: only per-guild SKUs (premium/whitelabel) are Discord-grantable.
   if (!plan || !DISCORD_GRANTABLE.has(plan) || !ent.guildId) {
     return { ignored: !ent.guildId ? "no guildId" : "unmapped or non-guild sku" };
   }
@@ -264,9 +263,10 @@ async function revokeServer(serverId, entitlementId, reason, endedAt = null) {
           paidAccessEndedAt: endedAt && endedAt < new Date() ? endedAt : new Date(),
         },
       });
-      // НЕ хардкодвай isPremium:false — сървърът може да е покрит от АКТИВНА
-      // агенция (agency seat не зависи от Discord entitlement). Recompute-ни:
-      // остава premium при agency покритие, иначе → free.
+      // НЕ хардкодвай isPremium:false — сървърът може да има активен безплатен
+      // грант (3.18.0, `grantPlan`/`grantUntil`), който не зависи от Discord
+      // entitlement-а и не се пипа тук. Recompute-ни: остава платен при грант,
+      // иначе → free.
       await syncServerPaidFlag(serverId, tx);
     });
   } catch (err) {

@@ -3,12 +3,11 @@
 //
 // ДВА ДЕФЕКТА (Продавача, одит 07.08.2026):
 //
-// 1) АСИМЕТРИЯ. Сървърният път изискваше абонаментът да е ЖИВ СЕГА
-//    (`liveSubscription`), агенцийният — не. Stripe ретрайва webhook-и с дни и
-//    доставя извън ред, значи закъснял `invoice.paid` след refund/chargeback
-//    връщаше `active: true` върху агенция, която току-що беше отнета — и то
-//    безсрочно, защото нищо после не я сваля. Agency 10 е €399/година върху 10
-//    сървъра. Дефектен клас: едно правило, реализирано на едното от две места.
+// 1) ЗАКЪСНЯЛО ПЛАЩАНЕ. Stripe ретрайва webhook-и с дни и доставя извън ред,
+//    значи закъснял `invoice.paid` след refund/chargeback/отмяна би върнал
+//    платения tier безсрочно. Провизира се само ако абонаментът е ЖИВ СЕГА
+//    (`liveSubscription`). (3.18.0: агенционният път го няма — фактура на бивш
+//    агенционен абонамент не дава права никога, спец Д2.)
 //
 // 2) ТАРИФА ОТ ГРЕШЕН ИЗТОЧНИК. `planFromInvoice` взимаше ПЪРВИЯ ред с цена, но
 //    прорационната фактура при смяна на план носи редове за ДВЕ цени — кредит
@@ -77,22 +76,21 @@ const liveSub = (priceId) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   stripeInstance.webhooks.constructEvent.mockImplementation((raw) => raw);
-  prismaMock.agency.findFirst.mockResolvedValue(null);
   prismaMock.server.findFirst.mockResolvedValue(null);
 });
 
-describe("агенцията НЕ се възкресява от закъсняло плащане", () => {
+describe("сървърът НЕ се възкресява от закъсняло плащане", () => {
   beforeEach(() => {
-    prismaMock.agency.findFirst.mockResolvedValue({
-      id: "ag1", stripeCustomerId: "cus_ag", active: false, stripeStatus: "refunded",
+    prismaMock.server.findFirst.mockResolvedValue({
+      id: "s1", stripeCustomerId: "cus_s", plan: "free", premiumSince: new Date(), stripeStatus: "refunded",
     });
   });
 
   it("мъртъв абонамент → нула провизиране", async () => {
     stripeInstance.subscriptions.retrieve.mockResolvedValue({ id: "sub_1", status: "canceled" });
-    const res = await fire("cus_ag");
+    const res = await fire("cus_s");
     expect(res.status).toBe(200);
-    expect(prismaMock.agency.update).not.toHaveBeenCalled();
+    expect(prismaMock.server.update).not.toHaveBeenCalled();
   });
 
   it("изтрит абонамент → нула провизиране и НУЛА безкраен ретрай", async () => {
@@ -101,45 +99,39 @@ describe("агенцията НЕ се възкресява от закъсня�
     stripeInstance.subscriptions.retrieve.mockRejectedValue(
       Object.assign(new Error("No such subscription"), { code: "resource_missing" }),
     );
-    const res = await fire("cus_ag");
+    const res = await fire("cus_s");
     expect(res.status).toBe(200);
-    expect(prismaMock.agency.update).not.toHaveBeenCalled();
+    expect(prismaMock.server.update).not.toHaveBeenCalled();
   });
 
   it("МРЕЖОВА грешка обаче пак дава 500 — там ретраят е желан", async () => {
     stripeInstance.subscriptions.retrieve.mockRejectedValue(new Error("ECONNRESET"));
-    const res = await fire("cus_ag");
+    const res = await fire("cus_s");
     expect(res.status).toBe(500);
-    expect(prismaMock.agency.update).not.toHaveBeenCalled();
+    expect(prismaMock.server.update).not.toHaveBeenCalled();
   });
 
   it("ЖИВ абонамент → провизира се (истинско подновяване минава)", async () => {
     stripeInstance.subscriptions.retrieve.mockResolvedValue(liveSub("price_wl_m"));
-    const res = await fire("cus_ag");
+    const res = await fire("cus_s");
     expect(res.status).toBe(200);
-    expect(prismaMock.agency.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ active: true }) }),
+    expect(prismaMock.server.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ isPremium: true }) }),
     );
   });
 
-  it("гардът е СИМЕТРИЧЕН — сървърният път се държи ЕДНАКВО", async () => {
-    // Първата версия броеше срещания на `liveSubscription(` в текста на
-    // handler-а. Доказано безполезно (Изпитателят, кръг 2): гард, неутрализиран
-    // с `if (false && …)`, оставя низа в кода и теста зелен. Асиметрията беше
-    // самият дефект, значи трябва да се съди по ПОВЕДЕНИЕ, не по присъствие.
-    //
-    // Затова: същият вход, но насочен към СЪРВЪР вместо към агенция, при мъртъв
-    // абонамент — очакваме същия отказ да се провизира.
-    prismaMock.agency.findFirst.mockResolvedValue(null);
-    prismaMock.server.findFirst.mockResolvedValue({
-      id: "s1", stripeCustomerId: "cus_s", plan: "premium", premiumSince: new Date(),
-    });
-    stripeInstance.subscriptions.retrieve.mockResolvedValue({ id: "sub_1", status: "canceled" });
+  it("фактура на бивш агенционен абонамент не дава права дори при ЖИВ абонамент (Д2)", async () => {
+    stripeInstance.subscriptions.retrieve.mockResolvedValue(liveSub("price_wl_m"));
+    stripeInstance.subscriptions.cancel.mockResolvedValue({});
+    prismaMock.auditLog.findMany.mockResolvedValue([]);
+    const invoice = prorationInvoice("cus_s");
+    invoice.parent.subscription_details.metadata = { kind: "agency" };
+    stripeInstance.webhooks.constructEvent.mockReturnValue({ id: `evt_ag_${evt}`, type: "invoice.paid", data: { object: invoice } });
 
-    const res = await fire("cus_s");
+    const res = await request(app).post("/api/stripe/webhook").set("stripe-signature", "t=1,v1=fake").send({});
     expect(res.status).toBe(200);
-    expect(prismaMock.server.update, "сървърният път провизира при МЪРТЪВ абонамент — асиметрия с агенцийния")
-      .not.toHaveBeenCalled();
+    expect(prismaMock.server.update).not.toHaveBeenCalled();
+    expect(prismaMock.paymentLog.upsert).not.toHaveBeenCalled();
   });
 });
 
