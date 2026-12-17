@@ -104,6 +104,11 @@ PANEV_HEALTH_URL="${PANEV_HEALTH_URL:-http://127.0.0.1:4102/api/health}"
 # задава тук: той е името на файла `panev/<key>.txt` в архива.
 PANEV_SITE="${PANEV_SITE:-https://panevascensori.it}"
 PANEV_INDEXNOW="${PANEV_INDEXNOW:-1}"
+# nginx дневниците на panev: подпапката, ротацията (panev/deploy/logrotate.conf — 15 дни по
+# informativa) и активният vhost, в който се сверяват пътищата.
+PANEV_NGINX_LOGS="${PANEV_NGINX_LOGS:-/var/log/nginx/panev}"
+PANEV_LOGROTATE="${PANEV_LOGROTATE:-/etc/logrotate.d/panev}"
+PANEV_VHOST="${PANEV_VHOST:-/etc/nginx/sites-enabled/panev.conf}"
 
 # ospedali (Ospedali Trasparenti — systemd модел, като medqr/vizitka, НО без npm
 # ci/build: лек Node сервиз с нула зависимости обслужва предбилднатия статичен сайт
@@ -705,6 +710,8 @@ deploy_panev() {
   # Системен потребител — самосъздаващ се, идемпотентно.
   id panev >/dev/null 2>&1 || useradd --system --home-dir "$PANEV_DIR" \
     --shell /usr/sbin/nologin panev
+  # Дневниците на nginx не зависят от кода: и при провален `npm ci` или сонда.
+  panev_nginx_logs
 
   # 1) Тайни. Без валиден JWT_SECRET (≥32 знака) приложението УМИРА при старт в
   # продукция (panev/lib/auth.js) — затова при първи деплой генерираме файла.
@@ -857,6 +864,59 @@ panev_ping_indexnow() {
   if [ -f "$SRC/panev/sitemap.xml" ]; then args+=(--sitemap panev/sitemap.xml); fi
   ( cd "$SRC" && node tools/seo/indexnow.mjs "${args[@]}" ) \
     || warn "panev: IndexNow подаването пропадна — не е фатално, минава при следващия деплой (ръчно: panev/DEPLOY.md → „IndexNow“)."
+}
+
+# nginx дневниците на panev: 15 дни, обещани в informativa (раздел „Dati di navigazione“). До
+# 12.2026 изпълнител беше пакетният /etc/logrotate.d/nginx: чужд файл, а с `notifempty` тихият
+# error.log не се върти никога и старите му IP-та остават (правният преглед, M3). Сега срокът е в
+# panev/deploy/logrotate.conf, в подпапка извън глоба на пакета — подробно там. vhost-ът не се
+# пипа при деплой (panev/DEPLOY.md), затова тук само се сверява и се предупреждава.
+# Празните дневници пускат ротацията от първия ден: с тях firstaction-ът чисти всеки ден и
+# старите плоски файлове, още преди vhost-ът да е обновен. Нищо тук не проваля деплоя.
+# Тест: tools/vps/autodeploy-panev-logs.test.mjs.
+panev_nginx_logs() {
+  local conf="$SRC/panev/deploy/logrotate.conf" dir="$PANEV_NGINX_LOGS" f dups
+  # `install -d` като root СЛЕДВА симлинк и сменя собственика на целта (CWE-59).
+  if [ -L "$dir" ]; then
+    warn "panev: $dir е СИМЛИНК — отказвам да пипам правата му; провери ръчно. 15-те дни на дневниците НЕ са гарантирани."
+    return 0
+  fi
+  # Папката е root:adm 0755, като /var/log/nginx от пакета. На www-data е шаблонът на
+  # CVE-2016-1247: при USR1 главният процес (root) отваря дневниците по име и прави chown(),
+  # който следва симлинк, сложен от www-data. logrotate приема 0755 без `su`.
+  if ! install -d -o root -g adm -m 0755 "$dir" 2>/dev/null; then
+    warn "panev: не мога да създам $dir — 15-те дни на дневниците НЕ са гарантирани."
+    return 0
+  fi
+  for f in access.log error.log; do
+    if [ -L "$dir/$f" ]; then
+      warn "panev: $dir/$f е СИМЛИНК — не го пипам; провери ръчно."
+    elif [ ! -e "$dir/$f" ]; then
+      install -o www-data -g adm -m 0640 /dev/null "$dir/$f" 2>/dev/null \
+        || warn "panev: не мога да създам $dir/$f — ротацията тръгва чак когато nginx пише там."
+    fi
+  done
+  if [ ! -f "$conf" ]; then
+    warn "panev: няма deploy/logrotate.conf в архива — 15-те дни на дневниците НЕ са гарантирани."
+    return 0
+  fi
+  if ! install -m 0644 "$conf" "$PANEV_LOGROTATE" 2>/dev/null; then
+    warn "panev: не мога да инсталирам $PANEV_LOGROTATE — 15-те дни на дневниците НЕ са гарантирани."
+    return 0
+  fi
+  # `grep -c`, НЕ `grep -q`: с `-q` grep затваря рано, logrotate получава SIGPIPE (141) и под
+  # `pipefail` условието е лъжливо точно когато има дубъл (виж блока на fivem).
+  if command -v logrotate >/dev/null 2>&1; then
+    dups="$(logrotate -d /etc/logrotate.conf 2>&1 | grep -ci 'duplicate log entry' || true)"
+    if [ "${dups:-0}" -gt 0 ]; then
+      warn "panev: logrotate: два конфига се бият за един дневник (duplicate log entry) — 15-те дни НЕ са гарантирани."
+    fi
+  fi
+  if [ -f "$PANEV_VHOST" ] \
+    && ! { grep -qF "$dir/access.log" "$PANEV_VHOST" && grep -qF "$dir/error.log" "$PANEV_VHOST"; }; then
+    warn "panev: vhost-ът ($PANEV_VHOST) още пише дневниците извън $dir — обнови го (panev/DEPLOY.md → „Дневници на nginx“)."
+  fi
+  return 0
 }
 
 # ── 3b'') ospedali — systemd, БЕЗ npm ci/build (нула зависимости) ─────────────
