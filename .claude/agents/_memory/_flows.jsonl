@@ -1330,3 +1330,5 @@
 {"t":"handoff","ts":"2026-12-17T15:20:38.925Z","id":"r53e349bb","from":"kodadjiyata","to":"друг","status":"има бележки","run":"5e44face","toRaw":"Изпитателя"}
 {"t":"start","ts":"2026-12-17T17:48:55.942Z","id":"r2a623f1a","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-17T17:48:55.942Z","id":"r2a623f1a","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"9da1366f"}
+{"t":"start","ts":"2026-12-17T18:33:24.834Z","id":"rd0d2be82","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-17T18:33:24.834Z","id":"rd0d2be82","from":"kodadjiyata","to":"друг","status":"наред","run":"f16ac24b","toRaw":"Изпитателя"}
