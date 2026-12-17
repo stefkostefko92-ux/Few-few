@@ -1323,3 +1323,5 @@
 {"t":"start","ts":"2026-12-17T11:30:56.513Z","id":"r66b690fa","flow":"авто","lead":"seo","auto":true}
 {"t":"handoff","ts":"2026-12-17T11:30:56.514Z","id":"r66b690fa","from":"seo","to":"човек","status":"има бележки","run":"25b0cf36"}
 {"t":"handoff","ts":"2026-12-17T11:34:43.869Z","id":"r66b690fa","from":"tayniyat-agent","to":"ai-djiyata","status":"има бележки","run":"1ead3cef"}
+{"t":"start","ts":"2026-12-17T14:51:57.625Z","id":"rfd68e8ac","flow":"авто","lead":"hromadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-17T14:51:57.625Z","id":"rfd68e8ac","from":"hromadjiyata","to":"друг","status":"има бележки","run":"adc73052","toRaw":"водача (родителския агент)"}
