@@ -841,7 +841,6 @@ router.patch("/servers/:serverId/premium", requireSuperUser, stepUp, async (req,
         targetId: req.params.serverId,
         metadata: {
           reason: reason || null,
-          grantedBy: req.user.username,
           // grantRef (бившият Stripe абонамент на агенцията) изчезва от реда —
           // одитът е единствената следа за спор или refund (Д5).
           ...(clearGrant && {
@@ -865,7 +864,7 @@ router.patch("/servers/:serverId/premium", requireSuperUser, stepUp, async (req,
           amount: 0,
           currency: "usd",
           status: "manual_grant",
-          description: `Manually granted by ${req.user.username}${reason ? ` — ${reason}` : ""}`,
+          description: `Manually granted by an admin${reason ? ` — ${reason}` : ""}`,
         },
       });
     }
@@ -955,7 +954,6 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
           from: server.plan,
           to: plan,
           reason: reason || null,
-          changedBy: req.user.username,
         },
       },
     });
@@ -967,7 +965,7 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
           amount: 0,
           currency: "usd",
           status: "manual_grant",
-          description: `Plan "${plan}" manually set by ${req.user.username}${reason ? ` — ${reason}` : ""}`,
+          description: `Plan "${plan}" manually set by an admin${reason ? ` — ${reason}` : ""}`,
         },
       });
     }
@@ -1033,7 +1031,7 @@ router.patch("/servers/:serverId", stepUp, async (req, res, next) => {
         serverId: req.params.serverId,
         action: "SERVER_EDITED_ADMIN",
         targetId: req.params.serverId,
-        metadata: { changedBy: req.user.username, fields: Object.keys(req.body) },
+        metadata: { fields: Object.keys(req.body) },
       },
     });
 
@@ -1089,7 +1087,6 @@ router.delete("/servers/:serverId", requireMainOwner, stepUp, async (req, res, n
         metadata: {
           serverName: server.name,
           wasPremium: server.isPremium,
-          deletedBy: req.user.username,
         },
       },
     });
@@ -1143,11 +1140,11 @@ router.delete("/users/:userId", requireMainOwner, stepUp, async (req, res, next)
     // (Кодаджията, 07.08.2026)
     await prisma.auditLog.create({
       data: {
+        // 3.18.1 (R3): без имена в одита — изтритият е в targetId, админът в actorId (само числата).
         actorId: req.user.id,
-        actorTag: req.user.username,
         action: "USER_DELETED",
         targetId: req.params.userId,
-        metadata: { username: user.username, deletedBy: req.user.username },
+        metadata: { hadEmail: Boolean(user.email) },
       },
     });
 
@@ -1182,7 +1179,7 @@ router.delete("/payments/:paymentId", requireMainOwner, stepUp, async (req, res,
         actorId: req.user.id,
         action: "PAYMENT_LOG_DELETED",
         targetId: req.params.paymentId,
-        metadata: { amount: p.amount, status: p.status, deletedBy: req.user.username },
+        metadata: { amount: p.amount, status: p.status },
       },
     });
     res.json({ ok: true });
@@ -1213,7 +1210,7 @@ router.post("/audit-logs/purge", requireMainOwner, stepUp, async (req, res, next
       data: {
         actorId: req.user.id,
         action: "AUDIT_LOG_PURGE",
-        metadata: { deleted: result.count, olderThanDays, purgedBy: req.user.username },
+        metadata: { deleted: result.count, olderThanDays },
       },
     });
     res.json({ ok: true, deleted: result.count });
@@ -1254,7 +1251,6 @@ router.post("/servers/:serverId/reset", requireMainOwner, stepUp, async (req, re
           applications: applications.count,
           panels: panels.count,
           forms: forms.count,
-          resetBy: req.user.username,
         },
       },
     });
@@ -1301,7 +1297,7 @@ router.post("/servers/:serverId/broadcast", stepUp, async (req, res, next) => {
         serverId: req.params.serverId,
         action: "ADMIN_BROADCAST",
         targetId: channelId,
-        metadata: { title, message: message.slice(0, 200), sentBy: req.user.username },
+        metadata: { title, message: message.slice(0, 200) },
       },
     });
 

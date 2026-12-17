@@ -89,6 +89,27 @@ describe("ADMIN_IP_ALLOWLIST", () => {
     expect(prismaMock.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ action: "SECURITY_ADMIN_IP_DENIED" }) }));
     expect(dmUser).toHaveBeenCalledWith("100000000000000001", expect.objectContaining({ title: expect.stringContaining("allowlist") }), { purpose: "SECURITY_ALERT" }); // К11.2: целта е третият аргумент
   });
+
+  // 3.18.1, трето ревю (Разбивача R3): одитът пазеше целия адрес (`?query=<търсено име>`), а
+  // известието — и потребителското име. Навсякъде другаде вече остава само пътят. Писан ПРЕДИ кода.
+  it("R3: одитът и известието носят само пътя и ID-то — без query и без потребителско име", async () => {
+    process.env.ADMIN_IP_ALLOWLIST = "203.0.113.7";
+    const NAME = ["CANARY", "searched", "name"].join("-");
+    USER = { ...USER, id: "100000000000000009", username: ["CANARY", "admin", "username"].join("-") };
+    // друг адрес: одитът е дроселиран по IP за 15 min, а предният тест вече е ползвал loopback
+    const a = express(); a.set("trust proxy", true); a.use((req, _r, n) => { req.user = USER; n(); }); a.use(adminIpAllowlist); a.get("/api/admin/users", (_q, r) => r.json({ ok: true }));
+    const r = await request(a).get(`/api/admin/users?query=${NAME}`).set("X-Forwarded-For", "198.51.100.77");
+    expect(r.status).toBe(403);
+    await new Promise((res) => setTimeout(res, 20));
+    const audit = JSON.stringify(prismaMock.auditLog.create.mock.calls);
+    expect(audit).toContain("/api/admin/users");
+    expect(audit).not.toContain(NAME);
+    const dm = JSON.stringify(dmUser.mock.calls);
+    expect(dm).toContain("/api/admin/users");
+    expect(dm).toContain("100000000000000009");
+    expect(dm).not.toContain(NAME);
+    expect(dm).not.toContain(USER.username);
+  });
 });
 
 describe("securityAlerts", () => {

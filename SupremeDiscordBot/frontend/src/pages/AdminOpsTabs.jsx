@@ -642,7 +642,7 @@ export function ComplianceTab() {
                   <Trash2 className="w-4 h-4" /> Erase data
                 </button>
               </div>
-              <p className="text-xs text-cs-dim">identity: profile, message author signature, sessions, API keys, role snapshots, verification attempts, memberships. full: additionally replaces the user's ticket message text and application answers with “[erased]” — the server operator loses that text. Staff accounts and accounts with active paid subscriptions are refused. Every erasure is audited as DSR_ERASED with your note.</p>
+              <p className="text-xs text-cs-dim">identity: profile, message author signature, sessions (OAuth and dashboard login), role snapshots, verification attempts, memberships; revokes the user's API keys. full: additionally replaces the user's ticket message text and application answers with “[erased]” — the server operator loses that text. Staff accounts and accounts with active paid subscriptions are refused. Every erasure is audited as DSR_ERASED with your note.</p>
             </div>
           </div>
         )}
