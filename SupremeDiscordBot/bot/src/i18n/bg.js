@@ -477,6 +477,9 @@ export default {
   "tkt.userAddedBody": "{{user}} е добавен към този тикет.",
   "tkt.userAddedBodyBy": "{{user}} е добавен към този тикет от {{by}}.",
   "tkt.userRemoved": "✅ {{user}} е премахнат от тикета.",
+  "tkt.userRemovedTitle": "👤 Премахнат човек",
+  "tkt.userRemovedBody": "{{user}} е премахнат от този тикет.",
+  "tkt.userRemovedBodyBy": "{{user}} е премахнат от този тикет от {{by}}.",
   "tkt.viewFullTranscript": "📜 Виж пълния препис",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
   "giveaway.rolesRequired": "❌ За да участваш, са ти нужни тези роли: {{roles}}",

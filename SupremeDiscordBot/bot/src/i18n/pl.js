@@ -479,6 +479,9 @@ export default {
   "tkt.userAddedBody": "Dodano {{user}} do tego zgłoszenia.",
   "tkt.userAddedBodyBy": "Dodano {{user}} do tego zgłoszenia — dodał(a) {{by}}.",
   "tkt.userRemoved": "✅ Usunięto {{user}} ze zgłoszenia.",
+  "tkt.userRemovedTitle": "👤 Usunięto członka",
+  "tkt.userRemovedBody": "Usunięto {{user}} z tego zgłoszenia.",
+  "tkt.userRemovedBodyBy": "Usunięto {{user}} z tego zgłoszenia — usunął(-ęła) {{by}}.",
   "tkt.viewFullTranscript": "📜 Zobacz pełną transkrypcję",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
   "giveaway.rolesRequired": "❌ Aby wziąć udział, potrzebujesz tych ról: {{roles}}",

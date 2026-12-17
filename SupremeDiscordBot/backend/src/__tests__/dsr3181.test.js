@@ -136,10 +136,11 @@ describe("С3 — миграция v68 чисти имената, записан
   const dir = join(here, "..", "..", "prisma", "migrations");
   const v68 = readdirSync(dir).find((d) => /_v68_/.test(d));
 
-  it("v68 съществува и е последната миграция", () => {
+  it("v68 съществува (v69 и следващите са само след нея)", () => {
     expect(v68, "няма миграция v68").toBeTruthy();
     const all = readdirSync(dir).filter((d) => /^\d{14}_/.test(d)).sort();
-    expect(all.at(-1)).toBe(v68);
+    expect(all.indexOf(v68)).toBeGreaterThan(-1);
+    expect(all.slice(all.indexOf(v68) + 1).every((d) => d > v68)).toBe(true);
   });
 
   it("само данни: без ALTER/DROP/CREATE; зачиства actorTag и при познат, и при непознат актьор", () => {

@@ -631,7 +631,7 @@ router.post("/ticket/:ticketId/message", async (req, res, next) => {
 // Bot closes a ticket (from slash command in Discord)
 
 router.post("/ticket/:ticketId/close", async (req, res, next) => {
-  const { closedById, reason, serverId, inactiveBeforeMs, source } = req.body || {};
+  const { closedById, closedByName, reason, serverId, inactiveBeforeMs, source } = req.body || {};
 
   try {
     // Т2: условно затваряне (`status in OPEN, CLAIMED`; при неактивност и
@@ -642,6 +642,7 @@ router.post("/ticket/:ticketId/close", async (req, res, next) => {
     const r = await closeTicketIfOpen(req.params.ticketId, {
       serverId: typeof serverId === "string" ? serverId : undefined,
       closedById: closedById || null,
+      closedByName,
       reason,
       inactiveBefore,
       source: inactiveBefore ? "inactivity" : (["creator_left", "channel_deleted"].includes(source) ? source : "manual"),
@@ -798,6 +799,9 @@ router.post("/ticket/:ticketId/reopen", async (req, res, next) => {
         reopenedAt: new Date(),
         reopenCount: { increment: 1 },
         closedAt: null,
+        // 3.18.4: отвореният наново тикет вече не е „затворен от“ никого (транскриптът по заявка
+        // иначе казваше „Closed by …“ до следващото затваряне — ревю на Кодаджията).
+        closedById: null,
         lastActivityAt: new Date(),
       },
     });
@@ -884,6 +888,7 @@ router.post("/ticket/:ticketId/delete", async (req, res, next) => {
               messages: { orderBy: { createdAt: "asc" } },
               creator: true,
               assignee: true,
+              closedBy: true,
             },
           });
           // К2.4 — генераторът получава открит текст (съобщенията при покой са запечатани).
@@ -930,7 +935,7 @@ router.post("/ticket/:ticketId/transcript", async (req, res, next) => {
     const result = await withTranscriptLock(async (tx) => {
       const t = await tx.ticket.findUnique({
         where: { id: req.params.ticketId },
-        include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true },
+        include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, closedBy: true },
       });
       if (!t) return null;
       const r = await tx.ticket.updateMany({

@@ -55,7 +55,7 @@ export async function restoreLostPremiumTranscripts({ limit = BATCH } = {}) {
       const n = await withTranscriptLock(async (tx) => {
         const full = await tx.ticket.findUnique({
           where: { id },
-          include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, server: { select: { name: true, customBotName: true } } },
+          include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, closedBy: true, server: { select: { name: true, customBotName: true } } },
         });
         if (!full || !full.messages?.length) return 0;
         // Пише само ако още е празен — затварящ се паралелно тикет не се презаписва.

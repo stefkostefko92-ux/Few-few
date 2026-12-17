@@ -5,7 +5,7 @@
 // Правата и Premium се проверяват в backend-а ПРЕДИ да стигне дотук; тук е само Discord.
 import { buildStatusEmbed } from "./embed.js";
 import { priorityColor } from "./priority.js";
-import { SUCCESS } from "./colors.js";
+import { SUCCESS, WARNING } from "./colors.js";
 import { moveTicketToPanel } from "./ticketLifecycle.js";
 import { t, resolveLangForGuild } from "../i18n/index.js";
 
@@ -28,6 +28,20 @@ export async function announceUserAdded(channel, userId, { by, lang = "en" } = {
     content: user,
     embeds: [buildStatusEmbed(t("tkt.userAddedTitle", lang), body, SUCCESS, { client: channel.client })],
     allowedMentions: { parse: [], users: [String(userId)] },
+  }).catch(() => {});
+}
+
+/**
+ * 3.18.4: и премахнатият човек се обявява В КАНАЛА. Разлика с добавянето: той вече не вижда канала —
+ * пинг би му дал известие към канал, който не може да отвори. Затова не се пингва НИКОЙ; името стои
+ * в embed-а (там споменаване не пингва). Обявата не е критична — провалът ѝ не проваля премахването.
+ */
+export async function announceUserRemoved(channel, userId, { by, lang = "en" } = {}) {
+  const user = `<@${userId}>`;
+  const body = by ? t("tkt.userRemovedBodyBy", lang, { user, by: String(by) }) : t("tkt.userRemovedBody", lang, { user });
+  await channel.send({
+    embeds: [buildStatusEmbed(t("tkt.userRemovedTitle", lang), body, WARNING, { client: channel.client })],
+    allowedMentions: { parse: [] },
   }).catch(() => {});
 }
 
@@ -69,17 +83,21 @@ export async function manageTicket({ guild, channel, action, priority, name, use
     case "remove": {
       if (!userId || userId === guild.id || guild.roles?.cache?.has?.(userId)) return notAMember;
       const member = await memberOf(guild, userId);
+      const removed = async () => {
+        await announceUserRemoved(channel, userId, { lang: await resolveLangForGuild(guild.id).catch(() => "en") });
+        return { ok: true };
+      };
       if (thread) {
         await channel.members.remove(userId);
-        return { ok: true };
+        return removed();
       }
       if (member) {
         await channel.permissionOverwrites.delete(member);
-        return { ok: true };
+        return removed();
       }
       // Напуснал сървъра: махаме само ЛИЧНОТО право в канала (тип „член“), ако го има.
       const ow = channel.permissionOverwrites.cache?.get?.(userId);
-      if (ow?.type === 1) { await ow.delete(REASON); return { ok: true }; }
+      if (ow?.type === 1) { await ow.delete(REASON); return removed(); }
       return notAMember;
     }
     case "move": {
