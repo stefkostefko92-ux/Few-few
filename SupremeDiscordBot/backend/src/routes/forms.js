@@ -65,6 +65,9 @@ router.get("/:serverId/:formId", requireServerAdmin, async (req, res, next) => {
 // ─── POST /api/forms/:serverId ────────────────────────────────────────────────
 
 const questionSchema = z.object({
+  // 3.18.5 — ID на съществуващ въпрос (таблото го праща при „Запази“). Отговорите се пазят по ID,
+  // затова записът ОБНОВЯВА въпроса на място, вместо да го пресъздава. Чуждо/непознато ID → нов въпрос.
+  id: z.string().min(1).max(64).optional(),
   label: z.string().min(1).max(300),
   placeholder: z.string().max(300).optional(),
   type: z.enum(["SHORT_TEXT", "PARAGRAPH", "SELECT", "MULTI_SELECT", "NUMBER"]).default("SHORT_TEXT"),
@@ -78,6 +81,23 @@ const questionSchema = z.object({
   validationRegex:   z.string().max(500).optional().nullable(),
   validationMessage: z.string().max(500).optional().nullable(),
 });
+
+/** Полетата на въпрос за запис (общи за обновяване и създаване) — пълна замяна, не частична. */
+function questionData(q, i) {
+  return {
+    order: i,
+    label: q.label,
+    placeholder: q.placeholder ?? null,
+    type: q.type || "SHORT_TEXT",
+    required: q.required ?? true,
+    minLength: q.minLength ?? null,
+    maxLength: q.maxLength ?? null,
+    choices: q.choices || [],
+    branches: q.branches || {},
+    validationRegex:   q.validationRegex   || null,
+    validationMessage: q.validationMessage || null,
+  };
+}
 
 const createFormSchema = z.object({
   name: z.string().min(1).max(100),
@@ -246,31 +266,41 @@ router.put("/:serverId/:formId", requireServerAdmin, async (req, res, next) => {
       rest.ticketSettings = { ...normalizeTicketSettings(owned.ticketSettings), ...rest.ticketSettings };
     }
 
-    const form = await prisma.form.update({
-      where: { id: req.params.formId },
-      data: {
-        ...rest,
-        ...(closed !== undefined && { closedAt: closed ? new Date() : null }),
-        ...(questions && {
-          questions: {
-            deleteMany: {},
-            create: questions.map((q, i) => ({
-              order: i,
-              label: q.label,
-              placeholder: q.placeholder,
-              type: q.type || "SHORT_TEXT",
-              required: q.required ?? true,
-              minLength: q.minLength,
-              maxLength: q.maxLength,
-              choices: q.choices || [],
-              branches: q.branches || {},
-              validationRegex:   q.validationRegex   || null,
-              validationMessage: q.validationMessage || null,
-            })),
-          },
-        }),
-      },
-      include: { questions: { orderBy: { order: "asc" } } },
+    // 3.18.5 — въпросите се обновяват НА МЯСТО по ID, не се пресъздават. Отговорите на кандидатурите
+    // се пазят по ID на въпроса (`answers[question.id]`); старото `deleteMany: {}` + `create` даваше нови
+    // ID-та при всяко „Запази“ (дори при смяна само на канал) и всички по-рано подадени кандидатури
+    // губеха отговорите си в транскрипта, таблото и PDF-а. Разклоненията (ID на следващия въпрос) — също.
+    // Чуждо/непознато/повторено ID → нов въпрос (ID от друга форма никога не се пипа — Ф4).
+    const form = await prisma.$transaction(async (tx) => {
+      await tx.form.update({
+        where: { id: req.params.formId },
+        data: {
+          ...rest,
+          ...(closed !== undefined && { closedAt: closed ? new Date() : null }),
+        },
+      });
+      if (questions) {
+        const existing = await tx.formQuestion.findMany({ where: { formId: req.params.formId }, select: { id: true } });
+        const own = new Set(existing.map((q) => q.id));
+        const used = new Set();
+        const plan = questions.map((q, i) => {
+          const keep = q.id && own.has(q.id) && !used.has(q.id);
+          if (keep) used.add(q.id);
+          return { id: keep ? q.id : null, data: questionData(q, i) };
+        });
+        const removed = [...own].filter((id) => !used.has(id));
+        if (removed.length) {
+          await tx.formQuestion.deleteMany({ where: { formId: req.params.formId, id: { in: removed } } });
+        }
+        for (const { id, data } of plan) {
+          if (id) await tx.formQuestion.updateMany({ where: { id, formId: req.params.formId }, data });
+          else await tx.formQuestion.create({ data: { ...data, formId: req.params.formId } });
+        }
+      }
+      return tx.form.findUnique({
+        where: { id: req.params.formId },
+        include: { questions: { orderBy: { order: "asc" } } },
+      });
     });
 
     res.json(form);

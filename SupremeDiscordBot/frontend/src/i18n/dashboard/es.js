@@ -133,6 +133,7 @@ export default {
   "apps.notePlaceholder": "Nota opcional enviada al solicitante…",
   "apps.loadingAnswers": "Cargando respuestas…",
   "apps.noQuestions": "No hay preguntas registradas.",
+  "apps.orphanAnswers": "Respuestas a preguntas que se modificaron o eliminaron",
   "apps.linkedTicket": "Ticket vinculado:",
   "apps.history.title": "Historial del solicitante",
   "apps.history.summary": "{total} anteriores: {approved} aprobadas, {denied} rechazadas",

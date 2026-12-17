@@ -133,6 +133,7 @@ export default {
   "apps.notePlaceholder": "Nota facoltativa inviata al candidato…",
   "apps.loadingAnswers": "Caricamento delle risposte…",
   "apps.noQuestions": "Nessuna domanda registrata.",
+  "apps.orphanAnswers": "Risposte a domande modificate o rimosse",
   "apps.linkedTicket": "Ticket collegato:",
   "apps.history.title": "Cronologia del candidato",
   "apps.history.summary": "{total} precedenti: {approved} approvate, {denied} rifiutate",

@@ -63,7 +63,10 @@ function formToState(f) {
     closed:          !!f.closedAt,
     // v60 — настройките на тикета, отворен от тази форма (липсващ ключ → подразбиране).
     ticketSettings: settingsToUi(f.ticketSettings),
+    // 3.18.5 — ID-то на въпроса се пази и се праща при „Запази“: отговорите на кандидатурите са по ID,
+    // а без него бекендът пресъздаваше въпросите и по-рано подадените отговори изчезваха от транскрипта.
     questions: f.questions.map((q) => ({
+      id: q.id,
       label: q.label,
       placeholder: q.placeholder || "",
       type: q.type,
