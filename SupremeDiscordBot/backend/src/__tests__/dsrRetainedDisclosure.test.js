@@ -35,7 +35,7 @@ const eraseSrc = read("backend/src/lib/dsr.js") + "\n" + read("backend/src/lib/g
  * „…Ids“, „…Tag“ и `sess`, типове String/Json/BigInt; изрично изключени са списъците с роли и канали.
  */
 function userIdColumns() {
-  const NAMES = /^(userId|creatorId|createdBy|assigneeId|reviewerId|authorId|ownerId|actorId|targetId|requestedBy|winnerIds|winnerId|roundRobinStaffIds|caughtById|fromUserId|toUserId|attackerId|defenderId|countingLastUserId|username)$/;
+  const NAMES = /^(userId|creatorId|createdBy|assigneeId|closedById|reviewerId|authorId|ownerId|actorId|targetId|requestedBy|winnerIds|winnerId|roundRobinStaffIds|caughtById|fromUserId|toUserId|attackerId|defenderId|countingLastUserId|username)$/;
   const LOOSE = /user|staff|member|owner|author|reviewer|creator|By$|Ids$|Tag$|^sess$/i;
   const NOT_PERSON = /(role|channel|companion|bot)Ids$/i;
   const out = [];
@@ -88,7 +88,9 @@ const RETAINED = {
   "User.id": /profile record/,
   "Server.ownerId": /owner ID of (?:the )?servers/,
   "Ticket.creatorId": /tickets (?:you|they) opened/,
-  "Ticket.assigneeId": /tickets (?:you|they) opened or (?:were )?assigned/,
+  "Ticket.assigneeId": /tickets (?:you|they) opened(?: or|,) (?:were )?assigned/,
+  // 3.18.4 (v69): кой е затворил тикета — остава като ID, името се анонимизира в профила.
+  "Ticket.closedById": /tickets (?:you|they) opened, (?:were )?assigned or closed/,
   "TicketMessage.authorId": /author field of ticket messages/,
   "Application.userId": /applications (?:you|they) submitted/,
   "Application.reviewerId": /applications (?:you|they) submitted or reviewed/,
@@ -123,6 +125,7 @@ describe("Discord ID след /privacy delete — всяка колона е к�
   it("сканирането на схемата намира колоните (иначе гейтът е сляп)", () => {
     expect(cols.length).toBeGreaterThan(30);
     expect(cols).toContain("Ticket.assigneeId");
+    expect(cols).toContain("Ticket.closedById");
   });
 
   it("всяка колона с Discord ID е или изчистена от стъпка, или изредена като останала", () => {
@@ -137,6 +140,10 @@ describe("Discord ID след /privacy delete — всяка колона е к�
 
   it("транскриптите се регенерират и за тикетите, на които човекът е бил назначен (K1/R2)", () => {
     expect(eraseSrc).toMatch(/ticket\.findMany\(\{ where: \{ assigneeId: uid, archiveHtml: \{ not: null \} \}/);
+  });
+
+  it("…и за тикетите, които човекът е затворил (3.18.4, „Closed by“ в транскрипта)", () => {
+    expect(eraseSrc).toMatch(/ticket\.findMany\(\{ where: \{ closedById: uid, archiveHtml: \{ not: null \} \}/);
   });
 
   it("API ключовете само се отменят (revokedAt), не се трият — затова са в RETAINED", () => {

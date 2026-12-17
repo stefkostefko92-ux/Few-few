@@ -431,8 +431,8 @@ export default function PrivacyPage() {
           replace your username and avatar with a placeholder and erase your email address,
           sessions, OAuth tokens and two-factor data, and we revoke your API keys. Your Discord user
           ID is not deleted. It remains as a plain number in records that belong to other people or
-          that we must keep: your profile record (with the placeholder name), the tickets you opened
-          or were assigned, the author field of ticket messages (shown with the placeholder, not your
+          that we must keep: your profile record (with the placeholder name), the tickets you opened,
+          were assigned or closed, the author field of ticket messages (shown with the placeholder, not your
           username), the applications you submitted or reviewed, server items you created (polls,
           giveaways, scheduled and sticky messages, saved replies, webhooks, knowledge-base articles),
           your revoked API keys, audit log entries, invoice and transaction records (kept for at least

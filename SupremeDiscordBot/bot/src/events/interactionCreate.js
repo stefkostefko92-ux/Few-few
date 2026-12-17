@@ -1472,6 +1472,7 @@ export async function handleTicketCloseFinalize(interaction, ticket, panel, reas
       ticketId: ticket.id,
       guildId: interaction.guildId,
       closedById: interaction.user.id,
+      closedByName: interaction.user.username,
       reason: safeReason,
       source: "manual",
       channel: interaction.channel,

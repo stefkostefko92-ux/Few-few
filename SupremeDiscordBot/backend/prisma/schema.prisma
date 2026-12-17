@@ -53,6 +53,7 @@ model User {
   auditLogs       AuditLog[]     @relation("AuditActor")
   tickets         Ticket[]       @relation("TicketCreator")
   assignedTickets Ticket[]       @relation("TicketAssignee")
+  ticketsClosed   Ticket[]       @relation("TicketCloser") // v69
   applications    Application[]
   apiKeys         ApiKey[]
 
@@ -604,6 +605,9 @@ model Ticket {
   archiveTokenExpiresAt   DateTime?
   closedAt                DateTime?
   closeReason             String?
+  // v69 (3.18.4) — кой е затворил тикета („Closed by“ в HTML транскрипта). null = автоматично
+  // затваряне или тикет отпреди v69. Изтрит акаунт → SET NULL.
+  closedById              String?
   // ─── v1.5 TicketTool-style additions ─────────────────────────────────────────
   number                  Int? // Auto-increment per panel (ticket-0042)
   reopenedAt              DateTime?
@@ -622,6 +626,7 @@ model Ticket {
   form        Form?           @relation(fields: [formId], references: [id], onDelete: SetNull)
   creator     User            @relation("TicketCreator", fields: [creatorId], references: [id])
   assignee    User?           @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  closedBy    User?           @relation("TicketCloser", fields: [closedById], references: [id], onDelete: SetNull)
   application Application?    @relation(fields: [applicationId], references: [id], onDelete: SetNull)
   messages    TicketMessage[]
 
@@ -630,6 +635,8 @@ model Ticket {
   // v46 — изтриването на акаунт (чл. 17) занулява assigneeId през SET NULL;
   // без индекс това е сканиране на най-голямата таблица при всяко изтриване.
   @@index([assigneeId])
+  // v69 — същото за closedById (SET NULL при изтриване на акаунт).
+  @@index([closedById])
   @@index([serverId, priority])
   // Ботът търси тикет по канал при ВСЯКО съобщение в тикет-канал — индексът
   // съществуваше само в SQL миграция, значи `prisma migrate dev` щеше да го
