@@ -1543,18 +1543,47 @@ async function syncUserRulesNow() {
   }
 }
 
-// Домейн-специфична козметика от EasyList (bundle-ната при билда). Зарежда се
-// мързеливо и живее в паметта на service worker-а; content.js я иска per host.
-let cosmeticBundle = null;
-async function getCosmeticBundle() {
-  if (cosmeticBundle) return cosmeticBundle;
-  try {
-    const res = await fetch(chrome.runtime.getURL("rules/cosmetic_specific.json"));
-    cosmeticBundle = await res.json();
-  } catch {
-    cosmeticBundle = { specific: {}, unhide: {}, genericHide: [] };
-  }
-  return cosmeticBundle;
+// Домейн-специфичната козметика (6.5) е на части: rules/cosmetic/<src>/<NN>.json (src = base за EasyList +
+// EasyPrivacy, иначе id на листа), разделена по хеш на ключа. Страницата иска само частите на своите ключове;
+// преди цялата козметика на всеки включен лист (4,8 MB по подразбиране) живееше разпарсена тук (≈ 42 MB от
+// процеса, tools/perf_memory.mjs) и се парсваше наново при всяко събуждане, преди първата страница да получи нещо.
+// Същата функция е в tools/build_filters.mjs (tests/cosmetic_parts.test.mjs проверява, че са еднакви).
+function cosmeticPart(key, n) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return ((h >>> 0) % n).toString(16).padStart(2, "0");
+}
+const PART_CACHE_MAX = 48; // ≈ 2 MB JSON at most; the worker sleeps after 30 s anyway
+const partCache = new Map(); // "<src>/<NN>" → Promise<object|null>, oldest first
+function loadCosmeticPart(src, nn) {
+  const k = src + "/" + nn;
+  let p = partCache.get(k);
+  if (p) { partCache.delete(k); partCache.set(k, p); return p; }
+  p = fetch(chrome.runtime.getURL(`rules/cosmetic/${k}.json`)).then((r) => r.json()).catch(() => null);
+  partCache.set(k, p);
+  if (partCache.size > PART_CACHE_MAX) partCache.delete(partCache.keys().next().value);
+  return p;
+}
+// One source's selectors for the keys of a page (chain order), read from the parts of those keys only.
+async function cosmeticFromParts(src, parts, chain) {
+  const out = { hide: [], unhide: [], genericHide: false };
+  if (!parts) return out;
+  const found = await Promise.all(chain.map((d) => loadCosmeticPart(src, cosmeticPart(d, parts))));
+  chain.forEach((d, i) => {
+    const e = found[i] && Object.prototype.hasOwnProperty.call(found[i], d) ? found[i][d] : null;
+    if (!e) return;
+    if (e.h) out.hide.push(...e.h);
+    if (e.u) out.unhide.push(...e.u);
+    if (e.g) out.genericHide = true;
+  });
+  return out;
+}
+let baseCosmeticMeta = null;
+async function getBaseCosmeticMeta() {
+  if (baseCosmeticMeta) return baseCosmeticMeta;
+  try { baseCosmeticMeta = await (await fetch(chrome.runtime.getURL("rules/cosmetic_specific.json"))).json(); }
+  catch { return { parts: 0 }; }
+  return baseCosmeticMeta;
 }
 
 // Всички селектори за host: точният домейн + всеки родителски суфикс
@@ -1578,21 +1607,16 @@ function entityKeysOf(host) {
 }
 
 async function cosmeticFor(host) {
-  const { specific = {}, unhide = {}, genericHide = [] } = await getCosmeticBundle();
-  const hide = [];
-  const show = [];
   const chain = domainChain(host || "").concat(entityKeysOf(host || ""));
-  for (const d of chain) {
-    if (specific[d]) hide.push(...specific[d]);
-    if (unhide[d]) show.push(...unhide[d]);
-  }
+  const [base, lists] = await Promise.all([
+    getBaseCosmeticMeta().then((m) => cosmeticFromParts("base", m.parts, chain)),
+    listCosmeticFor(host, chain),
+  ]);
   // $generichide за този хост (или родителски суфикс) → content.js спира
   // прилагането на глобалния генеричен CSS тук.
-  const ghSet = genericHide.length ? new Set(genericHide) : null;
-  const genericHideHere = ghSet ? chain.some((d) => ghSet.has(d)) : false;
-  const lists = await listCosmeticFor(host, chain);
+  const genericHideHere = base.genericHide;
   return {
-    hide: hide.concat(lists.hide), unhide: show.concat(lists.unhide),
+    hide: base.hide.concat(lists.hide), unhide: base.unhide.concat(lists.unhide),
     genericHide: genericHideHere || lists.genericHide, css: genericHideHere ? [] : lists.css,
   };
 }
@@ -1721,10 +1745,10 @@ async function doSyncRemoteLists(enabled, force) {
   }
 }
 
-// Cosmetics per list: bundled → rules/cosmetic_<id>.json (lazy, cached);
-// remote → storage. Site-specific selectors go to content.js with the EasyList
-// ones; each list's generic CSS is inserted into the page as a user stylesheet
-// (gated by html[data-tbab-on] exactly like cosmetic_generic.css).
+// Cosmetics per list: bundled → rules/cosmetic_<id>.json (its generic CSS + how many parts its site-specific
+// selectors have, lazy, cached; the selectors come from rules/cosmetic/<id>/ by key, 6.5); remote → storage.
+// Site-specific selectors go to content.js with the EasyList ones; each list's generic CSS is inserted into the
+// page as a user stylesheet (gated by html[data-tbab-on] exactly like cosmetic_generic.css).
 const bundledCosmetic = new Map();
 const remoteCosmetic = new Map();
 async function listCosmetic(e) {
@@ -1743,21 +1767,32 @@ async function listCosmetic(e) {
   }
   return bundledCosmetic.get(e.id);
 }
+// a remote list (the user's own download) is kept whole in storage, as before
+function cosmeticFromWhole(c, chain) {
+  const out = { hide: [], unhide: [], genericHide: false };
+  for (const d of chain) {
+    if (c.specific && c.specific[d]) out.hide.push(...c.specific[d]);
+    if (c.unhide && c.unhide[d]) out.unhide.push(...c.unhide[d]);
+  }
+  out.genericHide = !!((c.genericHide || []).length && chain.some((d) => c.genericHide.includes(d)));
+  return out;
+}
 async function listCosmeticFor(host, chain) {
   const { catalog, on } = await listState();
+  const per = await Promise.all(catalog.filter((e) => on.has(e.id)).map(async (e) => {
+    const c = await listCosmetic(e);
+    if (!c) return null;
+    const r = e.delivery === "remote" ? cosmeticFromWhole(c, chain) : await cosmeticFromParts(e.id, c.parts, chain);
+    return { ...r, css: c.css };
+  }));
   const hide = [], show = [], css = [];
   let genericHide = false;
-  for (const e of catalog) {
-    if (!on.has(e.id)) continue;
-    const c = await listCosmetic(e);
-    if (!c) continue;
-    for (const d of chain) {
-      if (c.specific && c.specific[d]) hide.push(...c.specific[d]);
-      if (c.unhide && c.unhide[d]) show.push(...c.unhide[d]);
-    }
-    const gh = (c.genericHide || []).length && chain.some((d) => c.genericHide.includes(d));
-    if (gh) genericHide = true;
-    else if (c.css) css.push(c.css);
+  for (const r of per) { // catalog order, as before
+    if (!r) continue;
+    hide.push(...r.hide);
+    show.push(...r.unhide);
+    if (r.genericHide) genericHide = true;
+    else if (r.css) css.push(r.css);
   }
   return { hide, unhide: show, css, genericHide };
 }

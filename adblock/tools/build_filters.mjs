@@ -12,7 +12,10 @@
 //   rules/counts.json          брой правила по рулсет (за статистиката в UI)
 //   cosmetic_generic.css       генерични козметични селектори (гейтнати с
 //                              html[data-tbab-on], иначе би скривало и при OFF)
-//   rules/cosmetic_specific.json  домейн-специфични селектори + unhide + procedural
+//   rules/cosmetic/<src>/<NN>.json  домейн-специфичните селектори + unhide + generichide на един източник
+//                              (base = EasyList + EasyPrivacy, иначе id на листа), разделени по хеш на ключа
+//                              (cosmeticPart — същата функция в background.js); rules/cosmetic_specific.json и
+//                              rules/cosmetic_<id>.json казват само колко са частите (+ генеричния CSS на листа)
 //
 // Компресия: чистите ||domain^ правила се сливат по сигнатура на опциите в
 // малко на брой DNR правила с requestDomains масиви (както прави uBOL), така
@@ -21,7 +24,7 @@
 // Лицензи: EasyList/EasyPrivacy © The EasyList authors (GPLv3 / CC BY-SA 3.0),
 // URLhaus (abuse.ch) НЕ е CC0 — условия на abuse.ch + Auth-Key. Виж docs/LICENSES.md.
 
-import { writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync, unlinkSync } from "node:fs";
+import { writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync, unlinkSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, domainToASCII } from "node:url";
 import { runInNewContext } from "node:vm";
@@ -70,6 +73,37 @@ const POPUP_HOSTS = new Set();
 const BADFILTER = new Set();
 const convertList = (text, key, popups = true) =>
   CONV.convertList(text, key, { cap: PATTERN_CAP[key] ?? Infinity, badfilter: BADFILTER, popups: popups ? POPUP_HOSTS : null });
+
+// Site-specific cosmetics in parts (6.5): the service worker reads only the parts of the keys of the page it
+// answers, instead of keeping every enabled list's whole map parsed (4.8 MB by default, ≈ 42 MB of its process).
+// One source per directory, so each file carries one list (and one licence). The same function is in
+// background.js (tests/cosmetic_parts.test.mjs checks they agree): FNV-1a of the key, modulo n, two hex digits.
+function cosmeticPart(key, n) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return ((h >>> 0) % n).toString(16).padStart(2, "0");
+}
+const PART_TARGET = 40 * 1024; // bytes of JSON per part, on average
+const PARTS_WRITTEN = new Set();
+// specific/unhide: { key: [selector] }, genericHide: [key] → rules/cosmetic/<src>/<NN>.json; returns the part count
+function writeCosmeticParts(src, specific, unhide, genericHide) {
+  const entries = new Map();
+  const at = (k) => { if (!entries.has(k)) entries.set(k, {}); return entries.get(k); };
+  for (const [k, v] of Object.entries(specific)) if (v.length) at(k).h = v;
+  for (const [k, v] of Object.entries(unhide)) if (v.length) at(k).u = v;
+  for (const k of genericHide) at(k).g = 1;
+  const dir = join(OUT, "rules", "cosmetic", src);
+  if (existsSync(dir)) for (const f of readdirSync(dir)) unlinkSync(join(dir, f));
+  PARTS_WRITTEN.add(src);
+  if (!entries.size) return 0;
+  const bytes = JSON.stringify(Object.fromEntries(entries)).length;
+  const n = Math.min(256, Math.max(1, Math.ceil(bytes / PART_TARGET)));
+  const parts = Array.from({ length: n }, () => ({}));
+  for (const k of [...entries.keys()].sort()) parts[parseInt(cosmeticPart(k, n), 16)][k] = entries.get(k);
+  mkdirSync(dir, { recursive: true });
+  parts.forEach((p, i) => writeFileSync(join(dir, i.toString(16).padStart(2, "0") + ".json"), JSON.stringify(p)));
+  return n;
+}
 
 // --- main --------------------------------------------------------------------
 const localDir = process.argv.includes("--local")
@@ -248,10 +282,8 @@ if (uh === null) {
   for (const d of [...a.unhide.keys()].sort()) unhideObj[d] = [...a.unhide.get(d)].sort();
   const ghide = new Set([...collectGenericHide(el), ...collectGenericHide(ep)]);
   const genericHide = [...ghide].sort();
-  writeFileSync(
-    join(OUT, "rules", "cosmetic_specific.json"),
-    JSON.stringify({ specific: specObj, unhide: unhideObj, genericHide })
-  );
+  writeFileSync(join(OUT, "rules", "cosmetic_specific.json"),
+    JSON.stringify({ parts: writeCosmeticParts("base", specObj, unhideObj, genericHide) }));
   counts.cosmeticGeneric = gen.length;
   counts.cosmeticSpecific = Object.values(specObj).reduce((n, v) => n + v.length, 0);
   counts.genericHide = genericHide.length;
@@ -259,8 +291,8 @@ if (uh === null) {
 }
 
 // --- Допълнителни листи (tools/lists.json) -----------------------------------
-// bundled → статичен DNR рулсет rules/list_<id>.json + козметика rules/cosmetic_<id>.json
-// (генеричен CSS като индексируем вложен блок, домейн-специфични, #@#, generichide);
+// bundled → статичен DNR рулсет rules/list_<id>.json + козметика: rules/cosmetic_<id>.json (генеричен CSS като
+// индексируем вложен блок + броят части) и rules/cosmetic/<id>/<NN>.json (домейн-специфични, #@#, generichide);
 // remote → нищо не се пакетира: браузърът на потребителя сваля листа от автора,
 // когато той го включи (лист без лиценз за разпространение). rules/lists.json е
 // каталогът за UI и service worker-а; manifest.json се синхронизира с рулсетовете.
@@ -373,7 +405,7 @@ for (const entry of CATALOG) {
   const gen = [...cos.generic].sort();
   writeFileSync(join(OUT, "rules", `cosmetic_${entry.id}.json`), JSON.stringify({
     css: gen.length ? genericCss(gen, 500, `${entry.title} (${entry.license})`) : "",
-    specific: spec, unhide: unh, genericHide: [...collectGenericHide(text)].sort(),
+    parts: writeCosmeticParts(entry.id, spec, unh, [...collectGenericHide(text)].sort()),
   }));
   // uBO scriptlets (`host##+js(...)`) → scriptlets/list_ubo.txt: DATA for
   // build_scriptlets.mjs, which validates every name/argument like list.txt and
@@ -420,7 +452,7 @@ for (const entry of CATALOG) {
   if (moreRules && moreRules.length) {
     const mid = entry.splitTo;
     writeFileSync(join(OUT, "rules", `list_${mid}.json`), JSON.stringify(moreRules));
-    writeFileSync(join(OUT, "rules", `cosmetic_${mid}.json`), JSON.stringify({ css: "", specific: {}, unhide: {}, genericHide: [] }));
+    writeFileSync(join(OUT, "rules", `cosmetic_${mid}.json`), JSON.stringify({ css: "", parts: writeCosmeticParts(mid, {}, {}, []) }));
     manifestRulesets.push({ id: "list_" + mid, enabled: false, path: `rules/list_${mid}.json` });
     counts["list_" + mid] = moreRules.length;
     console.log(`${mid}: ${moreRules.length} DNR правила (остатъкът на ${entry.id} над ${entry.netCap}), изключен по подразбиране`);
@@ -443,6 +475,11 @@ if (SCRIPTLET_PARTS.length) {
     [...new Set(SCRIPTLET_PARTS.flatMap((p) => p.lines))].join("\n") + "\n");
 }
 writeFileSync(join(OUT, "rules", "lists.json"), JSON.stringify(listCatalog, null, 1) + "\n");
+// parts of a source that is no longer built (a list taken out of the catalog) must not ship
+{
+  const dir = join(OUT, "rules", "cosmetic");
+  if (existsSync(dir)) for (const d of readdirSync(dir)) if (!PARTS_WRITTEN.has(d)) rmSync(join(dir, d), { recursive: true, force: true });
+}
 
 // THIRD_PARTY_NOTICES.txt (ships in the package): attribution + licence of every
 // list whose rules we redistribute, what we changed, where the unmodified source
@@ -513,7 +550,7 @@ if (OUT === ROOT) {
     "",
     "The extension's code is proprietary (see LICENSE); the filter-list conversion tools",
     "(lib/abp2dnr.js, tools/build_filters.mjs, tools/generic_css.mjs) are MIT. Its rules are derived from the lists",
-    "below, each under its own licence. rules/list_<id>.json and rules/cosmetic_<id>.json are converted from the lists below and are licensed under the licence of the list they come from.",
+    "below, each under its own licence. rules/list_<id>.json, rules/cosmetic_<id>.json and rules/cosmetic/<id>/ are converted from the lists below and are licensed under the licence of the list they come from (rules/cosmetic/base/ and rules/cosmetic_specific.json: EasyList and EasyPrivacy).",
     `Converted on ${day} for version ${JSON.parse(readFileSync(join(ROOT, "manifest.json"), "utf8")).version}. What we changed: the rules were converted to`,
     "Chrome's declarativeNetRequest format and to CSS; duplicates, rules the browser",
     "cannot express, rules our safety policy refuses (for example ones touching sign-in",
