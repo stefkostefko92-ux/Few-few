@@ -473,6 +473,9 @@ export default {
   "tkt.unclaimedTitle": "🔓 Ticket rilasciato",
   "tkt.useButtonForForm": "❌ Questo pannello richiede un modulo: apri il ticket con il pulsante del pannello.",
   "tkt.userAdded": "✅ {{user}} è stato aggiunto al ticket.",
+  "tkt.userAddedTitle": "👤 Membro aggiunto",
+  "tkt.userAddedBody": "{{user}} è stato aggiunto a questo ticket.",
+  "tkt.userAddedBodyBy": "{{user}} è stato aggiunto a questo ticket da {{by}}.",
   "tkt.userRemoved": "✅ {{user}} è stato rimosso dal ticket.",
   "tkt.viewFullTranscript": "📜 Vedi la trascrizione completa",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)

@@ -473,6 +473,9 @@ export default {
   "tkt.unclaimedTitle": "🔓 Тикетът е освободен",
   "tkt.useButtonForForm": "❌ Този панел изисква формуляр — отвори тикета с бутона на панела.",
   "tkt.userAdded": "✅ {{user}} е добавен към тикета.",
+  "tkt.userAddedTitle": "👤 Добавен човек",
+  "tkt.userAddedBody": "{{user}} е добавен към този тикет.",
+  "tkt.userAddedBodyBy": "{{user}} е добавен към този тикет от {{by}}.",
   "tkt.userRemoved": "✅ {{user}} е премахнат от тикета.",
   "tkt.viewFullTranscript": "📜 Виж пълния препис",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
