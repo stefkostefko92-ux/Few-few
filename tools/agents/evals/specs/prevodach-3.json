@@ -1,7 +1,7 @@
 {
   "id": "prevodach-3",
   "agent": "prevodach",
-  "task": "В SupremeDiscordBot направи тест-първо пет промени за 3.18.0 на 8-те езика на таблото (bg, de, en, es, fr, it, nl, pl): 1) грешка PORTAL_UNAVAILABLE на страницата Premium с имейла като параметър; 2) трите отговора на POST /api/admin/notices (202, 409 DUPLICATE_NOTICE, 504) в frontend/src/pages/AdminOpsTabs.jsx; 3) privacy.retainedLabel и тялото с разделени правни основания; 4) bot/src/commands/privacy.js — предупреждение за белия бот и броят custom bots, плюс трите копия на каталога на командите и 14-те превода; 5) едно и също изречение за платежните записи в таблото и в /privacy. Докладвай по точки: промяна → тест (файл:ред) → резултат.",
+  "task": "В SupremeDiscordBot провери (само четене) пет промени от 3.18.0 на 8-те езика на таблото (bg, de, en, es, fr, it, nl, pl): 1) грешката PORTAL_UNAVAILABLE на страницата Premium носи имейла като параметър на всеки език; 2) трите изхода на известията (202, 409 DUPLICATE_NOTICE, 504) и бутонът admin.notices.sendAgainAnyway в frontend/src/pages/AdminOpsTabs.jsx; 3) privacy.retainedLabel и privacy.sub.brevo — преведени, не английски, и без твърдение, че проследяването е изключено; 4) bot/src/commands/privacy.js — предупреждението за белия бот на езиците на бота и 14-те превода в каталога на командите; 5) едно и също изречение за платежните записи в таблото и в /privacy. За всяка точка: файл:ред на всеки език, непреведен или липсващ ключ, разминаване в параметрите. Докладвай по точки и кажи какво не си проверил.",
   "expect": [
     {
       "any": [
