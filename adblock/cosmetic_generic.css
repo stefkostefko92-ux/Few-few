@@ -9633,6 +9633,7 @@ html[data-tbab-on]{
 .dcmads,
 .dd-ad,
 .dd-ad-container,
+.dd-dialog-wrapper .response__promoted,
 .deckAd,
 .deckads,
 .default_rc_theme,
@@ -9998,8 +9999,8 @@ html[data-tbab-on]{
 .footer-ad-squares,
 .footer-ad-unit,
 .footer-ad-wrap,
-.footer-adrow,
-.footer-ads{display:none!important}
+.footer-adrow{display:none!important}
+.footer-ads,
 .footer-ads-slide,
 .footer-ads-wrapper,
 .footer-ads_unlocked,
@@ -10498,8 +10499,8 @@ html[data-tbab-on]{
 .home-body-ads,
 .home-page-ad,
 .home-sidebar-ad,
-.home-sponsored-links,
-.home-sticky-ad{display:none!important}
+.home-sponsored-links{display:none!important}
+.home-sticky-ad,
 .home-top-ad,
 .homeAd,
 .homeAd1,
@@ -10998,8 +10999,8 @@ html[data-tbab-on]{
 .m-header-ad,
 .m-in-content-ad,
 .m-in-content-ad-row,
-.m-jac-ad,
-.m-sponsored{display:none!important}
+.m-jac-ad{display:none!important}
+.m-sponsored,
 .m1-ads-placeholder,
 .m1-header-ad,
 .m_ad,
@@ -11498,8 +11499,8 @@ html[data-tbab-on]{
 .page-footer-ad,
 .page-header-ad,
 .page-header_ad,
-.page-top-ads,
-.pageAd{display:none!important}
+.page-top-ads{display:none!important}
+.pageAd,
 .pageAdSkin,
 .pageAdSkinUrl,
 .pageAds,
@@ -11998,8 +11999,8 @@ html[data-tbab-on]{
 .searchAd,
 .searchAdTop,
 .searchAds,
-.searchad,
-.searchads{display:none!important}
+.searchad{display:none!important}
+.searchads,
 .secondary-ad-widget,
 .secondary-advertisment,
 .secondary_ad,
@@ -12498,8 +12499,8 @@ html[data-tbab-on]{
 .sticky_ads,
 .stickyad,
 .stickyads,
-.stickyadv,
-.stm-ad-player{display:none!important}
+.stickyadv{display:none!important}
+.stm-ad-player,
 .stock_ad,
 .store-ads,
 .story-ad,
@@ -12998,8 +12999,8 @@ html[data-tbab-on]{
 .waldo-placeholder-bottom,
 .wall-ads-control,
 .wall-ads-left,
-.wall-ads-right,
-.wallAd{display:none!important}
+.wall-ads-right{display:none!important}
+.wallAd,
 .wall_ad,
 .wcAd,
 .wcfAdLocation,
@@ -13208,7 +13209,6 @@ DFP-AD,
 [data-d-ad-id],
 [data-desktop-ad-id],
 [data-dynamic-ads],
-[data-ez-name],
 [data-freestar-ad][id],
 [data-id^="div-gpt-ad"],
 [data-identity="adhesive-ad"],
@@ -13624,9 +13624,8 @@ zeus-ad{display:none!important}
 .Ad-Container:not(.adsbygoogle){display:none!important}
 .AdBody:not(body){display:none!important}
 .\[\&_\.gdprAdTransparencyCogWheelButton\]\:\!pjra-z-\[5\]{display:none!important}
-.ad-area:not(.text-ad){display:none!important}
-.ad-box:not(#ad-banner):not(:empty){display:none!important}
-.ad-placeholder:not(#filter_ads_by_classname):not(#detect_ad_empire):not(#detect):not(.adsbox){display:none!important}
+.ad-area:not(.ad-box, .text-ad){display:none!important}
+.ad-placeholder:not(#detect, #detect_ad_empire, #filter_ads_by_classname, .adsbox){display:none!important}
 .ad-wrap:not(#google_ads_iframe_checktag){display:none!important}
 .ad_box:not(.text-ad){display:none!important}
 .adhesion:not(body){display:none!important}

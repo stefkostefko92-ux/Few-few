@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "6.2.3",
+  "version": "6.2.4",
   "description": "__MSG_extDescription__",
   "author": "Carbon Stealth",
   "homepage_url": "https://adblock.carbonstealth.eu",
@@ -1622,6 +1622,7 @@
         "*://*vipstand.*/*",
         "*://*viptube.*/*",
         "*://*viralvideotube.*/*",
+        "*://*vivarium.*/*",
         "*://*vivatube.*/*",
         "*://*vixcloud.*/*",
         "*://*vizcloud.*/*",
