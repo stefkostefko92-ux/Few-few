@@ -1318,3 +1318,8 @@
 {"t":"start","ts":"2026-12-17T08:24:10.197Z","id":"rc356363b","flow":"авто","lead":"strazhata","auto":true}
 {"t":"handoff","ts":"2026-12-17T08:24:10.197Z","id":"rc356363b","from":"strazhata","to":"оркестратор","status":"наред","run":"05de8e4a"}
 {"t":"handoff","ts":"2026-12-17T08:27:07.289Z","id":"rc356363b","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"d7b9497e"}
+{"t":"start","ts":"2026-12-17T11:30:41.028Z","id":"redb7dd87","flow":"авто","lead":"hromadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-17T11:30:41.028Z","id":"redb7dd87","from":"hromadjiyata","to":"оркестратор","status":"има бележки","run":"4ce7392e"}
+{"t":"start","ts":"2026-12-17T11:30:56.513Z","id":"r66b690fa","flow":"авто","lead":"seo","auto":true}
+{"t":"handoff","ts":"2026-12-17T11:30:56.514Z","id":"r66b690fa","from":"seo","to":"човек","status":"има бележки","run":"25b0cf36"}
+{"t":"handoff","ts":"2026-12-17T11:34:43.869Z","id":"r66b690fa","from":"tayniyat-agent","to":"ai-djiyata","status":"има бележки","run":"1ead3cef"}
