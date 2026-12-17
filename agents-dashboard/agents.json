@@ -9879,7 +9879,7 @@
           "rshah515 payment-expert + wshobson stripe-integration SKILL — таксономия + Checkout-vs-PaymentIntent рубрика",
           "Stripe docs + EUR-Lex/ЗЗП — webhook/PCI/Billing + право на ЕС за дистанционни продажби"
         ],
-        "lessons": 342
+        "lessons": 343
       },
       "evolution": [
         {
@@ -10271,9 +10271,20 @@
           "date": "2026-12-09",
           "event": "v32.5 — учене",
           "detail": "Научи: В linketto normalizeSlug и transliterate от src/lib/slug.ts се ползват само при регистр…"
+        },
+        {
+          "version": "32.6.0",
+          "date": "2026-12-17",
+          "event": "v32.6 — учене",
+          "detail": "Научи: In SupremeDiscordBot backend the agencyRemoved.test.js gate skips __tests__ and migrati…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „In SupremeDiscordBot backend the agencyRemoved.test.js gate skips __tests__ and migrati…\""
+        },
         {
           "date": "2026-12-09",
           "type": "learning",
