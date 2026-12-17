@@ -109,8 +109,18 @@ export function openAuditMetadata(action, metadata) {
  *        тогава автоматично се премества в `actorTag`.
  * @returns {Promise<boolean>} дали записът е успял (за тестове/диагностика).
  */
+/**
+ * Системен етикет на актьор (`SYSTEM`, `BOT`, `STRIPE`, `SYSTEM_DUNNING_JOB` …) — само главни букви,
+ * цифри и долна черта. Всичко друго (напр. потребителското име в Discord, което ботът подава като
+ * `reviewerTag`) е лична информация и не влиза в одита, щом ID-то е известно (3.18.1, R3): текстовете
+ * за `/privacy delete` казват, че в одита остава само числото. Discord имената на хора са с малки букви.
+ */
+export const isSystemActorTag = (t) => typeof t === "string" && /^[A-Z][A-Z0-9_]*$/.test(t);
+
 export async function writeAudit(entry = {}) {
-  const { actorId, actorTag, ...rest } = entry;
+  const { actorId, actorTag: rawTag, ...rest } = entry;
+  // Име на човек при известно ID не се пази — числото стига (3.18.1, R3).
+  const actorTag = actorId && rawTag != null && !isSystemActorTag(rawTag) ? undefined : rawTag;
   try {
     let resolvedId = null;
     let resolvedTag = actorTag;

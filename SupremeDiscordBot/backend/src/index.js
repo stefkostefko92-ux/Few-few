@@ -13,7 +13,7 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import rateLimit from "express-rate-limit";
 import { redisStore } from "./lib/rateLimitStore.js";
-import { redactSecretParams } from "./lib/redactUrl.js";
+import { logPath, errorLogArgs } from "./lib/redactUrl.js";
 import { envProblems } from "./lib/envGuard.js";
 
 // ─── Startup validation ───────────────────────────────────────────────────────
@@ -179,9 +179,10 @@ app.use(
     } : false,
   })
 );
-// :url в двата формата е адресът с query частта — без маскиране всеки вход
-// през Discord оставя `code`/`state` в лога, а всеки транскрипт — токена си.
-morgan.token("url", (req) => redactSecretParams(req.originalUrl || req.url));
+// :url в двата формата е адресът с query частта — без нея всеки вход през Discord оставяше
+// `code`/`state` в лога, а всеки транскрипт — токена си. От 17.12.2026 остава само пътят
+// (logPath): политиката обещава „път“, а списък на опасните параметри изостава от новите.
+morgan.token("url", (req) => logPath(req.originalUrl || req.url));
 // В продукция редът пази само IP, време, метод, път и статус (К8.1, политиката и ROPA — К8.3).
 // „combined“ пишеше и препращача (`Referer` с `?t=` към транскрипт е пълен ключ, без маскиране),
 // и браузъра — идентификатор без цел. Пътят минава през подменения :url горе.
@@ -453,7 +454,8 @@ app.use((err, req, res, _next) => {
   // остават четими — те са предвидени съобщения, не изтекли вътрешности.
   const status = err.status || 500;
   const id = Math.random().toString(36).slice(2, 10);
-  console.error(`[err ${id}] ${req.method} ${redactSecretParams(req.originalUrl || req.url)}`, err);
+  // 3.18.1 (K4/R6): без целия обект на грешката — в него е тялото на счупения JSON (`err.body`).
+  console.error(...errorLogArgs(err, req, id));
   if (status < 500 && err.expose !== false && err.message) {
     return res.status(status).json({ error: err.message, errorId: id });
   }
