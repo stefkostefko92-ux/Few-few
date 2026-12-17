@@ -105,6 +105,8 @@ function StaffList({ ids, legacyRole, onChange, disabled }) {
   return (
     <div className="space-y-3">
       <span className="cs-label">{t("settings.rr.staff")}<HelpTip k="help.server.roundRobinRole" /></span>
+      {/* К10.3: тикети получават само хора с поддръжна роля на панела/формата. */}
+      <p className="text-xs text-cs-muted">{t("settings.rr.supportOnly")}</p>
       {legacyRole && ids.length === 0 && (
         <p role="status" className="text-sm text-warning bg-warning/10 border border-warning/30 rounded-lg p-3">{t("settings.rr.migrate")}</p>
       )}

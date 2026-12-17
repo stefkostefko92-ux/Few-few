@@ -81,6 +81,7 @@ export default {
 
   // Premium
   "premium.required": "❌ This feature requires Premium.",
+  "premium.grantFreeUntil": "Free White-label until {{date}} — the Agency plan has ended.",
 
   // Welcomer (member welcome message)
 

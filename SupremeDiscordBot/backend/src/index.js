@@ -64,7 +64,7 @@ if (envCheck.fatal.length) {
 
 // Живият Stripe с непълна карта на цените е по-опасен от изключен Stripe:
 // checkout за конфигурираните тарифи работи, но webhook-ът не разпознава цената
-// и пада на резервния клон „premium“ — клиент плаща Agency 10 и получава
+// и пада на резервния клон „premium“ — клиент плаща White-label и получава
 // Premium. Парите влизат, правата са грешни, нищо не гърми. Крещим при старт.
 // (VPS-аджията, одит 07.08.2026)
 //
@@ -105,7 +105,6 @@ import ticketsRouter from "./routes/tickets.js";
 import applicationsRouter from "./routes/applications.js";
 import adminRouter from "./routes/admin.js";
 import stripeRouter from "./routes/stripe.js";
-import agencyRouter from "./routes/agency.js";
 import discordEntitlementsRouter from "./routes/discordEntitlements.js";
 import topggRouter from "./routes/topgg.js";
 import botRouter from "./routes/bot.js";
@@ -139,6 +138,7 @@ import honeypotRouter from "./routes/honeypot.js";            // v52 — кап�
 import botHoneypotRouter from "./routes/bot_honeypot.js";     // v52 — капан за спам ботове (бот)
 import "./services/scheduler.js"; // Start background jobs
 import { prisma } from "./lib/prisma.js";
+import { ensureEncryptionKeyChecked, encryptionKeyMismatch } from "./lib/encryptionKeyCheck.js";
 import { csrfOriginGuard } from "./middleware/csrfOrigin.js";
 import { ipKeyGenerator, ipLimiterOptions } from "./lib/ipKey.js";
 import { sessionCookieName, sessionCookieOptions, clearLegacySessionCookie } from "./lib/sessionCookie.js";
@@ -182,7 +182,11 @@ app.use(
 // :url в двата формата е адресът с query частта — без маскиране всеки вход
 // през Discord оставя `code`/`state` в лога, а всеки транскрипт — токена си.
 morgan.token("url", (req) => redactSecretParams(req.originalUrl || req.url));
-app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
+// В продукция редът пази само IP, време, метод, път и статус (К8.1, политиката и ROPA — К8.3).
+// „combined“ пишеше и препращача (`Referer` с `?t=` към транскрипт е пълен ключ, без маскиране),
+// и браузъра — идентификатор без цел. Пътят минава през подменения :url горе.
+morgan.format("supreme", ':remote-addr [:date[iso]] ":method :url" :status');
+app.use(morgan(process.env.NODE_ENV === "production" ? "supreme" : "dev"));
 
 // Stripe webhooks need raw body — mount BEFORE express.json()
 app.use(
@@ -354,6 +358,12 @@ app.get("/api/health", async (_req, res) => {
   // маршрут. Информация без потребител вътре е информация само за нападател.
   try {
     await prisma.$queryRaw`SELECT 1`;
+    // VP4(3) — fail-closed: сменен ENCRYPTION_KEY смесва два ключа в базата (lib/encryptionKeyCheck.js).
+    // Проверката е веднъж на процес; без `enc1:` редове (нова инсталация) не пречи.
+    await ensureEncryptionKeyChecked();
+    if (encryptionKeyMismatch()) {
+      return res.status(503).json({ status: "degraded", database: "up", encryption: "key_mismatch" });
+    }
     res.json({ status: "ok", database: "up" });
   } catch (err) {
     console.error("[health] базата е недостъпна:", err?.message);
@@ -372,7 +382,6 @@ app.use("/api/tickets", ticketsRouter);
 app.use("/api/applications", applicationsRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/stripe", stripeRouter);
-app.use("/api/agency", agencyRouter);         // v3.0 Agency (multi-server) billing + seat management
 app.use("/api/discord", discordEntitlementsRouter); // v3.0 Native Discord monetization (entitlement events from the bot)
 app.use("/api/topgg", topggRouter);           // top.gg vote webhook (secret-gated) + публичен брояч
 app.use("/api/bot", botRouter); // Internal bot <-> API communication
@@ -453,6 +462,8 @@ app.use((err, req, res, _next) => {
 
 const server = app.listen(PORT, () => {
   console.log(`🚀 Backend API running on http://localhost:${PORT}`);
+  // VP4(3): ключът се сверява с базата още при старт — известието тръгва, без да чака първия health.
+  ensureEncryptionKeyChecked().catch(() => {});
   // ГДПР ретенцията и дунингът се планират от services/scheduler.js (job()
   // обвивка: lock + Sentry + пулс + CRON_TZ) — одит 09.08.2026.
 });

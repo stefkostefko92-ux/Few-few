@@ -12,6 +12,8 @@ import request from "supertest";
 import { createPrismaMock } from "./testUtils/prismaMock.js";
 
 process.env.API_SECRET = "test-bot-secret";
+// К2 (3.18.0): текстът на тикетите се записва запечатан — без ключ записът (правилно) пада.
+process.env.ENCRYPTION_KEY ??= "ab".repeat(32);
 
 const prismaMock = createPrismaMock();
 vi.mock("../lib/prisma.js", () => ({ prisma: prismaMock }));

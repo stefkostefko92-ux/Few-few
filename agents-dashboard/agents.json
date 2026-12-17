@@ -2214,39 +2214,17 @@
           "detail": "Научи: .pr-review/616.diff е пълен (10 от 10 файла по .stat), но е 279KB заради дългите редове… (+2 още)"
         },
         {
-          "version": "88.4.0",
-          "date": "2026-12-17",
-          "event": "v88.4 — учене",
-          "detail": "Научи: SupremeDiscordBot discordRequest хвърля оригиналната axios грешка при всеки статус осве… (+19 още)"
-        },
-        {
-          "version": "88.5.0",
-          "date": "2026-12-17",
-          "event": "v88.5 — учене",
-          "detail": "Научи: tools/agents/rubric.mjs --kind quality приема --impact/--effort (не --exploitability/--…"
-        },
-        {
           "version": "88.7.0",
           "date": "2026-12-17",
           "event": "v88.7 — учене",
-          "detail": "Научи: .pr-review/645.diff при sha 1b3906f1c е отрязан на 35 от 245 файла; origin/main е базат… (+1 още)"
+          "detail": "Научи: .pr-review/645.diff при sha 1b3906f1c е отрязан на 35 от 245 файла; origin/main е базат… (+22 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „.pr-review/645.diff при sha 1b3906f1c е отрязан на 35 от 245 файла; origin/main е базат…\" (+1 още)"
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „tools/agents/rubric.mjs --kind quality приема --impact/--effort (не --exploitability/--…\""
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „SupremeDiscordBot discordRequest хвърля оригиналната axios грешка при всеки статус осве…\" (+19 още) · 2 в карантина"
+          "summary": "Научи: „.pr-review/645.diff при sha 1b3906f1c е отрязан на 35 от 245 файла; origin/main е базат…\" (+22 още) · 2 в карантина"
         },
         {
           "date": "2026-12-15",
@@ -5968,50 +5946,17 @@
           "detail": "Научи: В deja/_locales славянските, балтийските и ro локали заобикалят склонението след число … (+8 още)"
         },
         {
-          "version": "35.8.0",
-          "date": "2026-12-17",
-          "event": "v35.8 — учене",
-          "detail": "Научи: В SupremeDiscordBot преводът на „seller of record“ (Discord като продавач) вече е утвър… (+8 още)"
-        },
-        {
-          "version": "35.9.0",
-          "date": "2026-12-17",
-          "event": "v35.9 — учене",
-          "detail": "Научи: guard-allowlist отказва на prevodach и npx vitest, затова i18n тестовете на SupremeDisc…"
-        },
-        {
-          "version": "36.1.0",
-          "date": "2026-12-17",
-          "event": "v36.1 — учене",
-          "detail": "Научи: В SupremeDiscordBot таблото пътят в Discord за отмяна на абонамент е преведен на всеки … (+1 още)"
-        },
-        {
           "version": "36.2.0",
           "date": "2026-12-17",
           "event": "v36.2 — учене",
-          "detail": "Научи: В SupremeDiscordBot админ конзолата (AdminOpsTabs.jsx) е само на английски; когато зада…"
+          "detail": "Научи: В SupremeDiscordBot админ конзолата (AdminOpsTabs.jsx) е само на английски; когато зада… (+12 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „В SupremeDiscordBot админ конзолата (AdminOpsTabs.jsx) е само на английски; когато зада…\""
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „В SupremeDiscordBot таблото пътят в Discord за отмяна на абонамент е преведен на всеки …\" (+1 още)"
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „guard-allowlist отказва на prevodach и npx vitest, затова i18n тестовете на SupremeDisc…\""
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „В SupremeDiscordBot преводът на „seller of record“ (Discord като продавач) вече е утвър…\" (+8 още) · 1 в карантина"
+          "summary": "Научи: „В SupremeDiscordBot админ конзолата (AdminOpsTabs.jsx) е само на английски; когато зада…\" (+12 още) · 1 в карантина"
         },
         {
           "date": "2026-12-01",
@@ -7751,39 +7696,17 @@
           "detail": "Научи: erp-ascensori/scripts/setup-env.sh дописва нови тайни (riempi, вкл. CHIAVE_CIFRATURA) П… (+2 още)"
         },
         {
-          "version": "31.2.0",
-          "date": "2026-12-17",
-          "event": "v31.2 — учене",
-          "detail": "Научи: Папка за nginx дневници трябва да е root:adm 0755, не www-data, защото главният процес … (+2 още)"
-        },
-        {
-          "version": "31.5.0",
-          "date": "2026-12-17",
-          "event": "v31.5 — учене",
-          "detail": "Научи: docker compose up --wait подразбира detached режим и се съчетава с --no-recreate; несъв… (+2 още)"
-        },
-        {
           "version": "31.6.0",
           "date": "2026-12-17",
           "event": "v31.6 — учене",
-          "detail": "Научи: Гейт за четене в psql — с BEGIN READ ONLY, ON_ERROR_STOP=1 и -Atx в един -c низ psql 16…"
+          "detail": "Научи: Гейт за четене в psql — с BEGIN READ ONLY, ON_ERROR_STOP=1 и -Atx в един -c низ psql 16… (+6 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „Гейт за четене в psql — с BEGIN READ ONLY, ON_ERROR_STOP=1 и -Atx в един -c низ psql 16…\""
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „docker compose up --wait подразбира detached режим и се съчетава с --no-recreate; несъв…\" (+2 още)"
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „Папка за nginx дневници трябва да е root:adm 0755, не www-data, защото главният процес …\" (+2 още) · 2 в карантина"
+          "summary": "Научи: „Гейт за четене в psql — с BEGIN READ ONLY, ON_ERROR_STOP=1 и -Atx в един -c низ psql 16…\" (+6 още) · 2 в карантина"
         },
         {
           "date": "2026-12-09",
@@ -14380,28 +14303,17 @@
           "detail": "Научи: discord.js EmbedBuilder валидира при setTitle/setDescription и хвърля при заглавие >256… (+2 още)"
         },
         {
-          "version": "24.7.0",
-          "date": "2026-12-17",
-          "event": "v24.7 — учене",
-          "detail": "Научи: discordRequest (backend/src/lib/discordRest.js) не повтаря при 401/403/404/5xx и уважав… (+17 още)"
-        },
-        {
           "version": "24.9.0",
           "date": "2026-12-17",
           "event": "v24.9 — учене",
-          "detail": "Научи: PR #645 (3.18.0) пази 3 s за интеракциите с общ бюджет startBudget/budgetLeft в bot/src… (+1 още)"
+          "detail": "Научи: PR #645 (3.18.0) пази 3 s за интеракциите с общ бюджет startBudget/budgetLeft в bot/src… (+19 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „PR #645 (3.18.0) пази 3 s за интеракциите с общ бюджет startBudget/budgetLeft в bot/src…\" (+1 още)"
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „discordRequest (backend/src/lib/discordRest.js) не повтаря при 401/403/404/5xx и уважав…\" (+17 още) · 4 в карантина"
+          "summary": "Научи: „PR #645 (3.18.0) пази 3 s за интеракциите с общ бюджет startBudget/budgetLeft в bot/src…\" (+19 още) · 4 в карантина"
         },
         {
           "date": "2026-12-15",
@@ -15321,28 +15233,17 @@
           "detail": "Научи: tools/hooks/liveness.test.mjs изисква ключ в PAYLOADS за всяка кука, регистрирана в .cl…"
         },
         {
-          "version": "43.6.0",
-          "date": "2026-12-17",
-          "event": "v43.6 — учене",
-          "detail": "Научи: toMatcher в tools/agents/evals/eval-lib.mjs прави всички маркери на spec без значение н…"
-        },
-        {
           "version": "43.8.0",
           "date": "2026-12-17",
           "event": "v43.8 — учене",
-          "detail": "Научи: Golden spec в tools/agents/evals/specs няма поле за ref или commit (validateSpec приема… (+1 още)"
+          "detail": "Научи: Golden spec в tools/agents/evals/specs няма поле за ref или commit (validateSpec приема… (+2 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „Golden spec в tools/agents/evals/specs няма поле за ref или commit (validateSpec приема…\" (+1 още)"
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „toMatcher в tools/agents/evals/eval-lib.mjs прави всички маркери на spec без значение н…\""
+          "summary": "Научи: „Golden spec в tools/agents/evals/specs няма поле за ref или commit (validateSpec приема…\" (+2 още)"
         },
         {
           "date": "2026-12-15",
@@ -16491,28 +16392,17 @@
           "detail": "Научи: zod 4 запазва подпът `zod/v3` (без срок за премахване), но v3 `ZodType` не е присвоим к… (+2 още)"
         },
         {
-          "version": "23.5.0",
-          "date": "2026-12-17",
-          "event": "v23.5 — учене",
-          "detail": "Научи: Интеграционните тестове на SupremeDiscordBot/backend са изключени от основния vitest.co…"
-        },
-        {
           "version": "23.8.0",
           "date": "2026-12-17",
           "event": "v23.8 — учене",
-          "detail": "Научи: Тест-първо срещу липсващ модул се проверява за изпълнимост с еталонна имплементация изв… (+2 още)"
+          "detail": "Научи: Тест-първо срещу липсващ модул се проверява за изпълнимост с еталонна имплементация изв… (+3 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „Тест-първо срещу липсващ модул се проверява за изпълнимост с еталонна имплементация изв…\" (+2 още)"
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „Интеграционните тестове на SupremeDiscordBot/backend са изключени от основния vitest.co…\""
+          "summary": "Научи: „Тест-първо срещу липсващ модул се проверява за изпълнимост с еталонна имплементация изв…\" (+3 още)"
         },
         {
           "date": "2026-12-01",
@@ -17485,28 +17375,17 @@
           "detail": "Научи: Гард по ранг при даване на права, който сравнява със записания в момента entitlement, з… (+2 още)"
         },
         {
-          "version": "40.1.0",
-          "date": "2026-12-17",
-          "event": "v40.1 — учене",
-          "detail": "Научи: Заключване на поле „само след одобрение“ (canIssue) оставя прозорец в чакащото състояни… (+5 още)"
-        },
-        {
           "version": "40.2.0",
           "date": "2026-12-17",
           "event": "v40.2 — учене",
-          "detail": "Научи: Гейт „някога влизал“, построен от следи с изтичане (OAuth сесии, изчиствани по cron, ex…"
+          "detail": "Научи: Гейт „някога влизал“, построен от следи с изтичане (OAuth сесии, изчиствани по cron, ex… (+6 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „Гейт „някога влизал“, построен от следи с изтичане (OAuth сесии, изчиствани по cron, ex…\""
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „Заключване на поле „само след одобрение“ (canIssue) оставя прозорец в чакащото състояни…\" (+5 още)"
+          "summary": "Научи: „Гейт „някога влизал“, построен от следи с изтичане (OAuth сесии, изчиствани по cron, ex…\" (+6 още)"
         },
         {
           "date": "2026-12-15",

@@ -33,7 +33,6 @@ beforeEach(async () => {
   await subjectRightsLimiter.resetKey(USER.id);
   prismaMock.user.findUnique.mockResolvedValue({ ...USER });
   prismaMock.server.count.mockResolvedValue(0);
-  prismaMock.agency.count.mockResolvedValue(0);
   prismaMock.ticketMessage.findMany.mockResolvedValue([]);
   prismaMock.ticket.findMany.mockResolvedValue([]);
   prismaMock.shopPurchase.findMany.mockResolvedValue([]);

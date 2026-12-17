@@ -14,7 +14,8 @@ import { archiveTokenMatches, newArchiveToken } from "../lib/archiveToken.js";
 describe("archiveTokenMatches", () => {
   it("вярно съвпадение → true", () => {
     const t = newArchiveToken();
-    expect(archiveTokenMatches({ archiveToken: t }, t)).toBe(true);
+    // К5.2: без срок на токена линкът не е годен — фикстурата носи срок в бъдещето.
+    expect(archiveTokenMatches({ archiveToken: t, archiveTokenExpiresAt: new Date(Date.now() + 86400000) }, t)).toBe(true);
   });
 
   it("грешен токен със същата дължина → false", () => {

@@ -94,10 +94,14 @@ export default {
           .setDescription(
             "This anonymises your profile and the author signature on your ticket messages, deletes your sessions, API keys, role snapshots, " +
             "verification attempts and membership records across **all servers** that use Supreme Bot. It cannot be undone.\n\n" +
+            // LG5 (3.18.0): dsr.js (К16.2) трие белия бот на притежаваните сървъри — казваме го преди необратимото.
+            "For servers you own, it also erases the custom bot token, name and avatar — the white-label bot stops.\n\n" +
             "**Yes, delete my data** keeps the text of your ticket messages as the server's record, under an anonymous name. " +
             "**Also erase the text of my ticket messages** does all of the above and also replaces the text of every ticket message you wrote, " +
             "and your answers in applications, with a removal marker; transcripts are rebuilt without them.\n\n" +
-            "Payment records are kept as the law requires. Active paid subscriptions must be cancelled first (Discord → User Settings → Subscriptions)."
+            // KD (3.18.0): същото изречение като в таблото (privacy.retainedBody) и в политиката.
+            "Billing records are not deleted automatically: we keep them for at least 7 years, as accounting law requires. For former Agency plans, the invoices are kept in our Stripe account, not in Supreme's database. " +
+            "Active paid subscriptions must be cancelled first (Discord → User Settings → Subscriptions)."
           )],
         components: [row],
       });
@@ -129,8 +133,10 @@ export default {
           content:
             `✅ Done. Anonymised profile: ${data.registered ? "yes" : "n/a"} · message signatures: ${c.messageTags ?? 0} · ` +
             (data.scope === "full" ? `message text: ${c.messageContent ?? 0} · application answers: ${c.applicationAnswers ?? 0} · ` : "") +
-            `role snapshots: ${c.roleSnapshots ?? 0} · verification attempts: ${c.verificationAttempts ?? 0} · memberships: ${c.memberships ?? 0}.\n` +
-            `A non-identifying reference is kept only so other people's tickets stay intact. Questions: ${PRIVACY_EMAIL}`,
+            `role snapshots: ${c.roleSnapshots ?? 0} · verification attempts: ${c.verificationAttempts ?? 0} · memberships: ${c.memberships ?? 0} · ` +
+            // LG5: броят идва от backend-а (dsr.js, стъпка ownedCustomBots → counts.ownedCustomBots).
+            `custom bots: ${c.ownedCustomBots ?? 0}.\n` +
+            `Your Discord ID remains in tickets you opened, in the author field of ticket messages, in your applications, in audit and billing records, and as owner ID of servers you own. Questions: ${PRIVACY_EMAIL}`,
           embeds: [], components: [],
         });
       } catch (err) {

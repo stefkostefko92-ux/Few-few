@@ -55,7 +55,6 @@ const liveSub = { id: "sub_1", status: "active", items: { data: [{ price: { id: 
 beforeEach(() => {
   vi.clearAllMocks();
   stripeInstance.webhooks.constructEvent.mockImplementation((raw) => raw);
-  prismaMock.agency.findFirst.mockResolvedValue(null);
 });
 
 const disputeClosed = (status, over = {}) => ({

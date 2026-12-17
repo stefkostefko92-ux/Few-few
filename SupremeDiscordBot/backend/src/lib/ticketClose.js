@@ -10,6 +10,7 @@ import { prisma } from "./prisma.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { ensureArchiveToken, tokenizedArchiveUrl } from "./archiveToken.js";
 import { sealTranscript } from "./transcriptAtRest.js";
+import { sealText, openTicket } from "./textAtRest.js";
 import { withTranscriptLock, isLockTimeout } from "./transcriptLock.js";
 import { awardTicketSlaXp } from "./game/xp.js";
 import { writeAudit } from "./auditLog.js";
@@ -31,11 +32,14 @@ async function claimAndLoad(tx, { ticketId, serverId, inactiveBefore, reason }) 
       ...(serverId && { serverId }),
       ...(inactiveBefore && { lastActivityAt: { lt: inactiveBefore } }),
     },
-    data: { status: "CLOSED", closeReason: reason, closedAt: new Date() },
+    // К2.2 — причината се пази запечатана; без причина остава null.
+    data: { status: "CLOSED", closeReason: sealText(reason), closedAt: new Date() },
   });
   if (won.count === 0) return null;
 
-  const t = await tx.ticket.findUnique({
+  // К2.4 — отворен веднъж тук: транскриптът, XP, одитът и отговорът към бота/таблото получават
+  // открит текст, никога шифротекст.
+  const t = openTicket(await tx.ticket.findUnique({
     where: { id: ticketId },
     include: {
       messages: { orderBy: { createdAt: "asc" } },
@@ -45,7 +49,7 @@ async function claimAndLoad(tx, { ticketId, serverId, inactiveBefore, reason }) 
       form: { select: { ticketSettings: true } },
       server: { select: { archiveChannelId: true, name: true, customBotName: true } },
     },
-  });
+  }));
   // v60: тикет от форма — транскриптът и SLA (за XP) са на формата.
   if (t.formId && t.form) {
     const s = normalizeTicketSettings(t.form.ticketSettings);
@@ -132,7 +136,8 @@ export async function closeTicketIfOpen(ticketId, opts = {}) {
     serverId: ticket.serverId,
     action: source === "inactivity" ? "TICKET_AUTO_CLOSED" : "TICKET_CLOSED",
     targetId: ticket.id,
-    metadata: { reason, source },
+    // KA: текстът на причината е запечатан в Ticket.closeReason — в одита само флаг (и за TICKET_AUTO_CLOSED).
+    metadata: { hasReason: Boolean(reason), source },
   });
 
   // А2: webhook на ВСЕКИ път (бот, табло, планировчик) — на едно място.

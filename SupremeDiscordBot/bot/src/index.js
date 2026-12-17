@@ -25,6 +25,7 @@ import express from "express";
 import { requireBotSecret } from "./middleware/secret.js";
 import { handlePanelSpawn, handlePanelUpdate, handleMultiPanelSpawn } from "./internal/panelHandler.js";
 import { invalidatePanel } from "./utils/panelCache.js";
+import { validateDmBody } from "./utils/dmPurposes.js";
 import { handleTicketClose, handleTicketClaim, handleTicketAutoClose } from "./internal/ticketHandler.js";
 import { deleteTicketChannel, channelDeleteStatus } from "./internal/ticketChannelDelete.js";
 import { handleApplicationReviewed } from "./internal/applicationHandler.js";
@@ -826,7 +827,7 @@ app.post("/internal/whitelabel-update", async (req, res) => {
 });
 
 // Извиква се, когато tier на сървър може да е паднал БЕЗ смяна на токена: махане
-// от agency seat, отмяна/refund/dispute на агенцията, дунинг деактивация. Пълната
+// от план, отмяна/refund/dispute, дунинг деактивация, изтичане на безплатен грант. Пълната
 // реконсилиация привежда работещите бранд ботове към ЕФЕКТИВНИЯ tier — сваля тези
 // без право, вдига новите. Нарочно НЕ ползваме per-server `restartCustomClient`:
 // той е за смяна на ТОКЕН (пази стария клиент при неуспех) и би изтекъл gateway
@@ -1478,10 +1479,10 @@ app.post("/internal/backup-restore", (req, res) => {
 });
 
 app.post("/internal/dm-user", requireBotSecret, async (req, res) => {
-  const { userId, embed } = req.body || {};
-  if (!userId || typeof userId !== "string" || !embed || typeof embed !== "object") {
-    return res.status(400).json({ error: "userId (string) and embed (object) required" });
-  }
+  // К11.3: само петте цели, snowflake и размери на embed-а; иначе 400 без ЛС.
+  const invalid = validateDmBody(req.body);
+  if (invalid) return res.status(400).json({ error: invalid });
+  const { userId, embed } = req.body;
 
   try {
     const sent = await client.users
@@ -1539,7 +1540,7 @@ client.once(Events.ClientReady, async () => {
 
   // White-label реконсилиация — същата доктрина за БРАНД БОТОВЕТЕ. `bootAll`
   // горе е само старт; tier може да падне по пътища, които не пипат токена
-  // (agency seat detach, отмяна/refund на агенцията, дунинг, изтичане на grace).
+  // (смяна на план, отмяна/refund, дунинг, изтичане на grace или на безплатен грант).
   // Незабавното сваляне идва през WHITELABEL_UPDATE, но тази метла е застраховката
   // срещу пропуснато известие — привежда работещите клиенти към ефективния tier.
   const { reconcileCustomClients } = await import("./services/clientManager.js");

@@ -31,8 +31,9 @@ Full stack + Postgres + Redis come up via `docker-compose.yml`. See `README.md`
 - **Plain JavaScript, ESM** everywhere; validate input with **Zod**.
 - **Payments are Discord-only (v3.3, owner decision 12.09.2026).** `lib/billing.js` is the
   single definition: `BILLING_PROVIDER=discord` (default) → Stripe checkout routes return
-  410; only monthly Premium/White-label guild SKUs are sold; **no trial, no annual, no
-  Agency sales** (Discord supports none of them). Grants come **only** from verified
+  410; only monthly Premium/White-label guild SKUs are sold; **no trial, no annual**
+  (Discord supports neither). **Agency was removed in 3.18.0** — former seats got a free,
+  dated White-label grant (`grantPlan`/`grantUntil`, `docs/AGENCY_REMOVAL_SPEC.md`). Grants come **only** from verified
   Discord entitlement events (`routes/discordEntitlements.js`); `SUBSCRIPTION_*` events
   store state only, never rights. Subscription status is mapped by the **live docs**
   (`0 active · 1 inactive · 2 ending`, `lib/discordSubscription.js`), not by
