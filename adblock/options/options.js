@@ -273,7 +273,8 @@ function renderLists() {
     if (!res) return;
     const err = $("listsError");
     err.hidden = !res.error;
-    err.textContent = res.error ? L("opt_lists_error", "Chrome refused this combination of lists (" + res.error + "). Turn some off.", [res.error]) : "";
+    const browser = window.saI18n ? window.saI18n.browser() : "The browser";
+    err.textContent = res.error ? L("opt_lists_error", browser + " refused this combination of lists (" + res.error + "). Turn some off.", [res.error, browser]) : "";
     const byGroup = { core: [], regional: [], focus: [] };
     for (const e of res.lists) (byGroup[e.group === "general" ? "core" : e.group] || []).push(e);
     const rank = (e) => (e.defaultOn || e.langMatch ? 1 : 0);

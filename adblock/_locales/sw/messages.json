@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (giza) au angavu"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Sawazisha mipangilio, orodha ya zinazoruhusiwa na vichujio kwenye kila Chrome ambayo umeingia katika akaunti"
+    "message": "Sawazisha mipangilio, orodha ya zinazoruhusiwa na vichujio kwenye kila $1 ambayo umeingia katika akaunti"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Huondoa matangazo ya video kwenye YouTube. Zima ikiwa video hazichezi."
@@ -532,7 +532,7 @@
     "message": "Hupakuliwa kutoka $1 unapoiwasha"
   },
   "opt_lists_error": {
-    "message": "Chrome imekataa mchanganyiko huu wa orodha ($1). Zima baadhi yake."
+    "message": "$2 imekataa mchanganyiko huu wa orodha ($1). Zima baadhi yake."
   },
   "opt_badge_recommended": {
     "message": "inapendekezwa kwa lugha yako"

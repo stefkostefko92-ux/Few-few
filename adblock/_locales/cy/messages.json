@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tywyll) neu olau"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Cadw gosodiadau, gwefannau a ganiateir a hidlyddion wedi’u cydweddu ar bob Chrome rydych wedi mewngofnodi iddo"
+    "message": "Cadw gosodiadau, gwefannau a ganiateir a hidlyddion wedi’u cydweddu ar bob $1 rydych wedi mewngofnodi iddo"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Tynnu hysbysebion fideo ar YouTube. Diffoddwch os nad yw fideos yn chwarae."
@@ -532,7 +532,7 @@
     "message": "Caiff ei llwytho i lawr o $1 pan fyddwch yn ei throi ymlaen"
   },
   "opt_lists_error": {
-    "message": "Gwrthododd Chrome y cyfuniad hwn o restrau ($1). Diffoddwch rai."
+    "message": "Gwrthododd $2 y cyfuniad hwn o restrau ($1). Diffoddwch rai."
   },
   "opt_badge_recommended": {
     "message": "argymhellir ar gyfer eich iaith"

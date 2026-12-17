@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (donker) of lig"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Hou instellings, toegelate werwe en filters gesinkroniseer op elke Chrome waarby u aangemeld is"
+    "message": "Hou instellings, toegelate werwe en filters gesinkroniseer op elke $1 waarby u aangemeld is"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Verwyder videoadvertensies op YouTube. Skakel dit af as video’s nie wil speel nie."
@@ -532,7 +532,7 @@
     "message": "Word van $1 afgelaai wanneer u dit aanskakel"
   },
   "opt_lists_error": {
-    "message": "Chrome het hierdie kombinasie van lyste geweier ($1). Skakel sommige af."
+    "message": "$2 het hierdie kombinasie van lyste geweier ($1). Skakel sommige af."
   },
   "opt_badge_recommended": {
     "message": "aanbeveel vir u taal"

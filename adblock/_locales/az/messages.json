@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tünd) və ya açıq"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Ayarları, icazəli siyahını və filtrləri daxil olduğunuz hər Chrome-da sinxron saxlayın"
+    "message": "Ayarları, icazəli siyahını və filtrləri daxil olduğunuz hər $1-da sinxron saxlayın"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "YouTube-da video reklamları silir. Videolar oynamırsa, söndürün."
@@ -532,7 +532,7 @@
     "message": "Aktivləşdirdiyiniz zaman $1 ünvanından yüklənir"
   },
   "opt_lists_error": {
-    "message": "Chrome bu siyahı kombinasiyasını rədd etdi ($1). Bəzilərini söndürün."
+    "message": "$2 bu siyahı kombinasiyasını rədd etdi ($1). Bəzilərini söndürün."
   },
   "opt_badge_recommended": {
     "message": "diliniz üçün tövsiyə olunur"

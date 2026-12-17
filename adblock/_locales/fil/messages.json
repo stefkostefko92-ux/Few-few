@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (madilim) o maliwanag"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Panatilihing naka-sync ang settings, allowlist at mga filter sa bawat Chrome na pinag-sign in-an ninyo"
+    "message": "Panatilihing naka-sync ang settings, allowlist at mga filter sa bawat $1 na pinag-sign in-an ninyo"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Alisin ang mga video ad sa YouTube. I-off kung ayaw mag-play ng mga video."
@@ -532,7 +532,7 @@
     "message": "Dina-download mula sa $1 kapag in-on ninyo"
   },
   "opt_lists_error": {
-    "message": "Tinanggihan ng Chrome ang kombinasyong ito ng mga list ($1). I-off ang ilan."
+    "message": "Tinanggihan ng $2 ang kombinasyong ito ng mga list ($1). I-off ang ilan."
   },
   "opt_badge_recommended": {
     "message": "inirerekomenda para sa inyong wika"

@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (sötét) vagy világos"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "A beállítások, az engedélyezési lista és a szűrők szinkronban tartása minden Chrome-ban, ahol be van jelentkezve"
+    "message": "A beállítások, az engedélyezési lista és a szűrők szinkronban tartása minden $1-ban, ahol be van jelentkezve"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Eltávolítja a videóreklámokat a YouTube-on. Kapcsolja ki, ha a videók nem indulnak el."
@@ -532,7 +532,7 @@
     "message": "Bekapcsoláskor innen töltődik le: $1"
   },
   "opt_lists_error": {
-    "message": "A Chrome elutasította ezt a listakombinációt ($1). Kapcsoljon ki néhányat."
+    "message": "A $2 elutasította ezt a listakombinációt ($1). Kapcsoljon ki néhányat."
   },
   "opt_badge_recommended": {
     "message": "ajánlott az Ön nyelvéhez"

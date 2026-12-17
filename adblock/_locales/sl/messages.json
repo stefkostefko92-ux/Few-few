@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (temna) ali svetla"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Sinhronizira nastavitve, seznam dovoljenih in filtre v vseh brskalnikih Chrome, v katere ste prijavljeni"
+    "message": "Sinhronizira nastavitve, seznam dovoljenih in filtre v vseh brskalnikih $1, v katere ste prijavljeni"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Odstrani videooglase na YouTubu. Izklopite, če se videoposnetki ne predvajajo."
@@ -532,7 +532,7 @@
     "message": "Prenese se z naslova $1, ko ga vklopite"
   },
   "opt_lists_error": {
-    "message": "Chrome je zavrnil to kombinacijo seznamov ($1). Nekatere izklopite."
+    "message": "$2 je zavrnil to kombinacijo seznamov ($1). Nekatere izklopite."
   },
   "opt_badge_recommended": {
     "message": "priporočeno za vaš jezik"
