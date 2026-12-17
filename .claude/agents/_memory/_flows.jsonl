@@ -1324,3 +1324,6 @@
 {"t":"handoff","ts":"2026-12-17T13:56:47.981Z","id":"r272fc9f8","from":"prevodach","to":"оркестратор","status":"има бележки","run":"d2cc9244"}
 {"t":"start","ts":"2026-12-17T14:45:59.773Z","id":"r6e49bd50","flow":"авто","lead":"razbivacha","auto":true}
 {"t":"handoff","ts":"2026-12-17T14:45:59.773Z","id":"r6e49bd50","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"74b99b5e"}
+{"t":"start","ts":"2026-12-17T15:18:06.696Z","id":"r53e349bb","flow":"авто","lead":"prevodach","auto":true}
+{"t":"handoff","ts":"2026-12-17T15:18:06.696Z","id":"r53e349bb","from":"prevodach","to":"оркестратор","status":"има бележки","run":"f77e8410"}
+{"t":"handoff","ts":"2026-12-17T15:18:10.191Z","id":"r53e349bb","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"efe5d102"}

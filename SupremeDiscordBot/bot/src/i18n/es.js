@@ -39,6 +39,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Ya has enviado este formulario el número máximo de veces.",
   "form.alreadyActive": "⚠️ Ya tienes una sesión de formulario activa. Complétala primero.",
   "form.dmFailed": "❌ No he podido enviarte un MD. Activa los mensajes directos de los miembros del servidor e inténtalo de nuevo.",
+  "form.startFailed": "❌ No se ha podido iniciar el formulario — el fallo es nuestro, no de tus MD. Inténtalo de nuevo en un momento.",
   "form.noQuestions": "❌ Este formulario no tiene preguntas configuradas.",
   "form.cancelled": "❌ Sesión del formulario cancelada.",
   "form.timeout": "⏰ La sesión del formulario ha caducado. Empieza de nuevo.",

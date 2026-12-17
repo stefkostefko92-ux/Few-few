@@ -16,7 +16,7 @@ import {
 } from "./api.js";
 import { buildReviewEmbed } from "./embed.js";
 import { startApplicationThread, fullAnswersMessages, postFullAnswers } from "./applicationReview.js";
-import { SUCCESS, DANGER } from "./colors.js";
+import { SUCCESS, DANGER, INFO } from "./colors.js";
 
 import { sessionStore } from "./sessionStore.js";
 import { t, resolveLang, resolveLangForGuild } from "../i18n/index.js";
@@ -211,11 +211,19 @@ export async function runFormSession(interaction, form, panel) {
     const dmChannel = await interaction.user.createDM();
     await sendQuestion(interaction.client, dmChannel, session, sessionKey);
   } catch (err) {
-    console.error("Failed to DM user for form:", err.message);
+    console.error(`Failed to DM user for form: ${err?.name || "Error"} ${err?.code ?? ""} ${err?.message}`);
     await sessionStore.delete(sessionKey);
     await sessionStore.delete(`lock:${session.userId}`);
-    await interaction.editReply(t("form.dmFailed", lang)).catch(() => {});
+    // 3.18.2: „разреши ЛС“ САМО при кода на Discord за затворени ЛС (50007). Всичко друго беше
+    // казвано като затворени ЛС — и грешка в нашия код (INFO без импорт) живя месец, скрита зад него.
+    const key = isDmClosedError(err) ? "form.dmFailed" : "form.startFailed";
+    await interaction.editReply(t(key, lang)).catch(() => {});
   }
+}
+
+/** Discord отказва ЛС на този човек (затворени ЛС, блок, няма общ сървър) — RESTJSONErrorCodes 50007. */
+export function isDmClosedError(err) {
+  return Number(err?.code) === 50007;
 }
 
 // ─── Question delivery ────────────────────────────────────────────────────────
