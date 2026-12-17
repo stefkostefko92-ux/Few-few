@@ -242,7 +242,7 @@ function RevenueTab() {
         <RevStat label="Stripe MRR (gross, VAT incl.)" value={eur(d.mrrGross)} sub={`legacy · net ≈ ${eur(d.mrrNet)}`} />
         <RevStat label="Stripe ARR (gross)"     value={eur(d.arrGross)} sub={`legacy · net ≈ ${eur(d.arrNet)}`} />
         <RevStat label="Active subscriptions"   value={d.paidSubscriptions ?? 0}
-                 sub={`${d.paidServers ?? 0} server · ${d.paidAgencies ?? 0} agency`} />
+                 sub={`${d.paidServers ?? 0} server`} />
         <RevStat label="ARPU (gross)"           value={eur(d.arpuGross)} sub={`net ≈ ${eur(d.arpuNet)} · per paid subscription`} />
         <RevStat label={`Churn ${d.churn?.windowDays ?? 30}d`} value={pct(d.churn?.rate)}
                  sub={`${d.churn?.canceled ?? 0} canceled / ${(d.churn?.activeNow ?? 0) + (d.churn?.canceled ?? 0)} base`} />
@@ -317,6 +317,7 @@ function RevenueTab() {
           <div className="">⚠ Data gaps affecting the numbers</div>
           {diag.unknownInterval > 0 && <div>{diag.unknownInterval} active subscription(s) without a billing interval — counted as monthly.</div>}
           {diag.unknownPlan > 0 && <div>{diag.unknownPlan} subscription(s) on an unpriced plan — excluded entirely.</div>}
+          {ex.transition?.count > 0 && <div>{ex.transition.count} server(s) on a free White-label grant (ended Agency plan) — list value {eur(ex.transition.listValue)}/mo, not in MRR.</div>}
           {ex.other?.count > 0 && <div>{ex.other.count} row(s) in another Stripe status (unpaid / disputed / refunded / unknown) — excluded.</div>}
           {diag.grandfathered > 0 && <div>{diag.grandfathered} grandfathered row(s) without a plan, priced as White-label.</div>}
         </div>
@@ -326,14 +327,14 @@ function RevenueTab() {
       <div className="cs-card text-xs text-cs-muted leading-relaxed space-y-2">
         <h2 className="cs-heading font-display font-bold text-cs-text text-xl">Methodology</h2>
         <p>
-          MRR is derived from <strong className="text-cs-text">subscription state</strong> (Server + Agency), not from
+          MRR is derived from <strong className="text-cs-text">subscription state</strong> (per server), not from
           the payment log: monthly plans at full list price, annual plans at price ÷ 12. Only
           <code className="font-mono text-cs-cyan"> stripeStatus = active</code> counts.
         </p>
         <p>
           Trialing, manually gifted, past-due and Discord-billed subscriptions are reported separately and are
-          <strong className="text-cs-text"> not</strong> in MRR. Agency-covered servers stay on plan
-          <code className="font-mono"> free</code>, so a seat is never billed twice — the agency subscription carries it.
+          <strong className="text-cs-text"> not</strong> in MRR. Servers on a free White-label grant
+          (the ended Agency plan) are counted separately as <code className="font-mono">transition</code>, never as revenue.
         </p>
         <p>
           Prices are list prices in <strong className="text-cs-text">EUR with VAT included</strong>; net is an
@@ -683,12 +684,10 @@ const PLAN_OPTIONS = [
   { value: "free",       label: "Free",        note: "Revokes all premium features (base limits)." },
   { value: "premium",    label: "Premium",     note: "Up to 50 panels and 50 forms, round-robin, webhooks, API." },
   { value: "whitelabel", label: "White-label", note: "Premium + custom bot under the customer's own brand." },
-  { value: "agency5",    label: "Agency 5",    note: "White-label for up to 5 servers — creates a manual Agency owned by the server owner; they attach the other servers themselves." },
-  { value: "agency10",   label: "Agency 10",   note: "White-label for up to 10 servers — creates a manual Agency owned by the server owner; they attach the other servers themselves." },
 ];
 
 // Кратък етикет за Plan колоната.
-const PLAN_BADGE = { premium: "Premium", whitelabel: "White-label", agency5: "Agency 5", agency10: "Agency 10" };
+const PLAN_BADGE = { premium: "Premium", whitelabel: "White-label" };
 
 function ServersTab() {
   const qc = useQueryClient();
@@ -780,12 +779,12 @@ function ServersTab() {
                   </div>
                 </td>
                 <td>
-                  {s.agencyId
-                    ? <span className="cs-badge-premium"><Star className="w-3 h-3" aria-hidden="true" /> Agency seat</span>
-                    : s.plan && s.plan !== "free"
+                  {s.plan && s.plan !== "free"
                       ? s.planSource === "manual"
                         ? <span className="cs-badge-manual"><Sparkles className="w-3 h-3" aria-hidden="true" /> {PLAN_BADGE[s.plan] || s.plan} · manual</span>
                         : <span className="cs-badge-premium"><Star className="w-3 h-3" aria-hidden="true" /> {PLAN_BADGE[s.plan] || s.plan}</span>
+                      : s.grantPlan && s.grantUntil && new Date(s.grantUntil) > new Date()
+                        ? <span className="cs-badge-manual"><Sparkles className="w-3 h-3" aria-hidden="true" /> {PLAN_BADGE[s.grantPlan] || s.grantPlan} · grant</span>
                       : s.isPremium
                         ? <span className="cs-badge-premium"><Star className="w-3 h-3" aria-hidden="true" /> Premium</span>
                         : <span className="cs-badge-muted">Base</span>}
@@ -799,7 +798,7 @@ function ServersTab() {
                     <Link to={`/dashboard/${s.id}`} className="cs-btn-ghost cs-btn-sm" title="Open this server's dashboard as a platform admin" aria-label={`Open dashboard of ${s.name}`}><ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /></Link>
                     <button
                       onClick={() => {
-                        setSelectedPlan(s.agencyId ? (s.agency?.plan || "agency5") : (s.plan && s.plan !== "free" ? s.plan : "premium"));
+                        setSelectedPlan(s.plan && s.plan !== "free" ? s.plan : "premium");
                         setConfirmPlan({ server: s });
                       }}
                       className="cs-btn-sm text-premium hover:bg-premium/10 border border-premium/30 px-2 py-1 text-xs"

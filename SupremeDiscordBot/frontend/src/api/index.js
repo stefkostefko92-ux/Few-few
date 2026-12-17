@@ -100,6 +100,8 @@ export const getAdminBilling   = () => api.get("/admin/billing").then((r) => r.d
 export const adminReconcileBilling = () => api.post("/admin/billing/reconcile").then((r) => r.data);
 export const getAdminFleet     = () => api.get("/admin/fleet").then((r) => r.data);
 export const adminReconcileFleet = () => api.post("/admin/fleet/reconcile").then((r) => r.data);
+// К17.3 — служебно известие до собствениците; dryRun само брои получателите.
+export const sendAdminNotice   = (data) => api.post("/admin/notices", data).then((r) => r.data);
 export const getDsrRequests    = () => api.get("/admin/dsr/requests").then((r) => r.data);
 export const getAdminGameSeason    = () => api.get("/admin/game/season").then((r) => r.data);
 export const createAdminGameSeason = (data) => api.post("/admin/game/season", data).then((r) => r.data);
@@ -247,19 +249,6 @@ export const getAuditLogs = (params) => api.get("/admin/audit-logs", { params })
 // и withdrawalConsent (чл. 16(а) — задължително преди checkout).
 export const openPortal = (serverId) =>
   api.post(`/stripe/portal/${serverId}`).then((r) => r.data);
-
-// v3.0 — Agency планове (до 5 / до 10 сървъра, един абонамент). Отделен
-// endpoint, добавян от друг workstream; тук само окабеляваме извикването.
-// plan: "agency5" | "agency10"; interval: "month" | "year".
-
-// Agency управление (собственикът на агенцията): моят план + seats,
-// закачане/махане на сървър seat, Stripe billing portal на агенцията.
-export const getMyAgency = () => api.get(`/agency/mine`).then((r) => r.data);
-export const attachAgencyServer = (agencyId, serverId) =>
-  api.post(`/agency/${agencyId}/servers/${serverId}`).then((r) => r.data);
-export const detachAgencyServer = (agencyId, serverId) =>
-  api.delete(`/agency/${agencyId}/servers/${serverId}`).then((r) => r.data);
-export const openAgencyPortal = () => api.post(`/agency/portal`).then((r) => r.data);
 
 // ─── Export (Premium) ─────────────────────────────────────────────────────────
 // These return Blob URLs for direct download — use with an anchor tag.

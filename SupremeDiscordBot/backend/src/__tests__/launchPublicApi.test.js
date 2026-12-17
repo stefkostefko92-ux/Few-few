@@ -70,3 +70,48 @@ describe("А8 — валидация на заявки към публичния
     expect(src).toMatch(/parseDate\(req\.query\.from/);
   });
 });
+
+// Защита в дълбочина (ревю на 3.18.0): тикетът към публичния API се отваря ВЪТРЕ в publicTicket(),
+// не зависи от това дали извикващият е сложил openTicket() отпред. Иначе нов маршрут, който забрави
+// отварянето, връща шифротекст `enc1:…` навън (или — ако някой реши „оправи“ — суровия ред).
+describe("publicTicket — отваря текста при покой сам", () => {
+  const KEY = "0123456789abcdef".repeat(4);
+  let prevKey;
+  beforeEach(() => { prevKey = process.env.ENCRYPTION_KEY; process.env.ENCRYPTION_KEY = KEY; });
+  const restore = () => { if (prevKey === undefined) delete process.env.ENCRYPTION_KEY; else process.env.ENCRYPTION_KEY = prevKey; };
+
+  it("запечатани feedbackComment/closeReason и съобщения излизат открити; archiveHtml/archiveToken не излизат", async () => {
+    try {
+      const { sealText } = await import("../lib/textAtRest.js");
+      const { publicTicket } = await import("../lib/publicApiQuery.js");
+      const row = {
+        id: "t1", serverId: SID, status: "CLOSED",
+        feedbackComment: sealText("Благодаря!"), closeReason: sealText("Решено"),
+        messages: [{ id: "m1", content: sealText("здравей"), originalContent: null, attachments: [] }],
+        archiveHtml: "enc1:транскрипт", archiveToken: "тайна-връзка", archiveUrl: "https://x/a",
+      };
+      const out = publicTicket(row);
+      expect(out).toMatchObject({ id: "t1", feedbackComment: "Благодаря!", closeReason: "Решено", archiveUrl: "https://x/a" });
+      expect(out.messages[0].content).toBe("здравей");
+      expect(out).not.toHaveProperty("archiveHtml");
+      expect(out).not.toHaveProperty("archiveToken");
+      expect(JSON.stringify(out)).not.toContain("enc1:");
+    } finally { restore(); }
+  });
+
+  it("открит (заварен) текст минава непроменен; null/undefined вход → същото", async () => {
+    try {
+      const { publicTicket } = await import("../lib/publicApiQuery.js");
+      expect(publicTicket({ id: "t2", closeReason: "открито", feedbackComment: null })).toEqual({ id: "t2", closeReason: "открито", feedbackComment: null });
+      expect(publicTicket(null)).toBeNull();
+      expect(publicTicket(undefined)).toBeUndefined();
+    } finally { restore(); }
+  });
+
+  it("GET /public/v1/tickets/:id минава само през publicTicket (без двойно отваряне в маршрута)", () => {
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "routes", "publicApi.js"), "utf8");
+    const handler = src.slice(src.indexOf('api.get("/tickets/:id"'), src.indexOf('api.get("/tickets/:id"') + 800);
+    expect(handler).toMatch(/publicTicket\(\s*ticket\s*\)/);
+    expect(handler).not.toMatch(/publicTicket\(\s*openTicket\(/);
+  });
+});

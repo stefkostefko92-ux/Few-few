@@ -280,7 +280,7 @@ describe("Р3.5 — runArchiveCleanup", () => {
 
 // ─── Р3.4 — при сваляне ──────────────────────────────────────────────────────
 describe("Р3.4 — syncServerPaidFlag при сваляне", () => {
-  const down = (days) => ({ id: SID, isPremium: true, plan: "free", planSource: null, stripeSubscriptionId: null, stripeStatus: null, accessUntil: null, archiveRetentionDays: days, agencyId: null, agency: null });
+  const down = (days) => ({ id: SID, isPremium: true, plan: "free", planSource: null, stripeSubscriptionId: null, stripeStatus: null, accessUntil: null, archiveRetentionDays: days, grantPlan: null, grantUntil: null });
   const written = () => prismaMock.server.update.mock.calls[0]?.[0]?.data ?? {};
 
   it("безсрочно (null) или над 30 → 30", async () => {

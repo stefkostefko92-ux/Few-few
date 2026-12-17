@@ -2,29 +2,31 @@
 import { Router } from "express";
 import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
+import { openAuditMetadata } from "../lib/auditLog.js";
 import { guildIconUrl } from "../lib/discordCdn.js";
-import { planConfig, effectivePremiumWhere } from "../lib/premium.js";
+import { planConfig, effectivePremiumWhere, grantActive } from "../lib/premium.js";
 import { requireAuth, loadUser, requireSuperUser, requireMainOwner } from "../middleware/auth.js";
 import { requireMfa, requireFreshMfa } from "../middleware/mfa.js";
 import { adminIpAllowlist } from "../middleware/adminIpAllowlist.js";
 
-// Активен ПЛАТЕН абонамент (Stripe, Discord или покриваща агенция). Ръчните
-// админски действия не бива да го презаписват: клиентът продължава да плаща, а
+// Активен ПЛАТЕН собствен абонамент (Stripe или Discord). Ръчните админски
+// действия не бива да го презаписват: клиентът продължава да плаща, а
 // planSource="manual" го изважда от MRR и разкачва Stripe синхрона.
 //
 // Логиката живееше САМО в /plan. Близнакът /premium я нямаше — класически
 // „поправено на единия близнак". (Кодаджията, 07.08.2026)
+// Безплатният грант (3.18.0) не е платен абонамент и не блокира ръчната смяна.
 function activePaidSubscription(server) {
   const LIVE = ["active", "trialing", "past_due"];
-  const paidAgency = server.agency &&
-    ((server.agency.planSource === "stripe" && LIVE.includes(server.agency.stripeStatus)) ||
-     server.agency.planSource === "discord");
   const own =
     (server.planSource === "stripe" && LIVE.includes(server.stripeStatus)) ||
     server.planSource === "discord";
-  if (!own && !paidAgency) return null;
-  return paidAgency ? server.agency.planSource : server.planSource;
+  return own ? server.planSource : null;
 }
+
+// Е3 (3.18.0): ръчните планове са само тези три — непознат план е 400, не
+// тихо сваляне до premium.
+const MANUAL_PLANS = Object.freeze(["free", "premium", "whitelabel"]);
 
 const router = Router();
 
@@ -95,8 +97,8 @@ router.get("/analytics", async (req, res, next) => {
       recentTicketsRaw,
     ] = await Promise.all([
       prisma.server.count(),
-      // ЕФЕКТИВНО premium: собствен план ИЛИ trial ИЛИ гратис ИЛИ активна
-      // агенция. Суровият `isPremium: true` изпускаше trial и agency-покрити
+      // ЕФЕКТИВНО premium: собствен план ИЛИ trial ИЛИ гратис ИЛИ активен
+      // грант. Суровият `isPremium: true` изпускаше trial и покритите
       // сървъри → админ статистиката за платени под-отчиташе. (Одит 07.08.2026)
       prisma.server.count({ where: effectivePremiumWhere() }),
       prisma.ticket.count(),
@@ -358,13 +360,15 @@ router.patch("/users/:userId/blacklist", requireMainOwner, stepUp, async (req, r
 });
 
 // Админският изглед на сървър: без тайни, с адрес за иконката.
-// Едно определение — ползва се и от списъка, и от детайла.
+// Едно определение — ползва се от списъка, детайла и трите PATCH маршрута (К3.1).
+// grantRef е Stripe абонаментът на бившата агенция — следата му е в одита (Д5).
 function adminServerView(server) {
   if (!server) return server;
   const {
     customBotToken: _token,
     stripeCustomerId: _cus,
     stripeSubscriptionId: _sub,
+    grantRef: _ref,
     ...safe
   } = server;
   safe.icon = guildIconUrl(safe.id, safe.icon);
@@ -389,9 +393,7 @@ router.get("/servers", async (req, res, next) => {
     const [servers, total] = await Promise.all([
       prisma.server.findMany({
         where,
-        // agency.plan: модалът за план предлагаше „Agency 5“ за всяко агентско
-        // място и „Set“ сваляше agency10 на 5 места (одит 26.09.2026).
-        include: { _count: { select: { tickets: true, panels: true, forms: true, members: true } }, agency: { select: { plan: true } } },
+        include: { _count: { select: { tickets: true, panels: true, forms: true, members: true } } },
         orderBy: { createdAt: "desc" },
         skip,
         take: limit,
@@ -431,7 +433,7 @@ router.get("/payments", async (req, res, next) => {
 
     // `collectedThisMonth` е КАСА (реално платени фактури този календарен месец),
     // НЕ MRR. Преди се връщаше под името `mrr` — грешно: сумата подскача при
-    // годишни фактури, нулира се на 1-во число и не вижда agency плащания.
+    // годишни фактури и се нулира на 1-во число.
     res.json({ payments, total, collectedThisMonth, page, limit });
   } catch (err) {
     next(err);
@@ -462,7 +464,8 @@ router.get("/audit-logs", async (req, res, next) => {
       prisma.auditLog.count({ where }),
     ]);
 
-    res.json({ logs, total, page, limit });
+    // TICKET_ESCALATED пази причината запечатана — таблото я получава отворена (стар открит ред → непроменен).
+    res.json({ logs: logs.map((l) => ({ ...l, metadata: openAuditMetadata(l.action, l.metadata) })), total, page, limit });
   } catch (err) {
     next(err);
   }
@@ -476,11 +479,9 @@ router.get("/audit-logs", async (req, res, next) => {
 //   1) КАСА ≠ RUN-RATE. Годишна фактура €99 влизаше в „MRR“-а на месеца си
 //      цялата (трябва €8.25/мес), а следващите 11 месеца — €0.
 //   2) Нулира се на 1-во число — на 1-ви „MRR“ винаги е ~0.
-//   3) Не вижда agency абонаментите (paymentLog е вързан за serverId, agency
-//      фактурите не се логват там) → приходът беше системно занижен.
-//   4) Смяташе се в „долари“ при тарифи в EUR (виж docs/PRICING.md).
-// Сега MRR се извежда от състоянието на абонаментите (Server/Agency), както
-// го прави и самият Stripe Billing.
+//   3) Смяташе се в „долари“ при тарифи в EUR (виж docs/PRICING.md).
+// Сега MRR се извежда от състоянието на абонаментите на сървърите, както го
+// прави и самият Stripe Billing.
 
 /**
  * Каталожни цени в EUR с ВКЛЮЧЕН ДДС (tax_behavior=inclusive — виж
@@ -492,8 +493,6 @@ router.get("/audit-logs", async (req, res, next) => {
 export const PLAN_PRICES_EUR = {
   premium:    { month: 4.99,  year: 49 },
   whitelabel: { month: 9.99,  year: 99 },
-  agency5:    { month: 19.99, year: 199 },
-  agency10:   { month: 39.99, year: 399 },
 };
 // Ценова промяна 2026-08: grandfather-нати абонати остават на старите (по-
 // високи) цени в Stripe — за тях каталожният MRR по-долу е ЗАНИЖЕН. Точните
@@ -518,8 +517,8 @@ function monthlyValue(plan, interval) {
 /**
  * Нормализира плана на един сървър. Огледало на getServerTier() (lib/premium.js):
  * заварените редове без `plan`, но с isPremium=true, са grandfather-нати към
- * white-label. Agency-покритите сървъри стоят на plan="free" и НЕ носят собствен
- * приход — приходът им е в реда на самата агенция (без това броим двойно).
+ * white-label. Сървър само с безплатен грант (3.18.0) не стига дотук — той е в
+ * кофата `excluded.transition` (виж calculateMrr).
  */
 function normalizeServerPlan(s) {
   if (s.plan && s.plan !== "free") return { plan: s.plan, grandfathered: false };
@@ -560,7 +559,11 @@ function normalizeServerPlan(s) {
 // на 0.70 (и празнувай).
 export const DISCORD_DEVELOPER_SHARE = 0.85;
 
-export function calculateMrr({ servers = [], agencies = [], now = new Date(), churnWindowDays = 30 } = {}) {
+// - Безплатният грант (3.18.0) НЕ е приход: отделна кофа
+//   `excluded.transition` (брой + каталожна стойност по месечната цена на гранта).
+//   Сървър с грант И собствен абонамент (план, жив Stripe или Discord) се брои
+//   по собствения абонамент, не в `transition`.
+export function calculateMrr({ servers = [], now = new Date(), churnWindowDays = 30 } = {}) {
   const cutoff = new Date(now.getTime() - churnWindowDays * 24 * 60 * 60 * 1000);
 
   const tiers = new Map();
@@ -582,17 +585,17 @@ export function calculateMrr({ servers = [], agencies = [], now = new Date(), ch
     gifted:   { count: 0, listValue: 0 },
     discord:  { count: 0, listValue: 0 },
     pastDue:  { count: 0, atRiskMrr: 0 },
+    transition: { count: 0, listValue: 0 },
     other:    { count: 0 },
   };
   const diagnostics = { unknownInterval: 0, grandfathered: 0, unknownPlan: 0 };
 
   let mrr = 0;
   let paidServers = 0;
-  let paidAgencies = 0;
   let canceled30d = 0;
 
-  /** Разпределя един абонамент (сървърен или agency) в кофа. */
-  function bucket({ plan, interval, planSource, stripeStatus, isServer }) {
+  /** Разпределя един сървърен абонамент в кофа. */
+  function bucket({ plan, interval, planSource, stripeStatus }) {
     if (!PLAN_PRICES_EUR[plan]) { diagnostics.unknownPlan++; return; }
     const value = monthlyValue(plan, interval);
 
@@ -613,11 +616,19 @@ export function calculateMrr({ servers = [], agencies = [], now = new Date(), ch
     if (interval === "year") { row.yearlyCount++; row.yearlyMrr += value; }
     else { row.monthlyCount++; row.monthlyMrr += value; }
     mrr += value;
-    if (isServer) paidServers++; else paidAgencies++;
+    paidServers++;
   }
 
   for (const s of servers) {
     if (s.stripeStatus === "canceled" && s.updatedAt && new Date(s.updatedAt) >= cutoff) canceled30d++;
+    // Грантът сам по себе си вдига isPremium=true — без тази проверка сървърът
+    // би минал за заварен white-label абонат.
+    const ownPlan = !!s.plan && s.plan !== "free";
+    if (grantActive(s, now) && !ownPlan && !activePaidSubscription(s)) {
+      excluded.transition.count++;
+      excluded.transition.listValue += monthlyValue(s.grantPlan, "month");
+      continue;
+    }
     const { plan, grandfathered } = normalizeServerPlan(s);
     if (!plan) continue;
     if (grandfathered) diagnostics.grandfathered++;
@@ -630,24 +641,10 @@ export function calculateMrr({ servers = [], agencies = [], now = new Date(), ch
       interval: s.billingInterval,
       planSource: isGift ? "manual" : s.planSource,
       stripeStatus: s.stripeStatus,
-      isServer: true,
     });
   }
 
-  for (const a of agencies) {
-    if (a.stripeStatus === "canceled" && a.updatedAt && new Date(a.updatedAt) >= cutoff) canceled30d++;
-    // Неактивна агенция не покрива нито един сървър → не е приход.
-    if (!a.active) continue;
-    bucket({
-      plan: a.plan,
-      interval: a.billingInterval,
-      planSource: a.planSource,
-      stripeStatus: a.stripeStatus,
-      isServer: false,
-    });
-  }
-
-  const paidSubscriptions = paidServers + paidAgencies;
+  const paidSubscriptions = paidServers;
   const activeNow = paidSubscriptions;
   const churnBase = activeNow + canceled30d;
 
@@ -678,9 +675,7 @@ export function calculateMrr({ servers = [], agencies = [], now = new Date(), ch
     arrNet: round2((mrr * 12) / (1 + VAT_RATE)),
     paidSubscriptions,
     paidServers,
-    paidAgencies,
-    // ARPU на ПЛАТЕН АБОНАМЕНТ (сървърен или agency), не на сървър — една агенция
-    // покрива до 10 сървъра, деленето на сървъри би дало друго число.
+    // ARPU на ПЛАТЕН АБОНАМЕНТ (по Stripe), без Discord, гранта и подаръците.
     arpuGross: paidSubscriptions ? round2(mrr / paidSubscriptions) : 0,
     arpuNet: paidSubscriptions ? round2(mrr / (1 + VAT_RATE) / paidSubscriptions) : 0,
     byTier,
@@ -703,6 +698,7 @@ export function calculateMrr({ servers = [], agencies = [], now = new Date(), ch
       gifted:   { count: excluded.gifted.count,   listValue: round2(excluded.gifted.listValue) },
       discord:  { count: excluded.discord.count,  listValue: round2(excluded.discord.listValue) },
       pastDue:  { count: excluded.pastDue.count,  atRiskMrr: round2(excluded.pastDue.atRiskMrr) },
+      transition: { count: excluded.transition.count, listValue: round2(excluded.transition.listValue) },
       other:    { count: excluded.other.count },
     },
     churn: {
@@ -732,7 +728,7 @@ async function cashCollectedThisMonth() {
 router.get("/revenue", async (req, res, next) => {
   try {
     const now = new Date();
-    const [servers, agencies, cash] = await Promise.all([
+    const [servers, cash] = await Promise.all([
       // Изтегляме само редовете, релевантни за приход/фуния/churn — не целия
       // сървърен списък. Агрегацията е в паметта (десетки/стотици реда).
       prisma.server.findMany({
@@ -741,23 +737,19 @@ router.get("/revenue", async (req, res, next) => {
             { plan: { not: "free" } },
             { isPremium: true },
             { stripeStatus: { in: ["canceled", "past_due", "unpaid", "trialing"] } },
+            // Активен грант с изостанал isPremium (тих провал на синхрона) пак е в transition.
+            { grantPlan: { not: null }, grantUntil: { gt: now } },
           ],
         },
         select: {
           plan: true, billingInterval: true, planSource: true, stripeStatus: true,
-          isPremium: true, updatedAt: true,
-        },
-      }),
-      prisma.agency.findMany({
-        select: {
-          plan: true, billingInterval: true, planSource: true, stripeStatus: true,
-          active: true, updatedAt: true,
+          isPremium: true, updatedAt: true, grantPlan: true, grantUntil: true,
         },
       }),
       cashCollectedThisMonth(),
     ]);
 
-    const metrics = calculateMrr({ servers, agencies, now });
+    const metrics = calculateMrr({ servers, now });
     res.json({ ...metrics, cashCollectedThisMonth: cash, generatedAt: now.toISOString() });
   } catch (err) {
     console.error("[revenue] error:", err);
@@ -779,17 +771,22 @@ router.patch("/servers/:serverId/premium", requireSuperUser, stepUp, async (req,
   if (typeof enabled !== "boolean") {
     return res.status(400).json({ error: "enabled must be true or false" });
   }
-  // Tier за ръчния grant (default premium). getServerTier е plan-first — само
+  // Tier за ръчното даване (default premium). getServerTier е plan-first — само
   // isPremium=true без plan би дал whitelabel през grandfather fallback-а.
-  const MANUAL_PLANS = new Set(["premium", "whitelabel"]);
-  const plan = MANUAL_PLANS.has(req.body?.plan) ? req.body.plan : "premium";
+  // Е3: изрично подаден непознат план е 400, не тихо premium.
+  const requested = req.body?.plan;
+  const paidManual = MANUAL_PLANS.filter((p) => p !== "free");
+  if (enabled && requested != null && !paidManual.includes(requested)) {
+    return res.status(400).json({ error: `plan must be one of: ${paidManual.join(", ")}` });
+  }
+  const plan = requested ?? "premium";
 
   try {
-    const server = await prisma.server.findUnique({
-      where: { id: req.params.serverId },
-      include: { agency: true },
-    });
+    const server = await prisma.server.findUnique({ where: { id: req.params.serverId } });
     if (!server) return res.status(404).json({ error: "Server not found" });
+    // В6: отнемането е по-силно от подаръка — чисти и безплатния грант. Само ако
+    // има грант (grantPlan), за да не се трие историята `grantUntil` на изтекъл.
+    const clearGrant = !enabled && server.grantPlan != null;
 
     // Същият гейт като в близнака /plan — липсваше тук.
     const paidSrc = activePaidSubscription(server);
@@ -832,6 +829,7 @@ router.patch("/servers/:serverId/premium", requireSuperUser, stepUp, async (req,
           accessUntil: null,
           gracePlan: null,
         }),
+        ...(clearGrant && { grantPlan: null, grantUntil: null, grantReason: null, grantRef: null }),
       },
     });
 
@@ -841,7 +839,21 @@ router.patch("/servers/:serverId/premium", requireSuperUser, stepUp, async (req,
         serverId: req.params.serverId,
         action: enabled ? "PREMIUM_GRANTED_MANUAL" : "PREMIUM_REVOKED_MANUAL",
         targetId: req.params.serverId,
-        metadata: { reason: reason || null, grantedBy: req.user.username },
+        metadata: {
+          reason: reason || null,
+          grantedBy: req.user.username,
+          // grantRef (бившият Stripe абонамент на агенцията) изчезва от реда —
+          // одитът е единствената следа за спор или refund (Д5).
+          ...(clearGrant && {
+            grantCleared: true,
+            clearedGrant: {
+              plan: server.grantPlan,
+              until: server.grantUntil ? new Date(server.grantUntil).toISOString() : null,
+              reason: server.grantReason ?? null,
+              ref: server.grantRef ?? null,
+            },
+          }),
+        },
       },
     });
 
@@ -858,32 +870,26 @@ router.patch("/servers/:serverId/premium", requireSuperUser, stepUp, async (req,
       });
     }
 
-    res.json(updated);
+    res.json(adminServerView(updated));
   } catch (err) {
     next(err);
   }
 });
 
 // ─── PATCH /api/admin/servers/:serverId/plan ──────────────────────────────────
-// Ръчна смяна на ЦЕЛИЯ tier (free | premium | whitelabel | agency5 | agency10).
-// Надгражда /premium (само premium/whitelabel): позволява и Agency планове —
-// създава/преизползва manual Agency, притежавана от собственика на сървъра,
-// и закача сървъра като първо seat. Останалите seats собственикът закача сам
-// от Agency UI-то. planSource="manual" → изключен от MRR (виж /revenue).
+// Ръчна смяна на ЦЕЛИЯ tier (free | premium | whitelabel). Надгражда /premium:
+// позволява и сваляне до free. planSource="manual" → изключен от MRR (виж /revenue).
 // Активен Stripe/Discord абонамент НЕ се отменя оттук — само Stripe Dashboard.
+// Безплатният грант (3.18.0) не се пипа оттук (В6) — отнема го само /premium.
 
 router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, res, next) => {
   const { plan, reason } = req.body;
-  const VALID_PLANS = ["free", "premium", "whitelabel", "agency5", "agency10"];
-  if (!VALID_PLANS.includes(plan)) {
-    return res.status(400).json({ error: `plan must be one of: ${VALID_PLANS.join(", ")}` });
+  if (!MANUAL_PLANS.includes(plan)) {
+    return res.status(400).json({ error: `plan must be one of: ${MANUAL_PLANS.join(", ")}` });
   }
 
   try {
-    const server = await prisma.server.findUnique({
-      where: { id: req.params.serverId },
-      include: { agency: true },
-    });
+    const server = await prisma.server.findUnique({ where: { id: req.params.serverId } });
     if (!server) return res.status(404).json({ error: "Server not found" });
 
     // Предпазител: не пипаме тихо платен абонамент — админът първо да го
@@ -891,7 +897,6 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
     // ВАЖНО: гейтваме БЕЗ `plan !== server.plan` — иначе задаване на СЪЩИЯ plan
     // пропуска гейта, но по-долу пише planSource="manual" върху платения абонат
     // → изключва го от MRR и разкача Stripe синхрона (находка на Разбивача).
-    // Агенция-покритите сървъри също се пазят (агенцията може да е платена).
     const src = activePaidSubscription(server);
     if (src) {
       return res.status(409).json({
@@ -902,37 +907,7 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
 
     let updated;
 
-    if (plan === "agency5" || plan === "agency10") {
-      const seatLimit = plan === "agency5" ? 5 : 10;
-      updated = await prisma.$transaction(async (tx) => {
-        // Преизползвай съществуваща manual агенция на същия собственик (идемпотентно).
-        let agency = await tx.agency.findFirst({
-          where: { ownerUserId: server.ownerId, planSource: "manual" },
-        });
-        if (agency) {
-          agency = await tx.agency.update({
-            where: { id: agency.id },
-            data: { plan, seatLimit, active: true },
-          });
-        } else {
-          agency = await tx.agency.create({
-            data: { ownerUserId: server.ownerId, plan, seatLimit, planSource: "manual", active: true },
-          });
-        }
-        // Закачи server → agency seat. Server.plan остава "free" по архитектура:
-        // agency-покритите сървъри резолвват tier-а си от агенцията (premium.js).
-        return tx.server.update({
-          where: { id: server.id },
-          data: {
-            agencyId: agency.id,
-            plan: "free",
-            planSource: null,
-            isPremium: true, // backward-compat флаг
-            premiumSince: server.premiumSince || new Date(),
-          },
-        });
-      });
-    } else if (plan === "premium" || plan === "whitelabel") {
+    if (plan === "premium" || plan === "whitelabel") {
       updated = await prisma.server.update({
         where: { id: server.id },
         data: {
@@ -944,19 +919,21 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
           // Нов ръчен план замества стар гратис (over-grant guard).
           accessUntil: null,
           gracePlan: null,
-          // Смъкване от manual agency seat, ако е имало
-          ...(server.agency?.planSource === "manual" && { agencyId: null }),
         },
       });
     } else {
-      // plan === "free" → пълен revoke (plan-first: само isPremium=false не стига)
-      updated = await prisma.$transaction(async (tx) => {
-        const data = {
+      // plan === "free" → пълен revoke на собствения план (plan-first: само
+      // isPremium=false не стига). Активният грант остава (В6) и пази isPremium и
+      // срока за транскриптите (В3) — иначе метлата би анонимизирала тикетите му.
+      const granted = grantActive(server);
+      updated = await prisma.server.update({
+        where: { id: server.id },
+        data: {
           plan: "free",
           planSource: null,
-          isPremium: false,
+          isPremium: granted,
           billingInterval: null,
-          ...freeRetentionPatch(server),
+          ...(granted ? {} : freeRetentionPatch(server)),
           // Заварен (sunset) пробен период също пада — ръчният revoke е
           // окончателен; без това getServerTier би върнал Premium от trialEndsAt.
           trialEndsAt: null,
@@ -964,19 +941,7 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
           // И гратисът пада: ръчният revoke е окончателен.
           accessUntil: null,
           gracePlan: null,
-        };
-        // Ако seat-ът идва от агенция — откачи. (manual: може да деактивираме
-        // агенцията; платена вече е блокирана горе от hasPaidSub гейта.)
-        if (server.agencyId) {
-          data.agencyId = null;
-          const remaining = await tx.server.count({
-            where: { agencyId: server.agencyId, id: { not: server.id } },
-          });
-          if (remaining === 0) {
-            await tx.agency.update({ where: { id: server.agencyId }, data: { active: false } });
-          }
-        }
-        return tx.server.update({ where: { id: server.id }, data });
+        },
       });
     }
 
@@ -988,7 +953,6 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
         targetId: req.params.serverId,
         metadata: {
           from: server.plan,
-          fromAgency: server.agencyId || null,
           to: plan,
           reason: reason || null,
           changedBy: req.user.username,
@@ -1008,7 +972,7 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
       });
     }
 
-    res.json(updated);
+    res.json(adminServerView(updated));
   } catch (err) {
     next(err);
   }
@@ -1073,8 +1037,8 @@ router.patch("/servers/:serverId", stepUp, async (req, res, next) => {
       },
     });
 
-    const { customBotToken: _t, ...safe } = updated;
-    res.json(safe);
+    // Същият изглед като GET — без тайни и с адрес на иконата (К3.1).
+    res.json(adminServerView(updated));
   } catch (err) { next(err); }
 });
 
@@ -1096,6 +1060,24 @@ router.delete("/servers/:serverId", requireMainOwner, stepUp, async (req, res, n
   try {
     const server = await prisma.server.findUnique({ where: { id: req.params.serverId } });
     if (!server) return res.status(404).json({ error: "Server not found" });
+
+    // LR11 (3.18.0) — PaymentLog е onDelete: Cascade (schema.prisma, model PaymentLog):
+    // триенето на сървъра би изтрило счетоводната следа (ЗСч; чл. 5(2) GDPR). Сървър с
+    // платежна история не се трие. „Платежна“ = Stripe фактура ИЛИ ред, който не е ръчно
+    // дарение (checkout редът е реално плащане без stripeInvoiceId).
+    const paid = await prisma.paymentLog.findFirst({
+      where: {
+        serverId: req.params.serverId,
+        OR: [{ stripeInvoiceId: { not: null } }, { status: { not: "manual_grant" } }],
+      },
+      select: { id: true },
+    });
+    if (paid) {
+      return res.status(409).json({
+        error: "Server has payment history and cannot be deleted",
+        code: "PAYMENT_HISTORY_EXISTS",
+      });
+    }
 
     // Log BEFORE delete — cascade removes audit logs linked to the server
     await prisma.auditLog.create({

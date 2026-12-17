@@ -26,10 +26,10 @@ vi.mock("../lib/prisma.js", () => ({ prisma: prismaMock }));
 
 const stripeInstance = {
   webhooks: { constructEvent: vi.fn() },
-  customers: { create: vi.fn() },
+  customers: { create: vi.fn(), retrieve: vi.fn() },
   checkout: { sessions: { create: vi.fn() } },
   billingPortal: { sessions: { create: vi.fn() } },
-  subscriptions: { retrieve: vi.fn(), cancel: vi.fn() },
+  subscriptions: { retrieve: vi.fn(), cancel: vi.fn(), list: vi.fn() },
   charges: { retrieve: vi.fn() },
   paymentIntents: { retrieve: vi.fn() },
 };
@@ -55,7 +55,9 @@ function post(event) {
 
 /** Данните от последния server.update — тук живеят всички твърдения. */
 const lastServerUpdate = () => prismaMock.server.update.mock.calls.at(-1)?.[0]?.data;
-const lastAgencyUpdate = () => prismaMock.agency.update.mock.calls.at(-1)?.[0]?.data;
+/** 3.18.0 — безплатният White-label грант е отделен от собствения абонамент (спец В6). */
+const GRANT_KEYS = ["grantPlan", "grantUntil", "grantReason", "grantRef"];
+const touchesGrant = (data) => GRANT_KEYS.some((k) => k in (data || {}));
 
 function deletedEvent({ id = "evt_del", periodEnd = inDays(20), price = "price_pm" } = {}) {
   return {
@@ -81,7 +83,6 @@ beforeEach(() => {
 
 describe("ОТМЯНА → достъп до края на платения период", () => {
   it("записва accessUntil = края на периода и пази платената тарифа в gracePlan", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", plan: "whitelabel", stripeStatus: "active" });
 
     const periodEnd = inDays(20);
@@ -100,7 +101,6 @@ describe("ОТМЯНА → достъп до края на платения пе
   });
 
   it("взема тарифата от цената на абонамента, ако колоната вече е „free“", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", plan: "free", stripeStatus: "active" });
 
     await post(deletedEvent({ price: "price_wm" }));
@@ -109,7 +109,6 @@ describe("ОТМЯНА → достъп до края на платения пе
   });
 
   it("НЕ дава гратис, ако периодът вече е изтекъл (отмяна в края на периода)", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", plan: "premium", stripeStatus: "active" });
 
     await post(deletedEvent({ periodEnd: inDays(-1) }));
@@ -120,7 +119,6 @@ describe("ОТМЯНА → достъп до края на платения пе
   });
 
   it("НЕ дава гратис, ако парите вече са върнати (stripeStatus refunded)", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", plan: "premium", stripeStatus: "refunded" });
 
     await post(deletedEvent());
@@ -129,7 +127,6 @@ describe("ОТМЯНА → достъп до края на платения пе
   });
 
   it("НЕ дава гратис при chargeback (stripeStatus disputed)", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", plan: "premium", stripeStatus: "disputed" });
 
     await post(deletedEvent());
@@ -137,18 +134,16 @@ describe("ОТМЯНА → достъп до края на платения пе
     expect(lastServerUpdate().accessUntil).toBeNull();
   });
 
-  it("агенцията остава активна до края на платения период", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue({ id: "ag1", stripeStatus: "active" });
+  it("отмяната на собствения абонамент не пипа White-label гранта (В6)", async () => {
+    prismaMock.server.findFirst.mockResolvedValue({
+      id: "s1", plan: "premium", stripeStatus: "active",
+      grantPlan: "whitelabel", grantUntil: new Date(Date.now() + 30 * DAY),
+    });
 
-    const periodEnd = inDays(10);
-    await post(deletedEvent({ periodEnd }));
+    await post(deletedEvent());
 
-    const data = lastAgencyUpdate();
-    // active=true, иначе покритите сървъри падат В СЪЩАТА СЕКУНДА —
-    // getServerTier гейтва точно на agency.active.
-    expect(data.active).toBe(true);
-    expect(Math.round(data.accessUntil.getTime() / 1000)).toBe(periodEnd);
-    expect(prismaMock.server.update).not.toHaveBeenCalled();
+    expect(lastServerUpdate().plan).toBe("free");
+    expect(touchesGrant(lastServerUpdate())).toBe(false);
   });
 });
 
@@ -160,7 +155,6 @@ describe("REFUND → достъпът пада веднага и абонаме�
   };
 
   it("занулява гратиса — върнати пари не купуват оставащи дни", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", stripeSubscriptionId: "sub_1" });
 
     await post(refundEvent);
@@ -173,7 +167,6 @@ describe("REFUND → достъпът пада веднага и абонаме�
   });
 
   it("отменя абонамента в Stripe — иначе следва ново таксуване по върнатата карта", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", stripeSubscriptionId: "sub_1" });
 
     await post(refundEvent);
@@ -182,7 +175,6 @@ describe("REFUND → достъпът пада веднага и абонаме�
   });
 
   it("вече несъществуващ абонамент не е грешка (resource_missing)", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", stripeSubscriptionId: "sub_gone" });
     stripeInstance.subscriptions.retrieve.mockRejectedValue(
       Object.assign(new Error("No such subscription"), { code: "resource_missing" }),
@@ -197,7 +189,6 @@ describe("REFUND → достъпът пада веднага и абонаме�
     // Stripe отказва update на `canceled` абонамент. Функцията се вика ИЗВЪН
     // runOnce, значи при ретрай минава пак: без тази проверка всеки ретрай
     // получава 400 → връщаме 500 → безкраен цикъл.
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", stripeSubscriptionId: "sub_1" });
     stripeInstance.subscriptions.retrieve.mockResolvedValue({ id: "sub_1", status: "canceled" });
 
@@ -212,7 +203,6 @@ describe("REFUND → достъпът пада веднага и абонаме�
     // DB ефектът се пропуска) нямаше какво да се отмени и абонаментът оставаше
     // ЖИВ по картата, чиито пари сме върнали. Дефект, въведен и хванат на
     // 07.08.2026 при собствена проверка.
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", stripeSubscriptionId: "sub_1" });
 
     await post(refundEvent);
@@ -221,7 +211,6 @@ describe("REFUND → достъпът пада веднага и абонаме�
   });
 
   it("истинска грешка при отмяната връща 500 → Stripe ретрайва", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", stripeSubscriptionId: "sub_1" });
     stripeInstance.subscriptions.cancel.mockRejectedValue(new Error("Stripe е недостъпен"));
 
@@ -232,14 +221,26 @@ describe("REFUND → достъпът пада веднага и абонаме�
     expect(res.status).toBe(500);
   });
 
-  it("АГЕНЦИЯ с върнати пари също се отнема (няма ред в servers → преди това мълчеше)", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue({ id: "ag1", stripeSubscriptionId: "sub_a1" });
+  it("refund по собствения абонамент не пипа White-label гранта (В6)", async () => {
+    prismaMock.server.findFirst.mockResolvedValue({ id: "s1", stripeSubscriptionId: "sub_1", grantPlan: "whitelabel" });
 
     await post(refundEvent);
 
-    expect(lastAgencyUpdate()).toMatchObject({ active: false, accessUntil: null, stripeStatus: "refunded" });
+    expect(lastServerUpdate().stripeStatus).toBe("refunded");
+    expect(touchesGrant(lastServerUpdate())).toBe(false);
+  });
+
+  it("бивш агенционен клиент без сървър: абонаментът спира, правата не се пипат (Д5)", async () => {
+    prismaMock.server.findFirst.mockResolvedValue(null);
+    prismaMock.server.findMany.mockResolvedValue([]);
+    stripeInstance.customers.retrieve.mockResolvedValue({ id: "cus_1", metadata: { agencyId: "ag1" } });
+    stripeInstance.subscriptions.list.mockResolvedValue({ data: [{ id: "sub_a1", status: "active" }], has_more: false });
+
+    const res = await post(refundEvent);
+
+    expect(res.status).toBe(200);
     expect(stripeInstance.subscriptions.cancel).toHaveBeenCalledWith("sub_a1");
-    expect(prismaMock.server.findFirst).not.toHaveBeenCalled();
+    expect(prismaMock.server.update).not.toHaveBeenCalled();
   });
 
   it("ЧАСТИЧНО връщане не пипа нищо (напр. пропорционален отказ по чл. 14(3))", async () => {
@@ -250,12 +251,11 @@ describe("REFUND → достъпът пада веднага и абонаме�
     });
 
     expect(prismaMock.server.update).not.toHaveBeenCalled();
-    expect(prismaMock.agency.update).not.toHaveBeenCalled();
     expect(stripeInstance.subscriptions.cancel).not.toHaveBeenCalled();
   });
 });
 
-describe("CHARGEBACK → същото, плюс агенции", () => {
+describe("CHARGEBACK → същото като refund", () => {
   const disputeEvent = {
     id: "evt_dis",
     type: "charge.dispute.created",
@@ -267,7 +267,6 @@ describe("CHARGEBACK → същото, плюс агенции", () => {
   });
 
   it("занулява гратиса и отменя абонамента", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", stripeSubscriptionId: "sub_1" });
 
     await post(disputeEvent);
@@ -279,12 +278,13 @@ describe("CHARGEBACK → същото, плюс агенции", () => {
     expect(stripeInstance.subscriptions.cancel).toHaveBeenCalledWith("sub_1");
   });
 
-  it("АГЕНЦИЯ с chargeback се деактивира", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue({ id: "ag1", stripeSubscriptionId: "sub_a1" });
+  it("chargeback по собствения абонамент не пипа White-label гранта (В6)", async () => {
+    prismaMock.server.findFirst.mockResolvedValue({ id: "s1", stripeSubscriptionId: "sub_1", grantPlan: "whitelabel" });
 
     await post(disputeEvent);
 
-    expect(lastAgencyUpdate()).toMatchObject({ active: false, accessUntil: null, stripeStatus: "disputed" });
+    expect(lastServerUpdate().stripeStatus).toBe("disputed");
+    expect(touchesGrant(lastServerUpdate())).toBe(false);
   });
 });
 

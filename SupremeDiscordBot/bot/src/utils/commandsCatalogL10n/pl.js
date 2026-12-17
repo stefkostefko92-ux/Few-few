@@ -78,7 +78,7 @@ export default {
     "/wyr": "Co wolisz… — publikuje pytanie z dwoma wyborami i przyciskami głosowania 🅰️/🅱️ z naszego zbioru SFW.",
     "/tod": "Prawda czy wyzwanie — losowe zadanie SFW dla Ciebie z naszego zbioru.",
     "/privacy info": "Pokazuje, co Supreme Bot o Tobie przechowuje (zgłoszenia, wiadomości, aplikacje, migawki ról) i gdzie jest polityka prywatności.",
-    "/privacy delete": "Usuwa / anonimizuje dane, które Supreme Bot przechowuje o Tobie na wszystkich serwerach (przycisk potwierdzenia). Treść zgłoszeń zostaje jako zapis serwera — o pełne usunięcie poproś pod adresem info@carbonstealth.eu.",
+    "/privacy delete": "Usuwa dane, które Supreme Bot przechowuje o Tobie na wszystkich serwerach; do wyboru są dwa przyciski. Pierwszy usuwa Twoją tożsamość (profil, podpis autora w wiadomościach w zgłoszeniach, sesje, klucze API, migawki ról, próby weryfikacji, członkostwa, dane z gry). Drugi robi to samo i dodatkowo zastępuje tekstem [erased] treść Twoich wiadomości w zgłoszeniach i Twoje odpowiedzi w aplikacjach. Na serwerach, których jesteś właścicielem, usuwa też token, nazwę i awatar niestandardowego bota — bot white-label przestaje działać. Twój identyfikator Discord pozostaje w niektórych zapisach (zobacz politykę prywatności).",
   },
   features: {
     "Create verification panel": ["Tworzenie panelu weryfikacji", "Przycisk / captcha matematyczna / reakcja. Ustaw nadawane role, minimalny wiek konta i czasy odnowienia."],

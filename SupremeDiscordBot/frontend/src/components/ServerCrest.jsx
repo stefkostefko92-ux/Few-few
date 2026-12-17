@@ -3,15 +3,15 @@
 //
 // ЗАЩО: заглавието беше име + иконка + значка „Premium“. Вярно, но не казваше на
 // платещия клиент какво точно е купил, нито го караше да се почувства, че държи
-// нещо сериозно. Гербът показва ТАРИФАТА поименно, състоянието на бота и (при
-// agency) заетите места — данни, които и без това са в отговора.
+// нещо сериозно. Гербът показва ТАРИФАТА поименно, състоянието на бота и „платено до“ — данни, които и без това
+// са в отговора.
 //
 // Дисциплина:
 //   • Числата идват от `getServerTier` през /api/servers/:id — НЕ се измислят и
 //     НЕ се дублира логика за резолюция на плана в клиента.
 //   • Тарифата НЕ се предава само с цвят — винаги с текст и иконка (WCAG 1.4.1).
 //   • Всеки видим низ минава през `t()` (гейтван паритет на 8 локала).
-import { Crown, Star, Bot, Server as ServerIcon, CircleDot } from "./icons";
+import { Star, Bot, CircleDot } from "./icons";
 import { useT } from "../contexts/I18nContext";
 
 // Акцентът на всяка тарифа. Стойностите са СЪЩИТЕ токени като в tailwind.config
@@ -21,13 +21,11 @@ const TIER_ACCENT = {
   free:       { rail: "rgba(170, 170, 170, 0.55)", icon: CircleDot, glow: "rgba(170,170,170,0.10)" },
   premium:    { rail: "rgba(143, 230, 0, 0.85)",   icon: Star,      glow: "rgba(143,230,0,0.14)" },
   whitelabel: { rail: "rgba(240, 194, 76, 0.85)",  icon: Bot,       glow: "rgba(240,194,76,0.14)" },
-  agency5:    { rail: "rgba(240, 194, 76, 0.95)",  icon: Crown,     glow: "rgba(240,194,76,0.18)" },
-  agency10:   { rail: "rgba(240, 194, 76, 1)",     icon: Crown,     glow: "rgba(240,194,76,0.22)" },
 };
 
 // Чиповете под заглавието „Преглед“ (концепцията, 10.10.2026): името на
 // сървъра вече е в горната лента, затова големият герб отстъпи на един ред:
-// тарифа, бот, места при agency и „платено до“.
+// тарифа, бот и „платено до“.
 export default function ServerMeta({ server, botOnline }) {
   const { t } = useT();
   if (!server) return null;
@@ -60,14 +58,6 @@ export default function ServerMeta({ server, botOnline }) {
         />
         {botOnline ? t("crest.botOnline") : t("crest.botOffline")}
       </span>
-
-      {/* Agency: заети места от общо — истинското число, не украса. */}
-      {server.agencyCovered && server.agencySeatsUsed != null && server.agencySeatLimit != null && (
-        <span className="inline-flex items-center gap-1.5 text-xs text-cs-muted">
-          <ServerIcon className="w-3.5 h-3.5" aria-hidden="true" />
-          {t("crest.seats", { used: server.agencySeatsUsed, limit: server.agencySeatLimit })}
-        </span>
-      )}
 
       {/* Отменен, но платен до края — казваме докога, вместо да мълчим. */}
       {graceActive && (

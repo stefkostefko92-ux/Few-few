@@ -17,6 +17,7 @@
 
 import { prisma } from "../lib/prisma.js";
 import { effectiveFreeWhere, exportWindowClosedWhere } from "../lib/premium.js";
+import { reconcileWhitelabel } from "../services/botNotifier.js";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 export const COMPANION_BATTLE_RETENTION_DAYS = 30;
@@ -65,9 +66,10 @@ export async function runRetentionJob() {
       where: {
         status: { in: ["CLOSED", "ARCHIVED"] },
         closedAt: { lt: thirtyDaysAgo },
-        // Only anonymize if the server is not EFFECTIVELY premium — agency
-        // seats and trials don't set the raw isPremium flag, and deleting a
-        // paying agency customer's transcripts is irreversible data loss.
+        // Only anonymize if the server is not EFFECTIVELY premium — a free
+        // White-label grant (3.18.0) and trials don't set `plan`, the raw
+        // isPremium flag can lag, and deleting a covered server's transcripts
+        // is irreversible data loss.
         //
         // И НЕ в 30-дневния прозорец за експорт след края на платения период
         // (А1): клиентът има право да си изтегли съдържанието (чл. 16(4) Дир.
@@ -221,7 +223,7 @@ export async function runRetentionJob() {
           // доказано срещу реален Prisma 5.22 — тестът ми не го хвана, защото
           // имитираше филтъра с JS `includes` вместо да гледа формата на where.
           { OR: [{ stripeStatus: null }, { stripeStatus: { notIn: ACTIVE_PAID } }] },
-          // Плащащ по ДРУГ път (активен agency seat или течащ trial) също не се
+          // Покрит по ДРУГ път (активен безплатен грант или течащ trial) също не се
           // пипа — статусът в Stripe не покрива тези случаи.
           effectiveFreeWhere(),
           // И не в прозореца за експорт (А1) — виж секция 1.
@@ -234,7 +236,10 @@ export async function runRetentionJob() {
     });
 
     for (const { id: serverId } of candidates) {
-      await prisma.$transaction([
+      const [hadWhitelabelBot] = await prisma.$transaction([
+        // KB2 (ревю на 3.18.0): имал ли е бял токен — ПЪРВИ елемент на същата транзакция, преди
+        // зануляването. Само `id` се чете — шифрованият токен не излиза от базата.
+        prisma.server.findFirst({ where: { id: serverId, customBotToken: { not: null } }, select: { id: true } }),
         // Ticket трие TicketMessage по каскада; същото за Application/Form полета.
         prisma.ticket.deleteMany({ where: { serverId } }),
         prisma.application.deleteMany({ where: { serverId } }),
@@ -250,6 +255,18 @@ export async function runRetentionJob() {
         // PR1 (финално ревю на 3.17.0): списъкът за round-robin (Discord ID-та на екипа) е
         // колона на самия ред Server, който оцелява — изпразваме я изрично.
         prisma.server.update({ where: { id: serverId }, data: { roundRobinStaffIds: [] } }),
+        // К16.1/К1.7 (3.18.0): шифрованият бял токен, името и аватарът на белия бот, пауза и часовник,
+        // както и текстовете за посрещане — също колони на оцелелия ред Server.
+        prisma.server.update({
+          where: { id: serverId },
+          data: {
+            customBotToken: null, customBotName: null, customBotAvatar: null,
+            customBotPausedAt: null, customBotIdleSince: null,
+            welcomerMessage: null, welcomerDmMessage: null,
+          },
+        }),
+        // К16.1: API ключовете (userId/createdBy = Discord ID) — без релация към Server, не падат по каскада.
+        prisma.apiKey.deleteMany({ where: { serverId } }),
         // ─── Таблици БЕЗ външен ключ към Server ────────────────────────────
         // Тези седем носят `serverId` като гол низ, без релация и без каскада.
         // Затова нищо не ги достигаше: нито тази секция (не бяха изброени),
@@ -288,6 +305,9 @@ export async function runRetentionJob() {
         }),
       ]);
       results.removedServersPurged += 1;
+      // KB2: токенът е изтрит (commit) — ботът да свали работещия бял клиент веднага, а не при
+      // метлата си (6 ч). Без чакане и без провал: същият помощник като jobs/dunning.js.
+      if (hadWhitelabelBot) Promise.resolve().then(() => reconcileWhitelabel(serverId)).catch(() => {});
     }
     console.log(`[retention] ✅ Removed-server data purged: ${results.removedServersPurged}`);
   } catch (err) {

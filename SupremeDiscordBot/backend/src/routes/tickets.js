@@ -1,13 +1,14 @@
 // backend/src/routes/tickets.js
 import { Router } from "express";
 import { openTranscript } from "../lib/transcriptAtRest.js";
+import { sealText, openTicket } from "../lib/textAtRest.js";
 import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
 import { notifyBotVerbose, sendTicketReply } from "../services/botNotifier.js";
 import { check, recordFailure, recordSuccess } from "../lib/bruteForce.js";
 import { requirePremium } from "../lib/premium.js";
-import { tokenizedArchiveUrl, archiveTokenMatches } from "../lib/archiveToken.js";
+import { tokenizedArchiveUrl, archiveTokenMatches, archiveTokenFresh, ensureArchiveToken } from "../lib/archiveToken.js";
 import { closeTicketIfOpen, archiveBase } from "../lib/ticketClose.js";
 import { writeAudit } from "../lib/auditLog.js";
 import { normalizeTicketSettings } from "../lib/ticketSettings.js";
@@ -34,7 +35,7 @@ router.get("/archives/:ticketId", async (req, res, next) => {
 
     const ticket = await prisma.ticket.findUnique({
       where: { id: req.params.ticketId },
-      select: { archiveHtml: true, status: true, archiveToken: true },
+      select: { archiveHtml: true, status: true, archiveToken: true, archiveTokenExpiresAt: true },
     });
 
     if (!ticket || !ticket.archiveHtml) {
@@ -120,9 +121,18 @@ router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
       orderBy: { createdAt: "desc" },
       skip: (Number(page) - 1) * Number(limit),
       take: Number(limit),
+    }).then(async (rows) => {
+      // К5.4: изтеклият токен се подменя, та екипът да получи работещ линк (валидният не се пипа).
+      for (const t of rows) {
+        if (t.archiveToken && !archiveTokenFresh(t)) {
+          t.archiveToken = await ensureArchiveToken(t.id, null);
+        }
+      }
+      return rows;
     }).then((rows) =>
+      // К2.4 — feedbackComment/closeReason при покой са запечатани; списъкът ги връща открити.
       rows.map((t) => ({
-        ...t,
+        ...openTicket(t),
         hasArchive: !!t.archiveHtml || t.status === "CLOSED" || t.status === "ARCHIVED",
         archiveUrl: tokenizedArchiveUrl(t.id, t.archiveToken),
         archiveHtml: undefined, // strip HTML from list response
@@ -204,7 +214,7 @@ router.patch("/:serverId/:ticketId/priority", requireServerAdmin, async (req, re
     await writeAudit({ actorId: req.user.id, serverId: tk.serverId, action: "TICKET_PRIORITY_CHANGED", targetId: tk.id, metadata: { priority, from: tk.priority, via: "dashboard" } });
     // Обявата в канала е като при командата — вторична: провал не връща записа назад.
     if (tk.channelId) botTicketAction({ action: "priority", serverId: tk.serverId, channelId: tk.channelId, priority, actorId: req.user.id }).catch(() => {});
-    res.json(await prisma.ticket.findUnique({ where: { id: tk.id } }));
+    res.json(openTicket(await prisma.ticket.findUnique({ where: { id: tk.id } })));
   } catch (err) { next(err); }
 });
 
@@ -330,7 +340,8 @@ router.get("/:serverId/:ticketId", requireServerAdmin, async (req, res, next) =>
     });
 
     if (!ticket) return res.status(404).json({ error: "Ticket not found" });
-    res.json(ticket);
+    // К2.4 — съобщенията, коментарът, причината и кандидатурата излизат открити (К2.6: неотворимото е null).
+    res.json(openTicket(ticket));
   } catch (err) {
     next(err);
   }
@@ -401,7 +412,7 @@ router.post("/:serverId/:ticketId/claim", requireServerAdmin, requirePremium("ti
         code: existing.status === "CLAIMED" ? "ALREADY_CLAIMED" : "NOT_OPEN",
       });
     }
-    const ticket = await prisma.ticket.findUnique({ where: { id: req.params.ticketId } });
+    const ticket = openTicket(await prisma.ticket.findUnique({ where: { id: req.params.ticketId } }));
 
     const claimResult = await notifyBotVerbose("TICKET_CLAIMED", {
       ticketId: ticket.id,
@@ -434,7 +445,7 @@ router.post("/:serverId/:ticketId/unclaim", requireServerAdmin, async (req, res,
       data: { assigneeId: null, status: "OPEN" },
     });
     if (won.count === 0) return res.status(409).json({ error: "Ticket is not claimed", code: "NOT_CLAIMED" });
-    res.json(await prisma.ticket.findUnique({ where: { id: req.params.ticketId } }));
+    res.json(openTicket(await prisma.ticket.findUnique({ where: { id: req.params.ticketId } })));
   } catch (err) {
     next(err);
   }
@@ -507,7 +518,8 @@ router.post("/:serverId/:ticketId/reply", requireServerAdmin, async (req, res, n
         ticketId: ticket.id,
         authorId: req.user.id,
         authorTag: `${req.user.username} (via dashboard)`,
-        content,
+        // К2.3 — отговорът на екипа се пази запечатан (схемата вече го ограничава до 1500 знака).
+        content: sealText(content),
       },
     });
 
@@ -522,7 +534,7 @@ router.post("/:serverId/:ticketId/reply", requireServerAdmin, async (req, res, n
       })
       .catch((e) => console.warn(`[tickets] activity bump failed for ${ticket.id}: ${e?.message}`));
 
-    res.status(201).json(message);
+    res.status(201).json({ ...message, content });
   } catch (err) {
     next(err);
   }

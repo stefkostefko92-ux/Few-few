@@ -10,7 +10,12 @@
 // проверява резултата в базата. Ако Serializable не работеше, тук щяха да
 // излязат два реда — точно дупката, която червеният екип възпроизведе.
 import { describe, it, expect, beforeEach, afterAll } from "vitest";
+import { randomBytes } from "node:crypto";
 import { prisma, resetDb, makeServer, makeUser } from "./db.js";
+
+// 3.18.0 (К2.2): отговорите се запечатват при запис, а без ключ подаването отказва
+// (fail-closed). Тестов ключ, генериран при пускане — същият модел като другите файлове тук.
+process.env.ENCRYPTION_KEY ||= randomBytes(32).toString("hex");
 
 const { submitApplication } = await import("../../services/applicationSubmit.js");
 

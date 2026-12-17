@@ -1257,19 +1257,39 @@ supreme_rollback_hint() {
   # `current` НЕ се мести. Преди тук стоеше „вторият най-нов release“ (грешен при
   # повторен опит), път без вложената папка на архива и без PROJECTS — командата
   # щеше да върне назад и останалите продукти (одит на VPS-аджията 25.09.2026).
-  local live
+  local live v65=""
   live="$(readlink -f "$CURRENT_LINK" 2>/dev/null || true)"
   warn "Supreme НЯМА автоматичен откат (Compose + вече мигрирана база)."
-  if [ -n "$live" ] && [ -f "$live/deploy/autodeploy.sh" ]; then
+  # 3.18.0 (VP2): v65_agency_removal трие agencies и servers.agencyId. Кодът <3.18.0 ги иска,
+  # затова старият entrypoint пада на проверката на схемата, а SKIP_SCHEMA_CHECK=1 води до P2022
+  # на всяка заявка към сървър. Само четене: 1 = приложена, 0 = не, друго = не може да се провери.
+  if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx supremebot_postgres; then
+    v65="$(docker exec supremebot_postgres sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -tAc \"SELECT count(*) FROM _prisma_migrations WHERE migration_name = '20261221000000_v65_agency_removal' AND finished_at IS NOT NULL\"" 2>/dev/null | tr -d '\r[:space:]' || true)"
+  fi
+  if [ "$v65" != "0" ] && [ "$v65" != "" ]; then
+    warn "след v65 откат на кода към <3.18.0 не се поддържа — само hotfix напред или restore на pre-deploy дъмпа (виж SupremeDiscordBot/deploy/RELEASE-3.18.0.md)"
+    if [ -n "$live" ]; then warn "Работещ release (current): $live"; fi
+  elif [ -n "$live" ] && [ -f "$live/deploy/autodeploy.sh" ]; then
     warn "Работещ release (current): $live"
     warn "Откат на КОДА:  sudo RELEASE_DIR='$live' PROJECTS='SupremeDiscordBot' bash '$live/deploy/autodeploy.sh'"
-    warn "Ако старият код е преди v3.5.0 и базата вече е мигрирана до v50: първо"
-    warn "  SKIP_SCHEMA_CHECK=1 в $SUPREME_ENV_DIR/backend/.env (разликата е само 13 излишни таблици)."
+    if [ "$v65" = "0" ]; then
+      warn "Ако старият код е преди v3.5.0 и базата вече е мигрирана до v50: първо"
+      warn "  SKIP_SCHEMA_CHECK=1 в $SUPREME_ENV_DIR/backend/.env (разликата е само 13 излишни таблици)."
+    else
+      warn "Не можах да проверя дали v65 е приложена (базата не отговаря). Преди откат на кода провери"
+      warn "  _prisma_migrations (втората команда по-долу): има ли 20261221000000_v65_agency_removal с finished_at,"
+      warn "  откат към <3.18.0 не се поддържа — виж SupremeDiscordBot/deploy/RELEASE-3.18.0.md."
+    fi
   else
     warn "Няма работещ release в $CURRENT_LINK — това е първият деплой."
   fi
   warn "ВНИМАНИЕ: миграциите вече са приложени. Ако новата схема е несъвместима"
   warn "със стария код, първо провери 'npx prisma migrate status' в backend контейнера."
+  # VP7: deploy.sh обявява провал след 120 s, без да знае дали миграцията още тече. Преди ВСЯКО
+  # действие по тази подсказка — двете проверки (само четене).
+  warn "Преди всяко действие (само четене) — тече ли още миграция, падна ли:"
+  warn "  docker logs supremebot_backend 2>&1 | grep '\\[entrypoint\\]' | tail"
+  warn "  docker exec supremebot_postgres sh -c 'psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -c \"SELECT migration_name, finished_at, rolled_back_at FROM _prisma_migrations ORDER BY started_at DESC LIMIT 3\"'"
 }
 
 # IndexNow след деплой — правилото на репото (root CLAUDE.md) иска подаване след

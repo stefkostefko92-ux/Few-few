@@ -5,6 +5,7 @@
 
 import { Router } from "express";
 import { sealTranscript, openTranscript } from "../lib/transcriptAtRest.js";
+import { openTicket } from "../lib/textAtRest.js";
 import { prisma } from "../lib/prisma.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { withTranscriptLock, isTranscriptBusy } from "../lib/transcriptLock.js";
@@ -53,7 +54,7 @@ router.get("/ticket/:ticketId", async (req, res, next) => {
 
     let ticket = await prisma.ticket.findUnique({
       where: { id: req.params.ticketId },
-      select: { archiveHtml: true, status: true, number: true, serverId: true, archiveToken: true },
+      select: { archiveHtml: true, status: true, number: true, serverId: true, archiveToken: true, archiveTokenExpiresAt: true },
     });
 
     // Transcripts contain PII — require the unguessable ?t= token and answer
@@ -86,7 +87,8 @@ router.get("/ticket/:ticketId", async (req, res, next) => {
             },
           });
           if (!full) return null;
-          const out = generateHtmlTranscript(full);
+          // К2.4 — съобщенията при покой са запечатани; генераторът получава открит текст.
+          const out = generateHtmlTranscript(openTicket(full));
           // Кеш за следващото отваряне — само ако още е празен (затварящ се паралелно тикет
           // не се презаписва).
           await tx.ticket.updateMany({

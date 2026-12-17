@@ -72,6 +72,7 @@ export default {
 
 
   "premium.required": "❌ Questa funzione richiede Premium.",
+  "premium.grantFreeUntil": "White-label gratuito fino al {{date}} — il piano Agency è terminato.",
 
 
   "welcome.title": "👋 Grazie per aver aggiunto Supreme Bot!",
