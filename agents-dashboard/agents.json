@@ -5402,7 +5402,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 336
+        "lessons": 337
       },
       "evolution": [
         {
@@ -5950,9 +5950,20 @@
           "date": "2026-12-17",
           "event": "v36.2 — учене",
           "detail": "Научи: В SupremeDiscordBot админ конзолата (AdminOpsTabs.jsx) е само на английски; когато зада… (+12 още)"
+        },
+        {
+          "version": "36.3.0",
+          "date": "2026-12-17",
+          "event": "v36.3 — учене",
+          "detail": "Научи: В SupremeDiscordBot backend/src/__tests__/dsrRetainedDisclosure.test.js чете описанието…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „В SupremeDiscordBot backend/src/__tests__/dsrRetainedDisclosure.test.js чете описанието…\""
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
