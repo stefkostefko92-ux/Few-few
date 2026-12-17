@@ -4,7 +4,7 @@
 //
 // ДЕФЕКТЪТ: `morgan("combined")` пише и двете. Препращачът не се маскираше (`Referer` с `?t=` към
 // транскрипт е пълен ключ), а браузърът е допълнителен идентификатор, който политиката не оправдава.
-// Пътят остава през `redactSecretParams` (`?t=`, `code`, `state`, `q`… → `[redacted]`).
+// Пътят минава през `logPath` — без query частта и фрагмента (17.12.2026; преди — `redactSecretParams`).
 //
 // Тестът ИЗПЪЛНЯВА кода от `src/index.js`: изрязва морган блока (от първото `morgan.token(`/`morgan.format(`
 // до края на `app.use(morgan(…))`), пуска го в истинско Express приложение с NODE_ENV=production и
@@ -19,7 +19,7 @@ import request from "supertest";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { redactSecretParams } from "../lib/redactUrl.js";
+import { redactSecretParams, logPath } from "../lib/redactUrl.js";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 const raw = readFileSync(join(SRC, "index.js"), "utf8");
@@ -62,8 +62,8 @@ async function logLineFor({ path, headers }) {
 
   const app = express();
   // eslint-disable-next-line no-new-func
-  new Function("morgan", "redactSecretParams", "app", "process", block)(
-    morgan, redactSecretParams, app, { env: { ...process.env, NODE_ENV: "production" } },
+  new Function("morgan", "redactSecretParams", "logPath", "app", "process", block)(
+    morgan, redactSecretParams, logPath, app, { env: { ...process.env, NODE_ENV: "production" } },
   );
   app.get("*", (_req, res) => res.status(404).send("x"));
 
@@ -112,11 +112,17 @@ describe("К8.1 — собственият формат на morgan в прод�
     expect(line).toMatch(/20\d\d/);
   });
 
-  it("пътят остава през redactSecretParams: тайните в query частта са [redacted]", async () => {
-    const line = await logLineFor({ path: `/archive/ticket/42?t=${TOKEN}&page=2`, headers: {} });
+  // 17.12.2026 (ревюто на Разбивача върху отговорите за Discord): политиката, ROPA и формулярът
+  // казват „път“, а редът пишеше и всеки параметър извън шестте маскирани. Сега query частта
+  // изобщо не влиза — без списък, който да изостава от новите параметри.
+  it("редът пази само пътя: query частта и фрагментът не влизат изобщо", async () => {
+    const other = ["CANARY", "userid", "k8"].join("-");
+    const line = await logLineFor({ path: `/archive/ticket/42?t=${TOKEN}&page=2&userId=${other}#x`, headers: {} });
+    expect(line).toContain("/archive/ticket/42");
     expect(line).not.toContain(TOKEN);
-    expect(line).toContain("t=[redacted]");
-    expect(line).toContain("page=2");
+    expect(line).not.toContain(other);
+    expect(line).not.toContain("page=2");
+    expect(line).not.toMatch(/\/archive\/ticket\/42\?/);
   });
 
   it("кодът и state на входа през Discord също се маскират", async () => {
@@ -136,8 +142,8 @@ describe("К8.1 — статичен гейт върху index.js", () => {
     expect(block).not.toMatch(/\breq\.headers\b|\breq\.get\(|\breq\.header\(/);
   });
 
-  it("morgan.token(\"url\", …redactSecretParams…) остава преди монтирането", () => {
-    const token = source.search(/morgan\.token\(\s*["']url["'][^\n]*redactSecretParams\(/);
+  it("morgan.token(\"url\", …logPath…) остава преди монтирането", () => {
+    const token = source.search(/morgan\.token\(\s*["']url["'][^\n]*logPath\(/);
     const mount = source.indexOf("app.use(morgan(");
     expect(token).toBeGreaterThanOrEqual(0);
     expect(token).toBeLessThan(mount);

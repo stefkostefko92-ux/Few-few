@@ -22,6 +22,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { SENTRY_PRIVACY } from "./lib/sentryScrub.js";
 import "./index.css";
 
 // Optional frontend error monitoring — enabled only when VITE_SENTRY_DSN is set
@@ -33,6 +34,8 @@ if (import.meta.env.VITE_SENTRY_DSN) {
         dsn: import.meta.env.VITE_SENTRY_DSN,
         environment: import.meta.env.MODE,
         tracesSampleRate: 0.1,
+        // Без query, бисквитки, тела и IP — обещанието на политиката (lib/sentryScrub.js).
+        ...SENTRY_PRIVACY,
       });
       window.Sentry = Sentry;
     })

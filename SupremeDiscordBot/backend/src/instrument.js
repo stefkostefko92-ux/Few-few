@@ -18,6 +18,13 @@ const ALLOWED_HEADERS = new Set(["content-type", "content-length", "accept"]);
 const DROP_TRACE_KEYS = new Set(["http.query", "url.query", "http.user_agent", "user_agent.original", "http.request.body.data"]);
 const HEADER_ATTR = /^http\.(request|response)\.header\./i;
 
+// 3.18.1, трето ревю (Разбивача R1, PoC с канарче): Prisma рендира аргументите на заявката (стойности от
+// query частта и тялото) в съобщението на грешката, след реда „Invalid `prisma.<модел>.<операция>()`
+// invocation“. Изрязва се всичко от този ред нататък — и в грешки, обвити под друг тип, и в конзолни редове.
+const PRISMA_RENDER = /Invalid `prisma\.[\s\S]*$/;
+const PRISMA_REMOVED = "[Prisma query and arguments removed]";
+export const stripPrismaRender = (t) => (typeof t === "string" ? t.replace(PRISMA_RENDER, PRISMA_REMOVED) : t);
+
 /**
  * Един филтър за двата пътя към Sentry — грешки (`beforeSend`) и транзакции (`beforeSendTransaction`).
  * Маха query частта, IP, тялото, бисквитките, заглавките извън позитивния списък и същото от
@@ -54,6 +61,20 @@ export function scrubEvent(event) {
     if (b.data.url) b.data.url = stripQuery(b.data.url);
     delete b.data["http.query"];
     delete b.data["http.fragment"];
+  }
+  // Грешка на Prisma: съобщението е рендираната заявка — остават типът и кадрите (R1).
+  for (const ex of event.exception?.values || []) {
+    if (typeof ex.type === "string" && ex.type.startsWith("PrismaClient")) ex.value = ex.type;
+    else ex.value = stripPrismaRender(ex.value);
+  }
+  if (typeof event.message === "string") event.message = stripPrismaRender(event.message);
+  if (event.logentry?.message) event.logentry.message = stripPrismaRender(event.logentry.message);
+  // Конзолните редове (breadcrumbs): аргументите дублират съобщението и носят суровия обект — отпадат.
+  for (const b of event.breadcrumbs || []) {
+    if (b.category === "console") {
+      if (b.data) delete b.data.arguments;
+      b.message = stripPrismaRender(b.message);
+    }
   }
   if (event.user) event.user = event.user.id ? { id: event.user.id } : undefined;
   return event;

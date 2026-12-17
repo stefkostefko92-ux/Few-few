@@ -102,9 +102,11 @@ describe("access логът — без архивния токен и без к�
     expect(redactSecretParams("/api/servers/1/tickets?page=2")).toBe("/api/servers/1/tickets?page=2");
   });
 
-  it("morgan пише маскирания адрес в двата формата (:url е подменен)", () => {
+  // 17.12.2026: по-строго — в лога влиза само пътят (logPath), query частта изобщо не
+  // (requestLogFormat.test.js проверява реалния ред).
+  it("morgan пише само пътя в двата формата (:url е подменен с logPath)", () => {
     const src = code(join(SRC, "index.js"));
-    expect(src).toMatch(/morgan\.token\("url",[^\n]*redactSecretParams\(/);
+    expect(src).toMatch(/morgan\.token\("url",[^\n]*logPath\(/);
   });
 });
 

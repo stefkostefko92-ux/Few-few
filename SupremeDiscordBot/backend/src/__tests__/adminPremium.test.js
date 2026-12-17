@@ -185,7 +185,8 @@ describe("PATCH /servers/:serverId/plan — срокът за транскрип
     prismaMock.server.update.mockResolvedValue({ id: "s1" });
     await request(buildApp()).patch("/api/admin/servers/s1/plan").send({ plan: "premium" });
     expect(prismaMock.auditLog.create.mock.calls[0][0].data.metadata).toEqual({
-      from: "free", to: "premium", reason: null, changedBy: "admin",
+      // 3.18.1 (R3): без потребителското име на админа — той е в actorId.
+      from: "free", to: "premium", reason: null,
     });
   });
 

@@ -431,10 +431,13 @@ export default function PrivacyPage() {
           replace your username and avatar with a placeholder and erase your email address,
           sessions, OAuth tokens and two-factor data, and we revoke your API keys. Your Discord user
           ID is not deleted. It remains as a plain number in records that belong to other people or
-          that we must keep: the tickets you opened (as creator), the author field of ticket
-          messages (shown with the placeholder, not your username), your applications, audit log
-          entries, invoice and transaction records (kept for at least 7 years, as accounting law requires), and the
-          servers you own (as owner ID). Anyone who knows your Discord ID can match it to those
+          that we must keep: your profile record (with the placeholder name), the tickets you opened
+          or were assigned, the author field of ticket messages (shown with the placeholder, not your
+          username), the applications you submitted or reviewed, server items you created (polls,
+          giveaways, scheduled and sticky messages, saved replies, webhooks, knowledge-base articles),
+          your revoked API keys, audit log entries, invoice and transaction records (kept for at least
+          7 years, as accounting law requires), and as owner ID of the servers you own. Anyone who
+          knows your Discord ID can match it to those
           records. For servers you own, the custom bot token, name and avatar are erased; the
           servers and their data stay with the server. Erasure is refused while a paid subscription
           is active, so cancel it first: a Discord subscription in Discord (User Settings →
@@ -445,8 +448,8 @@ export default function PrivacyPage() {
           <code>/privacy info</code> to see what the bot stores about them and{" "}
           <code>/privacy delete</code> to erase it across every server that uses Supreme Bot. The
           first button removes your identity (profile, author signature on ticket messages,
-          sessions, API keys, role snapshots, verification attempts, memberships, game data, your ID in round-robin staff lists and, for servers you own, the custom bot token, name and avatar) and
-          rebuilds the transcripts without it. The second button does the same and also replaces
+          sessions, role snapshots, verification attempts, memberships, game data, your ID in round-robin staff lists and, for servers you own, the custom bot token, name and avatar),
+          revokes your API keys and rebuilds the transcripts without your name. The second button does the same and also replaces
           the text of your ticket messages and your application answers with “[erased]”. Your Discord ID remains in the records described above. Billing
           records required by law are kept. Server operators can also delete a closed ticket, with
           its messages, transcript and Discord channel or thread, from the dashboard.
