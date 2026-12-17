@@ -1322,7 +1322,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 939
+        "lessons": 941
       },
       "evolution": [
         {
@@ -2224,9 +2224,20 @@
           "date": "2026-12-17",
           "event": "v88.9 — учене",
           "detail": "Научи: AST гейт за недекларирани имена, който пуска всичко от Object.getOwnPropertyNames(globa… (+1 още)"
+        },
+        {
+          "version": "89.1.0",
+          "date": "2026-12-17",
+          "event": "v89.1 — учене",
+          "detail": "Научи: В SupremeDiscordBot анонимизацията при изтриване по искане пише username \"[deleted-user… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „В SupremeDiscordBot анонимизацията при изтриване по искане пише username \"[deleted-user…\" (+1 още)"
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
