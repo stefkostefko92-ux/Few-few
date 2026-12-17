@@ -119,8 +119,10 @@ export const isSystemActorTag = (t) => typeof t === "string" && /^[A-Z][A-Z0-9_]
 
 export async function writeAudit(entry = {}) {
   const { actorId, actorTag: rawTag, ...rest } = entry;
-  // Име на човек при известно ID не се пази — числото стига (3.18.1, R3).
-  const actorTag = actorId && rawTag != null && !isSystemActorTag(rawTag) ? undefined : rawTag;
+  // Име на човек при известно ID не се пази — числото стига (3.18.1, R3). Без ID (трето ревю) името
+  // става 'discord:unknown' — същото правило като v68, стъпка 3; 'discord:<id>' и системните остават.
+  const human = rawTag != null && !isSystemActorTag(rawTag) && !String(rawTag).startsWith("discord:");
+  const actorTag = human ? (actorId ? undefined : "discord:unknown") : rawTag;
   try {
     let resolvedId = null;
     let resolvedTag = actorTag;

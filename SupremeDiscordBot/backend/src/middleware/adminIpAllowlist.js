@@ -12,6 +12,7 @@
 // смени мрежата и се заключи навън, единственият път е env промяна + рестарт —
 // затова е по избор и изрично документиран.
 import { BlockList, isIP } from "node:net";
+import { logPath } from "../lib/redactUrl.js";
 
 let cached = { raw: null, list: null, entries: 0 };
 const denied = new Map(); // ip → последен одит (дросел 15 min)
@@ -62,10 +63,12 @@ export function adminIpAllowlist(req, res, next) {
     denied.set(ip, now);
     Promise.resolve().then(async () => {
       const { writeAudit } = await import("../lib/auditLog.js");
-      await writeAudit({ actorId: req.user?.id || null, actorTag: req.user ? undefined : "SYSTEM", action: "SECURITY_ADMIN_IP_DENIED", targetId: "admin", metadata: { ip, path: req.originalUrl } });
+      // 3.18.1, трето ревю (R3): само пътят (query частта носи търсени имена) и ID-то, не името.
+      const path = logPath(req.originalUrl);
+      await writeAudit({ actorId: req.user?.id || null, actorTag: req.user ? undefined : "SYSTEM", action: "SECURITY_ADMIN_IP_DENIED", targetId: "admin", metadata: { ip, path } });
       const { alertOwner, ALERT_KINDS } = await import("../lib/securityAlerts.js");
       await alertOwner(ALERT_KINDS.ADMIN_IP_DENIED, "Admin console reached from an address outside the allowlist",
-        `A logged-in ${req.user?.globalRole || "user"} (${req.user?.username || "?"}) tried ${req.originalUrl} from ${ip}. Blocked by ADMIN_IP_ALLOWLIST.`);
+        `A logged-in ${req.user?.globalRole || "user"} (Discord ID ${req.user?.id || "?"}) tried ${path} from ${ip}. Blocked by ADMIN_IP_ALLOWLIST.`);
     }).catch(() => {});
   }
   return res.status(403).json({ error: "The admin console is not available from this network.", code: "ADMIN_IP_BLOCKED" });

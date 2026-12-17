@@ -60,7 +60,8 @@ describe("index.js ползва маскирането ПРЕДИ да монт�
   it("глобалният обработчик на грешки също не пише суровия адрес", () => {
     const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.js"), "utf8");
     // 3.18.1: редът се строи от errorLogArgs (lib/redactUrl.js), а той минава през logPath.
-    expect(src, "редът на обработчика на грешки липсва").toMatch(/console\.error\(\.\.\.errorLogArgs\(err, req, id\)\)/);
+    // трето ревю (K1): статусът от отговора се подава изрично
+    expect(src, "редът на обработчика на грешки липсва").toMatch(/console\.error\(\.\.\.errorLogArgs\(err, req, id, status\)\)/);
     expect(src).not.toMatch(/console\.error\(`\[err \$\{id\}\][^\n]*\$\{req\.originalUrl\}/);
     const lib = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "lib", "redactUrl.js"), "utf8");
     expect(lib).toMatch(/export function errorLogArgs[\s\S]*?logPath\(req\?\.originalUrl \|\| req\?\.url\)/);

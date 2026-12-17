@@ -22,16 +22,34 @@ export function logPath(url) {
 }
 
 /**
+ * Само кадрите на стека (`    at …`), без съобщението. 3.18.1, трето ревю (K3/R1): първият ред на
+ * стека е `${name}: ${message}`, а Prisma рендира в съобщението аргументите на заявката — стойности от
+ * query частта и тялото. Съобщението се маха ТОЧНО (може да е на няколко реда, и такива, които приличат
+ * на кадри), после остават само редовете-кадри.
+ */
+export function stackFrames(err) {
+  if (typeof err?.stack !== "string") return undefined;
+  let s = err.stack;
+  const msg = typeof err.message === "string" ? err.message : "";
+  if (msg) s = s.split(msg).join("");
+  const frames = s.split("\n").filter((l) => /^\s+at /.test(l));
+  return frames.length ? frames.join("\n") : undefined;
+}
+
+/**
  * Аргументите за `console.error` в обработчика на грешки (index.js) — 3.18.1, второ ревю (K4/R6).
  * Целият обект на грешката не влиза: body-parser слага суровото тяло на счупен JSON в `err.body`,
  * Prisma — стойности в `err.meta`, а Node печата собствените полета. Остават методът, пътят (без
- * query), статусът, името, кодът и типът; стекът — само за 5xx (нужен за отстраняване). При 4xx и
- * съобщението отпада: може да носи вход от клиента, а клиентът и без това го получава в отговора.
+ * query), статусът, името, кодът и типът; при 5xx — и кадрите на стека (нужни за отстраняване), но
+ * БЕЗ съобщението (трето ревю, K3/R1). При 4xx съобщението отпада изцяло: клиентът го получава в отговора.
+ *
+ * `status` е статусът, който обработчикът ВРЪЩА (трето ревю, K1): грешка само със `statusCode: 400`
+ * (Stripe SDK) връща 500, а в лога беше „400“ и без стек. Без подаден статус — същото правило като
+ * обработчика: `err.status`, иначе 500.
  */
-export function errorLogArgs(err, req, id) {
-  const status = Number(err?.status || err?.statusCode) || 500;
+export function errorLogArgs(err, req, id, status = Number(err?.status) || 500) {
   const line = `[err ${id}] ${req?.method || "?"} ${logPath(req?.originalUrl || req?.url)} ${status}`;
   const info = { name: err?.name, code: err?.code, type: err?.type };
-  if (status >= 500) info.stack = typeof err?.stack === "string" ? err.stack : String(err);
+  if (status >= 500) info.stack = stackFrames(err);
   return [line, Object.fromEntries(Object.entries(info).filter(([, v]) => v != null))];
 }

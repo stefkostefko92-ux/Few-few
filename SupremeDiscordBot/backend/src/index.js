@@ -455,7 +455,8 @@ app.use((err, req, res, _next) => {
   const status = err.status || 500;
   const id = Math.random().toString(36).slice(2, 10);
   // 3.18.1 (K4/R6): без целия обект на грешката — в него е тялото на счупения JSON (`err.body`).
-  console.error(...errorLogArgs(err, req, id));
+  // Трето ревю (K1): статусът в лога е този от отговора; при 5xx — кадрите без съобщението (K3/R1).
+  console.error(...errorLogArgs(err, req, id, status));
   if (status < 500 && err.expose !== false && err.message) {
     return res.status(status).json({ error: err.message, errorId: id });
   }

@@ -118,6 +118,17 @@ describe("С3 — одитът не пази Discord потребителски 
     await writeAudit({ actorTag: "SYSTEM_DUNNING_JOB", action: "X" });
     expect(prismaMock.auditLog.create.mock.calls.at(-1)[0].data.actorTag).toBe("SYSTEM_DUNNING_JOB");
   });
+
+  // 3.18.1, трето ревю: човешко име БЕЗ ID (ботът подава reviewerTag, ако някога липсва reviewerId)
+  // се пазеше открито. Същото правило като v68, стъпка 3. Писан ПРЕДИ кода.
+  it("writeAudit: човешко име без ID → discord:unknown; discord:<id> и системните остават", async () => {
+    await writeAudit({ actorTag: "stefan", action: "APPLICATION_APPROVED", serverId: "s" });
+    expect(prismaMock.auditLog.create.mock.calls.at(-1)[0].data.actorTag).toBe("discord:unknown");
+    await writeAudit({ actorTag: `discord:${UID}`, action: "APPLICATION_APPROVED", serverId: "s" });
+    expect(prismaMock.auditLog.create.mock.calls.at(-1)[0].data.actorTag).toBe(`discord:${UID}`);
+    await writeAudit({ actorTag: "BOT", action: "APPLICATION_APPROVED", serverId: "s" });
+    expect(prismaMock.auditLog.create.mock.calls.at(-1)[0].data.actorTag).toBe("BOT");
+  });
 });
 
 describe("С3 — миграция v68 чисти имената, записани преди 3.18.1", () => {
@@ -143,6 +154,19 @@ describe("С3 — миграция v68 чисти имената, записан
     // системните етикети и вече записаните discord:<id> не се пипат
     expect(code).toMatch(/!~ '\^\[A-Z\]\[A-Z0-9_\]\*\$'/);
     expect(code).toMatch(/NOT LIKE 'discord:%'/);
+  });
+
+  // 3.18.1, трето ревю (Кодаджията K2, Разбивача R2): преди 3.18.1 админ конзолата пишеше
+  // потребителски имена и в metadata на одита (grantedBy … sentBy, USER_DELETED.username), и в
+  // описанията на ръчните плащания. v68 чистеше само actorTag. Поведението се доказва срещу ЖИВ
+  // Postgres в integration/v68.integration.test.js; тук — че всеки ключ и описанието са покрити.
+  it("чисти и имената в metadata (всички *By ключове, USER_DELETED.username) и в payment_logs.description", () => {
+    const sql = readFileSync(join(dir, v68, "migration.sql"), "utf8");
+    const code = sql.split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
+    for (const k of ["grantedBy", "changedBy", "deletedBy", "purgedBy", "resetBy", "sentBy"]) expect(code).toContain(`'${k}'`);
+    expect(code).toMatch(/"action" = 'USER_DELETED'/);
+    expect(code).toMatch(/UPDATE "payment_logs"/);
+    expect(code).toMatch(/'manual_grant'/);
   });
 });
 

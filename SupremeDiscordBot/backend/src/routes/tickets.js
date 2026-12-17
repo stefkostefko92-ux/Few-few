@@ -75,8 +75,21 @@ router.use(requireAuth, loadUser);
 
 // ─── GET /api/tickets/:serverId ───────────────────────────────────────────────
 
+// 3.18.1, трето ревю (Разбивача R1): филтрите от query частта се проверяват ПРЕДИ Prisma. Невалиден статус
+// или масив (`?status=a&status=b`) стигаше до двигателя → PrismaClientValidationError → 500, а съобщението
+// носи аргументите на заявката (и търсеното име) към лога и Sentry. Сега — 400 с ясно съобщение.
+const LIST_QUERY = z.object({
+  status: z.enum(["OPEN", "CLAIMED", "CLOSED", "ARCHIVED"]).optional(),
+  priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).optional(),
+  // Търсенето се отрязва (не се отказва): до 100 знака стигат за ID или потребителско име.
+  search: z.string().transform((v) => v.slice(0, 100)).optional(),
+}).passthrough();
+
 router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
-  const { status, priority, search, dateFrom, dateTo } = req.query;
+  const q = LIST_QUERY.safeParse({ ...req.query, ...(req.query.status === "" && { status: undefined }), ...(req.query.priority === "" && { priority: undefined }), ...(req.query.search === "" && { search: undefined }) });
+  if (!q.success) return res.status(400).json({ error: "Invalid filter: status, priority and search must each be a single valid value." });
+  const { status, priority, search } = q.data;
+  const { dateFrom, dateTo } = req.query;
   // Клампваме page/limit — клиентски подаван `limit` беше неограничен `take`
   // (напр. limit=999999 → пълно изсипване + натиск върху базата).
   const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
