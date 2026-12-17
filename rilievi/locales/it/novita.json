@@ -25,6 +25,11 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-16-versione-6-5": {
+        "area": "Scheda",
+        "titolo": "Versione 6.5: tutto in maiuscolo e avviso sul testo tagliato",
+        "testo": "In cima alla scheda c'è «Scrivi tutto in maiuscolo»: con la spunta, i testi della scheda e dei moduli d'ordine diventano maiuscoli mentre scrivi, anche quelli già scritti, e restano così nella stampa e nel PDF. Numeri, date, scelte ed email non cambiano. La spunta si salva con la scheda. Alcuni moduli dei fornitori hanno caselle corte: «Argano» di MoviLift ha spazio per 11 caratteri. Se il testo preso dalla scheda, come «Tipo argano esistente», non ci sta, sotto il campo del modulo compare un avviso con il testo intero, così puoi scriverne una versione più corta."
+      },
       "2026-12-02-versione-6-4": {
         "area": "Collegamenti",
         "titolo": "Versione 6.4: la scheda nuova parte dall'impianto del gestionale",

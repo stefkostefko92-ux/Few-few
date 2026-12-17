@@ -235,6 +235,8 @@ function productLd(t, it) {
       priceCurrency: 'EUR',
       priceSpecification: { '@type': 'UnitPriceSpecification', price: it.price.toFixed(2), priceCurrency: 'EUR', valueAddedTaxIncluded: false },
       priceValidUntil: CATALOG_VALID_UNTIL,
+      // „Приемаш поръчки и ги изпълняваш“ (in_stock при Google) — срокът е 2–3 работни седмици.
+      availability: 'https://schema.org/InStock',
       eligibleCustomerType: 'http://purl.org/goodrelations/v1#Business',
       businessFunction: 'http://purl.org/goodrelations/v1#Sell',
       seller: { '@id': `${ORIGIN}/#organization` },

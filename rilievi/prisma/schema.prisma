@@ -674,6 +674,9 @@ model Scheda {
   fotoDimensione               FotoDimensione           @default(MEDIE)
   /// Листовете на скицника влизат в печата и PDF-а (отметката „Schizzi“ в края на формата).
   schizziStampati              Boolean                  @default(true)
+  /// „Solo lettere maiuscole“ (собственикът, 16 декември 2026): текстовете на картата и на модулите ѝ се пишат и
+  /// пазят с главни букви (src/schede/maiuscole.ts). Отметката е най-горе във формата.
+  maiuscole                    Boolean                  @default(false)
   /// Отпечатъкът на разминаванията карта ↔ модули, потвърдени при последния запис (src/ordini/collegati.ts):
   /// същите разлики не се питат пак, нови или променени — да. null — няма потвърдени.
   discrepanzeConfermate        String?                  @db.VarChar(32)
