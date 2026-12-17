@@ -1,6 +1,6 @@
 {
   "name": "supreme-bot",
-  "version": "3.18.1",
+  "version": "3.18.2",
   "description": "Supreme Bot — Discord SaaS bot gateway",
   "license": "UNLICENSED",
   "private": true,
@@ -28,6 +28,7 @@
     "ioredis": "^6.0.0"
   },
   "devDependencies": {
+    "acorn": "^8.17.0",
     "nodemon": "^3.1.0",
     "vitest": "^3.2.6"
   },

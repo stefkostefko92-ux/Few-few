@@ -37,6 +37,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Hai già inviato questo modulo il numero massimo di volte.",
   "form.alreadyActive": "⚠️ Hai già una sessione attiva per questo modulo. Completala prima.",
   "form.dmFailed": "❌ Non sono riuscito a inviarti un DM. Abilita i DM dai membri del server e riprova.",
+  "form.startFailed": "❌ Non è stato possibile avviare il modulo — il problema è nostro, non dei tuoi DM. Riprova tra poco.",
   "form.noQuestions": "❌ Questo modulo non ha domande configurate.",
   "form.cancelled": "❌ Sessione del modulo annullata.",
   "form.timeout": "⏰ La sessione del modulo è scaduta. Ricomincia da capo.",

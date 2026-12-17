@@ -39,6 +39,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Ten formularz został już wysłany maksymalną liczbę razy.",
   "form.alreadyActive": "⚠️ Masz już aktywną sesję formularza. Najpierw ją dokończ.",
   "form.dmFailed": "❌ Nie udało mi się wysłać Ci prywatnej wiadomości. Włącz wiadomości od członków serwera i spróbuj ponownie.",
+  "form.startFailed": "❌ Nie udało się uruchomić formularza — błąd leży po naszej stronie, nie w Twoich prywatnych wiadomościach. Spróbuj ponownie za chwilę.",
   "form.noQuestions": "❌ Ten formularz nie ma skonfigurowanych pytań.",
   "form.cancelled": "❌ Sesja formularza anulowana.",
   "form.timeout": "⏰ Czas sesji formularza minął. Zacznij od nowa.",

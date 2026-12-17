@@ -16,7 +16,8 @@ import {
 } from "./api.js";
 import { buildReviewEmbed } from "./embed.js";
 import { startApplicationThread, fullAnswersMessages, postFullAnswers } from "./applicationReview.js";
-import { SUCCESS, DANGER } from "./colors.js";
+import { SUCCESS, DANGER, INFO } from "./colors.js";
+import { isDmClosedError } from "./discordErrors.js";
 
 import { sessionStore } from "./sessionStore.js";
 import { t, resolveLang, resolveLangForGuild } from "../i18n/index.js";
@@ -180,7 +181,11 @@ export async function runFormSession(interaction, form, panel) {
     try {
       const dmChannel = await interaction.user.createDM();
       await dmChannel.send(t("form.alreadyActive", lang));
-    } catch {}
+    } catch (err) {
+      // 3.18.2: ЛС не стигна — човекът вижда „провери ЛС“, а там няма нищо. Казваме го в отговора.
+      console.warn(`Form already active, DM failed: ${err?.name || "Error"} ${err?.code ?? ""} ${err?.message}`);
+      await interaction.editReply(t("form.alreadyActive", lang)).catch(() => {});
+    }
     return;
   }
 
@@ -211,10 +216,13 @@ export async function runFormSession(interaction, form, panel) {
     const dmChannel = await interaction.user.createDM();
     await sendQuestion(interaction.client, dmChannel, session, sessionKey);
   } catch (err) {
-    console.error("Failed to DM user for form:", err.message);
+    console.error(`Failed to DM user for form: ${err?.name || "Error"} ${err?.code ?? ""} ${err?.message}`);
     await sessionStore.delete(sessionKey);
     await sessionStore.delete(`lock:${session.userId}`);
-    await interaction.editReply(t("form.dmFailed", lang)).catch(() => {});
+    // 3.18.2: „разреши ЛС“ САМО при кодовете на Discord за затворени ЛС (50007, 50278). Всичко друго
+    // беше казвано като затворени ЛС — и грешка в нашия код (INFO без импорт) живя месец, скрита зад него.
+    const key = isDmClosedError(err) ? "form.dmFailed" : "form.startFailed";
+    await interaction.editReply(t(key, lang)).catch(() => {});
   }
 }
 

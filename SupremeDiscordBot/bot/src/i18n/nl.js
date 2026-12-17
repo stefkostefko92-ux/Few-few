@@ -39,6 +39,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Je hebt dit formulier al het maximale aantal keren ingediend.",
   "form.alreadyActive": "⚠️ Je hebt al een lopende formuliersessie. Rond die eerst af.",
   "form.dmFailed": "❌ Ik kon je geen DM sturen. Sta DM's van serverleden toe en probeer het opnieuw.",
+  "form.startFailed": "❌ Het formulier kon niet worden gestart — de fout ligt bij ons, niet bij je DM's. Probeer het zo opnieuw.",
   "form.noQuestions": "❌ Voor dit formulier zijn geen vragen ingesteld.",
   "form.cancelled": "❌ Formuliersessie geannuleerd.",
   "form.timeout": "⏰ De formuliersessie is verlopen. Begin opnieuw.",
