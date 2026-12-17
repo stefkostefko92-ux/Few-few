@@ -39,6 +39,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Je hebt dit formulier al het maximale aantal keren ingediend.",
   "form.alreadyActive": "⚠️ Je hebt al een lopende formuliersessie. Rond die eerst af.",
   "form.dmFailed": "❌ Ik kon je geen DM sturen. Sta DM's van serverleden toe en probeer het opnieuw.",
+  "form.startFailed": "❌ Het formulier kon niet worden gestart — de fout ligt bij ons, niet bij je DM's. Probeer het zo opnieuw.",
   "form.noQuestions": "❌ Voor dit formulier zijn geen vragen ingesteld.",
   "form.cancelled": "❌ Formuliersessie geannuleerd.",
   "form.timeout": "⏰ De formuliersessie is verlopen. Begin opnieuw.",
@@ -474,6 +475,9 @@ export default {
   "tkt.unclaimedTitle": "🔓 Ticket vrijgegeven",
   "tkt.useButtonForForm": "❌ Dit paneel vereist een formulier — open het ticket met de knop van het paneel.",
   "tkt.userAdded": "✅ {{user}} is aan het ticket toegevoegd.",
+  "tkt.userAddedTitle": "👤 Lid toegevoegd",
+  "tkt.userAddedBody": "{{user}} is aan dit ticket toegevoegd.",
+  "tkt.userAddedBodyBy": "{{user}} is door {{by}} aan dit ticket toegevoegd.",
   "tkt.userRemoved": "✅ {{user}} is uit het ticket verwijderd.",
   "tkt.viewFullTranscript": "📜 Volledig transcript bekijken",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)

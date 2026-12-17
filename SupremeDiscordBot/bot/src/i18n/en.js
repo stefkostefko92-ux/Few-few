@@ -42,6 +42,7 @@ export default {
   "form.maxSubmissionsReached": "❌ You have already submitted this form the maximum number of times.",
   "form.alreadyActive": "⚠️ You already have an active form session. Please complete it first.",
   "form.dmFailed": "❌ I couldn't send you a DM. Please enable DMs from server members and try again.",
+  "form.startFailed": "❌ Couldn't start the form — something went wrong on our side, not with your DMs. Please try again in a moment.",
   "form.noQuestions": "❌ This form has no questions configured.",
   "form.cancelled": "❌ Form session cancelled.",
   "form.timeout": "⏰ Form session timed out. Please start over.",
@@ -485,6 +486,9 @@ export default {
   "tkt.unclaimedTitle": "🔓 Ticket Unclaimed",
   "tkt.useButtonForForm": "❌ This panel needs a form — open the ticket with the panel's button.",
   "tkt.userAdded": "✅ Added {{user}} to the ticket.",
+  "tkt.userAddedTitle": "👤 Member Added",
+  "tkt.userAddedBody": "{{user}} has been added to this ticket.",
+  "tkt.userAddedBodyBy": "{{user}} has been added to this ticket by {{by}}.",
   "tkt.userRemoved": "✅ Removed {{user}} from the ticket.",
   "tkt.viewFullTranscript": "📜 View Full Transcript",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)

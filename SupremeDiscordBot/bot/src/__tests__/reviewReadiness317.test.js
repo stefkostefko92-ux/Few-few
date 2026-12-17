@@ -454,6 +454,14 @@ describe("Р4.2 — бутонът „Send me the rules“", () => {
     expect(answered(i).at(-1).content).toMatch(/Your DMs are closed for this server/);
   });
 
+  it("3.18.2: няма общ сървър (Discord 50278) → също „DMs are closed“, не общата грешка", async () => {
+    apiGet.mockResolvedValue({ data: { welcomerDmEnabled: true, welcomerDmMessage: "Rules" } });
+    const i = mkI();
+    i.user.send.mockRejectedValueOnce(Object.assign(new Error("Cannot send messages to this user"), { code: 50278 }));
+    await wr.handleWelcomeRules(i);
+    expect(answered(i).at(-1).content).toMatch(/Your DMs are closed for this server/);
+  });
+
   it("бутон от друг сървър или изключено ЛС → нищо не се праща", async () => {
     apiGet.mockResolvedValue({ data: { welcomerDmEnabled: true, welcomerDmMessage: "Rules" } });
     const foreign = mkI({ customId: "welcome_rules:g2" });

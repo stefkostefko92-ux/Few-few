@@ -5,6 +5,7 @@
 // Правата и Premium се проверяват в backend-а ПРЕДИ да стигне дотук; тук е само Discord.
 import { buildStatusEmbed } from "./embed.js";
 import { priorityColor } from "./priority.js";
+import { SUCCESS } from "./colors.js";
 import { moveTicketToPanel } from "./ticketLifecycle.js";
 import { t, resolveLangForGuild } from "../i18n/index.js";
 
@@ -14,6 +15,21 @@ const REASON = "Supreme Bot: change from the dashboard";
 // вместо backend-ът да реши, че е провал, докато Discord после все пак го приложи (ревю, 28.11.2026).
 const RENAME_WAIT_MS = 8000;
 const notAMember = { ok: false, code: "NOT_A_MEMBER" };
+
+/**
+ * 3.18.3: добавеният човек се обявява В КАНАЛА — вижда го всеки в тикета, а добавеният получава
+ * известие (споменаване в content; в embed споменаване не пингва). Пингва се САМО добавеният.
+ * Ползва се от /ticket add и от таблото. Обявата не е критична — провалът ѝ не проваля добавянето.
+ */
+export async function announceUserAdded(channel, userId, { by, lang = "en" } = {}) {
+  const user = `<@${userId}>`;
+  const body = by ? t("tkt.userAddedBodyBy", lang, { user, by: String(by) }) : t("tkt.userAddedBody", lang, { user });
+  await channel.send({
+    content: user,
+    embeds: [buildStatusEmbed(t("tkt.userAddedTitle", lang), body, SUCCESS, { client: channel.client })],
+    allowedMentions: { parse: [], users: [String(userId)] },
+  }).catch(() => {});
+}
 
 /**
  * Човекът за /ticket add|remove — САМО член на сървъра, никога роля или @everyone.
@@ -47,6 +63,7 @@ export async function manageTicket({ guild, channel, action, priority, name, use
       if (!member) return notAMember;
       if (thread) await channel.members.add(member.id);
       else await channel.permissionOverwrites.create(member, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true });
+      await announceUserAdded(channel, member.id, { lang: await resolveLangForGuild(guild.id).catch(() => "en") });
       return { ok: true };
     }
     case "remove": {

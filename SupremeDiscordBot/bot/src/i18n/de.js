@@ -39,6 +39,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Du hast dieses Formular bereits so oft eingereicht, wie erlaubt ist.",
   "form.alreadyActive": "⚠️ Du hast bereits eine laufende Formular-Sitzung. Bitte schließe sie zuerst ab.",
   "form.dmFailed": "❌ Ich konnte dir keine DM senden. Erlaube DMs von Servermitgliedern und versuch es erneut.",
+  "form.startFailed": "❌ Das Formular konnte nicht gestartet werden — der Fehler liegt bei uns, nicht an deinen DMs. Versuch es gleich noch einmal.",
   "form.noQuestions": "❌ Für dieses Formular sind keine Fragen konfiguriert.",
   "form.cancelled": "❌ Formular-Sitzung abgebrochen.",
   "form.timeout": "⏰ Die Formular-Sitzung ist abgelaufen. Bitte fang von vorne an.",
@@ -474,6 +475,9 @@ export default {
   "tkt.unclaimedTitle": "🔓 Ticket freigegeben",
   "tkt.useButtonForForm": "❌ Dieses Panel benötigt ein Formular — öffne das Ticket mit der Schaltfläche des Panels.",
   "tkt.userAdded": "✅ {{user}} wurde zum Ticket hinzugefügt.",
+  "tkt.userAddedTitle": "👤 Mitglied hinzugefügt",
+  "tkt.userAddedBody": "{{user}} wurde zu diesem Ticket hinzugefügt.",
+  "tkt.userAddedBodyBy": "{{user}} wurde von {{by}} zu diesem Ticket hinzugefügt.",
   "tkt.userRemoved": "✅ {{user}} wurde aus dem Ticket entfernt.",
   "tkt.viewFullTranscript": "📜 Vollständiges Protokoll ansehen",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
