@@ -13950,7 +13950,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 252
+        "lessons": 253
       },
       "evolution": [
         {
@@ -14312,9 +14312,20 @@
           "date": "2026-12-17",
           "event": "v24.9 — учене",
           "detail": "Научи: PR #645 (3.18.0) пази 3 s за интеракциите с общ бюджет startBudget/budgetLeft в bot/src… (+19 още)"
+        },
+        {
+          "version": "25.0.0",
+          "date": "2026-12-17",
+          "event": "v25.0 — учене",
+          "detail": "Научи: Round-robin проверката на роли (К10) важи само ако панелът или формата имат зададени su…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „Round-robin проверката на роли (К10) важи само ако панелът или формата имат зададени su…\""
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
