@@ -5,7 +5,8 @@
 // by the kind of lift — elettroquadri.mjs, AMI 100 — ami100.mjs, the three in quadro.mjs), search,
 // print (the sections chosen for it), PDF, the order of the sections in the
 // company settings (impostazioni.mjs), the same data filled in real time in every direction
-// (tempo-reale.mjs), the company ADMIN invited by the MASTER and a technician invited by that ADMIN
+// (tempo-reale.mjs), the tick that writes everything in capitals and the note on a text cut to the room of a
+// module field (maiuscole.mjs), the company ADMIN invited by the MASTER and a technician invited by that ADMIN
 // who sees the company's sheets (inviti.mjs), photos in a section of the sheet (allegati.mjs — the worker
 // must run next to the portal: `npm run worker`), their size and order in the print with the preview
 // (foto-ordine.mjs), the sketch pad (on for every company) drawn in its full-screen editor (schizzi.mjs), the side bar and an intervention form signed and confirmed
@@ -42,6 +43,7 @@ import { checkDocumenti } from './documenti.mjs';
 import { logoE2E } from './logo.mjs';
 import { checkLimitatore } from './limitatore.mjs';
 import { checkPhone } from './telefono.mjs';
+import { checkMaiuscole } from './maiuscole.mjs';
 import { checkMovilift } from './movilift.mjs';
 import { checkPrintedNotes, fillDoorsAndChecks } from './porte.mjs';
 import { checkQuadro } from './quadro.mjs';
@@ -247,6 +249,8 @@ try {
       await checkRealTime(context, { base, aziendaName, sheetUrl, scheme });
       // Every linked datum, every pair of places, in 30 kinds of sheet; then the panel make changes.
       await checkEveryLink(context, { base, aziendaName, scheme });
+      // "Scrivi tutto in maiuscolo" and the note under a module field too short for the linked text.
+      await checkMaiuscole(context, { base, aziendaName, scheme });
       // The app on the home screen: installable for Chrome, offline notice, the steps of each device.
       await checkInstallableApp(browser, { base, shots, scheme, email, password });
       await checkInstallPhone(browser, { base, shots, scheme });

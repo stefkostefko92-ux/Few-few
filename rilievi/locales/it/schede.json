@@ -36,6 +36,10 @@
         "risposta": "Il gestionale ha risposto in un modo che il portale non riconosce. Compila la scheda a mano e avvisa l'amministratore."
       }
     },
+    "maiuscole": {
+      "label": "Scrivi tutto in maiuscolo",
+      "aiuto": "I testi della scheda e dei moduli d'ordine diventano maiuscoli, anche quelli già scritti. Numeri, date, scelte ed email restano come sono."
+    },
     "create": {
       "title": "Nuova scheda",
       "sub": "La data è quella di oggi: cambiala se il rilievo è di un altro giorno.",
@@ -162,6 +166,7 @@
     "download": "Scarica PDF",
     "print": "Stampa",
     "errorLabel": "{label} ({fornitore})",
+    "taglio": "Il modulo ha spazio per {n} caratteri: qui c'è solo l'inizio di «{testo}». Se serve, scrivi qui una versione più corta.",
     "avviso": {
       "terzo": "Questo modulo è di {fornitore}, che ne è titolare. Usalo solo per chiedere un preventivo o fare un ordine a {fornitore} e non diffonderlo per altri scopi (Condizioni, art. 6.8).",
       "ridisegnato": "Foglio di Rilievi Impianti ridisegnato sullo schema del modulo di {fornitore}. Usalo solo per chiedere un preventivo o fare un ordine a {fornitore} (Condizioni, art. 6.8)."
