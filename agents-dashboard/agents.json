@@ -16302,7 +16302,7 @@
           "JavaScript testing best practices (goldbergyoni); Martin Fowler test doubles / characterization tests",
           "Това репо: критични потоци (medqr SOS, CSPos фискал, Stripe), per-product toolchain, Prisma testing"
         ],
-        "lessons": 236
+        "lessons": 239
       },
       "evolution": [
         {
@@ -16418,9 +16418,20 @@
           "date": "2026-12-17",
           "event": "v23.5 — учене",
           "detail": "Научи: Интеграционните тестове на SupremeDiscordBot/backend са изключени от основния vitest.co…"
+        },
+        {
+          "version": "23.8.0",
+          "date": "2026-12-17",
+          "event": "v23.8 — учене",
+          "detail": "Научи: Тест-първо срещу липсващ модул се проверява за изпълнимост с еталонна имплементация изв… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „Тест-първо срещу липсващ модул се проверява за изпълнимост с еталонна имплементация изв…\" (+2 още)"
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
