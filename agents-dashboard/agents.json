@@ -4623,28 +4623,17 @@
           "detail": "Научи: Във vizitka `og:type` идва от `pageMeta.type` (head.ejs), иначе `website`; страница с `… (+4 още)"
         },
         {
-          "version": "26.6.0",
-          "date": "2026-12-17",
-          "event": "v26.6 — учене",
-          "detail": "Научи: Във fakturist датата на последна промяна на витрината (`CONTENT_UPDATED`) се сменя на р…"
-        },
-        {
           "version": "26.7.0",
           "date": "2026-12-17",
           "event": "v26.7 — учене",
-          "detail": "Научи: За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R…"
+          "detail": "Научи: За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R… (+1 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R…\""
-        },
-        {
-          "date": "2026-12-17",
-          "type": "learning",
-          "summary": "Научи: „Във fakturist датата на последна промяна на витрината (`CONTENT_UPDATED`) се сменя на р…\""
+          "summary": "Научи: „За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R…\" (+1 още)"
         },
         {
           "date": "2026-12-01",
