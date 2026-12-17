@@ -120,9 +120,13 @@ export default function PrivacySettingsPage() {
                 <span><strong className="text-cs-text">Discord Inc.</strong> — {t("privacy.sub.discord")}</span>
                 <a href="https://discord.com/privacy" target="_blank" rel="noopener" className="text-cs-cyan">{t("privacy.policy")}</a>
               </li>
-              <li className="flex justify-between">
+              <li className="flex justify-between border-b border-cs-border pb-2">
                 <span><strong className="text-cs-text">Functional Software, Inc. (Sentry)</strong> — {t("privacy.sub.sentry")}</span>
                 <a href="https://sentry.io/privacy/" target="_blank" rel="noopener" className="text-cs-cyan">{t("privacy.policy")}</a>
+              </li>
+              {/* Планиран подизпълнител (DPA 4.2/4.3): не се ползва, докато не минат 30-те дни на известието. */}
+              <li className="flex justify-between">
+                <span><strong className="text-cs-text">Brevo (Sendinblue SAS)</strong> — {t("privacy.sub.brevo")}</span>
               </li>
             </ul>
           </div>

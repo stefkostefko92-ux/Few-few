@@ -138,6 +138,7 @@ import honeypotRouter from "./routes/honeypot.js";            // v52 — кап�
 import botHoneypotRouter from "./routes/bot_honeypot.js";     // v52 — капан за спам ботове (бот)
 import "./services/scheduler.js"; // Start background jobs
 import { prisma } from "./lib/prisma.js";
+import { ensureEncryptionKeyChecked, encryptionKeyMismatch } from "./lib/encryptionKeyCheck.js";
 import { csrfOriginGuard } from "./middleware/csrfOrigin.js";
 import { ipKeyGenerator, ipLimiterOptions } from "./lib/ipKey.js";
 import { sessionCookieName, sessionCookieOptions, clearLegacySessionCookie } from "./lib/sessionCookie.js";
@@ -181,7 +182,11 @@ app.use(
 // :url в двата формата е адресът с query частта — без маскиране всеки вход
 // през Discord оставя `code`/`state` в лога, а всеки транскрипт — токена си.
 morgan.token("url", (req) => redactSecretParams(req.originalUrl || req.url));
-app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
+// В продукция редът пази само IP, време, метод, път и статус (К8.1, политиката и ROPA — К8.3).
+// „combined“ пишеше и препращача (`Referer` с `?t=` към транскрипт е пълен ключ, без маскиране),
+// и браузъра — идентификатор без цел. Пътят минава през подменения :url горе.
+morgan.format("supreme", ':remote-addr [:date[iso]] ":method :url" :status');
+app.use(morgan(process.env.NODE_ENV === "production" ? "supreme" : "dev"));
 
 // Stripe webhooks need raw body — mount BEFORE express.json()
 app.use(
@@ -353,6 +358,12 @@ app.get("/api/health", async (_req, res) => {
   // маршрут. Информация без потребител вътре е информация само за нападател.
   try {
     await prisma.$queryRaw`SELECT 1`;
+    // VP4(3) — fail-closed: сменен ENCRYPTION_KEY смесва два ключа в базата (lib/encryptionKeyCheck.js).
+    // Проверката е веднъж на процес; без `enc1:` редове (нова инсталация) не пречи.
+    await ensureEncryptionKeyChecked();
+    if (encryptionKeyMismatch()) {
+      return res.status(503).json({ status: "degraded", database: "up", encryption: "key_mismatch" });
+    }
     res.json({ status: "ok", database: "up" });
   } catch (err) {
     console.error("[health] базата е недостъпна:", err?.message);
@@ -451,6 +462,8 @@ app.use((err, req, res, _next) => {
 
 const server = app.listen(PORT, () => {
   console.log(`🚀 Backend API running on http://localhost:${PORT}`);
+  // VP4(3): ключът се сверява с базата още при старт — известието тръгва, без да чака първия health.
+  ensureEncryptionKeyChecked().catch(() => {});
   // ГДПР ретенцията и дунингът се планират от services/scheduler.js (job()
   // обвивка: lock + Sentry + пулс + CRON_TZ) — одит 09.08.2026.
 });

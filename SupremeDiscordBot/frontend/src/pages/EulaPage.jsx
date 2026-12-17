@@ -186,7 +186,7 @@ export default function EulaPage() {
               <Tr><Td>Forms</Td><Td>Up to 2 forms</Td></Tr>
               <Tr><Td>Questions per form</Td><Td>Up to 5 questions</Td></Tr>
               <Tr><Td>Verification panels</Td><Td>1 panel</Td></Tr>
-              <Tr><Td>Ticket transcript retention</Td><Td>30 days after ticket closure (then automatically deleted)</Td></Tr>
+              <Tr><Td>Ticket transcript retention</Td><Td>You choose 7, 14 or 30 days after ticket closure (30 by default), then automatically deleted</Td></Tr>
               <Tr><Td>Round-Robin assignment</Td><Td>Not available</Td></Tr>
               <Tr><Td>White-label bot</Td><Td>Not available</Td></Tr>
               <Tr><Td>CSV / PDF export</Td><Td>Not available</Td></Tr>
@@ -204,15 +204,17 @@ export default function EulaPage() {
       <S title="7. Paid Subscriptions — Rights and Restrictions">
         <p>
           <strong className="text-cs-text">7.1 Paid Tiers.</strong>{" "}
-          The Service offers the following paid tiers (prices in EUR, VAT included; monthly
-          billing only, sold through Discord's Premium Apps store):
+          The Service offers the following paid tiers (monthly billing only, sold through
+          Discord's Premium Apps store). The euro prices below are indicative. The binding price
+          is the one Discord shows at checkout, in your local currency and with VAT. Legacy
+          Stripe subscriptions keep the price they were bought at:
         </p>
         <ul>
           <li>
             <strong className="text-cs-text">Premium</strong> (€4.99/server/month) —
             in addition to all Free Tier features with the applicable limits removed: up to 50
-            panels, forms, and questions per form; HTML ticket transcripts retained indefinitely
-            (no 30-day deletion); PDF export of individual ticket transcripts; CSV export of all
+            panels, forms, and questions per form; HTML ticket transcripts kept for the period you choose
+            (90, 180 or 365 days, or no limit); PDF export of individual ticket transcripts; CSV export of all
             tickets and applications; Round-Robin automatic
             ticket assignment; webhook integrations and the public REST API.
           </li>
@@ -247,16 +249,19 @@ export default function EulaPage() {
         </p>
         <p>
           <strong className="text-cs-text">7.4 Price Changes.</strong>{" "}
-          The Licensor may change the subscription price with at least 30 days' notice. Your
+          The Licensor may change the subscription price with at least 30 days' notice. For
+          subscriptions bought through Discord, Discord sets and shows the price and applies a
+          new one under its own terms; you can cancel in Discord before it takes effect. Your
           continued use of the Premium subscription after the effective date of a price change
           constitutes acceptance of the new price.
         </p>
         <p>
           <strong className="text-cs-text">7.5 Downgrade.</strong>{" "}
           Upon cancellation or expiry of a Premium subscription, your Discord server reverts to
-          the Free Tier. Premium-only User Content (e.g., transcripts retained beyond 30 days)
-          will be subject to the Free Tier retention policy, meaning transcripts older than 30 days
-          will be deleted during the next scheduled cleanup cycle.
+          the Free Tier. Premium-only User Content (e.g., a transcript period longer than 30 days)
+          is subject to the Free Tier retention policy: a longer period becomes 30 days once the
+          30-day export window after the downgrade has passed, and transcripts older than that are
+          deleted during the next scheduled cleanup cycle.
         </p>
         <p>
           <strong className="text-cs-text">7.6 Refunds.</strong>{" "}
@@ -267,9 +272,12 @@ export default function EulaPage() {
         </p>
         <p>
           <strong className="text-cs-text">7.7 Payment Failure.</strong>{" "}
-          If a payment fails, the Licensor's payment processor will retry according to its standard
-          schedule. If payment cannot be collected after the retry period, the subscription will be
-          downgraded to the Free Tier without further notice.
+          For subscriptions bought through Discord, Discord collects the payment and handles any
+          retry under its Paid Services Terms; when Discord ends the entitlement, access to the
+          paid features ends with it and the server reverts to the Free Tier. For legacy Stripe
+          subscriptions, Stripe retries according to its standard schedule; if payment cannot be
+          collected after the retry period, the subscription is downgraded to the Free Tier
+          without further notice.
         </p>
       </S>
 
@@ -361,10 +369,14 @@ export default function EulaPage() {
         </p>
         <p>
           <strong className="text-cs-text">9.5 Data Retention and Deletion.</strong>{" "}
-          Retention periods are described in the Privacy Policy. You may request deletion of
-          your account and associated User Content by contacting{" "}
+          Retention periods are described in the Privacy Policy. You can delete your account
+          and associated User Content from the dashboard (Privacy settings), or run{" "}
+          <code>/privacy delete</code> in Discord to erase your identity and, with the second
+          button, the text of your messages and application answers. You can also write to{" "}
           <a href={`mailto:${EMAIL}`} className="text-cs-cyan hover:underline">{EMAIL}</a>.
-          Financial records are retained for 7 years as required by law.
+          Billing records are not deleted automatically: we keep them for at least 7 years, as
+          accounting law requires. For former Agency plans, the invoices are kept in our Stripe
+          account, not in Supreme&apos;s database.
         </p>
       </S>
 
@@ -513,11 +525,12 @@ export default function EulaPage() {
         </p>
         <p>
           <strong className="text-cs-text">15.2 Termination by You.</strong>{" "}
-          You may terminate this Agreement at any time by ceasing to use the Service. To request
-          deletion of your account and associated data, contact{" "}
+          You may terminate this Agreement at any time by ceasing to use the Service. To delete
+          your account and associated data, use the dashboard (Privacy settings) or{" "}
+          <code>/privacy delete</code> in Discord; you can also write to{" "}
           <a href={`mailto:${EMAIL}`} className="text-cs-cyan hover:underline">{EMAIL}</a>.
-          If you have an active Premium subscription, cancellation takes effect at the end of the
-          current billing period.
+          If you have an active Premium subscription, cancel it in Discord (User Settings →
+          Subscriptions); cancellation takes effect at the end of the current billing period.
         </p>
         <p>
           <strong className="text-cs-text">15.3 Termination by Licensor.</strong>{" "}
@@ -536,8 +549,8 @@ export default function EulaPage() {
           Upon termination: (a) all licences granted hereunder cease immediately; (b) you must
           cease all use of the Service; (c) any outstanding payment obligations remain due;
           (d) User Content will be retained for 30 days following termination then deleted,
-          unless a shorter period is required by law; (e) financial records are retained
-          for 7 years.
+          unless a shorter period is required by law; (e) billing records are kept as
+          described in Section 9.5.
         </p>
         <p>
           <strong className="text-cs-text">15.5 Survival.</strong>{" "}

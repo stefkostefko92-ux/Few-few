@@ -98,7 +98,7 @@ The deploy script will:
 |---|---|---|
 | `DATABASE_URL` | ✅ | `postgresql://bot:PASS@postgres:5432/discordbot` — use `postgres` (service name), NOT `localhost` |
 | `SESSION_SECRET` | ✅ | 32+ char random |
-| `ENCRYPTION_KEY` | ✅ | **64 hex chars** — encrypts custom bot tokens in DB |
+| `ENCRYPTION_KEY` | ✅ | **64 hex chars** — AES-256-GCM key for everything sealed at rest: ticket messages (text, original text, attachments), close reasons and feedback, application answers and review notes, transcripts, Discord OAuth tokens, custom bot tokens, 2FA secrets, webhook URLs and secrets, Discord server backups. **Never regenerate on a live server** — a lost key makes that data and every backup of it unreadable. Keep it offline, apart from the backup passphrase (`deploy/BACKUP.md` §1а) |
 | `DISCORD_CLIENT_ID` | ✅ | From discord.com/developers → OAuth2 |
 | `DISCORD_CLIENT_SECRET` | ✅ | From discord.com/developers → OAuth2 |
 | `DISCORD_REDIRECT_URI` | ✅ | `https://yourdomain.com/api/auth/callback` |

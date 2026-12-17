@@ -15,7 +15,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Star, Zap, Check, ExternalLink, CreditCard, Download, Crown } from "../components/icons";
+import { Star, Zap, Check, ExternalLink, CreditCard, Download, Crown, AlertTriangle } from "../components/icons";
 import {
   getBillingStatus, getBillingConfig, openPortal, exportTicketsCSV, exportApplicationsCSV,
 } from "../api";
@@ -58,6 +58,18 @@ const PLAN_LABEL = {
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : "");
 
+// KB (3.18.0): при 503 PORTAL_UNAVAILABLE (routes/stripe.js — конфигурацията „само за
+// управление“ не може да се провери) backend-ът връща английски текст. Показваме го на езика
+// на човека, с имейла за отказ като параметър. Другите грешки — както досега.
+export const BILLING_EMAIL = "info@carbonstealth.eu";
+export function portalErrorText(err, t) {
+  const res = err?.response;
+  if (res?.status === 503 && res?.data?.code === "PORTAL_UNAVAILABLE") {
+    return t("premium.portalUnavailable", { email: BILLING_EMAIL });
+  }
+  return res?.data?.error || t("auto.actionFailed");
+}
+
 export default function PremiumPage() {
   const { t } = useT();
   const { serverId } = useParams();
@@ -81,7 +93,7 @@ export default function PremiumPage() {
   const portalMut = useMutation({
     mutationFn: () => openPortal(serverId),
     onSuccess: (data) => { window.location.href = data.url; },
-    onError: (err) => toast.error(err?.response?.data?.error || t("auto.actionFailed")),
+    onError: (err) => toast.error(portalErrorText(err, t)),
   });
 
   const [exportError, setExportError] = useState(null);
@@ -164,6 +176,15 @@ export default function PremiumPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <PageHeader title={t("premium.badge")} subtitle={t("premium.subtitle")} />
+
+      {/* К15.3: Discord покупка върху жив стар Stripe абонамент — правото не се сменя,
+          а собственикът трябва да отмени Stripe, за да не плаща два пъти. */}
+      {status?.conflict && (
+        <div role="alert" className="bg-warning/10 border border-warning/30 rounded-xl p-4 mb-6 flex items-start gap-3 min-w-0">
+          <AlertTriangle className="w-5 h-5 text-warning flex-none mt-0.5" aria-hidden="true" />
+          <p className="text-sm text-cs-text [overflow-wrap:anywhere] min-w-0">{t("premium.conflictStripe")}</p>
+        </div>
+      )}
 
       {/* Current Status Banner */}
       {isPremium && (

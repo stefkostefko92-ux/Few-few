@@ -113,8 +113,9 @@ const FORBIDDEN = [
   { claim: "годишен план / Agency / пробен период / Stripe абонамент", contradicts: "lib/billing.js (Discord-only, monthly) + docs/DISCORD_MONETIZATION.md", patterns: [
     /€\s?\d+(?:[.,]\d+)?\s*\/\s*(?:yr|year)\b/i,
     /\d+\s*EUR\s*\/\s*year/i,
-    // „Agency“ като име на план; марката „Carbon Stealth Agency“ е позволена.
-    /(?<!Carbon Stealth )\bAgency\b/,
+    // „Agency“ като име на план; марката „Carbon Stealth Agency“ и историческото
+    // „former Agency plans“ в документацията (3.18.0) са позволени.
+    /(?<!Carbon Stealth |former )\bAgency\b/,
     /agency(?:5|10)/i,
     /\b14-day\s+free\s+trial\b/i,
     /Stripe\s+subscriptions/i,

@@ -8,10 +8,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import express from "express";
 import request from "supertest";
+import { randomBytes } from "node:crypto";
 import { createPrismaMock } from "./testUtils/prismaMock.js";
 
 const prismaMock = createPrismaMock();
 vi.mock("../lib/prisma.js", () => ({ prisma: prismaMock }));
+
+// Истински crypto за тестовете на запечатания текст (К2.4): ключът е случаен за процеса и се
+// слага ПРЕДИ динамичния импорт; lib/crypto.js го чете лениво при всяко запечатване/отваряне.
+process.env.ENCRYPTION_KEY ||= randomBytes(32).toString("hex");
+const { sealText, sealAnswers } = await import("../lib/textAtRest.js");
 
 // Автентикацията не е предмет на тези тестове — вкарваме познат потребител.
 const USER = {
@@ -100,6 +106,57 @@ describe("GET /api/gdpr/export — чл. 15", () => {
     expect(call[0].select.archiveHtml).toBeUndefined();
     expect(call[0].select.archiveToken).toBeUndefined();
     expect(call[0].select.closeReason).toBe(true); // собствените данни остават
+  });
+});
+
+// ─── К2.4 (3.18.0): текстът при покой е запечатан, субектът получава ОТКРИТ ───
+// Поведенчески, с ИСТИНСКИ crypto: Prisma връща запечатани стойности (както ги пази базата), а
+// отговорът трябва да носи открития текст и нито един `enc1:`. Ако мапърът отпадне от маршрута,
+// чл. 15 копието е шифротекст — субектът не може да го прочете, а нищо друго не пада.
+describe("GET /api/gdpr/export — запечатаният текст излиза ОТКРИТ (чл. 15, К2.4)", () => {
+  it("tickets_created: closeReason и feedbackComment са открити, без enc1:", async () => {
+    prismaMock.ticket.findMany.mockResolvedValue([{
+      id: "t1", serverId: "s1", status: "closed",
+      closeReason: sealText("Причина за затваряне ТЕСТ-Ж"),
+      feedbackComment: sealText("Коментар за обратна връзка ТЕСТ-Ж"),
+      creatorId: USER.id,
+    }]);
+    const res = await request(app()).get("/api/gdpr/export");
+    expect(res.status).toBe(200);
+    const [t] = res.body.data.tickets_created;
+    expect(t.closeReason).toBe("Причина за затваряне ТЕСТ-Ж");
+    expect(t.feedbackComment).toBe("Коментар за обратна връзка ТЕСТ-Ж");
+    expect(JSON.stringify(res.body)).not.toMatch(/enc1:/);
+  });
+
+  it("ticket_messages_sent: content, originalContent и attachments са открити, без enc1:", async () => {
+    prismaMock.ticketMessage.findMany.mockResolvedValue([{
+      id: "m1", ticketId: "t1", authorId: USER.id, authorTag: "stefan",
+      content: sealText("Моето съобщение ТЕСТ-Ж"),
+      originalContent: sealText("Първоначален текст ТЕСТ-Ж"),
+      attachments: [sealText("https://cdn.example/файл-ТЕСТ.png")],
+    }]);
+    const res = await request(app()).get("/api/gdpr/export");
+    expect(res.status).toBe(200);
+    const [m] = res.body.data.ticket_messages_sent;
+    expect(m.content).toBe("Моето съобщение ТЕСТ-Ж");
+    expect(m.originalContent).toBe("Първоначален текст ТЕСТ-Ж");
+    expect(m.attachments).toEqual(["https://cdn.example/файл-ТЕСТ.png"]);
+    expect(JSON.stringify(res.body)).not.toMatch(/enc1:/);
+  });
+
+  it("applications_submitted: answers (обект) и reviewNote са открити, без enc1:", async () => {
+    prismaMock.application.findMany.mockResolvedValue([{
+      id: "a1", serverId: "s1", userId: USER.id, status: "approved",
+      answers: sealAnswers({ q1: "Отговор на въпрос ТЕСТ-Ж" }),
+      reviewNote: sealText("Бележка на ревюиращия ТЕСТ-Ж"),
+    }]);
+    const res = await request(app()).get("/api/gdpr/export");
+    expect(res.status).toBe(200);
+    const [a] = res.body.data.applications_submitted;
+    expect(a.answers).toEqual({ q1: "Отговор на въпрос ТЕСТ-Ж" });
+    expect(a.reviewNote).toBe("Бележка на ревюиращия ТЕСТ-Ж");
+    expect(JSON.stringify(res.body)).not.toMatch(/enc1:/);
   });
 });
 

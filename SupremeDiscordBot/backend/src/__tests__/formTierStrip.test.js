@@ -13,6 +13,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createPrismaMock } from "./testUtils/prismaMock.js";
 
+// К2.2 (3.18.0): answers се запечатват при запис — без ключ подаването (правилно) отказва.
+process.env.ENCRYPTION_KEY = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
 // `vi.mock` се вдига на върха на файла, затова моковете живеят ТУК, не в
 // describe блока, който ги ползва.
 const prismaMock = createPrismaMock();

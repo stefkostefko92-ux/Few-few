@@ -3,13 +3,16 @@ import { Router } from "express";
 import Stripe from "stripe";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
-import { stripePriceId, planFromStripePrice, getServerTier, LIVE_OWN_SUB_STATUSES } from "../lib/premium.js";
+import {
+  stripePriceId, planFromStripePrice, getServerTier, hasLiveStripeSubscription, recordStripeDiscordConflict,
+} from "../lib/premium.js";
+import { createPortalSession, PortalUnavailableError } from "../lib/stripePortal.js";
 import { paidThroughFromSubscription } from "../lib/stripePaidThrough.js";
 import {
   isLegacyAgencySubscription, isLegacyAgencyInvoice, isLegacyAgencyCheckout, isLegacyAgencyCustomer,
   legacyAgencyPriceTier, sunsetPaidThrough, legacyPaymentCovered, LEGACY_AGENCY_AUDIT, SUNSET_AUDIT_ACTION,
 } from "../lib/legacyAgency.js";
-import { alertOwner } from "../lib/securityAlerts.js";
+import { alertOwner, ALERT_KINDS } from "../lib/securityAlerts.js";
 import { dmUser, reconcileWhitelabel } from "../services/botNotifier.js";
 import { stripePurchasesEnabled, discordStoreUrl } from "../lib/billing.js";
 
@@ -86,6 +89,23 @@ async function findServerForSubscription(sub) {
   return prisma.server.findUnique({ where: { id: serverId } });
 }
 
+// К15.4 — жив Stripe абонамент върху сървър, който е на Discord = двойно плащане.
+// Сървърът НЕ се връща към Stripe; същият одит (един ред на entitlement на UTC
+// ден, lib/premium.js) и аларма към собственика само при нов ред. Никога не хвърля.
+async function flagDiscordStripeConflict(server, stripeStatus, via) {
+  const fresh = await recordStripeDiscordConflict({
+    serverId: server.id, entitlementId: server.discordEntitlementId, via, stripeStatus,
+  });
+  if (!fresh) return false;
+  Promise.resolve(alertOwner(
+    `${ALERT_KINDS.BILLING_DOUBLE_SOURCE}:${server.id}:${server.discordEntitlementId}`,
+    "Двойно плащане: жив Stripe абонамент върху сървър на Discord",
+    `Сървър ${server.id} е на Discord (право ${server.discordEntitlementId}), а Stripe абонаментът е „${stripeStatus}“. ` +
+      "Сървърът НЕ е върнат към Stripe. Провери и върни едното плащане ръчно.",
+  )).catch(() => {});
+  return true;
+}
+
 // ─── POST /api/stripe/create-checkout/:serverId ──────────────────────────────
 // Create a Stripe Checkout session for Premium subscription.
 //
@@ -141,9 +161,8 @@ router.post(
     const server = await prisma.server.findUnique({ where: { id: serverId } });
     if (!server) return res.status(404).json({ error: "Server not found" });
     // Съществуващ абонат не минава през втори Checkout (би създал ВТОРИ
-    // паралелен абонамент → двойно таксуване). Смяната Premium↔White-label
-    // става през Customer Portal (subscription_update е включен от
-    // scripts/stripe-setup.sh; webhook-ът синхронизира новата тарифа).
+    // паралелен абонамент → двойно таксуване). От 3.18.0 (К14) порталът е само
+    // за управление — смяна на план вече няма; новите тарифи са само в Discord.
     //
     // Гардът пита „има ли ЖИВ източник на права“, а НЕ „има ли достъп“.
     // Разликата е гратисът: при отмяна ред 839 нарочно оставя `isPremium: true`
@@ -169,12 +188,14 @@ router.post(
     //     те нямат Stripe статус, затова се съдят по `isPremium`; отнемат ли се,
     //     `planSource` се занулява (`routes/admin.js`, `discordEntitlements.js`).
     // Пробният период не сетва нито едно от двете → пробният потребител купува.
-    const subStatus = String(server.stripeStatus || "").toLowerCase();
-    const liveStripeSub = !!server.stripeSubscriptionId && LIVE_OWN_SUB_STATUSES.has(subStatus);
+    // К15.1 — „жив Stripe“ има ЕДНО определение (lib/premium.js), общо с пазача
+    // на Discord дарението; иначе двете места се разминават при нов статус.
+    const liveStripeSub = hasLiveStripeSubscription(server);
     const liveOtherGrant = !!server.planSource && server.planSource !== "stripe" && !!server.isPremium;
     if (liveStripeSub || liveOtherGrant) {
+      // К14 — порталът вече не сменя план; текстът не обещава нещо, което го няма.
       return res.status(400).json({
-        error: "This server already has an active subscription. Change plans from the billing portal (Manage Subscription).",
+        error: "This server already has an active subscription. Manage or cancel it from the billing portal (Manage Subscription).",
         code: "USE_PORTAL",
       });
     }
@@ -297,19 +318,27 @@ router.post(
       return res.status(404).json({ error: "No Stripe customer found" });
     }
 
-    const portalSession = await stripe.billingPortal.sessions.create({
+    // К14 — порталът е САМО за управление (карта, фактури, отказ в края на
+    // периода): без смяна на план, значи без втори път за покупка покрай Discord.
+    // Конфигурацията се проверява в lib/stripePortal.js; STRIPE_PORTAL_CONFIGURATION_ID
+    // вече не решава нищо. Не зависи от BILLING_PROVIDER (К14.4): заварените
+    // клиенти винаги могат да отменят и да сменят карта.
+    const portalSession = await createPortalSession(stripe, {
       customer: server.stripeCustomerId,
       return_url: `${process.env.FRONTEND_URL}/dashboard/${serverId}`,
-      // Конфигурацията от stripe-setup.sh включва subscription_update — това е
-      // ЕДИНСТВЕНИЯТ път за смяна Premium↔White-label (create-checkout блокира
-      // втори абонамент). Без env пада към default конфигурацията на акаунта.
-      ...(process.env.STRIPE_PORTAL_CONFIGURATION_ID && {
-        configuration: process.env.STRIPE_PORTAL_CONFIGURATION_ID,
-      }),
     });
 
     res.json({ url: portalSession.url });
   } catch (err) {
+    // Fail-closed: без проверена конфигурация няма сесия. Грешката не се кешира —
+    // следващият клик пита Stripe пак.
+    if (err instanceof PortalUnavailableError) {
+      console.warn(`⚠️ Stripe портал недостъпен за ${serverId}: ${err.message}`);
+      return res.status(503).json({
+        code: "PORTAL_UNAVAILABLE",
+        error: "Billing management is temporarily unavailable. Try again in a few minutes, or email info@carbonstealth.eu to cancel.",
+      });
+    }
     next(err);
   }
 });
@@ -357,6 +386,32 @@ async function liveSubscription(subId) {
     throw err;
   }
   return LIVE_SUBSCRIPTION_STATUSES.has(sub?.status) ? sub : null;
+}
+
+/**
+ * Сървърът плаща СЕГА през Discord (К15.2): платеното право идва от entitlement,
+ * не от Stripe. Събитие по стария му Stripe абонамент пипа само Stripe маркерите.
+ */
+function isDiscordPaid(server) {
+  return server?.planSource === "discord" && !!server?.discordEntitlementId;
+}
+
+/**
+ * MO4 — статусът на абонамента СЕГА, прочетен от Stripe, а не снимката в
+ * събитието: закъсняло `updated` „active“ след отмяна иначе възкресява мъртъв
+ * абонамент и блокира следващите Discord покупки. `resource_missing` е
+ * окончателен отговор („canceled“); мрежа, 5xx и лимит се хвърлят (Stripe ретрайва).
+ */
+async function currentSubscriptionStatus(subId) {
+  let sub;
+  try {
+    sub = await stripe.subscriptions.retrieve(String(subId));
+  } catch (err) {
+    if (err?.code === "resource_missing" || err?.statusCode === 404) return "canceled";
+    throw err;
+  }
+  if (!sub?.status) throw new Error(`Stripe абонамент ${subId} без статус — не гадаем, ретрай`);
+  return sub.status;
 }
 
 // ─── v40 · ДОСТЪП ДО КРАЯ НА ПЛАТЕНИЯ ПЕРИОД (решение на собственика) ────────
@@ -780,7 +835,14 @@ router.post("/webhook", requireStripe, async (req, res) => {
               })
             : [];
           const paidThrough = sunsetPaidThrough(sunsetRows, subId);
-          const covered = legacyPaymentCovered(invoice, paidThrough);
+          // MO3 — покрито е само ако периодът е преди платено-до И има грант от
+          // този абонамент. Агенция, свалена от стария дунинг, няма грант (v65
+          // иска active или бъдещ accessUntil): плащането по старата ѝ просрочена
+          // фактура би било пари без права и без аларма.
+          const grantServers = subId && legacyPaymentCovered(invoice, paidThrough)
+            ? await prisma.server.count({ where: { grantRef: subId } })
+            : 0;
+          const covered = grantServers > 0;
           const action = covered ? LEGACY_AGENCY_AUDIT.PAYMENT_COVERED : LEGACY_AGENCY_AUDIT.PAYMENT_UNCOVERED;
 
           const did = await legacyAudit(action, subId, {
@@ -791,6 +853,7 @@ router.post("/webhook", requireStripe, async (req, res) => {
             amountPaid: invoice.amount_paid ?? null,
             currency: invoice.currency || null,
             paidThrough: paidThrough ? paidThrough.toISOString() : null,
+            grantServers,
           });
           if (did && !covered) {
             await legacyAlert(
@@ -841,8 +904,11 @@ router.post("/webhook", requireStripe, async (req, res) => {
         if (!paidTier) {
           console.warn(`⚠️ invoice.paid за ${server.id}: цената не мапва към тарифа (провери STRIPE_PRICE_* env)`);
         }
+        // К15.4 (същият клас) — сървър на Discord не минава към Stripe и през
+        // платена фактура: плащането се записва, тарифата и planSource остават.
+        const discordOwnedPaid = server.planSource === "discord" && !!server.discordEntitlementId;
 
-        await runOnce(async (tx) => {
+        const paidDid = await runOnce(async (tx) => {
           // B2 — успешно плащане ПРОВИЗИРА достъп: платил клиент не бива да
           // зависи само от checkout.session.completed (може да се загуби или
           // да дойде извън ред). Сетваме isPremium=true идемпотентно в СЪЩАТА
@@ -857,10 +923,10 @@ router.post("/webhook", requireStripe, async (req, res) => {
               // premiumSince само при първо активиране (пазим оригиналната дата).
               ...(server.premiumSince ? {} : { premiumSince: new Date() }),
               // Sync the tier if the invoice's price maps to a known plan.
-              ...(paidTier && { plan: paidTier.plan, billingInterval: paidTier.interval, planSource: "stripe" }),
+              ...(!discordOwnedPaid && paidTier && { plan: paidTier.plan, billingInterval: paidTier.interval, planSource: "stripe" }),
               // Немапната цена + текущ plan=free → безопасен под premium (не
               // разчитаме на grandfather fallback-а, който дава whitelabel).
-              ...(!paidTier && server.plan === "free" && { plan: "premium", planSource: "stripe" }),
+              ...(!discordOwnedPaid && !paidTier && server.plan === "free" && { plan: "premium", planSource: "stripe" }),
               // Статусът идва от ЖИВИЯ абонамент, не остава „past_due"/„unpaid"
               // след успешно събиране — иначе UI банерът и всеки бъдещ гейт по
               // статус четат застояла истина.
@@ -900,6 +966,7 @@ router.post("/webhook", requireStripe, async (req, res) => {
           });
 
         });
+        if (paidDid && discordOwnedPaid) await flagDiscordStripeConflict(server, paidSub.status, event.type);
         break;
       }
 
@@ -935,6 +1002,36 @@ router.post("/webhook", requireStripe, async (req, res) => {
           where: { stripeCustomerId: String(invoice.customer) },
         });
         if (!server) break;
+
+        // MO2 — сървърът е на Discord: провал по стария Stripe абонамент не е
+        // дунинг на ТОЗИ сървър. Само Stripe статусът (живият, MO4); без
+        // pastDueSince (иначе jobs/dunning.js сваля плана след 14 дни), без
+        // платежен лог и без ЛС „Premium ще спре“ — то би било невярно.
+        if (isDiscordPaid(server)) {
+          const failedSubId = subscriptionIdFromInvoice(invoice) || server.stripeSubscriptionId;
+          if (!failedSubId) break;
+          const liveStatus = await currentSubscriptionStatus(failedSubId);
+          // RT318-2 — събитие за ЧУЖД абонамент (сървърът пази друг sub_…) не пише
+          // нищо по сървъра; жив чужд абонамент = двойно плащане → само алармата.
+          // runOnce с празен ефект само маркира event.id (идемпотентност).
+          if (server.stripeSubscriptionId && server.stripeSubscriptionId !== failedSubId) {
+            const didForeign = await runOnce(async () => {});
+            if (didForeign && hasLiveStripeSubscription({ stripeSubscriptionId: failedSubId, stripeStatus: liveStatus })) {
+              await flagDiscordStripeConflict(server, liveStatus, event.type);
+            }
+            break;
+          }
+          const did = await runOnce(async (tx) => {
+            await tx.server.update({
+              where: { id: server.id },
+              data: { stripeStatus: keepStickyStatus(server.stripeStatus, liveStatus) },
+            });
+          });
+          if (did && hasLiveStripeSubscription({ stripeSubscriptionId: failedSubId, stripeStatus: liveStatus })) {
+            await flagDiscordStripeConflict(server, liveStatus, event.type);
+          }
+          break;
+        }
 
         const didFail = await runOnce(async (tx) => {
           await tx.server.update({
@@ -995,7 +1092,8 @@ router.post("/webhook", requireStripe, async (req, res) => {
             color: 0xff6b6b,
             footer: { text: "Supreme Bot · You receive this because you own this Discord server." },
             timestamp: new Date().toISOString(),
-          }).catch(() => {});
+            // К11 — ЛС само с цел; получателят се сверява със собственика на сървъра.
+          }, { purpose: "PAYMENT_FAILED", serverId: server.id }).catch(() => {});
         }
         break;
       }
@@ -1016,6 +1114,32 @@ router.post("/webhook", requireStripe, async (req, res) => {
         // B4 — lookup с fallback по sub.metadata.serverId (out-of-order).
         const server = await findServerForSubscription(sub);
         if (!server) break;
+
+        // RT3-1 — краят на ЧУЖД абонамент (сървърът пази друг sub_…, намерен е по
+        // metadata.serverId) не пише нищо по сървъра — и в Discord, и в Stripe
+        // клона. Иначе живият stripeSubscriptionId се нулира: hasLiveStripeSubscription
+        // го губи, а refund/dispute не отменят живия абонамент → Stripe таксува пак.
+        // runOnce с празен ефект само маркира event.id (идемпотентност, като RT318-2).
+        if (server.stripeSubscriptionId && server.stripeSubscriptionId !== sub.id) {
+          await runOnce(async () => {});
+          break;
+        }
+
+        // К15.2 — краят на стария Stripe абонамент не спира Discord правото:
+        // сървърът е на Discord → чистим само Stripe маркерите, план/достъп остават.
+        if (server.planSource === "discord" && server.discordEntitlementId) {
+          await runOnce(async (tx) => {
+            await tx.server.update({
+              where: { id: server.id },
+              data: {
+                stripeStatus: keepStickyStatus(server.stripeStatus, "canceled"),
+                stripeSubscriptionId: null,
+                pastDueSince: null,
+              },
+            });
+          });
+          break;
+        }
 
         // v40 — ОТМЯНА ≠ REFUND. Отмененият клиент е платил текущия период и го
         // ползва докрай: `plan` пада на "free" (за да няма ново таксуване и да
@@ -1117,9 +1241,45 @@ router.post("/webhook", requireStripe, async (req, res) => {
         // достъпа, ако grace продължи >14 дни (Stripe не винаги довежда до
         // unpaid/canceled при определени dunning настройки).
 
+        // К15.4 — сървърът е на Discord (платено право от entitlement). Старият
+        // Stripe абонамент НЕ си връща сървъра: без planSource "stripe", без
+        // смяна на план/достъп (нито вкл., нито изкл. — К15.2: мъртъв Stripe не
+        // спира Discord правото). Пише се само Stripe статусът; жив статус = двойно
+        // плащане → същият одит/аларма като при блокирано Discord дарение.
+        if (server.planSource === "discord" && server.discordEntitlementId) {
+          // MO4 — статусът от Stripe СЕГА, не от снимката (закъсняло „active“
+          // след отмяна иначе възкресява мъртъв абонамент → вечен конфликт).
+          const liveStatus = await currentSubscriptionStatus(sub.id);
+          const live = hasLiveStripeSubscription({ stripeSubscriptionId: sub.id, stripeStatus: liveStatus });
+          // RT318-2 — чужд абонамент (сървърът пази друг sub_…, намерен е по
+          // metadata.serverId): нищо по сървъра; жив = двойно плащане → алармата.
+          if (server.stripeSubscriptionId && server.stripeSubscriptionId !== sub.id) {
+            const didForeign = await runOnce(async () => {});
+            if (didForeign && live) await flagDiscordStripeConflict(server, liveStatus, event.type);
+            break;
+          }
+          const did = await runOnce(async (tx) => {
+            await tx.server.update({
+              where: { id: server.id },
+              data: {
+                // id се записва само за ЖИВ абонамент — мъртъв няма какво да блокира.
+                ...(!server.stripeSubscriptionId && live && { stripeSubscriptionId: sub.id }),
+                stripeStatus: keepStickyStatus(server.stripeStatus, liveStatus),
+                // RT2 — останалият от Stripe маркер не бива да вкара Discord
+                // сървъра в дунинга (jobs/dunning.js).
+                pastDueSince: null,
+              },
+            });
+          });
+          if (did && live) {
+            await flagDiscordStripeConflict(server, liveStatus, event.type);
+          }
+          break;
+        }
+
         const wasTrialing = server.stripeStatus === "trialing";
-        // Reflect the current tier from the subscription's price (covers portal
-        // upgrades/downgrades between Premium and White-label).
+        // Reflect the current tier from the subscription's price (portal plan
+        // switches are off since 3.18.0 (К14), but a Dashboard change still lands here).
         const subTier = planFromSubscription(sub);
         // Тих drift guard (както при invoice.paid): активен абонамент без
         // разпознаваема цена → env map разминат; логваме за диагностика.
@@ -1195,6 +1355,25 @@ router.post("/webhook", requireStripe, async (req, res) => {
           console.warn(`⚖️ Спор ${dispute.id} спечелен, но абонаментът на ${wonServer.id} не е жив — НЕ възстановявам сам.`);
           break;
         }
+        // MO1 — сървърът е на Discord: спечеленият спор по стария Stripe платеж
+        // не връща planSource „stripe“ и не пипа плана. Само статус + одит.
+        if (isDiscordPaid(wonServer)) {
+          const did = await runOnce(async (tx) => {
+            await tx.server.update({
+              where: { id: wonServer.id },
+              data: { stripeStatus: wonSub.status },
+            });
+            await tx.auditLog.create({
+              data: {
+                actorTag: "STRIPE", serverId: wonServer.id,
+                action: "STRIPE_DISPUTE_WON_DISCORD_PAID", targetId: wonServer.id,
+                metadata: { disputeId: dispute.id, subscriptionId: wonSub.id ?? null },
+              },
+            });
+          });
+          if (did) await flagDiscordStripeConflict(wonServer, wonSub.status, event.type);
+          break;
+        }
         const wonTier = planFromSubscription(wonSub);
         await runOnce(async (tx) => {
           await tx.server.update({
@@ -1265,7 +1444,8 @@ router.post("/webhook", requireStripe, async (req, res) => {
             color: 0xf0c24c,
             footer: { text: "Supreme Bot · Получаваш това, защото си собственик на този Discord сървър." },
             timestamp: new Date().toISOString(),
-          })).catch(() => {});
+            // К11 — ЛС само с цел; получателят се сверява със собственика на сървъра.
+          }, { purpose: "SCA_REQUIRED", serverId: actionServer.id })).catch(() => {});
         }
         console.log(`🔐 ${actionServer.id}: плащането иска 3DS потвърждение`);
         break;
@@ -1302,6 +1482,18 @@ router.post("/webhook", requireStripe, async (req, res) => {
         // следващо таксуване по оспорена карта, и зануляваме гратиса (ако
         // subscription.deleted е дошло преди това и е дало достъп до края).
         const disputedSubId = server.stripeSubscriptionId;
+        // MO1 — сървърът е на Discord: чарджбекът е по СТАР Stripe платеж, а
+        // правото се плаща в Discord. Само Stripe маркерът + одит; план, достъп
+        // и бранд ботът остават. Старият абонамент пак се отменя (по-долу).
+        if (isDiscordPaid(server)) {
+          await runOnce(async (tx) => {
+            await tx.server.update({ where: { id: server.id }, data: { stripeStatus: "disputed" } });
+            await tx.auditLog.create({ data: { actorTag: "STRIPE", serverId: server.id, action: "STRIPE_DISPUTE_DISCORD_PAID", targetId: server.id, metadata: { disputeId: dispute.id, canceledSubscriptionId: disputedSubId ?? null } } });
+          });
+          await cancelSubscriptionNow(disputedSubId, `chargeback ${dispute.id}`);
+          console.log(`⚠️ Server ${server.id} — chargeback по стар Stripe платеж; Discord правото остава`);
+          break;
+        }
         await runOnce(async (tx) => {
           await tx.server.update({
             where: { id: server.id },
@@ -1378,6 +1570,19 @@ router.post("/webhook", requireStripe, async (req, res) => {
         }
         // v40 — върнати пари: и абонаментът спира, и гратисът се занулява.
         const refundedSubId = server.stripeSubscriptionId;
+        // MO1 — сървърът е на Discord: върнат е СТАР Stripe платеж (алармата К15
+        // подканва точно към това), а правото се плаща в Discord. Само Stripe
+        // маркерът + одит; план, достъп и бранд ботът остават. Старият
+        // абонамент пак се отменя — иначе следва таксуване по върнатата карта.
+        if (isDiscordPaid(server)) {
+          await runOnce(async (tx) => {
+            await tx.server.update({ where: { id: server.id }, data: { stripeStatus: "refunded" } });
+            await tx.auditLog.create({ data: { actorTag: "STRIPE", serverId: server.id, action: "STRIPE_REFUND_DISCORD_PAID", targetId: server.id, metadata: { chargeId: charge.id, canceledSubscriptionId: refundedSubId ?? null } } });
+          });
+          await cancelSubscriptionNow(refundedSubId, `refund ${charge.id}`);
+          console.log(`↩️ Server ${server.id} — пълно връщане по стар Stripe платеж; Discord правото остава`);
+          break;
+        }
         await runOnce(async (tx) => {
           await tx.server.update({
             where: { id: server.id },

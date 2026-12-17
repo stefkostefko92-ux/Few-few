@@ -1,5 +1,7 @@
 // backend/src/services/botNotifier.js
 import axios from "axios";
+import { prisma } from "../lib/prisma.js";
+import { DM_PURPOSES } from "../lib/dmPurposes.js";
 
 /**
  * Send an event notification to the Discord bot's internal HTTP server.
@@ -50,8 +52,12 @@ export async function notifyBot(event, data) {
  *                                       опита пак по-късно
  * Никога не хвърля — известието е страничен ефект, не бизнес-ефект.
  *
- * @param {string} userId Discord user ID (снежинка)
+ * @param {string} userId Discord user ID (снежинка, /^\d{17,20}$/)
  * @param {object} embed  Discord embed обект (title/description/color/fields…)
+ * @param {{ purpose: string, serverId?: string, ticketId?: string }} opts
+ *        К11.2: целта от lib/dmPurposes.js и контекстът, по който се сверява получателят.
+ *        Отказ → { ok:false, reason:"dm_purpose_not_allowed" | "dm_recipient_mismatch" }.
+ *        (Самата функция е по-долу, след notifyBotVerbose.)
  */
 /**
  * Като notifyBot, но при провал връща { botError } вместо null — за маршрутите,
@@ -83,9 +89,57 @@ export async function notifyBotVerbose(event, data) {
   }
 }
 
-export async function dmUser(userId, embed) {
-  if (!userId || !embed) return { ok: false, reason: "missing_userId_or_embed" };
-  return notifyBot("DM_USER", { userId, embed });
+// К11.2 — ЛС само с цел и само до получателя, когото целта позволява.
+// Без цел/с непозната цел → { ok:false, reason:"dm_purpose_not_allowed" }, без бота.
+// Грешен получател (или липсващ контекст) → { ok:false, reason:"dm_recipient_mismatch" }.
+// Получателят се смята от НАШАТА база по serverId/ticketId, не от повикващия.
+// Ботът (`/internal/...`) проверява целта и формата на embed-а отново (К11.3).
+const SNOWFLAKE_RE = /^\d{17,20}$/;
+const isSnowflake = (v) => typeof v === "string" && SNOWFLAKE_RE.test(v);
+
+// Кой е единственият допустим получател за целта. `null` = няма такъв (затворено).
+async function expectedRecipient(recipient, { serverId, ticketId }) {
+  if (recipient === "main_owner") {
+    const main = process.env.MAIN_OWNER_ID;
+    return isSnowflake(main) ? main : null;
+  }
+  if (typeof serverId !== "string" || !serverId) return null;
+  if (recipient === "server_owner") {
+    const server = await prisma.server.findUnique({ where: { id: serverId }, select: { id: true, ownerId: true } });
+    return server?.ownerId ?? null;
+  }
+  if (recipient === "ticket_assignee_or_owner") {
+    if (typeof ticketId !== "string" || !ticketId) return null;
+    // Изолация по сървър: тикет от чужд сървър не се намира.
+    const ticket = await prisma.ticket.findFirst({
+      where: { id: ticketId, serverId },
+      select: { id: true, serverId: true, assigneeId: true, server: { select: { ownerId: true } } },
+    });
+    if (!ticket || ticket.serverId !== serverId) return null;
+    // Назначен тикет → само назначеният (както праща scheduler.js).
+    return ticket.assigneeId || ticket.server?.ownerId || null;
+  }
+  return null;
+}
+
+export async function dmUser(userId, embed, opts) {
+  const { purpose, serverId, ticketId } = opts ?? {};
+  // Собствен ключ, не `in`: „toString“/„__proto__“ идват от прототипа.
+  if (typeof purpose !== "string" || !Object.hasOwn(DM_PURPOSES, purpose)) {
+    return { ok: false, reason: "dm_purpose_not_allowed" };
+  }
+  if (!isSnowflake(userId)) return { ok: false, reason: "dm_recipient_mismatch" };
+  if (!embed || typeof embed !== "object" || Array.isArray(embed)) return { ok: false, reason: "missing_userId_or_embed" };
+  let expected;
+  try {
+    expected = await expectedRecipient(DM_PURPOSES[purpose].recipient, { serverId, ticketId });
+  } catch (err) {
+    // Базата мигна → временен провал (повикващият може да опита пак); dmUser не хвърля.
+    console.error(`dmUser [${purpose}]: проверката на получателя се провали: ${err?.code || err?.message}`);
+    return null;
+  }
+  if (!expected || expected !== userId) return { ok: false, reason: "dm_recipient_mismatch" };
+  return notifyBot("DM_USER", { userId, embed, purpose });
 }
 
 /**

@@ -38,6 +38,28 @@ import { reconcileWhitelabel } from "../services/botNotifier.js";
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const GRACE_DAYS = Number(process.env.DUNNING_GRACE_DAYS ?? 14);
 
+/**
+ * Кои сървъри са заседнали в past_due над гратиса.
+ *
+ * MO2/RT2 — сървър, който СЕГА плаща през Discord (`planSource` „discord“ И
+ * `discordEntitlementId`), НЕ е в дунинга: неговото past_due е на стария Stripe
+ * абонамент, а правото идва от Discord. Изключението е изрично през OR, не с
+ * Prisma `NOT`/`{ not: "discord" }`: те стават SQL `<>`/`NOT (...)`, които дават
+ * NULL за ред с NULL колона — и редът тихо изпада (SQL тризначна логика).
+ */
+export function stuckPastDueWhere(cutoff) {
+  return {
+    isPremium: true,
+    stripeStatus: "past_due",
+    pastDueSince: { not: null, lt: cutoff },
+    OR: [
+      { planSource: null },
+      { planSource: { not: "discord" } },
+      { discordEntitlementId: null },
+    ],
+  };
+}
+
 export async function runDunningJob() {
   const startedAt = new Date();
   const cutoff = new Date(Date.now() - GRACE_DAYS * MS_PER_DAY);
@@ -50,11 +72,7 @@ export async function runDunningJob() {
   try {
     // Сървъри, заседнали в past_due по-дълго от grace прозореца.
     const stuck = await prisma.server.findMany({
-      where: {
-        isPremium: true,
-        stripeStatus: "past_due",
-        pastDueSince: { not: null, lt: cutoff },
-      },
+      where: stuckPastDueWhere(cutoff),
       select: { id: true, name: true, ownerId: true, pastDueSince: true },
       take: 500, // batch
     });
@@ -116,7 +134,7 @@ export async function runDunningJob() {
               `To turn Premium back on, update your payment method and resubscribe:\n` +
               `${process.env.FRONTEND_URL || ""}/dashboard/${server.id}/premium`,
             color: 0xf04747,
-          });
+          }, { purpose: "PREMIUM_OFF_DUNNING", serverId: server.id }); // К11.2: само собственикът
         } catch (dmErr) {
           console.warn(`[dunning] DM към собственика на ${server.id} не мина: ${dmErr?.message}`);
         }

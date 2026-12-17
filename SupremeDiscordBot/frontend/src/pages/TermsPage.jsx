@@ -87,8 +87,10 @@ export default function TermsPage() {
         feature limitations described on the Pricing page. No credit card is required for the Free Tier.</p>
 
         <p><strong>5.2 Paid Subscriptions.</strong> Paid features are available as monthly,
-        per-server subscriptions in two tiers (prices in EUR, VAT included): Premium
-        (€4.99/server/month) and White-label (€9.99/server/month). Subscriptions are sold
+        per-server subscriptions in two tiers: Premium (€4.99/server/month) and White-label
+        (€9.99/server/month). The euro prices are indicative. The binding price is the one
+        Discord shows at checkout, in your local currency and with VAT; legacy Stripe
+        subscriptions keep the price they were bought at. Subscriptions are sold
         exclusively through Discord's Premium Apps store (&quot;Discord checkout&quot;). Discord
         Inc. is the seller of record for these purchases: Discord displays the final price
         including applicable VAT, collects the payment, issues the receipt and handles

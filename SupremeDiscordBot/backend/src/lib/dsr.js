@@ -28,8 +28,9 @@ import { prisma } from "./prisma.js";
 import { writeAudit } from "./auditLog.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { sealTranscript, RETENTION_MARKER_PREFIX } from "./transcriptAtRest.js";
+import { openTicket } from "./textAtRest.js";
 import { lockTranscripts, withTranscriptLock, TX_TIMEOUT_MS } from "./transcriptLock.js";
-import { notifyBot } from "../services/botNotifier.js";
+import { notifyBot, reconcileWhitelabel } from "../services/botNotifier.js";
 
 export const STAFF_ROLES = ["MAIN_OWNER", "SUPER_USER", "SUPPORT_STAFF"];
 const ERASED = "[erased]";
@@ -108,7 +109,8 @@ async function regenerateTranscriptsFor(uid) {
           });
           if (!full || !full.archiveHtml) return 0;
           if (String(full.archiveHtml).startsWith(RETENTION_MARKER_PREFIX)) return 0; // вече изчистен от ретенцията
-          return rewriteTranscriptUnlessCleared(tx, id, generateHtmlTranscript(full));
+          // К2.4 — генераторът получава открит текст на съобщенията.
+          return rewriteTranscriptUnlessCleared(tx, id, generateHtmlTranscript(openTicket(full)));
         });
       } catch (err) {
         console.error(`[dsr] транскриптът на тикет ${id} не е регенериран: ${err?.code || err?.name || "error"}`);
@@ -183,6 +185,8 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
   // одитът записваше „DSR_ERASED“, а не беше изтрит нито един ред (червен екип +
   // ревю, 13.11.2026; доказано в integration/dsrErase.integration.test.js).
   let failedStep = null;
+  // KB2/DC1: сървърите, чийто бял клиент трябва да слезе след commit (взети в транзакцията).
+  let ownedBotServerIds = [];
   try {
   await prisma.$transaction(async (tx) => {
     // Първа заявка: ИЗКЛЮЧИТЕЛНАТА заключалка на транскриптите (lib/transcriptLock.js) —
@@ -236,6 +240,20 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
       }
       return (listed ?? []).length;
     });
+    // К16.2 — белият бот на притежаваните сървъри: токенът, името и аватарът са на клиента, който
+    // се изтрива; без това ботът продължава да тръгва с неговия токен. Само по собственик.
+    // KB2/DC1: първо кои от тях имат бял токен (в същата транзакция, без прозорец) — след commit
+    // ботът трябва да свали работещия клиент, иначе той стои логнат до метлата си (6 ч).
+    await c("ownedCustomBots", async () => {
+      const owned = await tx.server.findMany({ where: { ownerId: uid, customBotToken: { not: null } }, select: { id: true } });
+      ownedBotServerIds = (owned ?? []).map((s) => s.id);
+      await tx.server.updateMany({
+        where: { ownerId: uid },
+        data: { customBotToken: null, customBotName: null, customBotAvatar: null },
+      });
+      // LR10: броят е на белите ботове (сървъри с токен), не на всички притежавани сървъри.
+      return ownedBotServerIds.length;
+    });
     // v50 — Server Season: общите стъпки (lib/game/privacy.js) — същите и за
     // изтриването от таблото (routes/gdpr.js).
     for (const [name, step] of gameEraseSteps(tx, uid)) await c(name, step);
@@ -260,9 +278,20 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
       actorTag: requestedBy ? undefined : "SYSTEM",
       action: "DSR_ERASE_FAILED",
       targetId: uid,
-      metadata: { scope, via, guildId, note, step: failedStep || "transaction", registered: !!user },
+      // F2: бележката е текст на НАШИЯ админ (z.string().max(500), routes/adminOps.js) — нужна за отчетност
+      // по чл. 5(2) ОРЗД (кое искане е изпълнено); таблото я показва (AdminOpsTabs). В одита влиза САМО
+      // запечатана: DSR_ERASE_FAILED е в AUDIT_SEALED_TEXT_KEYS и writeAudit → scrubAuditMetadata я прави
+      // `enc1:…` вътре в своя try (sealText тук би хвърлил извън него при липсващ ключ). hasNote — за филтри.
+      metadata: { scope, via, guildId, note: note || null, hasNote: Boolean(note), step: failedStep || "transaction", registered: !!user },
     });
     return { ok: false, code: "ERASE_FAILED", error: "The erasure could not be completed. Nothing was deleted — please try again in a few minutes." };
+  }
+
+  // KB2/DC1: токенът вече е изтрит (commit) — казваме на бота да свали белия клиент на всеки такъв
+  // сървър (WHITELABEL_UPDATE → bootCustomClient вижда празен токен). Без чакане и без провал: същият
+  // път като jobs/dunning.js; при недостъпен бот остава периодичната му метла.
+  for (const serverId of ownedBotServerIds) {
+    Promise.resolve().then(() => reconcileWhitelabel(serverId)).catch(() => {});
   }
 
   // Транскриптите (archiveHtml) са ГОТОВ HTML със снимка на подписите и
@@ -277,7 +306,10 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
     actorTag: requestedBy ? undefined : "SYSTEM",
     action: "DSR_ERASED",
     targetId: uid,
-    metadata: { scope, via, guildId, note, counts, registered: !!user },
+    // F2: бележката е текст на НАШИЯ админ (номер на заявка и т.н.) — нужна за отчетност по чл. 5(2) ОРЗД;
+    // таблото я показва отворена (AdminOpsTabs ← openAuditMetadata). В одита е САМО запечатана: DSR_ERASED е в
+    // AUDIT_SEALED_TEXT_KEYS и writeAudit → scrubAuditMetadata я прави `enc1:…`. Без лични данни на субекта в нея.
+    metadata: { scope, via, guildId, note: note || null, hasNote: Boolean(note), counts, registered: !!user },
   });
 
   return { ok: true, scope, counts, registered: !!user };

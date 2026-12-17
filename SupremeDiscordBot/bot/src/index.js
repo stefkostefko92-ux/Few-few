@@ -25,6 +25,7 @@ import express from "express";
 import { requireBotSecret } from "./middleware/secret.js";
 import { handlePanelSpawn, handlePanelUpdate, handleMultiPanelSpawn } from "./internal/panelHandler.js";
 import { invalidatePanel } from "./utils/panelCache.js";
+import { validateDmBody } from "./utils/dmPurposes.js";
 import { handleTicketClose, handleTicketClaim, handleTicketAutoClose } from "./internal/ticketHandler.js";
 import { deleteTicketChannel, channelDeleteStatus } from "./internal/ticketChannelDelete.js";
 import { handleApplicationReviewed } from "./internal/applicationHandler.js";
@@ -1478,10 +1479,10 @@ app.post("/internal/backup-restore", (req, res) => {
 });
 
 app.post("/internal/dm-user", requireBotSecret, async (req, res) => {
-  const { userId, embed } = req.body || {};
-  if (!userId || typeof userId !== "string" || !embed || typeof embed !== "object") {
-    return res.status(400).json({ error: "userId (string) and embed (object) required" });
-  }
+  // К11.3: само петте цели, snowflake и размери на embed-а; иначе 400 без ЛС.
+  const invalid = validateDmBody(req.body);
+  if (invalid) return res.status(400).json({ error: invalid });
+  const { userId, embed } = req.body;
 
   try {
     const sent = await client.users

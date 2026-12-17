@@ -93,7 +93,7 @@ function makeStripe(subs, { retrieveFails = {}, updateFails = {} } = {}) {
     refunds: { create: vi.fn() },
     charges: { create: vi.fn() },
     paymentIntents: { create: vi.fn() },
-    invoices: { pay: vi.fn(), create: vi.fn() },
+    invoices: { pay: vi.fn(), create: vi.fn(), list: vi.fn(async () => ({ data: [], has_more: false })), voidInvoice: vi.fn() },
     creditNotes: { create: vi.fn() },
   };
 }

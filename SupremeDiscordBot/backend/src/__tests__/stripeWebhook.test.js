@@ -273,7 +273,7 @@ describe("invoice.payment_failed", () => {
     expect(dmUserMock).toHaveBeenCalledTimes(1);
     expect(dmUserMock).toHaveBeenCalledWith("owner_1", expect.objectContaining({
       title: expect.stringContaining("Payment failed"),
-    }));
+    }), expect.objectContaining({ purpose: "PAYMENT_FAILED", serverId: "s1" })); // К11 — ЛС само с цел
   });
 
   // Дублирана доставка на СЪЩОТО събитие → нито ефект, нито второ DM.

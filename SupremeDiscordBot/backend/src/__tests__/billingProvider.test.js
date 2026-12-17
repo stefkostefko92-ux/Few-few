@@ -25,7 +25,8 @@ const stripeInstance = {
   webhooks: { constructEvent: vi.fn() },
   customers: { create: vi.fn() },
   checkout: { sessions: { create: vi.fn() } },
-  billingPortal: { sessions: { create: vi.fn() } },
+  // К14 — сесията минава през lib/stripePortal.js, който първо търси конфигурация „само за управление“.
+  billingPortal: { sessions: { create: vi.fn() }, configurations: { list: vi.fn(), create: vi.fn() } },
   subscriptions: { retrieve: vi.fn(), cancel: vi.fn() },
 };
 vi.mock("stripe", () => ({ default: vi.fn(function () { return stripeInstance; }) })); // function, не arrow: vitest ≥4 строи мока с `new`
@@ -120,6 +121,19 @@ describe("Stripe checkout при Discord-only", () => {
   it("порталът за заварени абонати НЕ се гейтва от провайдъра (клиентът трябва да може да отмени)", async () => {
     prismaMock.server.findUnique.mockResolvedValue({ id: "s1", stripeCustomerId: "cus_1" });
     stripeInstance.billingPortal.sessions.create.mockResolvedValue({ url: "https://billing.stripe.com/x" });
+    // К14 — годна конфигурация „само за управление“ (иначе 503 PORTAL_UNAVAILABLE).
+    const manageOnly = {
+      id: "bpc_ok", active: true, metadata: { marker: "supreme_manage_only_v1" },
+      features: {
+        invoice_history: { enabled: true }, payment_method_update: { enabled: true },
+        subscription_cancel: { enabled: true, mode: "at_period_end" }, subscription_update: { enabled: false },
+      },
+    };
+    stripeInstance.billingPortal.configurations.list.mockImplementation(() => {
+      const page = Promise.resolve({ data: [manageOnly], has_more: false });
+      page[Symbol.asyncIterator] = async function* () { yield manageOnly; };
+      return page;
+    });
     const res = await request(app).post("/api/stripe/portal/s1").send({});
     expect(res.status).not.toBe(410);
     expect(stripeInstance.billingPortal.sessions.create).toHaveBeenCalled();

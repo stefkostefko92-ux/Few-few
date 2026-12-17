@@ -88,7 +88,9 @@ export default function WebhooksPage() {
   const openNew = () => { setForm(defaultForm()); setFormError(null); setEditing("new"); };
   const openEdit = (h) => {
     setForm({
-      name: h.name, url: h.url,
+      // К9.2: адресът не се връща (само `urlPreview`) — полето започва празно;
+      // празно при запис = сървърът пази стария.
+      name: h.name, url: "",
       // API-то вече не връща тайната — само дали има такава.
       secret: "", hasSecret: Boolean(h.hasSecret), clearSecret: false,
       enabled: h.enabled, events: h.events || [],
@@ -111,12 +113,13 @@ export default function WebhooksPage() {
       setFormError(t("webhooks.selectEvent"));
       return;
     }
-    const payload = {
+    let payload = {
       name: form.name,
-      url: form.url,
       enabled: form.enabled,
       events: form.events,
     };
+    // К9.2: нов адрес само ако е попълнен (при създаване полето е `required`).
+    if (form.url.trim()) payload.url = form.url.trim();
     // Договор с API-то: липсващ ключ = не пипай · null = махни · низ = смени.
     // Досега празното поле пращаше `null` и при всяко редактиране на име или
     // събития тихо ТРИЕШЕ тайната — клиентът виждаше „запазено", а подписването
@@ -178,7 +181,7 @@ export default function WebhooksPage() {
                   <span className="cs-badge text-cs-dim font-mono text-xs">{h.lastStatus}</span>
                 )}
               </div>
-              <div className="text-xs text-cs-dim font-mono truncate">{h.url}</div>
+              <div className="text-xs text-cs-dim font-mono truncate">{h.urlPreview}</div>
               <div className="text-xs text-cs-dim mt-1">
                 {t("webhooks.stats", { events: h.events.length, failures: h.failCount })}
                 {h.lastDeliveryAt && ` · ${t("webhooks.last", { date: new Date(h.lastDeliveryAt).toLocaleString() })}`}
@@ -221,7 +224,7 @@ export default function WebhooksPage() {
 
           <label className="block">
             <span className="cs-label">{t("webhooks.urlLabel")}<HelpTip k="help.webhooks.url" /></span>
-            <input className="cs-input font-mono text-xs" required type="url" value={form.url}
+            <input className="cs-input font-mono text-xs" required={editing === "new"} type="url" value={form.url}
               onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))}
               placeholder={t("webhooks.urlPh")} />
           </label>

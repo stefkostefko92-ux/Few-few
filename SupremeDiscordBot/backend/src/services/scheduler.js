@@ -6,6 +6,7 @@
 import cron from "node-cron";
 import { runRetentionJob } from "../jobs/dataRetention.js";
 import { runDunningJob } from "../jobs/dunning.js";
+import { runWhitelabelTokenSweep } from "../jobs/whitelabelToken.js";
 import { prisma } from "../lib/prisma.js";
 import { pushPollUpdate } from "../lib/pollUpdate.js";
 import { announceGiveaway, retryUnannounced } from "../lib/announce.js";
@@ -503,7 +504,7 @@ async function notifySlaBreach({ ticket, panel, type, minutesLate }) {
       `**[Open ticket](${slaDashboardUrl(ticket.serverId, ticket.id)})**`,
     color: SLA_BREACH_COLOR,
     timestamp: new Date().toISOString(),
-  }).catch(() => null);
+  }, { purpose: "SLA_BREACH", serverId: ticket.serverId, ticketId: ticket.id }).catch(() => null);
   if (delivery == null) return "retry";
   return delivery.ok === false ? "permanent" : "sent";
 }
@@ -661,6 +662,26 @@ cron.schedule("15 3 * * *", job("gdpr-retention", async () => {
 cron.schedule("45 3 * * *", job("dunning", async () => {
   const r = await runDunningJob();
   await jobHeartbeat("dunning", { downgraded: r?.downgraded ?? 0, graceExpired: r?.graceExpired ?? 0 });
+}), TZ);
+
+// К1 (3.18.0): метла за белия токен — унищожава копието му до срока от EULA 8.4/8.6 (след дунинга в 45 3).
+// Частичен провал (errors > 0) е развалено правно обещание → чува се в Sentry, не се погребва в metadata.
+cron.schedule("50 3 * * *", job("whitelabel-token", async () => {
+  const r = await runWhitelabelTokenSweep({ now: new Date() });
+  const errors = Array.isArray(r?.errors) ? r.errors.length : Number(r?.errors ?? 0);
+  await jobHeartbeat("whitelabel-token", {
+    marked: r?.marked ?? 0, cleared: r?.cleared ?? 0, destroyed: r?.destroyed ?? 0, errors,
+  });
+  if (errors > 0) await jobFail("whitelabel-token", new Error(`${errors} частични провала при метлата за белия токен`));
+}), TZ);
+
+// К2.7 (3.18.0): нощно запечатване на стар текст на тикети и кандидатури (идемпотентно, по партиди).
+cron.schedule("30 4 * * *", job("at-rest-backfill", async () => {
+  const { runAtRestBackfill } = await import("../lib/atRestBackfill.js");
+  const r = await runAtRestBackfill({ prisma });
+  await jobHeartbeat("at-rest-backfill", { sealed: r?.sealed ?? 0, skipped: r?.skipped ?? 0, errors: Array.isArray(r?.errors) ? r.errors.length : Number(r?.errors ?? 0) });
+  const errs = Array.isArray(r?.errors) ? r.errors.length : Number(r?.errors ?? 0);
+  if (errs > 0) await jobFail("at-rest-backfill", new Error(`${errs} частични провала при запечатването`));
 }), TZ);
 
 // ─── v50 Server Season: изтекли роли от магазина ────────────────────────────

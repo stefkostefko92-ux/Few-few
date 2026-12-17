@@ -18,7 +18,7 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
-import { getServerTier, exportWindowUntil, grantActive } from "../lib/premium.js";
+import { getServerTier, exportWindowUntil, grantActive, recentStripeDiscordConflict } from "../lib/premium.js";
 import { billingConfig, discordSkuUrl } from "../lib/billing.js";
 import { discordSubscriptionLabel } from "../lib/discordSubscription.js";
 
@@ -70,6 +70,11 @@ router.get("/:serverId", requireAuth, loadUser, requireServerAdmin, async (req, 
     else if (grant) source = "grant";
     else if (graceActive) source = "grace";
 
+    // К15.3 — двойно плащане (жив Stripe + Discord покупка, или обратното):
+    // последният одит DISCORD_GRANT_BLOCKED_STRIPE в прозореца от 26 ч, иначе null.
+    // Изтича сам, щом конфликтът спре да се записва (един ред на ден).
+    const conflict = await recentStripeDiscordConflict(req.params.serverId);
+
     res.json({
       provider: config.provider,
       isPremium: tier.isPremium,
@@ -88,6 +93,7 @@ router.get("/:serverId", requireAuth, loadUser, requireServerAdmin, async (req, 
       // Отделен от собствения план: при собствен абонамент `source` остава неговият,
       // а грантът пак се вижда, за да знае клиентът докога е безплатният период.
       grant,
+      conflict,
       discord: {
         entitlementId: server.discordEntitlementId,
         skuId: server.discordSkuId,

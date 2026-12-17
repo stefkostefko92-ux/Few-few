@@ -233,7 +233,10 @@ router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
     // needs Premium or above.
     const tier = await getServerTier(req.params.serverId);
     const whiteLabelFields = [customBotToken, customBotName, customBotAvatar];
-    if (whiteLabelFields.some((v) => v !== undefined) && !tier.hasWhiteLabel) {
+    // К1.6 (3.18.0): без право може само да се МАХНЕ (точно "" или null) — иначе правото на изтриване
+    // се губи, когато е най-нужно. Всичко непразно (и "   ") остава качване → 403.
+    const isUpload = (v) => v !== undefined && v !== null && v !== "";
+    if (whiteLabelFields.some(isUpload) && !tier.hasWhiteLabel) {
       return res.status(403).json({
         error: "White-label custom bot requires the White-label plan.",
         code: "PREMIUM_REQUIRED", requiredPlan: "whitelabel", currentPlan: tier.plan,

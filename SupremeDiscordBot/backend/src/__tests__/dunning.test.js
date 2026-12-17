@@ -166,3 +166,83 @@ describe("устойчивост", () => {
     expect(res.errors).toHaveLength(1);
   });
 });
+
+// ─── MO2/RT2/KG — Discord сървърът не е в дунинга на стария Stripe ──────────
+// Заявката се съди с тризначната логика на SQL (NULL ≠ false): Prisma превежда
+// `{ not: "discord" }` в `<> 'discord'`, а `NOT (...)` в `NOT (...)` — и двете
+// дават NULL за ред с NULL колона, значи редът тихо изпада. Затова оценителят
+// тук връща true/false/null и пуска реда само при true.
+function sqlEval(row, where) {
+  const and = (vals) => (vals.includes(false) ? false : vals.includes(null) ? null : true);
+  const or = (vals) => (vals.includes(true) ? true : vals.includes(null) ? null : false);
+  const not = (v) => (v === null ? null : !v);
+  const field = (value, cond) => {
+    if (cond === null) return value === null || value === undefined;
+    if (cond instanceof Date || typeof cond !== "object") {
+      return value === null || value === undefined ? null : value === cond || +value === +cond;
+    }
+    const parts = [];
+    for (const [op, x] of Object.entries(cond)) {
+      if (op === "not") {
+        parts.push(x === null ? value !== null && value !== undefined : not(field(value, x)));
+      } else if (op === "lt") {
+        parts.push(value === null || value === undefined ? null : value < x);
+      } else if (op === "equals") {
+        parts.push(field(value, x));
+      } else throw new Error(`оценителят не познава ${op}`);
+    }
+    return and(parts);
+  };
+  const parts = [];
+  for (const [k, c] of Object.entries(where || {})) {
+    if (k === "AND") parts.push(and([].concat(c).map((w) => sqlEval(row, w))));
+    else if (k === "OR") parts.push(or([].concat(c).map((w) => sqlEval(row, w))));
+    else if (k === "NOT") parts.push(and([].concat(c).map((w) => not(sqlEval(row, w)))));
+    else parts.push(field(row[k], c));
+  }
+  return and(parts);
+}
+
+describe("MO2/RT2 — дунингът не сваля сървър, платен през Discord", () => {
+  const OLD = new Date("2026-01-01");
+  const stuck = (over) => ({
+    id: "x", isPremium: true, stripeStatus: "past_due", pastDueSince: OLD,
+    planSource: null, discordEntitlementId: null, ...over,
+  });
+  async function stuckWhere() {
+    await runDunningJob();
+    const call = prismaMock.server.findMany.mock.calls.find(([q]) => q?.where && JSON.stringify(q.where).includes("past_due"));
+    expect(call, "няма заявка за заседнали past_due").toBeDefined();
+    return call[0].where;
+  }
+
+  it("KG: сървър с planSource „discord“ и discordEntitlementId НЕ се избира", async () => {
+    const where = await stuckWhere();
+    expect(sqlEval(stuck({ planSource: "discord", discordEntitlementId: "e1" }), where)).not.toBe(true);
+  });
+
+  it.each([
+    ["planSource NULL", { planSource: null }],
+    ["planSource „stripe“", { planSource: "stripe" }],
+    ["planSource „discord“ без право (няма discordEntitlementId)", { planSource: "discord", discordEntitlementId: null }],
+    ["planSource NULL със стар discordEntitlementId", { planSource: null, discordEntitlementId: "e_old" }],
+  ])("%s → още се избира (NULL редовете не изпадат)", async (_n, over) => {
+    const where = await stuckWhere();
+    expect(sqlEval(stuck(over), where)).toBe(true);
+  });
+
+  it("KG: и при изпълнение — Discord сървърът не получава update, одит и ЛС", async () => {
+    // Мокът връща реда само ако заявката го пуска (същата тризначна логика).
+    const row = stuck({ id: "d1", planSource: "discord", discordEntitlementId: "e1", ownerId: "o1" });
+    prismaMock.server.findMany.mockImplementation(async ({ where }) => {
+      if (where?.grantUntil || where?.accessUntil) return [];
+      return sqlEval(row, where) === true ? [row] : [];
+    });
+    const res = await runDunningJob();
+    expect(res.downgraded).toBe(0);
+    expect(prismaMock.server.update).not.toHaveBeenCalled();
+    expect(syncServerPaidFlag).not.toHaveBeenCalled();
+    expect(auditActions()).not.toContain("PREMIUM_REVOKED_DUNNING");
+  });
+});
+

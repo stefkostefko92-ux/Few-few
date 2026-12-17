@@ -87,7 +87,7 @@ describe("ADMIN_IP_ALLOWLIST", () => {
     expect(r.status).toBe(403); expect(r.body.code).toBe("ADMIN_IP_BLOCKED");
     await new Promise((res) => setTimeout(res, 20));
     expect(prismaMock.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ action: "SECURITY_ADMIN_IP_DENIED" }) }));
-    expect(dmUser).toHaveBeenCalledWith("100000000000000001", expect.objectContaining({ title: expect.stringContaining("allowlist") }));
+    expect(dmUser).toHaveBeenCalledWith("100000000000000001", expect.objectContaining({ title: expect.stringContaining("allowlist") }), { purpose: "SECURITY_ALERT" }); // К11.2: целта е третият аргумент
   });
 });
 

@@ -28,6 +28,7 @@ import { releaseCompanion } from "../lib/game/companionOps.js";
 import { companionById, publicCompanion } from "../lib/game/companions.js";
 import { deleteSeason } from "../lib/game/seasons.js";
 import { deleteFormCascade } from "../lib/formDelete.js";
+import { openTicket } from "../lib/textAtRest.js";
 
 const router = Router();
 router.use(requireAuth, loadUser, adminIpAllowlist, requireSuperUser, requireMfa);
@@ -224,7 +225,8 @@ router.get("/support/tickets", async (req, res, next) => {
     ]);
     res.json({
       total, page: p, limit: take,
-      tickets: rows.map(({ archiveToken, ...t }) => ({ ...t, hasTranscript: !!archiveToken })),
+      // К2.4 — closeReason при покой е запечатана; към таблото излиза открита.
+      tickets: rows.map(({ archiveToken, ...t }) => ({ ...openTicket(t), hasTranscript: !!archiveToken })),
     });
   } catch (err) { next(err); }
 });

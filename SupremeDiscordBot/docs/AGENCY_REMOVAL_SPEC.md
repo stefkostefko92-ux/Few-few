@@ -12,6 +12,16 @@ that have agency seat now should be moved to white label premium.“
 | в | Старите Agency данни | „Delete all of it on deploy“ — таблицата `agencies` и редовете в `payment_logs` с `agencyId` се трият (фактурите остават в Stripe) |
 | г | Ръчно създадени (подарени) агенции | „Same rule as paid seats“ — безплатно 30 дни след деплоя, после Discord или Free |
 
+**Решение на собственика (17.12.2026, дословно):** „There aren't real clients for now, so we can replay today. Use everything the way agents suggest. We have to deploy asap.“
+Следствия:
+
+- Няма действащи клиенти → 3.18.0 се деплойва **в деня на сливането**, без 14-дневното известие по
+  Terms §16 / EULA 18.2 и без 30-дневното по DPA 4.3 — няма кого да уведомим. Правилото остава за
+  бъдещи промени. Новите текстове влизат в сила в деня на деплоя; в черновете няма заместител за дата.
+- **Brevo:** условието на DPA 4.3 няма адресат, затова пощата може да се включи (`BREVO_API_KEY`),
+  щом проследяването в акаунта на Brevo е изключено. Това е решение на собственика, не правен съвет.
+- Всеки друг отворен въпрос от ревюто се решава както го предложиха агентите (MO3, RT1, VP5 по-долу).
+
 Карта на всички засегнати места: workflow `agency-removal-map` (5 агента: Кодаджията, Продавача,
 Дискорджията, Качествения, Правния Разбирач), 17.12.2026. Ядро по `tools/agents/core-map.mjs`:
 пари + схема → тестове първо, собственикът чете тестовете преди сливането.
@@ -60,6 +70,10 @@ that have agency seat now should be moved to white label premium.“
   `targetId=<agencyId>`, `metadata={ agencyId, subscriptionId, status, paidThrough, alreadyEnding }`.
 - **А7** Грешка за един абонамент не спира останалите. Накрая: има ли поне една грешка → изход ≠ 0,
   списък на неуспешните абонаменти, миграцията не тръгва (`set -e` в entrypoint-а).
+  - `resource_missing` или 404 при `subscriptions.retrieve` **не е грешка**: абонаментът вече е
+    приключил (го няма в Stripe). Действие `ended`, без `paidThrough`, одит ред със `status: "missing"`
+    (по модела на `cancelSubscriptionNow`, `routes/stripe.js:468`). Мрежова грешка и 5xx спират, както
+    досега. Така изтрит или тестов абонамент в жива база не блокира деплоя безкрайно.
 - **А8** Повторно пускане е безопасно: вече насрочен абонамент не се пипа второ, одит редът казва
   `alreadyEnding: true`.
 - **А9** Кодът **никога** не прави refund, не таксува и не отменя веднага в тази стъпка.
@@ -149,6 +163,14 @@ that have agency seat now should be moved to white label premium.“
     `min(lines[].period.start) < paidThrough`. Резултат: одит `AGENCY_LEGACY_PAYMENT_COVERED`, без аларма.
   - Иначе: одит `AGENCY_LEGACY_PAYMENT_UNCOVERED` + `alertOwner`. Текстът казва, че има плащане без
     права и че refund-ът е в Stripe Dashboard. Кодът не връща пари (решение б).
+  - **Плащане по просрочена агенционна фактура без грант** (абонамент в `past_due|unpaid|incomplete`
+    към деня на sunset: `paidThrough` = сега, а миграцията не дава грант, защото няма платен период)
+    не е „покрито“. Покритието иска и сървър с `grantRef = <subscriptionId>`. Без грант плащането е
+    `UNCOVERED` и вдига аларма към собственика, който връща парите ръчно в Stripe Dashboard.
+  - **Решено (MO3, 17.12.2026):** при sunset отворените фактури на `past_due|unpaid|incomplete`
+    агенционни абонаменти се **анулират** (`invoices.voidInvoice`). Анулирането не е refund и не е
+    такса. Така Terms 5.3b („не се таксува повече“) е вярно. Алармата за `UNCOVERED` остава за
+    плащане, което вече е минало.
 - **Д3** `customer.subscription.updated|deleted`, `invoice.payment_failed`,
   `invoice.payment_action_required` за агенционен абонамент → само одит `AGENCY_LEGACY_EVENT`
   (`metadata={ type, subscriptionId, status }`), 200. Без ЛС към клиента, без права.
@@ -558,8 +580,10 @@ that have agency seat now should be moved to white label premium.“
   - инциденти със сигурността, които засягат данните (DPA 7.3, GDPR чл. 34);
   - съществени промени в Terms/EULA/DPA и в плановете.
   - Без маркетинг.
-- **К17.5** Brevo влиза в Privacy §5 и DPA 4.2 като **планиран** подизпълнител. Пощата е изключена, докато
-  собственикът не сложи ключа след 30-дневното известие по DPA 4.3.
+- **К17.5** Brevo влиза в Privacy §5 и DPA 4.2 като подизпълнител. Пощата е изключена, докато
+  собственикът не сложи ключа. Заради решението от 17.12.2026 (няма действащи клиенти) 30-дневното
+  известие по DPA 4.3 няма адресат: ключът се слага при деплоя, **щом проследяването в акаунта на Brevo
+  е изключено**.
 
 ### К18. Текстове (C3, C6, C7, C8, PL6, PL9, PL10, CC5, CC6, MO2, MO5, MO6, N1)
 
@@ -599,8 +623,12 @@ that have agency seat now should be moved to white label premium.“
   - няма „паритет по конструкция“ без изключението за стария Stripe и К14;
   - датата „11.09.2026“ на Developer Policy е махната (непотвърдена).
 - **К18.10** Privacy §13 няма „constitutes acceptance“.
-  - Промените в EULA и Terms влизат в известието от `NOTICE_3.18.0.md` с ≥ 14 дни.
-  - Промените в DPA (имейл канал, Brevo, срокове) искат 30 дни по DPA 12.3 и 4.3. Те са за юриста.
+  - Промените в EULA и Terms влизат в сила в деня на деплоя (няма действащи клиенти, 17.12.2026);
+    известието от `NOTICE_3.18.0.md` остава образец. 14-те дни по Terms §16 / EULA 18.2 важат за бъдещи промени.
+  - Промените в DPA (имейл канал, Brevo, срокове): 30-те дни по DPA 12.3 и 4.3 също важат за бъдещи
+    промени; сега няма кого да уведомим.
+  - „Last updated“ на Privacy, Terms и EULA е „17 December 2026“ (сверено в `PrivacyPage.jsx:11`,
+    `TermsPage.jsx:11`, `EulaPage.jsx:16`).
 - **К18.11** Новите текстове в таблото и в бота са на 8 езика (паритет на ключовете).
   - Правните низове ги превежда Преводача.
   - Носител на език ги преглежда (за собственика).
@@ -640,18 +668,158 @@ that have agency seat now should be moved to white label premium.“
 - `instrument.js`: `sentryOptions()`, `scrubEvent(event)`.
 - `services/roundRobin.js`: `pickNextAssignee(serverId, botToken, { supportRoleIds })`.
 
+### Уточнения след тестовете К (17.12.2026)
+
+Тестовете (601, от които 518 червени преди кода) заковаха тези форми. Те са част от договора.
+
+- **К1.**
+  - `errors` е число или масив.
+  - `errors > 0` или хвърлена грешка → `captureException`; пулсът е `JOB_OK_WHITELABEL…`.
+  - Срокът от средата: нечислов → 28, отрицателен → 1, над 30 → 30.
+  - Махнат бот отпреди ≥ срока без записан `idleSince` се унищожава **в същия пуск**, и при платен план.
+  - Одитът минава през `prisma.auditLog.create` и носи id-то на сървъра (`serverId` или `targetId`).
+  - Странирането е `take ≤ 500`, `orderBy id asc`.
+- **К1.6** Без право може само да се махне токенът. Непразно име или аватар → 403.
+- **К16.1** зачиства токена, името и аватара. **К1.7** зачиства и петте `customBot*` колони.
+- **К16.2** е един `server.updateMany({ where: { ownerId: uid, … } })`.
+- **К16.3** Отговорът е на английски и казва „Discord ID“, „server“ и „own…“.
+- **К2.**
+  - `openTicketMessages(ticket)` → копие на тикета.
+  - `enc1:` с грешна форма е стар текст.
+  - Неотворим елемент на `attachments` не излиза като `enc1:`.
+  - Скриптът е `backend/scripts/seal-at-rest.mjs`, с `import.meta.url` и `process.exitCode`.
+  - Един пуск на `runAtRestBackfill` обхожда цялата таблица по курсора. Условният запис е Prisma
+    `updateMany` с всяка записвана колона и старата ѝ стойност в `where`; `updatedAt` се подава изрично.
+  - Грешка от базата не влиза в лога с текста си.
+- **К3.2** Гейтът е по handler: стойност от `server.update` (или `...rest` от нея) не стига до `res.json` без `adminServerView`.
+- **К4.2**
+  - Изход без вход не трие нищо.
+  - Трие се с `delete` или `deleteMany`: по `id` при нова сесия, по `userId` при стара.
+  - Грешка на хранилището → пак `200 { ok: true }`.
+- **К4.3** На английски редът за „Discord OAuth2 tokens“ казва „deleted“, „log out“ и „account deletion“, без „revoke“.
+- **К5.**
+  - Във всеки маршрут изтеклият токен дава точно същия отговор като грешния.
+  - `ensureArchiveToken` с низ чете `archiveTokenExpiresAt` през `findUnique`.
+  - `null` → изтекъл → подмяна.
+- **К7.1** `sentryOptions()` работи и без `SENTRY_DSN`. Заглавките се сравняват без значение от регистъра.
+- **К8.1** Форматът остава в `backend/src/index.js`, между `morgan.token(` и `app.use(morgan(`.
+- **К9.2**
+  - `https://example.com/h` → `https://example.com/••••`.
+  - Неотворим адрес → празен преглед.
+  - `POST` и `PUT` винаги връщат `urlPreview`.
+- **К11.**
+  - Получателите:
+    - `PAYMENT_FAILED`, `PREMIUM_OFF_DUNNING` и `SCA_REQUIRED` → `server_owner`;
+    - `SLA_BREACH` → `ticket_assignee_or_owner`;
+    - `SECURITY_ALERT` → `main_owner`.
+  - Формата: `DM_PURPOSES[KEY].recipient`; картата е дълбоко замразена.
+  - Назначен тикет → само назначеният (както праща `scheduler.js`).
+  - Тикет от чужд сървър, липсващ `serverId`/`ticketId` или непознат сървър → `dm_recipient_mismatch`.
+  - Целта пътува като `purpose` в тялото на `/internal/dm-user`.
+  - Ботът приема точно ключовете на backend `DM_PURPOSES`.
+  - Недостъпен получател остава `200 { ok:false, reason:'dm_unreachable' }`.
+  - Масив или ключ от прототипа като embed → 400.
+- **К10.**
+  - Форма → само нейните роли (без наследяване от панела).
+  - Отговор без `roles` при зададени роли → прескача.
+- **К12.**
+  - Таванът от 2000 ms важи и за бутона `ticket:` (запас 200 ms).
+  - „Бавно“ е ключът `tkt.slow` до 1900 ms.
+  - Контекстните менюта правят ефимерен `deferReply` още на 0 ms.
+  - `/tag use` не прави публичен defer преди проверката.
+- **К13.2** Важи за всеки файл с адрес на Discord API, вкл. `roundRobin.js` през `discordRequest`.
+- **К14.**
+  - `ensureManageOnlyConfiguration` връща id или обект с `.id`.
+  - Грешка от Stripe → `PortalUnavailableError`.
+  - Гледат се **включените** функции.
+  - Липсваща `subscription_update` е негодна.
+  - Кешът е по `Date`.
+- **К15.3** Един одит на entitlement id на UTC ден. `conflict` е truthy или `null`.
+- **К17.**
+  - „Платен“ = ефективно платен по `effectivePremiumWhere`, грантът включен.
+  - Получателите се избират с `server.findMany`/`user.findMany`, без суров SQL.
+  - Дублите се махат по собственик и по адрес, без значение от регистъра.
+  - `MAIL_FROM` е обикновен адрес.
+  - Изключена поща + `dryRun` → 200 с `recipients`, без пращане.
+  - Маршрутът е в рутерите на `/api/admin`.
+  - Картата е в `AdminOpsTabs.jsx` (`api.post('/admin/notices')`, „Count“ и „Send“, `MAIL_DISABLED`).
+- **Табло.** Ключовете са `settings.rr.supportOnly` (EN съдържа „support role“) и `premium.conflictStripe`
+  („Stripe“ и „Discord“). В другите 7 езика стойностите са различни от английската.
+- **К6.1** Паролата е `--requirepass "$$REDIS_PASSWORD"`. Стартът е през `docker-entrypoint.sh redis-server`;
+  `exec redis-server` е забранен. Няма `${REDIS_PASSWORD` в `command`/`entrypoint`.
+- **К18.**
+  - Всеки ред „Retention period“ в ROPA цитира код в обратни апострофи или казва „no automatic deletion“.
+  - Каталогът казва „two buttons“ на всеки език.
+  - Privacy казва за токена „30 days“; изтриването на 28-ия ден е в рамките на обещанието.
+  - Цените съдържат „indicative“, „binding“, „local currency“, „VAT“, €4.99 и €9.99.
+  - Подсказките „cancel …“ сочат Discord.
+  - Браузърът и препращачът в текстовете за логовете се споменават само с отрицание.
+- **К19.** Папката завършва на `_v66_compliance`. Двете нови колони са nullable (безопасни при връщане).
+
 ## Ред на деплоя (един релийз)
 
 1. Преди деплоя собственикът пуска заявката от `NOTICE_3.18.0.md` и пази изхода (данните изчезват).
 2. `fetch-deploy.sh` → `autodeploy.sh` прави криптирания дъмп преди деплоя (3.17.1).
+   - **2а.** `deploy.sh` след билда и ПРЕДИ `docker compose up -d` пуска проверката само за четене
+     `agency-sunset.mjs --check` (А1–А3 и `subscriptions.retrieve` от А4, без `update`, без запис в
+     базата и в Stripe). Липсва ли `STRIPE_SECRET_KEY` при поне един Stripe абонамент или Stripe не
+     отговаря, `deploy.sh` спира с изход 1 и старите контейнери не са пипани. **Автоматичен откат няма**:
+     провалът се хваща преди подмяната, а не се връща след нея. Насрочването в Stripe остава в
+     entrypoint-а (А4), а не в `deploy.sh`.
 3. Backend контейнерът:
-   - `agency-sunset.mjs` → грешка = контейнерът не тръгва, health пада, кодът се връща;
-     миграцията не е пускана, данните са цели;
+   - `agency-sunset.mjs` в entrypoint-а → грешка = контейнерът не тръгва, миграцията не е пускана,
+     данните са цели. Към този момент старите контейнери вече са спрени, затова провалът се хваща
+     **по-рано** (стъпка 2а);
    - `prisma migrate deploy` (v65 в една транзакция);
    - проверка на схемата;
    - старт.
 4. Ботът тръгва след здрав backend (`depends_on: service_healthy`). Белите ботове се вдигат през гранта.
-5. Собственикът праща известието в деня на деплоя. Безплатният период е ≥ 30 дни от миграцията.
+5. Известие не се праща: няма действащи клиенти (решение на собственика, 17.12.2026), затова деплоят е в деня на сливането. Правилото за 14 дни (Terms §16, EULA 18.2) и 30 дни (DPA 4.3) остава за бъдещи промени. Безплатният период на гранта е ≥ 30 дни от миграцията.
+6. Миграция `20261223000000_v67_audit_free_text` (RT1, пише я Дискорджията) при деплоя заменя стария открит
+   текст в одита с флаг: `reason` на `TICKET_CLOSED`/`AUTO_CLOSED` и `note` на
+   `APPLICATION_APPROVED`/`APPLICATION_DENIED`. Свободният текст на потребителите не остава в `audit_logs`.
+7. Контейнерният nginx записва истинския IP на клиента (`set_real_ip_from`, VPS-аджията), затова
+   изречението за IP в `PrivacyPage.jsx:171` е вярно. Препоръка към хоста: `access_log off` за домейна на Supreme.
+
+## Откат
+
+**Правило.** След успешна `v65_agency_removal` (`_prisma_migrations.finished_at IS NOT NULL`) откат на
+КОДА към <3.18.0 не се поддържа. Миграцията трие `agencies`, `servers.agencyId` и
+`payment_logs.agencyId`, а проверката на схемата в 3.17.1 пада върху тази разлика. Пътят е само
+hotfix 3.18.x напред. `SKIP_SCHEMA_CHECK=1` не е откат: сървърът тръгва, но заявките към сървър гърмят с P2022.
+
+**Единственият друг път назад:** restore на pre-deploy дъмпа (стъпка 2) заедно с 3.17.1. Това значи да
+приемем загубата на всички записи след деплоя (тикети, плащания, одит) и последиците по-долу (насрочените
+абонаменти в Stripe).
+
+**Ред при провал на v65 или v66:**
+
+1. Преди всяко действие по подсказката за откат на `autodeploy.sh` провери дали миграцията още тече
+   (прозорецът на `deploy.sh` е 120 s и не знае това):
+   ```bash
+   docker logs supremebot_backend 2>&1 | grep '\[entrypoint\]' | tail
+   docker exec supremebot_postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT migration_name, finished_at, rolled_back_at FROM _prisma_migrations ORDER BY started_at DESC LIMIT 3;"'
+   ```
+2. Стъпка 3 на деплоя вече е насрочила Stripe абонаментите за край без грант. Кои сме насрочили ние:
+   ```sql
+   SELECT "targetId", metadata->>'subscriptionId', metadata->>'paidThrough' FROM audit_logs WHERE action='AGENCY_SUNSET_SCHEDULED' AND (metadata->>'alreadyEnding')='false';
+   ```
+   Hotfix 3.18.x трябва да е деплойнат **преди най-ранния `paidThrough`**. `agencies."accessUntil"` е
+   записан с `GREATEST`, затова по-късна v65 пак дава гранта. Ако срокът не се удържи, собственикът
+   решава дали да върне подновяването в Stripe Dashboard.
+3. При P3009 (следващият `migrate deploy` отказва заради неуспешния запис) маркирай записа така
+   САМО след като логът на контейнера потвърди, че транзакцията е завършила с `ROLLBACK`:
+   ```bash
+   docker compose run --rm --no-deps --entrypoint npx backend prisma migrate resolve --rolled-back 20261221000000_v65_agency_removal
+   ```
+   Не е ли потвърден `ROLLBACK`, не пускай командата.
+4. Списъкът с насрочените абонаменти се пише и в лога на контейнера (ред по ред), за да не зависи
+   откатът от базата, която може да е възстановена от дъмпа.
+
+Подсказката за откат е направена в `deploy/autodeploy.sh` (`supreme_rollback_hint`; тест
+`tools/vps/supreme-318-deploy.test.mjs`): проверява `_prisma_migrations` за
+`20261221000000_v65_agency_removal` с `finished_at IS NOT NULL` и тогава печата горното правило
+вместо командата за откат на кода; `SKIP_SCHEMA_CHECK=1` не се предлага.
 
 ## Извън обхвата
 
@@ -665,6 +833,9 @@ that have agency seat now should be moved to white label premium.“
 
 - Юрист: §10 като основание за край на план, „валиден до отмяна“, B2B и потребители, текстът на
   известието, 14-те дни за промяна на Terms (§16).
+- Собственик: анулират ли се отворените агенционни фактури при sunset, или остава само алармата (Д2).
+  Terms 5.3b не се пипа. Юристът одобрява текста.
+- Собственик: `agency-sunset.mjs` в `deploy.sh` само чете (`--check`) или и насрочва (VP1).
 - Счетоводител: 7 или 10 години пазене на платежните записи (ЗСч чл. 12). Решение в е изтриване на
   нашите копия; оригиналните фактури остават в Stripe.
 - Stripe Dashboard: конфигурацията на портала да няма агенционни продукти (`stripe-setup.sh:168-175`).

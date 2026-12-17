@@ -4,7 +4,9 @@
 // instead of re-typing the same answer for every ticket.
 import { MessageFlags, SlashCommandBuilder } from "discord.js";
 import { getTags, createTag, deleteTag, useTag, getServer } from "../utils/api.js";
-import { isStaffMember, isStaffForAutocomplete } from "../utils/staffCheck.js";
+import { isStaffForAutocomplete, staffVerdict, STAFF_SLOW, STAFF_SLOW_MS } from "../utils/staffCheck.js";
+import { budgetLeft } from "../utils/panelCache.js";
+import { t, resolveLangSync } from "../i18n/index.js";
 import { friendlyError } from "../utils/friendlyError.js";
 import { BRAND } from "../utils/colors.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
@@ -67,12 +69,18 @@ export default {
   async execute(interaction) {
     const sub = interaction.options.getSubcommand();
 
+    // К12.2: проверката за екип е под таван (1800 ms, но не над остатъка от бюджета
+    // на взаимодействието) за ВСИЧКИ подкоманди, ПРЕДИ какъвто и да е defer —
+    // /tag use е публичен и defer без Ephemeral би направил отказа публичен.
+    const verdict = await staffVerdict(interaction, { maxMs: budgetLeft(interaction, STAFF_SLOW_MS) });
+    if (verdict === STAFF_SLOW) {
+      return interaction.reply({ content: t("tkt.slow", resolveLangSync(interaction)), flags: MessageFlags.Ephemeral });
+    }
+    if (verdict !== true) return denyStaff(interaction);
+
     if (sub === "use") {
       return handleUse(interaction, interaction.options.getString("name"));
     }
-
-    // add/remove/list are staff-only management actions.
-    if (!(await isStaffMember(interaction))) return denyStaff(interaction);
 
     if (sub === "add") return handleAdd(interaction);
     if (sub === "remove") return handleRemove(interaction);
@@ -82,10 +90,8 @@ export default {
 
 async function handleUse(interaction, name) {
   // Posting a saved reply in the channel is the actual support answer to the
-  // user, not a bot reply — never ephemeral, must be gated like the other
-  // ticket-response actions.
-  if (!(await isStaffMember(interaction))) return denyStaff(interaction);
-
+  // user, not a bot reply — never ephemeral. Проверката за екип е в execute()
+  // (преди този публичен defer).
   await interaction.deferReply();
   let tag;
   try {

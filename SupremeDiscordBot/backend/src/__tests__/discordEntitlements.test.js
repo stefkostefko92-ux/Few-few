@@ -49,8 +49,25 @@ describe("POST /entitlement — grant", () => {
       where: { id: "g1" },
       // K2 (решение на собственика 16.12.2026): покупката пази избрания срок — без
       // `archiveRetentionDays` в записа; „без срок“ е избор в таблото.
-      data: { isPremium: true, plan: "premium", planSource: "discord", discordEntitlementId: "ent1", discordSkuId: "sku_prem", paidAccessEndedAt: null },
+      data: { isPremium: true, plan: "premium", planSource: "discord", discordEntitlementId: "ent1", discordSkuId: "sku_prem", paidAccessEndedAt: null, pastDueSince: null },
     });
+  });
+
+  it("RT2: право през Discord чисти стария Stripe маркер pastDueSince (нощният dunning не сваля платения план)", async () => {
+    // Мъртъв Stripe абонамент (canceled) с останал pastDueSince от закъсняло легаси събитие.
+    prismaMock.server.findUnique.mockResolvedValue({
+      id: "g1", plan: "free", planSource: "stripe", stripeSubscriptionId: "sub_old", stripeStatus: "canceled",
+      pastDueSince: new Date("2026-11-01T00:00:00.000Z"), discordEntitlementId: null, archiveRetentionDays: 30,
+    });
+
+    const res = await authed("post", "/api/discord/entitlement").send({
+      type: "create",
+      entitlement: { id: "ent9", skuId: "sku_wl", guildId: "g1", userId: "u1", endsAt: null },
+    });
+
+    expect(res.status).toBe(200);
+    expect(prismaMock.server.update).toHaveBeenCalledTimes(1);
+    expect(prismaMock.server.update.mock.calls[0][0].data).toMatchObject({ planSource: "discord", pastDueSince: null });
   });
 
   it("сървър, чийто Discord план е изтекъл (plan free), при нов абонамент пази срока си", async () => {
@@ -79,7 +96,8 @@ describe("POST /entitlement — grant", () => {
 
   it("ignores a Stripe-provisioned server (never overwrites a paying Stripe customer)", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
-      id: "g1", plan: "whitelabel", planSource: "stripe", stripeSubscriptionId: "sub_1", discordEntitlementId: null,
+      // К15.1 — „плащащ“ = жив статус; без stripeStatus абонаментът е мъртъв и не блокира.
+      id: "g1", plan: "whitelabel", planSource: "stripe", stripeSubscriptionId: "sub_1", stripeStatus: "active", discordEntitlementId: null,
     });
 
     const res = await authed("post", "/api/discord/entitlement").send({

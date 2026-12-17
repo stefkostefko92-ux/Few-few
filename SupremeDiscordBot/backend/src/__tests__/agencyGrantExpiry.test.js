@@ -298,3 +298,35 @@ describe("Г5 — агенционните части на метлата изч
     expect(actions.filter((a) => a.startsWith("AGENCY_"))).toEqual([]);
   });
 });
+
+// ─── QT3 — устойчивост на метлата на изтеклите грантове ─────────────────────
+// Заместник на изтрития тест от premiumSync.test.js („провал по ЕДИН сървър НЕ
+// спира синхрона на останалите“): вътрешният try/catch в цикъла на гранта е
+// единственото, което пази s2, когато s1 гърми.
+describe("QT3 — провал по един грант не спира останалите", () => {
+  it("tx.server.update хвърля P2025 за s1 → грешка за s1, s2 е обработен, grantExpired = 1", async () => {
+    grantRows = [expiredGrant({ id: "s1" }), expiredGrant({ id: "s2" })];
+    tx.server.update.mockRejectedValueOnce(new Error("P2025"));
+
+    const result = await runDunningJob();
+
+    expect(result.errors).toEqual([{ serverId: "s1", error: "P2025" }]);
+    expect(result.grantExpired).toBe(1);
+    expect(tx.server.update.mock.calls.map((c) => c[0].where.id)).toEqual(["s1", "s2"]);
+    expect(syncServerPaidFlag.mock.calls.map((c) => c[0])).toEqual(["s2"]);
+    expect(reconcileWhitelabel).toHaveBeenCalledTimes(1);
+  });
+
+  it("syncServerPaidFlag хвърля за s1 (транзакцията се връща) → грешка за s1, s2 е обработен", async () => {
+    grantRows = [expiredGrant({ id: "s1" }), expiredGrant({ id: "s2" })];
+    syncServerPaidFlag.mockRejectedValueOnce(new Error("sync failed"));
+
+    const result = await runDunningJob();
+
+    expect(result.errors).toEqual([{ serverId: "s1", error: "sync failed" }]);
+    expect(result.grantExpired).toBe(1);
+    expect(tx.server.update.mock.calls.map((c) => c[0].where.id)).toEqual(["s1", "s2"]);
+    expect(syncServerPaidFlag.mock.calls.map((c) => c[0])).toEqual(["s1", "s2"]);
+  });
+});
+

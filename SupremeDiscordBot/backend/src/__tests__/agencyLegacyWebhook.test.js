@@ -119,10 +119,12 @@ const sunsetRow = {
 };
 
 /** Има одит ред AGENCY_SUNSET_SCHEDULED: отговаря само на заявка по това действие. */
-function sunsetAuditRowExists() {
+function sunsetAuditRowExists({ grant = true } = {}) {
   const matches = (args) => JSON.stringify(args?.where ?? {}).includes("AGENCY_SUNSET_SCHEDULED");
   prismaMock.auditLog.findFirst.mockImplementation(async (args) => (matches(args) ? sunsetRow : null));
   prismaMock.auditLog.findMany.mockImplementation(async (args) => (matches(args) ? [sunsetRow] : []));
+  // MO3 — обичайното състояние след sunset: миграцията е дала грант с grantRef = абонамента.
+  prismaMock.server.count.mockImplementation(async ({ where } = {}) => (grant && where?.grantRef === "sub_ag" ? 1 : 0));
 }
 
 /** Минимален Stripe ListObject: чете се като `.data`, `autoPagingToArray()` или `for await`. */
@@ -816,3 +818,34 @@ describe("Д7 · няма достъп до prisma.agency", () => {
     expect(res.status).toBe(200);
   });
 });
+
+// ═════════════════════════════════════════════════════════════════════════════
+// MO3 — плащане по просрочена агенционна фактура без грант НЕ е покрито
+// ═════════════════════════════════════════════════════════════════════════════
+// За past_due/unpaid sunset пише платено-до = „сега“, затова периодът на старата
+// просрочена фактура почва преди него. Но агенция, свалена от стария дунинг,
+// няма грант (v65 иска active или бъдещ accessUntil) — парите се вземат без
+// права. Покрито е само ако има сървър с grantRef = абонамента.
+describe("MO3 · покрито плащане иска и грант", () => {
+  it("MO3: sunset ред има, периодът почва преди платено-до, но няма сървър с grantRef → UNCOVERED и аларма", async () => {
+    sunsetAuditRowExists({ grant: false });
+    const res = await fire("invoice.paid", agencyInvoice([unix(PAID_THROUGH) - 5 * DAY]));
+
+    expect(res.status).toBe(200);
+    expect(prismaMock.server.count).toHaveBeenCalledWith({ where: { grantRef: "sub_ag" } });
+    expect(auditActions()).toContain("AGENCY_LEGACY_PAYMENT_UNCOVERED");
+    expect(auditActions()).not.toContain("AGENCY_LEGACY_PAYMENT_COVERED");
+    expect(alertOwner).toHaveBeenCalledTimes(1);
+    expect(canceledSubscriptionIds()).toEqual(["sub_ag"]);
+  });
+
+  it("MO3: същото, но с грант → COVERED и без аларма (контрола)", async () => {
+    sunsetAuditRowExists({ grant: true });
+    const res = await fire("invoice.paid", agencyInvoice([unix(PAID_THROUGH) - 5 * DAY]));
+
+    expect(res.status).toBe(200);
+    expect(auditActions()).toContain("AGENCY_LEGACY_PAYMENT_COVERED");
+    expect(alertOwner).not.toHaveBeenCalled();
+  });
+});
+

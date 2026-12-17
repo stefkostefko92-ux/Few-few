@@ -160,6 +160,9 @@ model Server {
   // v51 — пауза на white-label бота от админ конзолата. Докато е зададено,
   // /bot/server/:id/token връща null и реконсилиацията НЕ го вдига отново.
   customBotPausedAt         DateTime?
+  // 3.18.0 (К1.1) — от кога сървърът е без право на White-label (или е без бот); от тук тече срокът
+  // за унищожаване на токена (jobs/whitelabelToken.js).
+  customBotIdleSince        DateTime?
   // ─── v3.0 Discord native monetization (Premium Apps entitlements) ─────────
   // When a server is upgraded via Discord's own subscription SKUs, we record
   // the entitlement so ENTITLEMENT_DELETE can revoke access. SKU → plan mapping
@@ -597,6 +600,8 @@ model Ticket {
   // Unguessable token required to view the public archive page — cuids are
   // not secrets and transcript HTML contains PII.
   archiveToken            String?
+  // 3.18.0 (К5) — до кога линкът към транскрипта важи; null = изтекъл.
+  archiveTokenExpiresAt   DateTime?
   closedAt                DateTime?
   closeReason             String?
   // ─── v1.5 TicketTool-style additions ─────────────────────────────────────────

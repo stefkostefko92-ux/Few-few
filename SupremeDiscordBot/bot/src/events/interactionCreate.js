@@ -14,10 +14,10 @@ import { friendlyError } from "../utils/friendlyError.js";
 import { BRAND, SUCCESS, DANGER, WARNING, INFO } from "../utils/colors.js";
 import { priorityField } from "../utils/priority.js";
 import { startSetupWizard, handleSetupComponent } from "../commands/setup.js";
-import { isStaffMember } from "../utils/staffCheck.js";
+import { staffVerdict, STAFF_SLOW } from "../utils/staffCheck.js";
 import { t, resolveLang, resolveLangSync, resolveLangForGuild } from "../i18n/index.js";
 import { roleAssignabilityReason } from "../utils/reactionRoles.js";
-import { loadPanel, capped, TIMED_OUT, PRE_ACK_CAP_MS } from "../utils/panelCache.js";
+import { loadPanel, capped, TIMED_OUT, PRE_ACK_CAP_MS, startBudget, budgetLeft } from "../utils/panelCache.js";
 import { closeTicket, reopenTicketChannel, CLOSE_REASON_MAX } from "../utils/ticketLifecycle.js";
 import { logTicketEvent, parseColor } from "../utils/ticketLog.js";
 import { describeTicketError, limitText, describeActionConflict } from "../utils/ticketErrors.js";
@@ -39,7 +39,7 @@ const BLACKLIST_CACHE_TTL = 60 * 1000; // 1 минута
 // Т13: заявката пред първия отговор е с ТАВАН (2 s) — Discord дава 3 s, а axios
 // чака 10. При изтичане пропада „отворено“ (както и при срив на бекенда), а
 // заявката довършва и пълни кеша за следващия път.
-async function isBlacklistedCached(userId) {
+async function isBlacklistedCached(userId, ms = PRE_ACK_CAP_MS) {
   const now = Date.now();
   const cached = blacklistCache.get(userId);
   if (cached && cached.expiresAt > now) return cached.blacklisted;
@@ -48,7 +48,21 @@ async function isBlacklistedCached(userId) {
     return blacklisted;
   });
   lookup.catch(() => {}); // късен отказ след тавана не бива да е unhandled
-  return capped(lookup, PRE_ACK_CAP_MS, false).catch(() => false);
+  return capped(lookup, ms, false).catch(() => false);
+}
+
+// К12.1: панелът се тегли ЗАЕДНО с черния списък (не след него), за да не се
+// събират две изчаквания. `loadPanel` дедуплицира — handlePanelButtonClick взема
+// същото обещание.
+function prefetchPanel(interaction) {
+  try {
+    const id = interaction.customId;
+    if (!id || !interaction.guildId) return;
+    let panelId = null;
+    if (id.startsWith("panel_button:") || id.startsWith("panel_select:")) panelId = id.split(":")[1];
+    else if (id === "panel_select_multi") panelId = String(interaction.values?.[0] || "").split(":")[0];
+    if (panelId) loadPanel(panelId, interaction.guildId).catch(() => {});
+  } catch { /* предварителното теглене е по желание */ }
 }
 
 // Т9: черният списък важи за ВСЕКИ път на отваряне на тикет/кандидатура — не само
@@ -61,7 +75,7 @@ function isOpeningComponent(interaction) {
   return id === "panel_select_multi" || OPENING_PREFIXES.some((p) => id.startsWith(p));
 }
 export async function preflight(interaction) {
-  if (!(await isBlacklistedCached(interaction.user.id))) return true;
+  if (!(await isBlacklistedCached(interaction.user.id, budgetLeft(interaction)))) return true;
   await interaction.reply({
     content: t("error.blacklisted", resolveLangSync(interaction)),
     flags: MessageFlags.Ephemeral,
@@ -79,6 +93,7 @@ export default {
   name: "interactionCreate",
   once: false,
   async execute(interaction) {
+    startBudget(interaction); // К12.1: един бюджет преди първия отговор
     try {
       // ── Slash Commands + Context Menus (Message/User) ──────────────────────
       // v2.9: context menu commands share the exact same command.execute(interaction)
@@ -126,7 +141,10 @@ export default {
       }
 
       // ── Т9: един preflight за всеки път на отваряне (blacklist) ────────────
-      if (isOpeningComponent(interaction) && !(await preflight(interaction))) return;
+      if (isOpeningComponent(interaction)) {
+        prefetchPanel(interaction);
+        if (!(await preflight(interaction))) return;
+      }
 
       // ── Panel Buttons ───────────────────────────────────────────────────────
       if (interaction.isButton() && interaction.customId.startsWith("panel_button:")) {
@@ -341,7 +359,7 @@ async function handlePanelButtonClick(interaction, panelId, buttonId) {
   // довършваме по СЪЩАТА заявка — без втора.
   const pending = loadPanel(panelId, interaction.guildId);
   pending.catch(() => {});
-  let loaded = await capped(pending.then((p) => ({ panel: p }), (error) => ({ error })), PRE_ACK_CAP_MS, TIMED_OUT);
+  let loaded = await capped(pending.then((p) => ({ panel: p }), (error) => ({ error })), budgetLeft(interaction), TIMED_OUT);
   let deferred = false;
   if (loaded === TIMED_OUT) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => {});
@@ -587,14 +605,16 @@ export async function handleCreateTicketFromMessageContextMenu(interaction) {
 // User context menu: "Open ticket for user" — staff-only. Opens a ticket AS
 // the target user (creator identity), noting who actually opened it.
 export async function handleOpenTicketForUserContextMenu(interaction) {
-  if (!(await isStaffMember(interaction))) {
-    return interaction.reply({
-      content: "❌ You need Manage Messages permission (or a support role) to open a ticket for someone else.",
-      flags: MessageFlags.Ephemeral,
-    });
-  }
-
+  // К12.2: ефимерният defer е ПЪРВО (на 0 ms); проверката за екип е под таван и
+  // отговаря през editReply (след defer `reply` хвърля).
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  // DC3: след deferReply имаме 15 минути — без budgetLeft (бавен черен списък не бива да капе проверката
+  // до 0 ms); таванът си остава STAFF_SLOW_MS = 1800.
+  const verdict = await staffVerdict(interaction);
+  if (verdict === STAFF_SLOW) return interaction.editReply(t("tkt.slow", resolveLangSync(interaction)));
+  if (verdict !== true) {
+    return interaction.editReply("❌ You need Manage Messages permission (or a support role) to open a ticket for someone else.");
+  }
 
   let panels;
   try {
@@ -683,14 +703,15 @@ export async function routeFormOnlyPanel(interaction, panel) {
 // Message context menu: "Reply with tag" — staff-only. Posts a saved canned
 // response (top 25 by usageCount) into the channel the target message is in.
 export async function handleReplyWithTagContextMenu(interaction) {
-  if (!(await isStaffMember(interaction))) {
-    return interaction.reply({
-      content: "❌ You need Manage Messages permission (or a support role) to use canned responses.",
-      flags: MessageFlags.Ephemeral,
-    });
-  }
-
+  // К12.2: като горното меню — defer пръв, после проверката под таван.
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  // DC3: след deferReply имаме 15 минути — без budgetLeft (бавен черен списък не бива да капе проверката
+  // до 0 ms); таванът си остава STAFF_SLOW_MS = 1800.
+  const verdict = await staffVerdict(interaction);
+  if (verdict === STAFF_SLOW) return interaction.editReply(t("tkt.slow", resolveLangSync(interaction)));
+  if (verdict !== true) {
+    return interaction.editReply("❌ You need Manage Messages permission (or a support role) to use canned responses.");
+  }
 
   let tags;
   try {
@@ -1346,10 +1367,11 @@ async function answer(interaction, payload) {
 async function handleTicketAction(interaction, action, ticketId) {
   try {
     const syncLang = resolveLangSync(interaction);
-    // Т13: заявката пред първия отговор е с таван 2.5 s (Discord: 3 s).
+    // Т13/К12.1: заявката пред първия отговор е с остатъка от общия бюджет (≤ 2 s;
+    // Discord: 3 s). Минимум 1 ms — axios `timeout: 0` значи „без таван“.
     let ticket;
     try {
-      ({ data: ticket } = await api.get(`/bot/ticket/${ticketId}`, { timeout: 2500 }));
+      ({ data: ticket } = await api.get(`/bot/ticket/${ticketId}`, { timeout: Math.max(1, budgetLeft(interaction)) }));
     } catch (err) {
       const notFound = err?.response?.status === 404;
       return interaction.reply({

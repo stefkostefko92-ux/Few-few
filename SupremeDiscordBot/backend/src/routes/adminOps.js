@@ -15,7 +15,7 @@ import axios from "axios";
 import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
 import { getRedis } from "../lib/redisClient.js";
-import { writeAudit } from "../lib/auditLog.js";
+import { writeAudit, openAuditMetadata } from "../lib/auditLog.js";
 import { requireAuth, loadUser, requireSuperUser, requireMainOwner } from "../middleware/auth.js";
 import { requireMfa, requireFreshMfa, mfaEnforced, STAFF_ROLES } from "../middleware/mfa.js";
 import { adminIpAllowlist, allowlistState } from "../middleware/adminIpAllowlist.js";
@@ -27,6 +27,8 @@ import { summarizeDiscordUser, eraseDiscordUser } from "../lib/dsr.js";
 import { COMPANIONS, publicCompanion } from "../lib/game/companions.js";
 import { getCurrentSeason, listSeasons, createSeason, updateSeason, publicSeason } from "../lib/game/seasons.js";
 import { parseInviteUrl, checkInvite, getSupportInviteUrl, setSupportInviteUrl } from "../lib/supportInvite.js";
+import { mailEnabled } from "../lib/mailer.js";
+import { sendCustomerNotice, CustomerNoticeError, NOTICE_AUDIENCES } from "../lib/customerNotice.js";
 
 const router = Router();
 router.use(requireAuth, loadUser, adminIpAllowlist, requireSuperUser, requireMfa);
@@ -159,7 +161,8 @@ router.get("/security", async (req, res, next) => {
       bruteForce: bruteForceSnapshot(),
       apiKeys: { active: apiKeys.filter((k) => !k.revokedAt).length, revoked: apiKeys.filter((k) => !!k.revokedAt).length, items: apiKeys },
       blacklisted,
-      events: securityEvents,
+      // DSR_ERASED носи бележката запечатана (enc1:…) — таблото я получава отворена; стар открит ред — непроменен.
+      events: securityEvents.map((e) => ({ ...e, metadata: openAuditMetadata(e.action, e.metadata) })),
     });
   } catch (err) { next(err); }
 });
@@ -330,7 +333,8 @@ router.get("/dsr/requests", async (_req, res, next) => {
       orderBy: { createdAt: "desc" }, take: 200,
       include: { actor: { select: { id: true, username: true } } },
     });
-    res.json({ requests: rows });
+    // Бележката на админа е запечатана в одита (lib/auditLog.js, AUDIT_SEALED_TEXT_KEYS) — отваряме я за таблото.
+    res.json({ requests: rows.map((r) => ({ ...r, metadata: openAuditMetadata(r.action, r.metadata) })) });
   } catch (err) { next(err); }
 });
 
@@ -354,6 +358,51 @@ router.post("/dsr/:discordId/erase", requireMainOwner, stepUp, async (req, res, 
     }
     res.json(result);
   } catch (err) { next(err); }
+});
+
+// ─── Служебни известия по имейл (3.18.0, К17.3) ──────────────────────────────
+// Само главният акаунт със свеж втори фактор. Целта е тясна (К17.4): подизпълнители
+// (DPA 4.3), инциденти със сигурността (DPA 7.3, GDPR чл. 34), съществени промени в
+// условията и плановете — без маркетинг. „Преброй“ (dryRun) работи и при изключена поща.
+const noticeSchema = z.object({
+  subject: z.string().trim().min(1).max(150),
+  text: z.string().trim().min(1).max(5000),
+  audience: z.enum(NOTICE_AUDIENCES),
+  dryRun: z.boolean().default(false),
+  // RT318-3: пропуска САМО проверката за дубли (след изцяло провалено пращане); NOTICE_IN_PROGRESS остава.
+  force: z.boolean().default(false),
+});
+
+router.post("/notices", requireMainOwner, stepUp, async (req, res, next) => {
+  const body = noticeSchema.safeParse(req.body);
+  if (!body.success) {
+    return res.status(400).json({ error: "subject (1–150), text (1–5000), audience and dryRun are required", code: "INVALID_NOTICE" });
+  }
+  const enabled = mailEnabled();
+  if (!enabled && !body.data.dryRun) {
+    return res.status(503).json({ error: "Mail is disabled (BREVO_API_KEY / MAIL_FROM not set)", code: "MAIL_DISABLED" });
+  }
+  try {
+    const result = await sendCustomerNotice({ ...body.data, actorId: req.user.id });
+    if (body.data.dryRun) return res.json({ ...result, dryRun: true, mailEnabled: enabled });
+    // KB1: писмата тръгват във фона (lib/customerNotice.js) — заявката НЕ чака цикъла, иначе nginx
+    // дава 504 след 60 s. Договор с таблото: 202 → започнало; 409 DUPLICATE_NOTICE → вече пратено
+    // до 24 ч; 504/мрежова грешка → може още да се праща (провери одита, не пращай пак).
+    const { done, ...started } = result;
+    void done;
+    res.status(202).json({ ...started, dryRun: false, mailEnabled: enabled });
+  } catch (err) {
+    if (err instanceof CustomerNoticeError && err.code === "MAIL_DISABLED") {
+      return res.status(503).json({ error: "Mail is disabled", code: "MAIL_DISABLED" });
+    }
+    if (err instanceof CustomerNoticeError && err.code === "NOTICE_IN_PROGRESS") {
+      return res.status(409).json({ error: "Another notice is being sent", code: "NOTICE_IN_PROGRESS" });
+    }
+    if (err instanceof CustomerNoticeError && err.code === "DUPLICATE_NOTICE") {
+      return res.status(409).json({ error: "This notice was already sent in the last 24 hours. Check the audit log.", code: "DUPLICATE_NOTICE" });
+    }
+    next(err);
+  }
 });
 
 // ─── Поканата към сървъра за поддръжка ───────────────────────────────────────

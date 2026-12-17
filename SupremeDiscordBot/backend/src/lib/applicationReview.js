@@ -10,6 +10,7 @@ import { prisma } from "./prisma.js";
 import { notifyBot } from "../services/botNotifier.js";
 import { requireServerAdmin } from "../middleware/auth.js";
 import { ensureUserStub } from "./ensureUser.js";
+import { sealText } from "./textAtRest.js";
 
 const STALE_RESERVATION_MS = 2 * 60 * 1000;
 
@@ -17,7 +18,8 @@ const STALE_RESERVATION_MS = 2 * 60 * 1000;
 export async function claimApplicationReview({ id, serverId, status, reviewerId, note }) {
   const r = await prisma.application.updateMany({
     where: { id, serverId, status: "PENDING" },
-    data: { status, reviewerId: reviewerId || null, reviewNote: note || null },
+    // К2.2: бележката се пази запечатана; празна → null.
+    data: { status, reviewerId: reviewerId || null, reviewNote: sealText(note || null) },
   });
   return r.count === 1;
 }

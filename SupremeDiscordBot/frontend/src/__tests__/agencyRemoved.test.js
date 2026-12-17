@@ -228,7 +228,10 @@ describe("З2 — публичният сайт не казва „Agency“ к�
     ...MARKETING_DATA,
     rootCode("scripts", "prerender.mjs"),
     readFileSync(join(ROOT, "public", "llms.txt"), "utf8"),
-  ].join("\n").replace(/Carbon Stealth Agency/g, "").replace(/No Agency/g, "");
+  ].join("\n").replace(/Carbon Stealth Agency/g, "").replace(/No Agency/g, "")
+    // Документацията (3.18.0) обяснява съдбата на старите планове: „For former Agency plans…“.
+    // Това е историческо пояснение, не продажба на план.
+    .replace(/former Agency plans/g, "");
 
   it("З2: в публичния текст няма „Agency“ като план (Agency, Agency 5, Agency 10, Agency servers)", () => {
     const hits = [...PUBLIC_TEXT.matchAll(/.{0,40}\bAgency\b.{0,40}/g)].map((m) => m[0]);

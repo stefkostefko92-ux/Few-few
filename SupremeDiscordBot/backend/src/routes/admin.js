@@ -2,6 +2,7 @@
 import { Router } from "express";
 import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
+import { openAuditMetadata } from "../lib/auditLog.js";
 import { guildIconUrl } from "../lib/discordCdn.js";
 import { planConfig, effectivePremiumWhere, grantActive } from "../lib/premium.js";
 import { requireAuth, loadUser, requireSuperUser, requireMainOwner } from "../middleware/auth.js";
@@ -359,13 +360,15 @@ router.patch("/users/:userId/blacklist", requireMainOwner, stepUp, async (req, r
 });
 
 // Админският изглед на сървър: без тайни, с адрес за иконката.
-// Едно определение — ползва се и от списъка, и от детайла.
+// Едно определение — ползва се от списъка, детайла и трите PATCH маршрута (К3.1).
+// grantRef е Stripe абонаментът на бившата агенция — следата му е в одита (Д5).
 function adminServerView(server) {
   if (!server) return server;
   const {
     customBotToken: _token,
     stripeCustomerId: _cus,
     stripeSubscriptionId: _sub,
+    grantRef: _ref,
     ...safe
   } = server;
   safe.icon = guildIconUrl(safe.id, safe.icon);
@@ -461,7 +464,8 @@ router.get("/audit-logs", async (req, res, next) => {
       prisma.auditLog.count({ where }),
     ]);
 
-    res.json({ logs, total, page, limit });
+    // TICKET_ESCALATED пази причината запечатана — таблото я получава отворена (стар открит ред → непроменен).
+    res.json({ logs: logs.map((l) => ({ ...l, metadata: openAuditMetadata(l.action, l.metadata) })), total, page, limit });
   } catch (err) {
     next(err);
   }
@@ -866,7 +870,7 @@ router.patch("/servers/:serverId/premium", requireSuperUser, stepUp, async (req,
       });
     }
 
-    res.json(updated);
+    res.json(adminServerView(updated));
   } catch (err) {
     next(err);
   }
@@ -968,7 +972,7 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
       });
     }
 
-    res.json(updated);
+    res.json(adminServerView(updated));
   } catch (err) {
     next(err);
   }
@@ -1033,8 +1037,8 @@ router.patch("/servers/:serverId", stepUp, async (req, res, next) => {
       },
     });
 
-    const { customBotToken: _t, ...safe } = updated;
-    res.json(safe);
+    // Същият изглед като GET — без тайни и с адрес на иконата (К3.1).
+    res.json(adminServerView(updated));
   } catch (err) { next(err); }
 });
 
@@ -1056,6 +1060,24 @@ router.delete("/servers/:serverId", requireMainOwner, stepUp, async (req, res, n
   try {
     const server = await prisma.server.findUnique({ where: { id: req.params.serverId } });
     if (!server) return res.status(404).json({ error: "Server not found" });
+
+    // LR11 (3.18.0) — PaymentLog е onDelete: Cascade (schema.prisma, model PaymentLog):
+    // триенето на сървъра би изтрило счетоводната следа (ЗСч; чл. 5(2) GDPR). Сървър с
+    // платежна история не се трие. „Платежна“ = Stripe фактура ИЛИ ред, който не е ръчно
+    // дарение (checkout редът е реално плащане без stripeInvoiceId).
+    const paid = await prisma.paymentLog.findFirst({
+      where: {
+        serverId: req.params.serverId,
+        OR: [{ stripeInvoiceId: { not: null } }, { status: { not: "manual_grant" } }],
+      },
+      select: { id: true },
+    });
+    if (paid) {
+      return res.status(409).json({
+        error: "Server has payment history and cannot be deleted",
+        code: "PAYMENT_HISTORY_EXISTS",
+      });
+    }
 
     // Log BEFORE delete — cascade removes audit logs linked to the server
     await prisma.auditLog.create({

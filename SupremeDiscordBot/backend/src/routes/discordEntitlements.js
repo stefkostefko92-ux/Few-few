@@ -23,7 +23,10 @@ import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
 import { writeAudit } from "../lib/auditLog.js";
 import { requireBotSecret } from "../middleware/auth.js";
-import { planFromDiscordSku, planConfig, syncServerPaidFlag } from "../lib/premium.js";
+import {
+  planFromDiscordSku, planConfig, syncServerPaidFlag, hasLiveStripeSubscription, recordStripeDiscordConflict,
+} from "../lib/premium.js";
+import { alertOwner, ALERT_KINDS } from "../lib/securityAlerts.js";
 import { reconcileWhitelabel } from "../services/botNotifier.js";
 
 const router = Router();
@@ -105,15 +108,38 @@ async function grantEntitlement(ent, via, { activeIds = null } = {}) {
   // Only provision servers that already exist (bot must have joined first).
   const server = await prisma.server.findUnique({
     where: { id: ent.guildId },
-    select: { id: true, plan: true, planSource: true, stripeSubscriptionId: true, discordEntitlementId: true, archiveRetentionDays: true },
+    select: {
+      id: true, plan: true, planSource: true, stripeSubscriptionId: true, stripeStatus: true,
+      discordEntitlementId: true, archiveRetentionDays: true,
+    },
   });
   if (!server) return { ignored: "unknown server" };
 
-  // Mutual exclusivity: never let a Discord grant overwrite a Stripe-provisioned
-  // server — otherwise a later ENTITLEMENT_DELETE would (via the
+  // Mutual exclusivity: never let a Discord grant overwrite a server with a LIVE
+  // Stripe subscription — otherwise a later ENTITLEMENT_DELETE would (via the
   // planSource==="discord" guard) revoke a still-paying Stripe customer.
-  if (server.planSource === "stripe" || server.stripeSubscriptionId) {
-    return { ignored: "server already provisioned via Stripe" };
+  //
+  // К15.2 — пита се за ЖИВОСТ, не за наличие на маркери: мъртъв Stripe (unpaid,
+  // paused, incomplete_expired, canceled, refunded, disputed) оставя
+  // `planSource`/`stripeSubscriptionId` в базата, а клиентът е платил в Discord —
+  // правото минава с planSource "discord".
+  // К15.3 — жив Stripe + Discord покупка = двойно плащане. Правото не се сменя;
+  // един одит на entitlement на UTC ден и аларма към собственика само при нов
+  // ред (redelivery и reconcile на 6 ч не плюят). Връщането на пари е ръчно в
+  // Discord/Stripe (извън обхвата на кода, спец „Извън обхвата“).
+  if (hasLiveStripeSubscription(server)) {
+    const fresh = await recordStripeDiscordConflict({
+      serverId: server.id, entitlementId: ent.id, via, stripeStatus: server.stripeStatus,
+    });
+    if (fresh) {
+      Promise.resolve(alertOwner(
+        `${ALERT_KINDS.BILLING_DOUBLE_SOURCE}:${server.id}:${ent.id}`,
+        "Двойно плащане: Discord покупка върху жив Stripe абонамент",
+        `Сървър ${server.id} плаща и през Stripe (статус ${server.stripeStatus}), а в Discord е купено право ${ent.id}. ` +
+          "Правото НЕ е сменено. Провери и върни едното плащане ръчно.",
+      )).catch(() => {});
+    }
+    return { ignored: "server has a live Stripe subscription", blocked: "stripe" };
   }
 
   // Idempotent no-op: already granted this exact entitlement + plan (avoids
@@ -153,6 +179,9 @@ async function grantEntitlement(ent, via, { activeIds = null } = {}) {
         discordSkuId: ent.skuId,
         // А1: нов платен период — старият прозорец за експорт вече не важи.
         paidAccessEndedAt: null,
+        // RT2: старият Stripe маркер за просрочие не важи за право, платено в Discord —
+        // иначе нощният dunning сваля платения план по дата от мъртъв абонамент.
+        pastDueSince: null,
       },
     });
   } catch (err) {

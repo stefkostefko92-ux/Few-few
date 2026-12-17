@@ -21,6 +21,7 @@ import { VALID_SCOPES } from "../lib/apiKeyAuth.js";
 import { bruteForceGuard, recordFailure, recordSuccess } from "../lib/bruteForce.js";
 import { ipKey, ipLimiterOptions } from "../lib/ipKey.js";
 import { parsePaging, parseEnum, parseDate, parseExpiresInDays, publicTicket } from "../lib/publicApiQuery.js";
+import { openTicket, openApplication } from "../lib/textAtRest.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // API KEY MANAGEMENT (dashboard-authed)
@@ -296,6 +297,8 @@ api.get("/tickets/:id", requireScope("tickets:read"), async (req, res, next) => 
       where: { id: req.params.id, serverId: req.serverId },
     });
     if (!ticket) return res.status(404).json({ error: "Not found" });
+    // К2.4 — feedbackComment/closeReason при покой са запечатани; навън излизат открити. Отваря ги
+    // самият publicTicket() (защита в дълбочина) — тук не се отваря втори път.
     res.json(publicTicket(ticket));
   } catch (err) { next(err); }
 });
@@ -328,7 +331,8 @@ api.get("/applications", requireScope("applications:read"), async (req, res, nex
       }),
       prisma.application.count({ where }),
     ]);
-    res.json({ data: items, total, limit, offset });
+    // К2.4: answers/reviewNote са запечатани при покой — навън излизат отворени.
+    res.json({ data: items.map(openApplication), total, limit, offset });
   } catch (err) { next(err); }
 });
 

@@ -114,100 +114,51 @@ IFS='|' read -r PREM_M PREM_Y PREM_OM PREM_OY <<< "$PREMIUM"
 IFS='|' read -r WL_M   WL_Y   WL_OM   WL_OY   <<< "$WHITELABEL"
 echo "  ✓ Тарифите са готови (цените са с включен ДДС)."
 
-# ─── 1б. Customer Portal конфигурация (plan switch Premium↔White-label) ──────
-# Без изрична конфигурация порталът по подразбиране позволява само отказ/карта —
-# смяна на план е ИЗКЛЮЧЕНА, т.е. съществуващ абонат няма път за upgrade.
-# Създаваме конфигурация със subscription_update за 2-та продукта и я подаваме
-# от backend-а (STRIPE_PORTAL_CONFIGURATION_ID) при създаване на portal сесия.
+# ─── 1б. Customer Portal: само управление (3.18.0, К14) ──────────────────────
+# Новите покупки са само през Discord (v3.3). Старата конфигурация
+# `supreme_v3_portal` включваше смяна на план (и годишните цени) — втори път за
+# покупка покрай Discord и риск за паритета на цените. Затова:
+#   • скриптът НЕ създава и НЕ обновява конфигурация със смяна на план;
+#   • деактивира всяка активна `supreme_v3_portal` конфигурация;
+#   • backend-ът сам намира/създава конфигурацията „само за управление“ (карта,
+#     фактури, отказ в края на периода; marker `supreme_manage_only_v1`) и я
+#     проверява преди всяка сесия — backend/src/lib/stripePortal.js.
+#     STRIPE_PORTAL_CONFIGURATION_ID вече не решава нищо.
+# Default конфигурацията на акаунта не може да се деактивира (за проверка в
+# docs.stripe.com) — ако `supreme_v3_portal` е default, смени default-а в
+# Dashboard → Settings → Billing → Customer portal и пусни скрипта пак.
+OLD_PORTAL_MARKER="supreme_v3_portal"
+# id-то е в НАЧАЛОТО на всеки config обект, metadata.marker — в КРАЯ, затова
+# сплескваме JSON-а и взимаме ПОСЛЕДНОТО bpc_ id преди първата поява на marker-а.
 #
-# cancellation_reason: churn анкета при отказ — Stripe събира причината и я
-# показва в Dashboard → Billing → Revenue recovery/Churn. `options` е
-# ЗАДЪЛЖИТЕЛЕН, когато cancellation_reason е включен (проверено на живо
-# 2026-08-05: docs.stripe.com/api/customer_portal/configurations/create).
-# Валидни стойности: customer_service · low_quality · missing_features · other ·
-# switched_service · too_complex · too_expensive · unused. Взимаме 5-те, които
-# водят до действие от наша страна; „other" остава за свободен коментар.
-#
-# ВНИМАНИЕ (идемпотентност): блокът по-долу СЪЗДАВА конфигурация само ако още
-# няма такава с този marker — НЕ обновява съществуваща. За да влезе анкетата в
-# вече създаден портал: или POST /v1/billing_portal/configurations/$PORTAL_ID
-# със същите -d полета, или се вдига PORTAL_MARKER (нова конфигурация + нов
-# STRIPE_PORTAL_CONFIGURATION_ID в backend/.env).
-PORTAL_MARKER="supreme_v3_portal"
-# id-то е в НАЧАЛОТО на всеки config обект, metadata.marker — в КРАЯ (много
-# редове по-долу), затова grep -B2 не ги сдвоява. Сплескваме JSON-а и взимаме
-# ПОСЛЕДНОТО bpc_ id преди първата поява на marker-а — това е обектът, който
-# го съдържа (всеки config носи точно едно bpc_ id, в началото си).
-PORTAL_ID=$(curl -sS "${AUTH[@]}" "$API/billing_portal/configurations?limit=100" \
-  | tr -d '\n' \
-  | grep -o ".*\"marker\": *\"$PORTAL_MARKER\"" \
-  | grep -o '"id": *"bpc_[^"]*"' | tail -1 | sed 's/.*"\(bpc_[^"]*\)"/\1/')
-if [ -z "$PORTAL_ID" ]; then
-  echo "→ Създавам Customer Portal конфигурация (plan switch)..."
-  PREM_PROD=$(product_of_price "$PREM_M"); WL_PROD=$(product_of_price "$WL_M")
-  PORTAL_ID=$(curl -sS "${AUTH[@]}" "$API/billing_portal/configurations" \
-    -d "business_profile[headline]=Supreme Bot — manage your subscription" \
-    -d "features[invoice_history][enabled]=true" \
-    -d "features[payment_method_update][enabled]=true" \
-    -d "features[subscription_cancel][enabled]=true" \
-    -d "features[subscription_cancel][mode]=at_period_end" \
-    -d "features[subscription_cancel][cancellation_reason][enabled]=true" \
-    -d "features[subscription_cancel][cancellation_reason][options][]=too_expensive" \
-    -d "features[subscription_cancel][cancellation_reason][options][]=missing_features" \
-    -d "features[subscription_cancel][cancellation_reason][options][]=switched_service" \
-    -d "features[subscription_cancel][cancellation_reason][options][]=unused" \
-    -d "features[subscription_cancel][cancellation_reason][options][]=other" \
-    -d "features[subscription_update][enabled]=true" \
-    -d "features[subscription_update][default_allowed_updates][]=price" \
-    -d "features[subscription_update][proration_behavior]=create_prorations" \
-    -d "features[subscription_update][products][0][product]=$PREM_PROD" \
-    -d "features[subscription_update][products][0][prices][]=$PREM_M" \
-    -d "features[subscription_update][products][0][prices][]=$PREM_Y" \
-    -d "features[subscription_update][products][1][product]=$WL_PROD" \
-    -d "features[subscription_update][products][1][prices][]=$WL_M" \
-    -d "features[subscription_update][products][1][prices][]=$WL_Y" \
-    -d "metadata[marker]=$PORTAL_MARKER" \
-    | jq_id bpc)
-  [ -n "$PORTAL_ID" ] && echo "  ✓ Portal конфигурация: $PORTAL_ID" \
-    || echo "  ⚠ Portal конфигурацията не се създаде — smяната на план ще иска ръчна настройка (Dashboard → Settings → Billing → Customer portal)."
-else
-  echo "  ✓ Portal конфигурацията вече съществува: $PORTAL_ID"
-  # Идемпотентен ъпдейт: по-стара конфигурация (създадена преди exit survey
-  # промяната) няма cancellation_reason — добавяме го върху СЪЩОТО id, за да
-  # влезе на живия акаунт без нов marker/env промяна.
-  echo "→ Обновявам cancellation_reason (exit survey) върху $PORTAL_ID ..."
-  curl -sS "${AUTH[@]}" "$API/billing_portal/configurations/$PORTAL_ID" \
-    -d "features[subscription_cancel][enabled]=true" \
-    -d "features[subscription_cancel][mode]=at_period_end" \
-    -d "features[subscription_cancel][cancellation_reason][enabled]=true" \
-    -d "features[subscription_cancel][cancellation_reason][options][]=too_expensive" \
-    -d "features[subscription_cancel][cancellation_reason][options][]=missing_features" \
-    -d "features[subscription_cancel][cancellation_reason][options][]=switched_service" \
-    -d "features[subscription_cancel][cancellation_reason][options][]=unused" \
-    -d "features[subscription_cancel][cancellation_reason][options][]=other" >/dev/null \
-    && echo "  ✓ Exit survey активен." \
-    || echo "  ⚠ Ъпдейтът не мина — провери ръчно в Dashboard → Billing → Customer portal."
-  # Идемпотентен ъпдейт №2: plan-switch цените. При ценова промяна старата
-  # конфигурация сочи СТАРИТЕ price id-та → порталът би предлагал смяна към
-  # старите (по-скъпи) цени. Пренаписваме subscription_update с ТЕКУЩИТЕ.
-  # Масивът `products` се подава наново с ТОЧНО двата продукта, за да отпаднат от
-  # вече създаден портал и продуктите на махнатите многосървърни планове (3.18.0).
-  # Провери след пускането в Dashboard → Billing → Customer portal, че са само два.
-  echo "→ Обновявам plan-switch цените върху $PORTAL_ID ..."
-  PREM_PROD=$(product_of_price "$PREM_M"); WL_PROD=$(product_of_price "$WL_M")
-  curl -sS "${AUTH[@]}" "$API/billing_portal/configurations/$PORTAL_ID" \
-    -d "features[subscription_update][enabled]=true" \
-    -d "features[subscription_update][default_allowed_updates][]=price" \
-    -d "features[subscription_update][proration_behavior]=create_prorations" \
-    -d "features[subscription_update][products][0][product]=$PREM_PROD" \
-    -d "features[subscription_update][products][0][prices][]=$PREM_M" \
-    -d "features[subscription_update][products][0][prices][]=$PREM_Y" \
-    -d "features[subscription_update][products][1][product]=$WL_PROD" \
-    -d "features[subscription_update][products][1][prices][]=$WL_M" \
-    -d "features[subscription_update][products][1][prices][]=$WL_Y" >/dev/null \
-    && echo "  ✓ Plan-switch цените са актуални." \
-    || echo "  ⚠ Ъпдейтът на цените не мина — провери ръчно в Dashboard → Billing → Customer portal."
-fi
+# MO5 — под `set -euo pipefail` grep без съвпадение (няма стара конфигурация —
+# обичайният случай) правеше целия pipeline с код 1 и присвояването спираше
+# скрипта преди webhook стъпката. Затова: провалена заявка (мрежа, HTTP грешка)
+# → return 1 и скриптът спира (fail-closed); „няма съвпадение“ → празно и 0.
+find_active_old_portal() {
+  local json
+  json=$(curl -sS --fail "${AUTH[@]}" "$API/billing_portal/configurations?active=true&limit=100") || {
+    echo "  ✗ списъкът с портал конфигурации не се прочете — спирам." >&2
+    return 1
+  }
+  printf '%s' "$json" | tr -d '\n' \
+    | { grep -o ".*\"marker\": *\"$OLD_PORTAL_MARKER\"" || true; } \
+    | { grep -o '"id": *"bpc_[^"]*"' || true; } | tail -1 | sed 's/.*"\(bpc_[^"]*\)"/\1/'
+}
+OLD_PORTALS_OFF=0
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  OLD_PORTAL_ID=$(find_active_old_portal)
+  [ -n "$OLD_PORTAL_ID" ] || break
+  echo "→ Деактивирам старата портал конфигурация $OLD_PORTAL_ID (със смяна на план)..."
+  if curl -sS --fail "${AUTH[@]}" "$API/billing_portal/configurations/$OLD_PORTAL_ID" \
+      -d "active=false" >/dev/null; then
+    OLD_PORTALS_OFF=$((OLD_PORTALS_OFF + 1))
+  else
+    echo "  ⚠ $OLD_PORTAL_ID не се деактивира (default ли е?). Dashboard → Settings → Billing → Customer portal: изключи смяната на план и смени default-а." >&2
+    break
+  fi
+done
+echo "  ✓ Деактивирани стари портал конфигурации: $OLD_PORTALS_OFF. Порталът „само за управление“ го създава backend-ът."
 
 # ─── 2. Webhook endpoint (7-те събития, които backend-ът обработва) ──────────
 WH_URL="${DOMAIN}/api/stripe/webhook"
@@ -269,7 +220,8 @@ env_line STRIPE_PRICE_PREMIUM_MONTH    "$PREM_M" "$PREM_OM"
 env_line STRIPE_PRICE_PREMIUM_YEAR     "$PREM_Y" "$PREM_OY"
 env_line STRIPE_PRICE_WHITELABEL_MONTH "$WL_M"   "$WL_OM"
 env_line STRIPE_PRICE_WHITELABEL_YEAR  "$WL_Y"   "$WL_OY"
-echo "  STRIPE_PORTAL_CONFIGURATION_ID=${PORTAL_ID:-<виж Dashboard>}"
+# К14 — STRIPE_PORTAL_CONFIGURATION_ID вече не се ползва (backend/src/lib/stripePortal.js).
+echo "  (STRIPE_PORTAL_CONFIGURATION_ID не е нужна от 3.18.0 — махни я, ако я има.)"
 echo ""
 echo "══ РЪЧНИ стъпки (Dashboard/НАП — API не ги покрива) ══"
 echo "  1. Dashboard → Settings → Business → Public details:"
@@ -286,3 +238,6 @@ echo "     (Stripe НЕ превключва автоматично към desti
 echo "  4. НАП: регистрация на електронния магазин (Приложение 33, Наредба"
 echo "     Н-18) ПРЕДИ първата продажба; фискален бон не се дължи при само"
 echo "     неприсъствени картови плащания (документ по чл. 52о = Stripe invoice)"
+echo "  5. Dashboard → Settings → Billing → Customer portal: default конфигурацията"
+echo "     да е БЕЗ смяна на план, а no-code login линкът — изключен (той ползва"
+echo "     default-а и не минава през backend-а; К14)."

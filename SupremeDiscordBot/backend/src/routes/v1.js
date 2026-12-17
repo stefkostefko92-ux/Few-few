@@ -17,6 +17,7 @@ import { requireApiKey } from "../lib/apiKeyAuth.js";
 import { getServerTier } from "../lib/premium.js";
 import { withIconUrl } from "../lib/discordCdn.js";
 import { publicTicket } from "../lib/publicApiQuery.js";
+import { openApplication } from "../lib/textAtRest.js";
 
 const router = Router();
 
@@ -88,6 +89,7 @@ router.get("/tickets", requireApiKey("tickets:read"), async (req, res, next) => 
 
     res.json({
       // Без шифрования транскрипт и токена за архива — виж publicTicket().
+      // К2.4 — feedbackComment/closeReason се отварят преди да излязат.
       data: tickets.map(publicTicket),
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
@@ -105,6 +107,7 @@ router.get("/tickets/:id", requireApiKey("tickets:read"), async (req, res, next)
       },
     });
     if (!ticket) return res.status(404).json({ error: "Ticket not found" });
+    // К2.4 — съобщенията при покой са запечатани; API-то връща открит текст (К2.6: неотворимото е null).
     res.json(publicTicket(ticket));
   } catch (err) { next(err); }
 });
@@ -139,7 +142,8 @@ router.get("/applications", requireApiKey("applications:read"), async (req, res,
       }),
       prisma.application.count({ where: { serverId: req.params.serverId } }),
     ]);
-    res.json({ data: items, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+    // К2.4: answers/reviewNote са запечатани при покой — навън излизат отворени.
+    res.json({ data: items.map(openApplication), meta: { page, limit, total, totalPages: Math.ceil(total / limit) } });
   } catch (err) { next(err); }
 });
 

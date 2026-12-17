@@ -11,7 +11,7 @@
 //      `/support` в отворено пренасочване към чужд сайт.
 //   2. `checkInvite` — преди запис питаме Discord дали поканата съществува и дали е
 //      безсрочна. Предишната покана умря точно така: беше със срок.
-import axios from "axios";
+import { discordAxios } from "./discordHttp.js";
 import { getPlatformSetting, setPlatformSetting } from "./platformSettings.js";
 
 export const SUPPORT_INVITE_KEY = "support.inviteUrl";
@@ -40,7 +40,7 @@ export function parseInviteUrl(input) {
 export async function checkInvite(code) {
   let res;
   try {
-    res = await axios.get(
+    res = await discordAxios.get(
       `https://discord.com/api/v10/invites/${encodeURIComponent(code)}?with_counts=true&with_expiration=true`,
       { timeout: 8000, validateStatus: () => true },
     );

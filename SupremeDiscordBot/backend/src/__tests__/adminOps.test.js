@@ -13,6 +13,8 @@ process.env.DISCORD_CLIENT_ID = "app123";
 process.env.DISCORD_SKU_PREMIUM = "sku_prem";
 process.env.DISCORD_SKU_WHITELABEL = "sku_wl";
 process.env.BOT_API_URL = "http://bot.test:3001";
+// Бележката при DSR се пази запечатана в одита — ключът е тестов, не тайна.
+process.env.ENCRYPTION_KEY = "ab".repeat(32);
 
 const prismaMock = createPrismaMock();
 vi.mock("../lib/prisma.js", () => ({ prisma: prismaMock }));
@@ -34,6 +36,7 @@ vi.mock("axios", () => ({ default: Object.assign((cfg) => axiosMock(cfg), { get:
 
 const { recordFailure, _resetBruteForceState, snapshot } = await import("../lib/bruteForce.js");
 const router = (await import("../routes/adminOps.js")).default;
+const { sealText, isSealed } = await import("../lib/textAtRest.js");
 const app = express();
 app.use(express.json());
 app.use("/api/admin", router);
@@ -200,7 +203,37 @@ describe("DSR", () => {
     expect(r.body.counts).toMatchObject({ messageTags: 9, messageContent: 9, applicationAnswers: 1, roleSnapshots: 3 });
     // full: съдържанието на съобщенията се заменя
     expect(prismaMock.ticketMessage.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ content: "[erased]" }) }));
-    expect(prismaMock.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ action: "DSR_ERASED", metadata: expect.objectContaining({ scope: "full", via: "admin", note: "ticket #42" }) }) }));
+    // Бележката е в одита ЗАПЕЧАТАНА (enc1:…) + флаг hasNote — не открита.
+    const dsrAudit = prismaMock.auditLog.create.mock.calls.map((c) => c[0].data).find((d) => d.action === "DSR_ERASED");
+    expect(dsrAudit.metadata).toMatchObject({ scope: "full", via: "admin", hasNote: true });
+    expect(isSealed(dsrAudit.metadata.note)).toBe(true);
+    expect(JSON.stringify(dsrAudit)).not.toContain("ticket #42");
+    // …а таблото я получава отворена.
+    prismaMock.auditLog.findMany.mockResolvedValue([{ id: "a1", action: "DSR_ERASED", targetId: "123456", createdAt: new Date(), metadata: dsrAudit.metadata }]);
+    r = await request(app).get("/api/admin/dsr/requests");
+    expect(r.status).toBe(200);
+    expect(r.body.requests[0].metadata.note).toBe("ticket #42");
+  });
+
+  it("GET /dsr/requests и /security отварят бележката; стар открит ред се чете непроменен", async () => {
+    const sealed = { scope: "identity", via: "admin", note: sealText("заявка #9"), hasNote: true };
+    const old = { scope: "full", via: "admin", note: "ticket #7", hasNote: true };
+    prismaMock.auditLog.findMany.mockResolvedValue([
+      { id: "a1", action: "DSR_ERASED", metadata: sealed, createdAt: new Date() },
+      { id: "a2", action: "DSR_ERASED", metadata: old, createdAt: new Date() },
+      { id: "a3", action: "GDPR_DATA_EXPORT", metadata: { format: "json" }, createdAt: new Date() },
+    ]);
+    let r = await request(app).get("/api/admin/dsr/requests");
+    expect(r.status).toBe(200);
+    expect(r.body.requests.map((x) => x.metadata.note)).toEqual(["заявка #9", "ticket #7", undefined]);
+    expect(JSON.stringify(r.body)).not.toContain("enc1:");
+    prismaMock.user.findMany.mockResolvedValue([]);
+    prismaMock.apiKey.findMany.mockResolvedValue([]);
+    prismaMock.user.count.mockResolvedValue(0);
+    r = await request(app).get("/api/admin/security");
+    expect(r.status).toBe(200);
+    expect(r.body.events.map((x) => x.metadata.note)).toEqual(["заявка #9", "ticket #7", undefined]);
+    expect(JSON.stringify(r.body)).not.toContain("enc1:");
   });
 
   it("identity обхватът НЕ пипа съдържанието", async () => {

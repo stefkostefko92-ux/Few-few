@@ -27,6 +27,11 @@ vi.mock("../lib/prisma.js", () => ({
   prisma: {
     server: {
       findMany: vi.fn((args) => { db.lastWhere = args?.where; return filterServers(args?.where); }),
+      // KB2: „имаше ли бял токен“ — маркер, за да се види, че е елемент от масива на транзакцията.
+      findFirst: vi.fn(({ where }) => {
+        const s = db.servers.find((x) => x.id === where?.id);
+        return s && s.customBotToken != null && where?.customBotToken?.not === null ? { id: s.id, __probe: s.id } : null;
+      }),
       update: vi.fn(({ where, data }) => { db.serverUpdates.push({ id: where.id, data }); return { id: where.id, ...data }; }),
     },
     ticket: {
@@ -82,6 +87,8 @@ vi.mock("../lib/prisma.js", () => ({
         db.snapshotCutoff = where?.capturedAt?.lt; return { count: 0 };
       }),
     },
+    // 3.18.0 (К16.1): чистката на махнат сървър трие и apiKey редовете му.
+    apiKey: { deleteMany: vi.fn(({ where }) => { db.deleted.push({ table: "apiKey", serverId: where.serverId }); return { count: 0 }; }) },
     ticketMessage: { deleteMany: vi.fn(() => ({ count: 0 })) },
     verificationAttempt: { deleteMany: vi.fn(({ where }) => { db.verificationCutoff = where?.createdAt?.lt; return { count: 3 }; }) },
     auditLog: {
@@ -119,6 +126,11 @@ function filterServers(where) {
     .map((s) => ({ id: s.id }));
 }
 
+// KB2: ботът се вика само през помощника (никаква мрежа в теста).
+const reconcileWhitelabel = vi.fn();
+vi.mock("../services/botNotifier.js", () => ({ reconcileWhitelabel, notifyBot: vi.fn(), dmUser: vi.fn() }));
+
+const prismaModule = await import("../lib/prisma.js");
 const { runRetentionJob } = await import("../jobs/dataRetention.js");
 
 const old = new Date(Date.now() - 60 * 86_400_000);
@@ -335,5 +347,80 @@ describe("verificationAttempt ретенция", () => {
     const cutoff = db.verificationCutoff instanceof Date ? db.verificationCutoff.getTime() : NaN;
     expect(Math.round((before - cutoff) / 86400000)).toBe(90);
     if (r && typeof r === "object") expect(r.verificationAttemptsDeleted).toBe(3);
+  });
+});
+
+// ─── KB2 (ревю на 3.18.0): чистката трие белия токен, но ботът не разбираше ─────────────────────
+// Белият клиент оставаше логнат с изтрития токен до метлата на бота (6 ч). След commit на чистката:
+// reconcileWhitelabel(serverId) — само за сървър, който е имал бял токен (проверено В транзакцията),
+// без чакане, със същия помощник като jobs/dunning.js.
+describe("KB2 — чистка на сървър без бот казва на бота да свали белия клиент", () => {
+  const purgedTx = () => {
+    const { prisma } = prismaModule;
+    return prisma.$transaction.mock.calls.map((c) => c[0]).filter(Array.isArray);
+  };
+
+  beforeEach(() => {
+    reconcileWhitelabel.mockReset();
+    reconcileWhitelabel.mockResolvedValue(null);
+    db.events = [];
+  });
+
+  it("сървър с бял токен → reconcileWhitelabel(serverId) след транзакцията", async () => {
+    db.servers.push({ id: "s1", botRemovedAt: old, stripeStatus: null, customBotToken: "шифротекст" });
+    const { prisma } = prismaModule;
+    const tx = prisma.$transaction.getMockImplementation();
+    prisma.$transaction.mockImplementation(async function (ops) { const r = await tx.call(this, ops); db.events.push("commit"); return r; });
+    reconcileWhitelabel.mockImplementation(async (id) => { db.events.push(`reconcile:${id}`); return null; });
+    try {
+      await runRetentionJob();
+    } finally {
+      prisma.$transaction.mockImplementation(tx);
+    }
+    expect(reconcileWhitelabel.mock.calls.map((c) => c[0])).toEqual(["s1"]);
+    expect(db.events.indexOf("reconcile:s1")).toBeGreaterThan(db.events.indexOf("commit"));
+  });
+
+  it("проверката за токена е В масива на транзакцията (findFirst по id и customBotToken != null)", async () => {
+    db.servers.push({ id: "s1", botRemovedAt: old, stripeStatus: null, customBotToken: "шифротекст" });
+    await runRetentionJob();
+    const ops = purgedTx().at(-1);
+    expect(ops.some((op) => op?.__probe === "s1"), "findFirst не е част от транзакцията").toBe(true);
+    const { prisma } = prismaModule;
+    expect(prisma.server.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "s1", customBotToken: { not: null } } }));
+  });
+
+  it("сървър без бял токен → ботът не се вика", async () => {
+    db.servers.push({ id: "s1", botRemovedAt: old, stripeStatus: null, customBotToken: null });
+    await runRetentionJob();
+    expect(reconcileWhitelabel).not.toHaveBeenCalled();
+  });
+
+  it("провалена транзакция → ботът не се вика (токенът си е в базата)", async () => {
+    db.servers.push({ id: "s1", botRemovedAt: old, stripeStatus: null, customBotToken: "шифротекст" });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { prisma } = prismaModule;
+    const tx = prisma.$transaction.getMockImplementation();
+    // Само масивната форма (чистката на сървъра); интерактивните транзакции на другите секции минават.
+    prisma.$transaction.mockImplementation(async function (ops) {
+      if (Array.isArray(ops)) throw new Error("deadlock");
+      return tx.call(this, ops);
+    });
+    try {
+      await runRetentionJob();
+    } finally {
+      prisma.$transaction.mockImplementation(tx);
+      err.mockRestore();
+    }
+    expect(reconcileWhitelabel).not.toHaveBeenCalled();
+  });
+
+  it("увиснал или отхвърлен reconcile не задържа и не проваля чистката", async () => {
+    db.servers.push({ id: "s1", botRemovedAt: old, stripeStatus: null, customBotToken: "x" });
+    db.servers.push({ id: "s2", botRemovedAt: old, stripeStatus: null, customBotToken: "y" });
+    reconcileWhitelabel.mockImplementationOnce(() => new Promise(() => {})).mockRejectedValueOnce(new Error("bot down"));
+    const r = await runRetentionJob();
+    expect(r.removedServersPurged).toBe(2);
+    expect(r.errors.filter((e) => e.type === "removedServers")).toEqual([]);
   });
 });

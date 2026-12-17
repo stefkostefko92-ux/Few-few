@@ -103,6 +103,32 @@ ZIP отпреди месец.
   дневният криптиран бекъп (`supreme-backup.timer`, 03:00 UTC, 30 дни задържане — DPA §5.1).
   Еднократно ръчно: паролата `/root/.supreme-backup-pass` (без нея няма и деплой, щом
   базата върви) + първи тестов restore → `SupremeDiscordBot/deploy/BACKUP.md`.
+  От 3.18.0 `deploy.sh` спира **преди** подмяната на контейнерите, ако `ENCRYPTION_KEY` в
+  `backend/.env` не е 64 hex знака или `agency-sunset.mjs --check` върне 1 (вдига само
+  `postgres` с `--no-recreate --wait`; работещите контейнери не се пипат). След миграция v65
+  откат на кода към <3.18.0 не се поддържа — `supreme_rollback_hint` го казва и не предлага
+  `SKIP_SCHEMA_CHECK` (`SupremeDiscordBot/deploy/RELEASE-3.18.0.md`).
+  **Access лог на обратния прокси на хоста (VP5/LG10).** Политиката обещава, че браузърът,
+  препращачът и query низът не се пазят. Двата лога в репото го спазват (контейнерният nginx
+  с формат `supreme_noargs`, backend без UA/referrer), но сайт-блокът на хоста за
+  `supremebot.carbonstealth.eu` не е в репото и вижда клиентското IP, UA и пълния адрес.
+  Проверка **само за четене** на сървъра:
+  ```bash
+  sudo grep -rlsF 'supremebot.carbonstealth.eu' /etc/nginx /etc/caddy
+  sudo grep -rnsE 'supremebot\.carbonstealth\.eu|access_log|^[[:space:]]*log([[:space:]]|\{|$)' /etc/nginx /etc/caddy
+  ```
+  Тълкуване: nginx `server` блок без собствен `access_log` наследява този от `http` (в Ubuntu —
+  `/var/log/nginx/access.log`, формат `combined` с UA и referrer) — това **не** е изключено.
+  Caddy без `log` в сайт-блока не пише access лог. Препоръка — като при adblock по-долу:
+  `access_log off;` в `server` блока на Supreme (nginx) или без `log` (Caddy); после
+  `sudo nginx -t && sudo systemctl reload nginx` (или `caddy validate` + reload). Готовите
+  команди (бекъп, `nginx -t`, връщане при провал, reload) са в
+  `SupremeDiscordBot/deploy/RELEASE-3.18.0.md` §1.7 — изключването на лога на хоста е
+  задължително ПРЕДИ деплоя на 3.18.0; пуска ги собственикът. От 3.18.0
+  контейнерният `frontend/nginx.conf` записва истинското IP на клиента (`set_real_ip_from`
+  за мрежата на Docker 172.16.0.0/12 и 127.0.0.1, `real_ip_header X-Forwarded-For`,
+  `real_ip_recursive on`) — така „IP“ от Политиката е вярно, а UA, referrer и query низът не
+  се пазят никъде.
 - **eternaltouch** (Eternal Touch): пренася `eternaltouch/.env` (или го генерира с random
   secrets при пръв деплой — `SMTP_PASS` остава `CHANGE_ME` за ръчно попълване веднъж),
   после `eternaltouch/deploy.sh` (Docker Compose билд + вдигане; схемата се пуска от

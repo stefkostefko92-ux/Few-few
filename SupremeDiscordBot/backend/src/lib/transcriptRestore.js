@@ -16,6 +16,7 @@ import { prisma } from "./prisma.js";
 import { effectivePremiumWhere } from "./premium.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { sealTranscript } from "./transcriptAtRest.js";
+import { openTicket } from "./textAtRest.js";
 import { withTranscriptLock } from "./transcriptLock.js";
 
 const BATCH = 200;
@@ -60,7 +61,8 @@ export async function restoreLostPremiumTranscripts({ limit = BATCH } = {}) {
         // Пише само ако още е празен — затварящ се паралелно тикет не се презаписва.
         const r = await tx.ticket.updateMany({
           where: { id, archiveHtml: null },
-          data: { archiveHtml: sealTranscript(generateHtmlTranscript(full)) },
+          // К2.4 — генераторът получава открит текст на съобщенията.
+          data: { archiveHtml: sealTranscript(generateHtmlTranscript(openTicket(full))) },
         });
         return r.count;
       });

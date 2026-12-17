@@ -568,6 +568,79 @@ export function effectiveFreeWhere(now = new Date()) {
 // паузирано, непознато — НЕ пази достъп през тази клауза.
 export const LIVE_OWN_SUB_STATUSES = new Set(["active", "trialing", "past_due"]);
 
+/**
+ * К15.1 — има ли сървърът ЖИВ собствен Stripe абонамент: записан
+ * `stripeSubscriptionId` И статус от allowlist-а по-горе. Едно определение за
+ * checkout пазача (втори Checkout = двойно таксуване) и за Discord дарението
+ * (К15.2/К15.3). Мъртъв абонамент (unpaid, paused, incomplete_expired, canceled,
+ * refunded, disputed — маркерите в базата могат да останат) НЕ е жив.
+ */
+export function hasLiveStripeSubscription(server) {
+  if (!server?.stripeSubscriptionId) return false;
+  return LIVE_OWN_SUB_STATUSES.has(String(server.stripeStatus || "").toLowerCase());
+}
+
+// К15.3 — одитът за конфликт „жив Stripe + Discord покупка“.
+export const DISCORD_GRANT_BLOCKED_STRIPE = "DISCORD_GRANT_BLOCKED_STRIPE";
+// Колко дълго таблото показва конфликта след последния ред (един ред на ден →
+// 26 ч покриват деня плюс закъснял reconcile, без да остава вечно).
+export const STRIPE_CONFLICT_WINDOW_MS = 26 * 3600 * 1000;
+
+function utcDayStart(now) {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
+/**
+ * Записва конфликта точно веднъж на entitlement на UTC ден. Връща true само при
+ * НОВ ред — тогава (и само тогава) викащият праща `alertOwner`. Повторена
+ * доставка, reconcile на 6 ч и повторен Stripe webhook не плюят редове и ЛС.
+ *
+ * Детерминистичното `id` пази и от състезание (gateway събитие и reconcile
+ * едновременно): вторият `create` удря уникалния ключ (P2002) → не е нов ред.
+ * Никога не хвърля — одитът не бива да проваля entitlement-а или webhook-а.
+ */
+export async function recordStripeDiscordConflict({ serverId, entitlementId, via, stripeStatus }, client = prisma) {
+  const now = new Date();
+  const dayStart = utcDayStart(now);
+  const target = String(entitlementId || serverId);
+  try {
+    const existing = await client.auditLog.findFirst({
+      where: { action: DISCORD_GRANT_BLOCKED_STRIPE, serverId, targetId: target, createdAt: { gte: dayStart } },
+      select: { id: true },
+    });
+    if (existing) return false;
+    await client.auditLog.create({
+      data: {
+        id: `dgbs_${serverId}_${target}_${dayStart.toISOString().slice(0, 10)}`,
+        actorTag: "SYSTEM",
+        serverId,
+        action: DISCORD_GRANT_BLOCKED_STRIPE,
+        targetId: target,
+        // Без лични данни: само id-та и статуса на абонамента.
+        metadata: { entitlementId: entitlementId || null, via: via || null, stripeStatus: stripeStatus || null },
+      },
+    });
+    return true;
+  } catch (err) {
+    if (err?.code === "P2002") return false;
+    console.error(`[audit] ${DISCORD_GRANT_BLOCKED_STRIPE} за ${serverId} пропадна:`, err?.code || err?.name);
+    return false;
+  }
+}
+
+/**
+ * К15.3 — последният конфликт в прозореца от 26 ч или null (за GET /api/billing).
+ */
+export async function recentStripeDiscordConflict(serverId, client = prisma) {
+  const since = new Date(Date.now() - STRIPE_CONFLICT_WINDOW_MS);
+  const row = await client.auditLog.findFirst({
+    where: { action: DISCORD_GRANT_BLOCKED_STRIPE, serverId, createdAt: { gte: since } },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true, targetId: true },
+  });
+  return row ? { at: row.createdAt, entitlementId: row.targetId ?? null } : null;
+}
+
 export async function syncServerPaidFlag(serverId, tx = prisma) {
   const server = await tx.server.findUnique({
     where: { id: serverId },

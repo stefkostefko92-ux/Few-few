@@ -53,10 +53,15 @@ function withDeadline(promise, ms) {
  *
  * @param {string} serverId
  * @param {string} botToken - Discord bot token (Get Guild Member)
+ * @param {{ supportRoleIds?: string[] }} [opts] - К10 (3.18.0): поддръжни роли на панела или
+ *   формата. Зададени → получава тикет само член с поне една от тях; празни/липсващи → както преди.
  * @returns {Promise<string|null>} - Discord user ID of the assignee, or null
  */
-export async function pickNextAssignee(serverId, botToken) {
+export async function pickNextAssignee(serverId, botToken, opts = {}) {
   try {
+    // К10.1: само непразни низове; точно съвпадение по ID (не по префикс).
+    const rawRoles = Array.isArray(opts?.supportRoleIds) ? opts.supportRoleIds : [];
+    const supportRoleIds = rawRoles.filter((r) => typeof r === "string" && r.length > 0);
     const server = await prisma.server.findUnique({
       where: { id: serverId },
       select: {
@@ -91,7 +96,7 @@ export async function pickNextAssignee(serverId, botToken) {
       const left = deadline - Date.now();
       if (left <= 0) break; // бюджетът свърши — тикетът остава неназначен
       const userId = staff[(start + k) % n];
-      if (await withDeadline(isAssignable(serverId, userId, bots, blind, deadline), left)) {
+      if (await withDeadline(isAssignable(serverId, userId, bots, blind, deadline, supportRoleIds), left)) {
         // KD3 (финално ревю, 16.12.2026): прескочихме k души → броячът отива след избрания.
         // Иначе следващият тикет почваше пак от прескочения и същият човек поемаше двоен
         // дял, докато напусналият стои в списъка. Условно (KB2): само ако никой друг тикет не е
@@ -140,7 +145,7 @@ function lookupBots(server, hasWhiteLabel, mainToken) {
  * остатъка и не тръгва, ако той е под MIN_TIMEOUT_MS (RR3171-1 — `withDeadline` не отменя
  * започнатото, затова иначе тя висеше след срока, когато никой не я чака).
  */
-async function isAssignable(guildId, userId, bots, blind, deadline) {
+async function isAssignable(guildId, userId, bots, blind, deadline, supportRoleIds = []) {
   let asked = false;
   for (let i = 0; i < bots.length; i++) {
     if (blind.has(i)) continue;
@@ -154,7 +159,11 @@ async function isAssignable(guildId, userId, bots, blind, deadline) {
         headers: { Authorization: `Bot ${bots[i].token}` },
         timeout: Math.min(5000, Math.max(MIN_TIMEOUT_MS, remaining)),
       });
-      return Boolean(res?.data?.user && !res.data.user.bot);
+      if (!res?.data?.user || res.data.user.bot) return false;
+      if (!supportRoleIds.length) return true;
+      // К10.2: без `roles` в отговора няма доказателство за роля → прескачаме (затворено при съмнение).
+      const roles = res.data.roles;
+      return Array.isArray(roles) && roles.some((r) => supportRoleIds.includes(String(r)));
     } catch (err) {
       const status = err?.response?.status;
       const code = err?.response?.data?.code;

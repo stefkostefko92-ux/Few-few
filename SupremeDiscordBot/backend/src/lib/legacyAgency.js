@@ -99,6 +99,10 @@ export function sunsetPaidThrough(rows, subscriptionId) {
  * Покрито ли е плащането от безплатния White-label грант: най-ранният период
  * във фактурата почва СТРОГО преди платено-до от sunset стъпката (Д2).
  * Фактура без период или без sunset ред → не е покрита (алармираме, не мълчим).
+ *
+ * MO3 — това е необходимото условие, не достатъчното: `routes/stripe.js` брои
+ * плащането за покрито само ако има и сървър с `grantRef` = абонамента. За
+ * past_due/unpaid платено-до е „сега“, а агенция без грант не получава нищо.
  */
 export function legacyPaymentCovered(invoice, paidThrough) {
   if (!paidThrough) return false;
