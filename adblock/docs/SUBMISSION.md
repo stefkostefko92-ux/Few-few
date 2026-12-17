@@ -117,8 +117,9 @@ Chromium; see that script's header) and `python3 store/screenshots/build.py --lo
 - **contextMenus** — the right-click "Block an element here" entry.
 - **scripting** — register locally-bundled MAIN-world scripts that neutralise
   anti-adblock detectors (uBlock-style `##+js` scriptlets): `scriptlets/main.js`
-  everywhere, and on the sites the uBlock Origin filters target, a data chunk
-  (`scriptlets/ubo/cNN.js`: host → routine name + arguments) placed before it. All
+  everywhere, and on each top-level domain the uBlock Origin filters cover, one data file
+  `scriptlets/ubo/dNN.js` (that domain's part of the filters' table: host → routine name + arguments, as
+  plain strings) followed by `scriptlets/ubo_engine.js`, which reads only the current page's host from it. All
   directive maps are baked at build time and ship in the package; nothing from the
   network can add or change a scriptlet directive. `insertCSS` applies the element-hiding style sheets of the filter lists
   the user turned on (bundled files). No code is fetched or `eval`-ed at runtime, no
@@ -134,16 +135,18 @@ Chromium; see that script's header) and `python3 store/screenshots/build.py --lo
   files the manifest used to list) are registered here too, so the user's **protection level**
   decides where they run: Basic — none (network blocking only), Standard (default) — the top
   frame, Strict — every frame; globally or per site, chosen in Settings or the popup. `main.js`
-  follows the same level (top frame / every frame / none); the uBO data chunks stay in every frame.
+  follows the same level (top frame / every frame / none); the uBO data stays in every frame.
 - **host permissions `<all_urls>`** — a universal ad blocker must filter and
   cosmetically clean ads on every site the user visits; all processing is local.
 
 > **Reviewer note (MAIN-world scriptlets).** The extension registers MAIN-world
 > content scripts from this package only: `scriptlets/main.js` (plain, unminified,
-> commented JavaScript) and, on the hosts the uBlock Origin filters target, a
-> data chunk `scriptlets/ubo/cNN.js` (host → routine name + arguments; no functions)
+> commented JavaScript) and, on each top-level domain, a data file `scriptlets/ubo/dNN.js`
+> (that domain's part of the uBlock Origin filters' table: host → routine name + arguments, as
+> plain strings; no functions)
 > followed by `scriptlets/ubo_engine.js` — the same routines as `main.js`, built from the
-> same `scriptlets/engine.js`, which runs only that chunk's rows. It neutralises
+> same `scriptlets/engine.js`, which looks up only the current page's host in that table,
+> runs only its rows and does nothing else on a page that is not in it. It neutralises
 > anti-adblock detectors — the same mechanism established ad blockers use for
 > `##+js(...)`.
 > `main.js` contains (a) a fixed set of **39 named routines** — `set-constant`,

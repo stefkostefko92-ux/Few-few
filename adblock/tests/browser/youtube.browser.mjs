@@ -198,7 +198,7 @@ try {
   await sw.evaluate(async () => { await chrome.storage.local.set({ mode: "basic" }); await syncPageScripts(); await syncScriptlets(); });
   const basicIds = await ids();
   ok("Basic: no uBO chunk registered, youtube_main and youtube_ads.css still are",
-    !basicIds.some((id) => id.startsWith("sa-ubo-")) && basicIds.includes("sa-youtube") && basicIds.includes("sa-youtube-css"));
+    !basicIds.some((id) => id === "sa-ubo" || id.startsWith("sa-ubo-")) && basicIds.includes("sa-youtube") && basicIds.includes("sa-youtube-css"));
   const pb = await ctx.newPage();
   await pb.goto("https://www.youtube.com/watch?v=test");
   await pb.waitForFunction(() => window.__out, null, { timeout: 15000 });

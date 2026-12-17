@@ -724,7 +724,10 @@ async function applyStateNow() {
 // dynamically (not in the manifest) so we can honour the global on/off toggle
 // and skip allowlisted sites. `world:"MAIN"` needs Chrome 111+ (min is 121).
 const SCRIPTLET_SCRIPT_ID = "sa-scriptlets";
+// 6.5: "sa-ubo-dNN" = the uBO data by top-level domain; "sa-ubo-NN" were the 6.0–6.4 chunks (cleared on
+// update: the prefix keeps them ours)
 const UBO_CHUNK_PREFIX = "sa-ubo-";
+const UBO_DATA_PREFIX = "sa-ubo-d";
 // uBO entity directives (example.*) ride in a manifest content script; while the uBO
 // list is off this one runs first and drops that data before the engine sees it.
 const UBO_ENTITIES_OFF_ID = "sa-ubo-entities-off";
@@ -929,32 +932,32 @@ async function scriptletPlan() {
   // excluded exactly, so the subdomain keeps these — lib/modes.js basicExcludes)
   const excludeMatches = hostPatterns(allowlist).concat(SA_MODES.basicExcludes(mode, siteModes));
 
-  // uBlock Origin directives: DATA chunks (scriptlets/ubo/cNN.js) registered right
-  // before the chunk build of the engine (scriptlets/ubo_engine.js), only on their own
-  // hosts. main.js (globals, entities, popup guard) runs everywhere and no longer
-  // lists the chunk hosts as excludeMatches: Chrome copies every registered pattern
-  // into every renderer, and that duplicate list cost ~4 MB per page process (6.0,
-  // measured with tools/perf_memory.mjs). A host belongs to exactly one chunk.
+  // uBlock Origin directives (6.5): one registration per data file, on its top-level domains (`*://*.de/*`,
+  // scriptlets/ubo_index.json) — the file (every host of those TLDs, as plain strings) and the chunk build of
+  // the engine (scriptlets/ubo_engine.js), which looks up only this page's host chain and does nothing more
+  // where the page is not in the data. Until 6.4 these were 64 chunks on 16 817 host patterns: Chrome copies
+  // every registered pattern into every renderer, ~9 MB per page process (tools/perf_memory.mjs).
   const uboScripts = [];
   let uboOn = true;
   try {
     const { on: listsOn } = await listState();
     uboOn = listsOn.has("ubo");
-    // Basic for every site: no uBO chunks (they cannot be narrowed to the sites set higher)
+    // Basic for every site: no uBO data (it cannot be narrowed to the sites set higher)
     if (uboOn && !basicMode) {
       const index = await (await fetch(chrome.runtime.getURL("scriptlets/ubo_index.json"))).json();
-      for (const c of index) {
-        const m = /c(\d+)\.js$/.exec(c.file);
-        const matches = c.hosts.filter((h) => HOST_RE.test(h)).map((h) => `*://*.${h}/*`);
+      for (const g of index) {
+        const m = /\/d(\d+)\.js$/.exec(g.file);
+        // an invalid match pattern would fail the whole registration
+        const matches = (g.tlds || []).filter((t) => /^[a-z][a-z0-9-]*$/.test(t)).map((t) => `*://*.${t}/*`);
         if (!m || !matches.length) continue;
         uboScripts.push({
-          id: UBO_CHUNK_PREFIX + m[1], matches, js: [c.file, "scriptlets/ubo_engine.js"],
+          id: UBO_DATA_PREFIX + m[1], matches, js: [g.file, "scriptlets/ubo_engine.js"],
           runAt: "document_start", allFrames: true, world: "MAIN", persistAcrossSessions: true,
           ...(excludeMatches.length || ytBypass ? { excludeMatches: excludeMatches.concat(ytBypass ? YT_PATTERNS : []) } : {}),
         });
       }
     }
-  } catch (e) { console.warn("uBO scriptlet chunks unavailable", e); }
+  } catch (e) { console.warn("uBO scriptlet data unavailable", e); }
 
   // main.js follows the protection level exactly like content.js (6.0, lib/modes.js): Standard —
   // the top frame, Strict — every frame, Basic — not at all. In every frame it cost ~33 MB on the five
