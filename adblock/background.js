@@ -1587,7 +1587,11 @@ function loadCosmeticPart(src, nn) {
   const k = src + "/" + nn;
   let p = partCache.get(k);
   if (p) { partCache.delete(k); partCache.set(k, p); return p; }
-  p = fetch(chrome.runtime.getURL(`rules/cosmetic/${k}.json`)).then((r) => r.json()).catch(() => null);
+  // A failed read answers null now (fail-open: hide less, never more) but is not remembered — the next lookup reads again.
+  p = fetch(chrome.runtime.getURL(`rules/cosmetic/${k}.json`)).then((r) => r.json()).catch(() => {
+    if (partCache.get(k) === p) partCache.delete(k);
+    return null;
+  });
   partCache.set(k, p);
   if (partCache.size > PART_CACHE_MAX) partCache.delete(partCache.keys().next().value);
   return p;
@@ -1608,11 +1612,17 @@ async function cosmeticFromParts(src, parts, chain) {
   });
   return out;
 }
-let baseCosmeticMeta = null;
-async function getBaseCosmeticMeta() {
-  if (baseCosmeticMeta) return baseCosmeticMeta;
-  try { baseCosmeticMeta = await (await fetch(chrome.runtime.getURL("rules/cosmetic_specific.json"))).json(); }
-  catch { return { parts: 0 }; }
+// One read per worker life, shared by lookups that start together (a page and its frames as the worker wakes);
+// a failed read is not remembered.
+let baseCosmeticMeta = null; // Promise<{ parts }>
+function getBaseCosmeticMeta() {
+  if (!baseCosmeticMeta) {
+    const p = fetch(chrome.runtime.getURL("rules/cosmetic_specific.json")).then((r) => r.json()).catch(() => {
+      if (baseCosmeticMeta === p) baseCosmeticMeta = null;
+      return { parts: 0 };
+    });
+    baseCosmeticMeta = p;
+  }
   return baseCosmeticMeta;
 }
 

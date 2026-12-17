@@ -87,7 +87,7 @@ globalThis.fetch = async (url) => {
   return { ok: true, status: 200, json: async () => JSON.parse(text), text: async () => text,
     arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length) };
 };
-const bg = loadBackground({ chrome: mock.chrome, exports: "cosmeticFor, listState, domainChain, entityKeysOf, cosmeticCacheSize: () => partCache.size, clearPartCache: () => partCache.clear()" });
+const bg = loadBackground({ chrome: mock.chrome, exports: "cosmeticFor, listState, domainChain, entityKeysOf, cosmeticCacheSize: () => partCache.size, clearPartCache: () => partCache.clear(), resetBaseMeta: () => { baseCosmeticMeta = null; }" });
 
 // Reference: the 6.2 algorithm over the whole maps (put back together from every part by the helper).
 const whole = new Map(sources.map(([src, m]) => [src, { ...readCosmeticSource(ROOT, src), css: m.css || "" }]));
@@ -148,5 +148,26 @@ ok("…and no lookup reads a whole cosmetic map over 64 KB",
 for (let i = 0; i < 400; i++) await bg.cosmeticFor(`site${i}.example${i % 7}.org`);
 ok(`the parts cache stays bounded after 400 different sites (${bg.cosmeticCacheSize()} ≤ 48)`, bg.cosmeticCacheSize() <= 48);
 ok("the worker no longer keeps a whole cosmetic map (no cosmeticBundle / whole-list cache)", !/cosmeticBundle\s*=\s*await/.test(bgSrc) && !/\bgetCosmeticBundle\b/.test(bgSrc));
+
+// a read error is not remembered (review 6.5): the lookup that hit it hides less (fail-open), the next one reads again
+bg.clearPartCache();
+const healthy = JSON.stringify(await bg.cosmeticFor(fresh));
+bg.clearPartCache();
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url) => {
+  if (/rules\/cosmetic\/[^/]+\/[0-9a-f]{2}\.json$/.test(String(url))) throw new TypeError("Failed to fetch");
+  return realFetch(url);
+};
+const broken = await bg.cosmeticFor(fresh);
+globalThis.fetch = realFetch;
+ok("a part that failed to load hides less, never more (fail-open)", broken.hide.length < JSON.parse(healthy).hide.length);
+ok("…and the next lookup reads the part again and answers in full", JSON.stringify(await bg.cosmeticFor(fresh)) === healthy);
+
+// two first lookups at once (a page and its frames as the worker wakes): the base meta file is read once
+fetched.length = 0;
+bg.resetBaseMeta();
+await Promise.all([bg.cosmeticFor(fresh), bg.cosmeticFor("www.example.org")]);
+const metaReads = fetched.filter((p) => p === "rules/cosmetic_specific.json").length;
+ok(`two first lookups at once read cosmetic_specific.json once (${metaReads})`, metaReads === 1);
 
 done();
