@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { ROOT, ok, done } from "./_harness.mjs";
+import { readCosmeticSource } from "./_cosmetic.mjs";
 
 const J = (p) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 const src = J("tools/lists.json").lists, cat = J("rules/lists.json");
@@ -56,7 +57,7 @@ ok("rule ids unique inside every AdGuard ruleset", ["list_ag-base", "list_ag-soc
 ok("DNR safety: no AdGuard block rule can reach main_frame", ["list_ag-base", "list_ag-social", "list_ag-base-more"].every((id) => rules(id).every((r) => r.action.type !== "block" || !(r.condition.resourceTypes || []).includes("main_frame"))));
 
 // --- cosmetics: every shipped selector passed selectorTextOk; the non-ASCII ones (LinkedIn/2ip :has-text) are in
-const all = ["cosmetic_ag-base", "cosmetic_ag-social"].map((n) => J(`rules/${n}.json`));
+const all = ["ag-base", "ag-social"].map((id) => readCosmeticSource(ROOT, id)); // 6.5: the parts in rules/cosmetic/<id>/
 const specific = all.flatMap((c) => Object.entries(c.specific).flatMap(([h, v]) => v.map((s) => [h, s])));
 const nonAscii = specific.filter(([, s]) => /[^\x20-\x7e]/.test(s));
 ok(`${specific.length} specific selectors; ${nonAscii.length} non-ASCII ones, all :has-text(...) text only`, specific.length > 50000 && nonAscii.length >= 100 && nonAscii.every(([, s]) => /:has-text\(/.test(s)));

@@ -25,10 +25,13 @@ scriptlets/             scriptlet engine (##+js): policy.js (ЕДИНСТВЕН 
                         политиката — инлайнва се в engine-а, importScripts в SW, content
                         script ПРЕДИ content.js в изолирания свят, vm в билда) + engine.js
                         (clean-room код) + list.txt (данни) → main.js
-                        (пече се от build_scriptlets.mjs; MAIN world при document_start) + ubo_engine.js (същият
-                        engine в ролята „парче“: чете само `__tbabScriptletChunk` на своето uBO парче — main.js вече
-                        НЕ носи 16 817-те хоста като excludeMatches; Chrome копира всеки регистриран шаблон във всеки
-                        renderer, дублираният списък струваше ~4 MB на процес)
+                        (пече се от build_scriptlets.mjs; MAIN world при document_start) + ubo/dNN.js + ubo_engine.js
+                        (6.5: данните на uBO по домейн от първо ниво — `sa-ubo-dNN` на `*://*.<tld>/*` по ubo_index.json,
+                        всички рамки; низове: 256 кофи по FNV-1a на хоста + директивите по 32 на низ, `tools/ubo_data.mjs`;
+                        engine-ът в ролята „парче“ търси само веригата от хостове на страницата (`uboLookup`) и спира ПРЕДИ
+                        политиката, ако я няма. Разборът струва ~7 µs на KB във всяка рамка — .com е 476 KB (не се дели
+                        с шаблон), другите TLD са в групи ≤ 64 KB. До 6.4: 64 парчета на 16 817 шаблона — Chrome копира
+                        всеки регистриран шаблон във всеки renderer, ~9 MB на процес на страница; не връщай шаблони по хост)
 youtube_loader.js       подава live добавките (данни) на youtube_main чрез DOM събитие
 youtube_main.js         MAIN world (регистриран от SW) — маха рекламите от player/feed отговорите като текст;
                         5.7: скок над вшита реклама (SSAP), формите на /player след отказ, „abnormality“ колбекът
@@ -99,9 +102,9 @@ report/                 „Сайтът е счупен?" — бързи поп�
 welcome/                първо пускане: бързи избори (setFeatures/setList — features се праща ЦЯЛ), вносът, клавишите
 icons/ · _locales/      икони · локализация
 tools/                  build_filters.mjs (EasyList→DNR + каталога tools/lists.json → rules/list_<id>.json,
-                        rules/cosmetic_<id>.json, rules/lists.json, THIRD_PARTY_NOTICES.txt; синхронизира
-                        rule_resources в manifest-а) + build_scriptlets.mjs (+ uBO scriptlet-и на 64 парчета
-                        по хост в scriptlets/ubo/) + генератори + package.sh (Chrome + Firefox zip)
+                        rules/cosmetic_<id>.json, rules/cosmetic/<id>/NN.json + keys.bin, rules/lists.json, THIRD_PARTY_NOTICES.txt;
+                        синхронизира rule_resources в manifest-а) + build_scriptlets.mjs (+ uBO scriptlet-ите в
+                        scriptlets/ubo/dNN.js по TLD) + генератори + package.sh (Chrome + Firefox zip)
                         + compare_blockers.mjs (публични тестове срещу конкурентите — числата за landing-а)
                         + promo/ (промо клипове в стила на boy/: film.html 16:9 за YouTube/сайта/CWS (`--cut store`
                         — без сравнение и без „free“) + film-social.html 9:16 за Reels/TikTok/Shorts (`--cut social`:
@@ -182,11 +185,11 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
 
 - **Режими (6.0).** content.js/.css, cosmetic_generic.css, cookies, antiadblock и picker НЕ са в manifest-а:
   SW ги регистрира по `lib/modes.js` (`syncPageScripts`, persistAcrossSessions). Basic — нищо наше на страницата
-  (и без main.js/uBO парчета/gpc.js, без meta.js; YouTube/Twitch остават — свой превключвател: изключват се САМО
+  (и без main.js/uBO данните/gpc.js, без meta.js; YouTube/Twitch остават — свой превключвател: изключват се САМО
   за разрешен сайт, никога по Basic — 6.1.1, гейт в tests/twitch.test.mjs + youtube.browser); Standard — само
   top frame + cookies.js в рамките на CMP-тата (`CMP_FRAME_HOSTS` == регекса в cookies.js, гейт); Strict — всички
   рамки (поведението на 5.8). **main.js следва същия план** (`-content` записите: Standard — главната рамка,
-  Strict — всички, id `sa-scriptlets[-strict|-standard]`); uBO парчетата остават във всички рамки (поправки по
+  Strict — всички, id `sa-scriptlets[-strict|-standard]`); uBO данните (`sa-ubo-dNN`) остават във всички рамки (поправки по
   хост). **Изключение от Basic (честно):** uBO entity данните
   (`scriptlets/ubo/entities.js`, `example.*`) са статичен manifest скрипт с ~1 600 `include_globs` (MAIN, всички рамки) и се
   зареждат на съвпадащите хостове и при Basic — по-тесен механизъм няма (`registerContentScripts` няма `includeGlobs`, а
@@ -205,13 +208,18 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   всяка заявка — 1 блокирана заявка показваше 7). `blocks()` = `logListKey() !== null` и не е в `rules/passive.json`
   (генерира го `tools/build_who.mjs` с who.json; `--check` в tests/who.test.mjs — пусни го след build_filters).
   Белегът по раздел е в `storage.session` (`countBlocked`), никога в паметта на SW.
+- **Козметиката по сайт е на части (6.5).** `rules/cosmetic/<src>/NN.json` (по FNV-1a на ключа, ~40 KB) + `keys.bin`
+  (сортираните хешове на ключовете, uint32 LE); `cosmetic_<id>.json`/`cosmetic_specific.json` носят само `{css, parts}`.
+  SW (`cosmeticFromParts`) чете част САМО за ключ от `keys.bin` и пази ≤ 48 части (LRU) — никога цял лист в паметта
+  (6.4: 4,8 MB JSON → ~42 MB от процеса и ~100 ms при всяко събуждане). `cosmeticHash`/`cosmeticPart` са в SW и в
+  build_filters.mjs (MIT) — еднакви, гейт в tests/cosmetic_parts.test.mjs.
 - **Allow правила по двойки (6.1).** `allowAllRequests` се закача за рамката при потвърждаване на навигацията —
   ранна заявка може да мине покрай него (измерено: 1/6 паузи, 1/10 разрешавания). Паузата = 69999 allowAllRequests
   + 69997 `allow` с празно условие; всеки разрешен сайт = 90000+2i allowAllRequests + 90000+2i+1 `allow` по
   `initiatorDomains`. Нов вид „разреши“ → същото. Всички записи на динамични правила (без отдалечените листи) — през
   `inDnrQueue`.
 - **Вложени нива (6.1).** `excludeMatches` винаги бие `matches`: планът в `lib/modes.js` е по региони с отделна
-  регистрация за всяко ниво на влагане (`sa-page-<ниво>[N]-*`); uBO парчетата/gpc изключват Basic родител само
+  регистрация за всяко ниво на влагане (`sa-page-<ниво>[N]-*`); uBO данните/gpc изключват Basic родител само
   точно, ако под него има сайт с друго ниво (`basicExcludes`). Гейт: случайните дървета в tests/modes.test.mjs.
 - **Препълване на статичните правила (6.2.3).** `applyState`: при отказ на Chrome листите падат по стъпки (`listDropLadder`):
   `ag-base-more` → регионалните (най-голямата първа, по `network` в lists.json) → `ag-base`, `ag-social` → всички; ядрото никога.
@@ -237,7 +245,7 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   `scriptlets` във `filters.json` се игнорира (CWS: нищо изтеглено не управлява MAIN
   world). Нула eval.
   **Веригата от хостове (6.2.0):** пълният хост, после родителите (`www.reddit.com` → `www.reddit.com`,
-  `reddit.com`); дубликат тича веднъж. Хостове, чиято работа върши наш код, се махат от uBO парчетата при билда
+  `reddit.com`); дубликат тича веднъж. Хостове, чиято работа върши наш код, се махат от uBO данните при билда
   (`OWN_HOSTS` в build_scriptlets: днес `www.youtube.com` → `youtube_main.js`). `set-constant` по верига слага
   капана и върху обекта, който страницата присвоява по-късно (тест в engine.test).
   Билд-валидаторът е allowlist на имена + строга проверка на аргументите;

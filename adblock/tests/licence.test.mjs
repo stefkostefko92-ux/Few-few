@@ -28,7 +28,7 @@ ok("the permissions FAQ answers „No“", /Is Supreme AdBlock open source\?", "
   ok("THIRD_PARTY_NOTICES.txt: extension proprietary; ONLY the three conversion tools are MIT (exact sentence)", n.replace(/\n/g, " ").includes(SENT));
   ok("the generator writes that sentence and no other MIT/open-source claim about our code", /extension's code is proprietary \(see LICENSE\); the filter-list conversion tools/.test(g) && !/extension's code is (MIT|open)/i.test(g));
   ok("the notice has no open-source claim about the extension", !claims.test(n));
-  ok("GPL §5(b)/(c): converted rules are licensed under their source list's licence", /rules\/list_<id>\.json and rules\/cosmetic_<id>\.json are converted from the lists below and are licensed under the licence of the list they come from\./.test(n));
+  ok("GPL §5(b)/(c): converted rules are licensed under their source list's licence", /rules\/list_<id>\.json, rules\/cosmetic_<id>\.json and rules\/cosmetic\/<id>\/ are converted from the lists below and are licensed under the licence of the list they come from \(rules\/cosmetic\/base\/ and rules\/cosmetic_specific\.json: EasyList and EasyPrivacy\)\./.test(n));
   ok("GPL §5(a): date and version of the conversion", /Converted on \d{4}-\d{2}-\d{2} for version \d+\.\d+\.\d+/.test(n) && n.includes("for version " + JSON.parse(read("package.json")).version));
   ok("build_filters.mjs header no longer calls URLhaus CC0", !/URLhaus \(abuse\.ch\) е CC0/.test(g));
 }

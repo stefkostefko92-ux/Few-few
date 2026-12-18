@@ -187,6 +187,9 @@
   // Open shadow roots are collected ONCE per pass (passRoots), not once per
   // selector: walking querySelectorAll("*") for every selector made a deep pass
   // O(selectors × DOM).
+  // The walk uses the live getElementsByTagName("*") of a Document / Element: on a 24 000-element page it is
+  // ~3 ms against ~10 ms for querySelectorAll("*") (no static list, no selector match) — measured, 6.5. A
+  // ShadowRoot has no getElementsByTagName, so inside one it is querySelectorAll (shadow trees are small).
   let passRoots = null;
   function rootsOf(root, deep) {
     if (!deep) return root.shadowRoot ? [root.shadowRoot, root] : [root];
@@ -195,7 +198,10 @@
     const out = [];
     const walk = (r) => {
       out.push(r);
-      try { for (const el of r.querySelectorAll("*")) if (el.shadowRoot) walk(el.shadowRoot); } catch {}
+      try {
+        const all = r.getElementsByTagName ? r.getElementsByTagName("*") : r.querySelectorAll("*");
+        for (let i = 0; i < all.length; i++) if (all[i].shadowRoot) walk(all[i].shadowRoot);
+      } catch {}
     };
     if (root.shadowRoot) walk(root.shadowRoot);
     walk(root);
@@ -271,7 +277,8 @@
   }
 
   // ---- Where generic clicks are allowed ---------------------------------------
-  function consentRoots(deep) {
+  // `banners` = deepQuery(BANNERS_SEL) of this pass (dismiss() queries it once for trackBanners and here).
+  function consentRoots(banners) {
     const roots = [];
     const add = (el) => { if (el && !roots.includes(el)) roots.push(el); };
     const host = location.hostname;
@@ -284,7 +291,7 @@
     if (authPage()) return roots; // never generic-click on a sign-in / OAuth page
     // A BANNERS match alone is not enough (`[aria-label*="consent" i][role="dialog"]`
     // is also how OAuth consent dialogs are labelled): it must talk about cookies.
-    for (const el of deepQuery(BANNERS_SEL, deep)) if (rendered(el) && talksAboutCookies(el)) add(el);
+    for (const el of banners) if (rendered(el) && talksAboutCookies(el)) add(el);
 
     let cands = [];
     try {
@@ -372,9 +379,9 @@
   // Track each rendered banner: the first sighting opens the cleanup window and
   // schedules a pass for when its click window ends; a banner still rendered
   // HARD_MS later (nothing we could click) is removed from layout.
-  function trackBanners(now, deep) {
+  function trackBanners(now, banners) {
     let any = false;
-    for (const el of deepQuery(BANNERS_SEL, deep)) {
+    for (const el of banners) {
       if (el.dataset && el.dataset.tbabCookieHard) continue;
       if (!rendered(el)) continue;
       any = true;
@@ -584,8 +591,11 @@
     if (!active) return;
     inPass(() => {
       const now = Date.now();
-      if (trackBanners(now, deep)) openWindow(now);
-      const roots = consentRoots(deep);
+      // One BANNERS query per pass (~10 ms on a 24 000-element page; it used to run twice). trackBanners only hides
+      // elements and marks them with data-tbab-cookie-hard, which no BANNERS selector reads — the list stays exact.
+      const banners = deepQuery(BANNERS_SEL, deep);
+      if (trackBanners(now, banners)) openWindow(now);
+      const roots = consentRoots(banners);
       // No consent root and no CMP control on the page → nothing can be clicked;
       // skip the ~60 per-selector queries of the click tiers.
       const clickable = roots.length > 0 || anyIn(document, CMP_SEL, deep);
