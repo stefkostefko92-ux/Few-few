@@ -30,6 +30,10 @@ curl -fsSL https://codeload.github.com/stefkostefko92-ux/Few-few/tar.gz/main \
   | tar -xz -C /root --strip-components=1 --wildcards '*/deploy/fetch-deploy.sh'
 sudo bash /root/deploy/fetch-deploy.sh
 ```
+**Частно репо:** горното работи само докато репото е публично. `fetch-deploy.sh` чете токен само за
+четене от `/etc/few-few/github-token` (root, 600; fine-grained, само `Few-few`, „Contents: Read-only“) —
+стъпките, първоначалното изтегляне и редът преди смяна на видимостта: `deploy/README.md` → „Частно репо“.
+Токенът го слага човекът на сървъра; никога в чата, репото или командата.
 **`REF` по подразбиране е `main`.** Код, който живее само на клон, НЕ се разгръща с `REF=main` —
 първо го слей в `main` (правило на собственика, долу). Проверù къде е кодът, преди да дадеш командата.
 
