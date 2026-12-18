@@ -3,12 +3,6 @@
   "_как": "При преименуване на папка добави реда ТУК в същия комит. `deep-audit` гейтва: (1) старата папка наистина я няма, новата я има — иначе редът е застоял; (2) нула цитирания на стария корен в _memory/ и в дефинициите.",
   "renames": [
     {
-      "old": "supreme",
-      "new": "SupremeDiscordBot",
-      "commit": "b0f96d78",
-      "note": "Преименуване: папка supreme → SupremeDiscordBot; обновени autodeploy.sh, deploy/README.md и продуктовата таблица"
-    },
-    {
       "old": "vps-dashboard",
       "new": "vpsdash",
       "commit": "f9138190",

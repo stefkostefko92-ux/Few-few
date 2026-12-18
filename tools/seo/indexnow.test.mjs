@@ -83,7 +83,7 @@ test("конвенционалният /indexnow-key.txt продължава д
   assert.match(out, /keyLocation=.*\/indexnow-key\.txt/);
 });
 
-test("схемата на Supreme: --key-file + --key-location", async (t) => {
+test("схемата <ключ>.txt: --key-file + --key-location (fakturist)", async (t) => {
   const srv = await serve({ [`/${KEY}.txt`]: KEY + "\n", "/sitemap.xml": SITEMAP });
   t.after(() => srv.close());
   const dir = await mkdtemp(join(tmpdir(), "indexnow-"));
@@ -92,17 +92,19 @@ test("схемата на Supreme: --key-file + --key-location", async (t) => {
   const base = `http://127.0.0.1:${srv.address().port}`;
 
   const { code, out } = await run([base, "--dry-run", "--key-file", kf, "--key-location", `${base}/${KEY}.txt`]);
-  assert.equal(code, 0, "точно това вика deploy hook-ът за Supreme");
+  assert.equal(code, 0, "точно това вика deploy hook-ът на fakturist");
   assert.match(out, new RegExp(`keyLocation=.*/${KEY}\\.txt`), "keyLocation трябва да е ФАЙЛЪТ, който наистина съществува");
 });
 
 test("deploy hook-ът подава ключа явно — иначе пада обратно към несъществуващ път", async () => {
   const { readFile } = await import("node:fs/promises");
   const sh = await readFile(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "deploy", "autodeploy.sh"), "utf8");
-  const fn = sh.slice(sh.indexOf("supreme_ping_indexnow() {"));
+  const start = sh.indexOf("fakturist_indexnow() {");
+  assert.ok(start >= 0, "hook-ът fakturist_indexnow съществува в autodeploy.sh");
+  const fn = sh.slice(start);
   const body = fn.slice(0, fn.indexOf("\n}\n"));
   assert.match(body, /--key-file/, "hook-ът намира ключа — длъжен е и да го подаде");
-  assert.match(body, /--key-location/, "без keyLocation IndexNow сочи файл, който Supreme няма");
+  assert.match(body, /--key-location/, "без keyLocation IndexNow сочи /indexnow-key.txt вместо файла <ключ>.txt");
 });
 
 test("индекс на sitemap-и се разгръща — подават се страниците, не под-sitemap файловете", async (t) => {

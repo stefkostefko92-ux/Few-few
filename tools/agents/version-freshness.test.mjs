@@ -65,7 +65,7 @@ test("реалният versions.json е валиден: всеки запис и
 test("репо-пиновете се четат живо и виждат реалните продукти", () => {
   const pins = repoPins();
   assert.ok(pins.next && Object.keys(pins.next).length >= 5, "поне 5 Next продукта");
-  assert.ok(pins["discord.js"]?.SupremeDiscordBot, "SupremeDiscordBot пинва discord.js");
+  assert.ok(pins["discord.js"]?.semki, "semki пинва discord.js");
 });
 
 test("daysBetween смята календарно, не наивно", () => {

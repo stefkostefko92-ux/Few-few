@@ -16,7 +16,6 @@ file holds only what is true across all products. Keep it that way.
 |-----|---------|-------|-------|
 | `zabobovdol/` | За Бобов дол — граждански портал | Next.js 15 · TS · Prisma · PostgreSQL | BG · zabobovdol.carbonstealth.eu |
 | `medqr/` | MedQR — спешен мед. профил (QR/NFC) | Express · EJS · SQLite · plain JS ESM | BG/EN · medqr.carbonstealth.eu |
-| `SupremeDiscordBot/` | Supreme Bot — Discord SaaS | Express · discord.js v14 · React+Vite · Prisma · Redis · plain JS ESM | supremebot.carbonstealth.eu · плащания **само** през Discord Premium Apps (Stripe = легаси) |
 | `treydar/` | Трейдъра — spot трейдинг бот (Binance) | Node · CCXT · plain JS ESM | self-hosted · риск-първо, **НЕ** инвест. съвет |
 | `Gaming/` | АСО — premium browser gaming portal | TS monorepo (`apps/api·marketing·web`) | multi-lang |
 | `Minyor/` | ФК „Миньор“ Бобов дол — клубен сайт | Next.js · TS · Prisma | BG |
@@ -45,7 +44,6 @@ file holds only what is true across all products. Keep it that way.
 | `agentgw/` | Агентски шлюз — нашите агенти за сайтовете от ЕС сървър чрез агентски ключове | Node 22 · TS · Express 5 · Prisma · Vertex SDK · уиджет | BG/EN/IT · Claude **само през Vertex AI в ЕС** · публичните агенти — нула инструменти · разговорите не се пазят |
 | `korpora/` | Korpora — корпусни мебели в браузъра (3D, разкрой, DXF/G-code) | Node 22 · TS · Express 5 · Prisma · three.js | BG/EN/IT · korpora.carbonstealth.eu · плановете се активират **ръчно** · каталогът е в репото **само шифрован** |
 | `fakturist/` | Фактурист — фактуриране върху EN 16931 (UBL + CII) за фирми и кантори | Node 22 · TS · Express 5 · Prisma | BG/EN · fakturist.carbonstealth.eu |
-| `rilievi/` | Rilievi Impianti — схеми за оглед на асансьори | Node 22 · TS · Express 5 · Prisma · Docker | IT · rilievi.carbonstealth.eu (на живо 4340) · **само покана** · многофирмен, 7 роли · 2FA по избор |
 | `lovets/` | Ловец — вътрешно B2B търсене на клиенти + „може ли да пишем/звъним“ (КЗП, RPO) | Node 22 · TS · Express 5 · Prisma | BG/IT · само собственикът · порт 4360 |
 | `cs-revolution/` | Carbon Stealth — фирменият сайт (уеб агенция и софтуер) | Vite · React 18 + статични страници (Python) · PHP API → `cs-revolution/CLAUDE.md` | IT/EN/BG · carbonstealth.eu · деплой от клон `deploy-live` с `deploy-all.sh` (**не** през autodeploy) · **логото не се променя** |
 | `portfolio/` | Portfolio — 15 демо лендинга на Carbon Stealth → `portfolio/CLAUDE.md` | static · Node API (Brevo) | деплой: `portfolio/deploy.sh` |
@@ -54,7 +52,6 @@ file holds only what is true across all products. Keep it that way.
 | `chatchat/` | ChatChat — AI поддръжка за асансьорни табла → `chatchat/CLAUDE.md` | Vertex ЕС · pgvector | IT/EN · `HTTP_PORT` (4330/4331 са на Minecraft) |
 | `otgovorko/` | Отговорко — поддръжка → `otgovorko/CLAUDE.md` | Vertex ЕС | 4380 |
 | `studiopult/` | Студио пулт → `studiopult/CLAUDE.md` | Agent SDK | само 127.0.0.1 |
-| `rotta/` | Rotta — TMS + Android | Node 22 · TS · Prisma | IT · 4390 |
 
 Non-product dirs: `agents-dashboard/` (agent dashboard → fleet Artifact), `tools/`
 (agents' "hands" — real scripts), `deploy/` (autodeploy), `.claude/` (agents,
@@ -73,7 +70,7 @@ hooks, skills).
   (`tools/agents/core-map.mjs`). Core or >3 files → `/plan`, spec with acceptance criteria, tests
   first, review against the spec; the human reads the tests. Leaves (views, styles, copy) — freely.
 - **Match the surrounding style.** Strict TS + Zod + `@/*` alias in the Next apps;
-  plain ESM JS + Prettier in medqr/SupremeDiscordBot/treydar/panev. Avoid unjustified `any`.
+  plain ESM JS + Prettier in medqr/treydar/panev. Avoid unjustified `any`.
 - **Commits: Bulgarian, conventional, descriptive** (e.g. „Печатна брошура А5…“),
   matching existing history. Feature branch → PR → `main`.
 - **Proprietary, EU-hosted.** GDPR + security are primary requirements, not

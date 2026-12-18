@@ -157,7 +157,7 @@ client-assertion JWT (ред 14479); обхвати `READ`, `WRITE`, `PAY`, `REA
 Ключът и тайната на уебхука са **различни** обекти: Business уебхук ≠ Merchant уебхук (отделен адрес, тайна, парсер).
 
 ## 8. Как да ползваме (за нашите продукти) — предложение, нищо не е внедрено
-- Business API днес не се вика никъде (grep `b2b.revolut` в fakturist/linketto/rilievi → 0).
+- Business API днес не се вика никъде (grep `b2b.revolut` в fakturist/linketto → 0).
 - **fakturist — банковият превод за план:** днес мастърът потвърждава на ръка (`fakturist/src/routes/admin-actions.ts:55-59`)
   по основанието „FKT-…“ (`fakturist/prisma/schema.prisma:585-586`). Ключ само за четене (`transactions:read` + уебхук) →
   `TransactionCreated` → `GET /transaction/{id}` → `completed`, кредитен leg, EUR, сума (→ центове с десетичен разбор) ==

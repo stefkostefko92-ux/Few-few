@@ -23,8 +23,7 @@ allowed-tools: Bash(git status *)
 ## Гейт по продукт (пусни от папката на продукта)
 Каноничният списък е в `<продукт>/CLAUDE.md`. Ако там го няма — пусни **всички налични** от `lint`,
 `typecheck`, `format:check`, `test`, `build`, `check` в `<продукт>/package.json` → `scripts` (продуктите се
-различават: напр. Minyor няма `test`, panev има само `test`). `Gaming/` е pnpm + turbo (`pnpm lint` …);
-`SupremeDiscordBot/` няма коренен `package.json` — гейтът е по подпапки (`backend/`, `bot/`, `frontend/`).
+различават: напр. Minyor няма `test`, panev има само `test`). `Gaming/` е pnpm + turbo (`pnpm lint` …).
 Не гадай скриптове — липсващ скрипт не се брои за минал, казваш, че го няма.
 
 ## Агентен слой (ако си пипал `.claude/agents`, `.claude/hooks`, `.claude/skills`, `tools/agents|memory|hooks|skills`)
