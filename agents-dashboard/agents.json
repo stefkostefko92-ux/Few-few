@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-12-17",
+    "updated": "2026-12-18",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -18056,7 +18056,7 @@
           "ЗДДС, консолидиран текст (dela.bg) — чл. 20б, 21, 66, 82, 96, 97а, 114",
           "Регл. (ЕС) 282/2011, чл. 9а — доставчик при електронен интерфейс"
         ],
-        "lessons": 229
+        "lessons": 235
       },
       "evolution": [
         {
@@ -18088,9 +18088,20 @@
           "date": "2026-12-17",
           "event": "v22.8 — учене",
           "detail": "Научи: ЗИД ЗДДС 52-602-01-60 е обнародван в ДВ бр. 110/2026 (заглавна част „изм. ДВ бр. 110 от… (+2 още)"
+        },
+        {
+          "version": "23.4.0",
+          "date": "2026-12-18",
+          "event": "v23.4 — учене",
+          "detail": "Научи: Tebex Creator Agreement — Tebex Limited (рег. № 08129184, England and Wales) купува Dig… (+5 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-18",
+          "type": "learning",
+          "summary": "Научи: „Tebex Creator Agreement — Tebex Limited (рег. № 08129184, England and Wales) купува Dig…\" (+5 още)"
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
