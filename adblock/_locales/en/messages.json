@@ -216,7 +216,7 @@
     "message": "Carbon Stealth (dark) or light"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Keep settings, allowlist and filters in sync on every Chrome you're signed into"
+    "message": "Keep settings, allowlist and filters in sync on every $1 you're signed into"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Remove video ads on YouTube. Turn off if videos won't play."
@@ -534,7 +534,7 @@
     "message": "Downloads from $1 when you turn it on"
   },
   "opt_lists_error": {
-    "message": "Chrome refused this combination of lists ($1). Turn some off."
+    "message": "$2 refused this combination of lists ($1). Turn some off."
   },
   "opt_badge_recommended": {
     "message": "recommended for your language"

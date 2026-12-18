@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tamna) ili svijetla"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Sinkronizira postavke, popis dopuštenih i filtre u svim preglednicima Chrome u koje ste prijavljeni"
+    "message": "Sinkronizira postavke, popis dopuštenih i filtre u svim preglednicima $1 u koje ste prijavljeni"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Uklanja videooglase na YouTubeu. Isključite ako se videozapisi ne reproduciraju."
@@ -532,7 +532,7 @@
     "message": "Preuzima se s adrese $1 kada ga uključite"
   },
   "opt_lists_error": {
-    "message": "Chrome je odbio ovu kombinaciju popisa ($1). Isključite neke."
+    "message": "$2 je odbio ovu kombinaciju popisa ($1). Isključite neke."
   },
   "opt_badge_recommended": {
     "message": "preporučeno za vaš jezik"

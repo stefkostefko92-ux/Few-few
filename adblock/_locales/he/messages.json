@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (כהה) או בהיר"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "סנכרון ההגדרות, רשימת ההיתרים והמסננים בכל Chrome שאתם מחוברים אליו"
+    "message": "סנכרון ההגדרות, רשימת ההיתרים והמסננים בכל $1 שאתם מחוברים אליו"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "הסרת פרסומות וידאו ב-YouTube. כדאי לכבות אם סרטונים לא מתנגנים."
@@ -532,7 +532,7 @@
     "message": "מורדת מ-$1 כשאתם מפעילים אותה"
   },
   "opt_lists_error": {
-    "message": "Chrome דחה את שילוב הרשימות הזה ($1). כבו חלק מהן."
+    "message": "$2 דחה את שילוב הרשימות הזה ($1). כבו חלק מהן."
   },
   "opt_badge_recommended": {
     "message": "מומלצת לשפה שלכם"

@@ -626,9 +626,48 @@ chrome.contextMenus?.onClicked.addListener((info, tab) => {
   else if (info.menuItemId === "tbab-zap") chrome.tabs.sendMessage(tab.id, { type: "activateZapper" });
 });
 
+// The order lists give way when Chrome refuses the enabled static rules (quota): the optional big list, then the
+// regional lists (biggest first), then ag-base and ag-social, and only then every list. Core rulesets never go.
+function listDropLadder(enable, catalog) {
+  const info = new Map(catalog.map((e) => ["list_" + e.id, e]));
+  const lists = enable.filter((id) => id.startsWith("list_"));
+  const size = (id) => Number((info.get(id) || {}).network) || 0;
+  const regional = lists.filter((id) => (info.get(id) || {}).group === "regional").sort((a, b) => size(b) - size(a) || (a < b ? -1 : 1));
+  const steps = ["list_ag-base-more", ...regional, "list_ag-base", "list_ag-social"].filter((id) => lists.includes(id));
+  return { steps, all: lists };
+}
+// Returns the ids (without "list_") that are off now; every step is one atomic updateEnabledRulesets call.
+async function dropListsStepwise(enable, disable, catalog) {
+  const { steps, all } = listDropLadder(enable, catalog);
+  const dnr = chrome.declarativeNetRequest;
+  const attempt = (gone) => dnr.updateEnabledRulesets({
+    enableRulesetIds: enable.filter((id) => !gone.includes(id)),
+    disableRulesetIds: disable.concat(gone.filter((id) => !disable.includes(id))),
+  });
+  const gone = [];
+  for (const id of steps) {
+    gone.push(id);
+    try { await attempt(gone); return gone.map((x) => x.slice(5)); } catch (e) { console.warn("ruleset toggle failed without", id, e); }
+  }
+  try { await attempt(all); return all.map((x) => x.slice(5)); } catch (e2) { console.warn("core ruleset toggle failed", e2); }
+  return []; // 6.2.4: Chrome refused even the core alone — nothing changed (every call is atomic); listsError says why
+}
+
+// 6.2.4: one applyState at a time. The drop ladder awaits a call per step; a toggle from the popup in the middle
+// must not let the older set of rulesets land after the newer one. A call made while another one still waits to
+// start shares that run — it reads storage when it starts, so it applies the latest choice.
+let applyChain = Promise.resolve(), applyWaiting = null;
+function applyState() {
+  if (applyWaiting) return applyWaiting;
+  const run = applyChain.then(() => { applyWaiting = null; return applyStateNow(); });
+  applyWaiting = run;
+  applyChain = run.catch(() => {});
+  return run;
+}
+
 // Enable or disable the bundled static rulesets. The YouTube ruleset also
 // follows the "youtube" feature toggle so it can be turned off independently.
-async function applyState() {
+async function applyStateNow() {
   const { enabled, features } = await chrome.storage.local.get(["enabled", "features"]);
   const on = enabled !== false;
   const f = features || DEFAULTS.features;
@@ -657,21 +696,17 @@ async function applyState() {
       enableRulesetIds: enable,
       disableRulesetIds: disable,
     });
-    await chrome.storage.local.set({ listsError: "" });
+    await chrome.storage.local.set({ listsError: "", listsDropped: [] });
   } catch (e) {
-    // Atomic: nothing changed. The usual cause is Chrome's static-rule quota
-    // (too many lists on at once) — shown in Settings, never silent. Retry
-    // without the optional lists so protection never drops below the core
-    // rulesets (otherwise a resume after a pause left EasyList & co. off).
+    // Atomic: nothing changed. The usual cause is Chrome's static-rule quota (too many lists on at once) —
+    // shown in Settings, never silent. 6.2.3: give up lists one step at a time, never the whole set at once
+    // (the core rulesets stay in every step): ag-base-more → the regional lists, the biggest first →
+    // ag-base, ag-social → every list. What fell is written to storage (Settings → engine health).
     console.warn("ruleset toggle failed", e);
-    try { await chrome.storage.local.set({ listsError: String((e && e.message) || e) }); } catch {}
-    const listIds = all.filter((id) => id.startsWith("list_"));
-    try {
-      await chrome.declarativeNetRequest.updateEnabledRulesets({
-        enableRulesetIds: enable.filter((id) => !id.startsWith("list_")),
-        disableRulesetIds: disable.filter((id) => !id.startsWith("list_")).concat(listIds),
-      });
-    } catch (e2) { console.warn("core ruleset toggle failed", e2); }
+    const msg = String((e && e.message) || e);
+    try { await chrome.storage.local.set({ listsError: msg }); } catch {}
+    const dropped = await dropListsStepwise(enable, disable, catalog);
+    try { await chrome.storage.local.set({ listsDropped: dropped }); } catch {}
   }
   await setPauseRule(!on);
   await syncFakeGvRule(ytOn);
@@ -2196,7 +2231,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         try {
           const { catalog, on } = await listState();
           out.lists = catalog.filter((e) => on.has(e.id)).map((e) => e.id);
-          out.listsError = (await chrome.storage.local.get("listsError")).listsError || "";
+          const st = await chrome.storage.local.get(["listsError", "listsDropped"]);
+          out.listsError = st.listsError || "";
+          out.listsDropped = Array.isArray(st.listsDropped) ? st.listsDropped.filter((x) => typeof x === "string").slice(0, 60) : [];
           out.dynamic.remote = 0;
           for (const r of await chrome.declarativeNetRequest.getDynamicRules()) if (r.id >= REMOTE_RULE_BASE) out.dynamic.remote++;
         } catch {}

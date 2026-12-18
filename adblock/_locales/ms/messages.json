@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (gelap) atau cerah"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Segerakkan tetapan, senarai dibenarkan dan penapis pada setiap Chrome yang anda log masuk"
+    "message": "Segerakkan tetapan, senarai dibenarkan dan penapis pada setiap $1 yang anda log masuk"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Alih keluar iklan video pada YouTube. Matikan jika video tidak dapat dimainkan."
@@ -532,7 +532,7 @@
     "message": "Dimuat turun daripada $1 apabila anda menghidupkannya"
   },
   "opt_lists_error": {
-    "message": "Chrome menolak gabungan senarai ini ($1). Matikan sebahagian daripadanya."
+    "message": "$2 menolak gabungan senarai ini ($1). Matikan sebahagian daripadanya."
   },
   "opt_badge_recommended": {
     "message": "disyorkan untuk bahasa anda"

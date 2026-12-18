@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (donker) of licht"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Houd instellingen, toegestane websites en filters gesynchroniseerd in elke Chrome waarop u bent ingelogd"
+    "message": "Houd instellingen, toegestane websites en filters gesynchroniseerd in elke $1 waarop u bent ingelogd"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Verwijdert videoadvertenties op YouTube. Schakel dit uit als video’s niet afspelen."
@@ -532,7 +532,7 @@
     "message": "Wordt van $1 gedownload wanneer u hem inschakelt"
   },
   "opt_lists_error": {
-    "message": "Chrome heeft deze combinatie van lijsten geweigerd ($1). Schakel er enkele uit."
+    "message": "$2 heeft deze combinatie van lijsten geweigerd ($1). Schakel er enkele uit."
   },
   "opt_badge_recommended": {
     "message": "aanbevolen voor uw taal"

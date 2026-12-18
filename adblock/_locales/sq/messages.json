@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (e errët) ose e çelët"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Mban të sinkronizuara cilësimet, listën e lejimeve dhe filtrat në çdo Chrome ku jeni identifikuar"
+    "message": "Mban të sinkronizuara cilësimet, listën e lejimeve dhe filtrat në çdo $1 ku jeni identifikuar"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Heq reklamat video në YouTube. Çaktivizojeni nëse videot nuk luhen."
@@ -532,7 +532,7 @@
     "message": "Shkarkohet nga $1 kur e aktivizoni"
   },
   "opt_lists_error": {
-    "message": "Chrome e refuzoi këtë kombinim listash ($1). Çaktivizoni disa."
+    "message": "$2 e refuzoi këtë kombinim listash ($1). Çaktivizoni disa."
   },
   "opt_badge_recommended": {
     "message": "e rekomanduar për gjuhën tuaj"

@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tmavý) nebo světlý"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Synchronizovat nastavení, seznam povolených a filtry ve všech prohlížečích Chrome, ve kterých jste přihlášeni"
+    "message": "Synchronizovat nastavení, seznam povolených a filtry ve všech prohlížečích $1, ve kterých jste přihlášeni"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Odstraňuje videoreklamy na YouTube. Pokud se videa nepřehrávají, vypněte to."
@@ -532,7 +532,7 @@
     "message": "Stáhne se z $1, když ho zapnete"
   },
   "opt_lists_error": {
-    "message": "Chrome tuto kombinaci seznamů odmítl ($1). Některé vypněte."
+    "message": "$2 tuto kombinaci seznamů odmítl ($1). Některé vypněte."
   },
   "opt_badge_recommended": {
     "message": "doporučeno pro váš jazyk"

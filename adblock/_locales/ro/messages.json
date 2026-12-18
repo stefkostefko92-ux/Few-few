@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (întunecată) sau luminoasă"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Păstrează sincronizate setările, lista de site-uri permise și filtrele în fiecare Chrome în care v-ați conectat"
+    "message": "Păstrează sincronizate setările, lista de site-uri permise și filtrele în fiecare $1 în care v-ați conectat"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Elimină reclamele video de pe YouTube. Dezactivați opțiunea dacă videoclipurile nu pornesc."
@@ -532,7 +532,7 @@
     "message": "Se descarcă de pe $1 când o activați"
   },
   "opt_lists_error": {
-    "message": "Chrome a refuzat această combinație de liste ($1). Dezactivați câteva."
+    "message": "$2 a refuzat această combinație de liste ($1). Dezactivați câteva."
   },
   "opt_badge_recommended": {
     "message": "recomandată pentru limba dvs."

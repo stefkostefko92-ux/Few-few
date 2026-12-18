@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (gelap) atau terang"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Sinkronkan setelan, daftar yang diizinkan, dan filter di setiap Chrome tempat Anda login"
+    "message": "Sinkronkan setelan, daftar yang diizinkan, dan filter di setiap $1 tempat Anda login"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Hapus iklan video di YouTube. Nonaktifkan jika video tidak mau diputar."
@@ -532,7 +532,7 @@
     "message": "Diunduh dari $1 saat Anda mengaktifkannya"
   },
   "opt_lists_error": {
-    "message": "Chrome menolak kombinasi daftar ini ($1). Nonaktifkan beberapa di antaranya."
+    "message": "$2 menolak kombinasi daftar ini ($1). Nonaktifkan beberapa di antaranya."
   },
   "opt_badge_recommended": {
     "message": "direkomendasikan untuk bahasa Anda"

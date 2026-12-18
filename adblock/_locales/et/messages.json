@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tume) või hele"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Hoiab seaded, lubatud loendi ja filtrid sünkroonis igas Chrome'is, kuhu olete sisse logitud"
+    "message": "Hoiab seaded, lubatud loendi ja filtrid sünkroonis igas $1'is, kuhu olete sisse logitud"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Eemaldab YouTube'i videoreklaamid. Lülitage välja, kui videod ei käivitu."
@@ -532,7 +532,7 @@
     "message": "Laaditakse sisselülitamisel alla aadressilt $1"
   },
   "opt_lists_error": {
-    "message": "Chrome keeldus sellest loendite kombinatsioonist ($1). Lülitage mõned välja."
+    "message": "$2 keeldus sellest loendite kombinatsioonist ($1). Lülitage mõned välja."
   },
   "opt_badge_recommended": {
     "message": "soovitatud teie keelele"

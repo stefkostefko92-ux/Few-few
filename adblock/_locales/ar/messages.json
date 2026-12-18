@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (داكن) أو فاتح"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "إبقاء الإعدادات وقائمة السماح والفلاتر متزامنة في كل متصفح Chrome سجّلت الدخول إليه"
+    "message": "إبقاء الإعدادات وقائمة السماح والفلاتر متزامنة في كل متصفح $1 سجّلت الدخول إليه"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "إزالة إعلانات الفيديو على YouTube. أوقف هذا الخيار إذا لم تعمل مقاطع الفيديو."
@@ -532,7 +532,7 @@
     "message": "تُنزَّل من $1 عند تفعيلها"
   },
   "opt_lists_error": {
-    "message": "رفض Chrome هذه المجموعة من القوائم ($1). أوقف بعضها."
+    "message": "رفض $2 هذه المجموعة من القوائم ($1). أوقف بعضها."
   },
   "opt_badge_recommended": {
     "message": "موصى بها للغتك"

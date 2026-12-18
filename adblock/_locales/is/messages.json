@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (dökkt) eða ljóst"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Halda stillingum, leyfðum vefsvæðum og síum samstilltum í hverjum Chrome-vafra sem þú hefur skráð þig inn í"
+    "message": "Halda stillingum, leyfðum vefsvæðum og síum samstilltum í hverjum $1-vafra sem þú hefur skráð þig inn í"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Fjarlægir myndskeiðsauglýsingar á YouTube. Slökktu á þessu ef myndskeið spilast ekki."
@@ -532,7 +532,7 @@
     "message": "Sótt frá $1 þegar þú kveikir á honum"
   },
   "opt_lists_error": {
-    "message": "Chrome hafnaði þessari samsetningu lista ($1). Slökktu á einhverjum þeirra."
+    "message": "$2 hafnaði þessari samsetningu lista ($1). Slökktu á einhverjum þeirra."
   },
   "opt_badge_recommended": {
     "message": "mælt með fyrir þitt tungumál"

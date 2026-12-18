@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tối) hoặc sáng"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Đồng bộ cài đặt, danh sách cho phép và bộ lọc trên mọi Chrome mà bạn đã đăng nhập"
+    "message": "Đồng bộ cài đặt, danh sách cho phép và bộ lọc trên mọi $1 mà bạn đã đăng nhập"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Xóa quảng cáo video trên YouTube. Hãy tắt nếu video không phát được."
@@ -532,7 +532,7 @@
     "message": "Tải về từ $1 khi bạn bật"
   },
   "opt_lists_error": {
-    "message": "Chrome đã từ chối tổ hợp danh sách này ($1). Hãy tắt bớt một số danh sách."
+    "message": "$2 đã từ chối tổ hợp danh sách này ($1). Hãy tắt bớt một số danh sách."
   },
   "opt_badge_recommended": {
     "message": "đề xuất cho ngôn ngữ của bạn"
