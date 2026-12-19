@@ -14,6 +14,7 @@ const PROJECT_RX = /^[\w-]+$/;
 // autodeploy.sh, а CI-ят на панела не тръгваше — затова пътят му вече е във
 // филтъра на .github/workflows/vpsdash.yml. chatchat-staging е само изричен и в
 // autodeploy.sh: „нищо избрано = всички" не го включва, отметнат — да.
+// SupremeDiscordBot, rilievi и rotta напуснаха монорепото (18.12.2026) — деплоят им вече не е оттук.
 export const KNOWN_PROJECTS = [
   'zabobovdol',
   'medqr',
@@ -22,11 +23,9 @@ export const KNOWN_PROJECTS = [
   'ospedali',
   'nexus',
   'mastilko',
-  'SupremeDiscordBot',
   'eternaltouch',
   'piuma',
   'korpora',
-  'rilievi',
   'fakturist',
   'semki',
   'gaming',
@@ -37,7 +36,6 @@ export const KNOWN_PROJECTS = [
   'chatchat',
   'chatchat-staging',
   'erp-ascensori',
-  'rotta',
   'vpsdashboard',
 ];
 

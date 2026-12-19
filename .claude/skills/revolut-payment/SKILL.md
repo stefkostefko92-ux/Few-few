@@ -1,7 +1,7 @@
 ---
 name: revolut-payment
 description: >-
-  Предпазители при код с Revolut — Merchant API (linketto, fakturist, rilievi: плащане, поръчка, checkout,
+  Предпазители при код с Revolut — Merchant API (linketto, fakturist: плащане, поръчка, checkout,
   уебхук, refund, спор, абонамент, смяна на версия) и Business API (`b2b.revolut.com`: транзакции,
   входящи и изходящи преводи, `request_id`, `TransactionCreated`, подписани заявки). Ползвай
   ВИНАГИ когато кодът докосва Revolut, `merchant.revolut.com`, `checkout_url`, `Revolut-Api-Version`, подписа
@@ -43,7 +43,7 @@ Merchant и Business са **два отделни API**: различен хос
    refund през Revolut Pay връща **200**, не 400. Кодът трябва да хваща и двата пътя.
 7. **Спорове `DISPUTE_*`:** тялото носи само `dispute_id` → `GET /api/disputes/{id}` (само Production) → запис
    и известие до администратора със срока за отговор. **Без автоматично отнемане** — решава човек. Модел:
-   `rilievi/src/pagamenti/contestazioni.ts`. Уебхукът се абонира за `DISPUTE_*` с fallback само към
+   `fakturist/src/billing/disputes.ts`. Уебхукът се абонира за `DISPUTE_*` с fallback само към
    поръчките при 400/422.
 8. **`customer` само с `id`.** Само имейл/телефон/име създава нов клиент в Revolut на всяка поръчка.
 9. **Версията (`Revolut-Api-Version`) се сменя само по разликата** между `merchant.yaml` на двете версии +

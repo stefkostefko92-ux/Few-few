@@ -24,7 +24,7 @@ set -euo pipefail
 # Изричен списък (`PROJECTS="…"` при пускането) различава ръчния пуск от пълния пробег —
 # erp-ascensori го ползва, за да не прави ПЪРВАТА си инсталация в пълния пробег.
 PROJECTS_IZRICHNI="${PROJECTS:+1}"
-PROJECTS="${PROJECTS:-zabobovdol medqr nexus SupremeDiscordBot vizitka mastilko eternaltouch adblock ospedali vpsdash panev piuma korpora gaming rilievi fakturist fivem linketto semki chatchat erp-ascensori rotta}"
+PROJECTS="${PROJECTS:-zabobovdol medqr nexus vizitka mastilko eternaltouch adblock ospedali vpsdash panev piuma korpora gaming fakturist fivem linketto semki chatchat erp-ascensori}"
 
 # fivem (Thraex PVP — Docker Compose модел) — web слуша само на
 # 127.0.0.1:3010, зад Nginx с TLS. Отделен `cron` контейнер върти пингването,
@@ -150,31 +150,6 @@ MASTILKO_DIR="${MASTILKO_DIR:-/opt/mastilko}"
 MASTILKO_SERVICE="${MASTILKO_SERVICE:-mastilko}"
 MASTILKO_HEALTH_URL="${MASTILKO_HEALTH_URL:-http://127.0.0.1:3200/}"
 
-# supreme (Supreme Bot — Docker Compose модел) — frontend nginx е единственият
-# публикуван порт (127.0.0.1:8080), останалите services са вътрешни. backend
-# контейнерът пуска `prisma migrate deploy` сам в entrypoint-а. Тайните живеят
-# на сървъра в SupremeDiscordBot/.env (корен, postgres), SupremeDiscordBot/backend/.env, SupremeDiscordBot/bot/.env
-# и SupremeDiscordBot/frontend/.env (build-time VITE_*); пренасят се при всеки деплой.
-SUPREME_HEALTH_URL="${SUPREME_HEALTH_URL:-http://127.0.0.1:8080/}"
-# Бекъпи на Supreme Bot: pre-deploy снимка (криптирана с gpg, най-много 30 дни и 5 броя)
-# + дневният криптиран бекъп от supreme-backup.timer (DPA §5.1). Общ път, mode 700.
-SUPREME_BACKUP_DIR="${SUPREME_BACKUP_DIR:-/var/backups/supreme}"
-# Паролата на дневния бекъп (backup-postgres.sh, PASSPHRASE_FILE) — с нея се криптира и
-# снимката преди деплой, за да се отваря от същия restore-postgres.sh. Mode 600, само на сървъра.
-SUPREME_BACKUP_PASS_FILE="${SUPREME_BACKUP_PASS_FILE:-/root/.supreme-backup-pass}"
-# СТАБИЛЕН дом на четирите .env файла на Supreme, ИЗВЪН releases/ (mode 700/600).
-# ЗАЩО (реален инцидент, 17.09.2026): тайните живееха само в release папката на
-# последния Supreme деплой и се пренасяха САМО от `current`. Но `current` се мести
-# при всеки успешен деплой на КОЙТО И ДА Е продукт от същия архив (напр.
-# PROJECTS="adblock") → сочи release, в който Supreme никога не е разгръщан и няма
-# .env → следващият Supreme деплой пада на „[1/4] Missing: backend/.env …" СЛЕД
-# като е направил pg_dump. А release-ът с тайните е под ножа на KEEP_RELEASES (и на
-# чистенето от панела) след още няколко деплоя — тоест тайните могат да изчезнат
-# от диска без никой да ги е трил нарочно. Оттук: source = shared → current →
-# най-новият release, който ги има; след всеки пробег shared се обновява.
-SUPREME_ENV_DIR="${SUPREME_ENV_DIR:-/opt/few-few/shared/SupremeDiscordBot}"
-SUPREME_ENV_FILES=".env backend/.env bot/.env frontend/.env"
-
 # eternaltouch (Eternal Touch — Docker Compose модел) — app:4300 + postgres:5437
 # слушат само на 127.0.0.1, зад Nginx. Тайните живеят в eternaltouch/.env на
 # сървъра (пренасят се при всеки деплой). Ако липсва .env при пръв деплой, генерираме
@@ -212,13 +187,6 @@ KORPORA_LAST_GOOD="${KORPORA_LAST_GOOD:-$KORPORA_SHARED/last-good}"
 # репото. Тук остават откатът и паметта за последния release, който е отговорил.
 RILIEVI_SHARED="${RILIEVI_SHARED:-/opt/few-few/shared/rilievi}"
 RILIEVI_LAST_GOOD="${RILIEVI_LAST_GOOD:-$RILIEVI_SHARED/last-good}"
-
-# rotta (Rotta — TMS за превозвачи + приложение за шофьори; Docker Compose: db + app + worker на
-# 127.0.0.1:4390 зад nginx на хоста, rotta.carbonstealth.eu). Моделът на fakturist: стъпките са в
-# rotta/deploy/deploy.sh — тайните от /opt/few-few/shared/rotta/.env, бекъп преди миграция, сонда с маркер
-# "app":"rotta", vhost-ът от репото. Тук остават откатът, паметта за последния работещ release и IndexNow.
-ROTTA_SHARED="${ROTTA_SHARED:-/opt/few-few/shared/rotta}"
-ROTTA_LAST_GOOD="${ROTTA_LAST_GOOD:-$ROTTA_SHARED/last-good}"
 
 # semki (Semki Bot — Discord бот за семките във FiveM + дашборд; Docker Compose: db + app на
 # 127.0.0.1:4340 зад nginx на хоста, vps2.carbonstealth.eu). Моделът на rilievi: стъпките са в
@@ -381,7 +349,7 @@ if [ -z "${RELEASE_DIR:-}" ]; then
   fi
   shopt -u nullglob dotglob
 fi
-[ -d "$SRC/zabobovdol" ] || [ -d "$SRC/medqr" ] || [ -d "$SRC/SupremeDiscordBot" ] || [ -d "$SRC/vizitka" ] || [ -d "$SRC/ospedalitrasparenti" ] || [ -d "$SRC/ospedali" ] || die "Източникът не прилича на това репо ($SRC)."
+[ -d "$SRC/zabobovdol" ] || [ -d "$SRC/medqr" ] || [ -d "$SRC/vizitka" ] || [ -d "$SRC/ospedalitrasparenti" ] || [ -d "$SRC/ospedali" ] || die "Източникът не прилича на това репо ($SRC)."
 ok "Източник за деплой: $SRC"
 
 deploy_failed=0
@@ -1163,410 +1131,6 @@ mastilko_rollback() {
   fi
 }
 
-# ── 3d) supreme — Supreme Bot, Docker Compose ─────────────────────────────────
-deploy_supreme() {
-  local d="$SRC/SupremeDiscordBot"
-  [ -d "$d" ] || { warn "Няма SupremeDiscordBot/ в архива — пропускам."; return; }
-  log "Разгръщам Supreme Bot (Docker Compose)…"
-  command -v docker >/dev/null || die "Липсва docker — инсталирай го преди да продължиш."
-  # Пренеси съществуващите .env файлове (тайните живеят на сървъра, не в архива).
-  # Четирите файла: корен (postgres интерполация), backend, bot и frontend
-  # (frontend ползва build-time VITE_* — затова трябва да е на място ПРЕДИ билда).
-  # Източникът се ТЪРСИ (shared → current → най-нов release с файловете), не се
-  # предполага, че е `current` — виж SUPREME_ENV_DIR в конфигурацията.
-  local f src_env=""
-  src_env="$(supreme_env_source || true)"
-  if [ -n "$src_env" ]; then
-    for f in $SUPREME_ENV_FILES; do
-      if [ -f "$src_env/$f" ] && [ ! -f "$d/$f" ]; then
-        cp -a "$src_env/$f" "$d/$f"; chmod 600 "$d/$f"; ok "Пренесох SupremeDiscordBot/$f (от $src_env)"
-      fi
-    done
-  fi
-  # Fail-closed И РАНО. Досега липсващ .env се откриваше чак от deploy.sh на
-  # стъпка [1/4] — СЛЕД pg_dump и с подкана „cp .env.example .env", която на
-  # продукционен сървър е грешният съвет (тайните съществуват, само не са тук).
-  local missing=""
-  for f in $SUPREME_ENV_FILES; do [ -f "$d/$f" ] || missing="$missing $f"; done
-  if [ -n "$missing" ]; then
-    warn "Supreme: липсват .env файлове:$missing"
-    warn "Supreme: търсих в $SUPREME_ENV_DIR, $CURRENT_LINK/SupremeDiscordBot и $RELEASES_DIR/*/*/SupremeDiscordBot — няма ги никъде."
-    warn "Supreme: възстанови ги в $SUPREME_ENV_DIR (от работещите контейнери — SupremeDiscordBot/deploy/RELEASE-3.4.0.md §6) и пусни деплоя пак. НЕ ги създавай от .env.example."
-    deploy_failed=1; return
-  fi
-  # v40 — Redis вече иска парола (`--requirepass` в docker-compose.yml). Старият
-  # .env на сървъра няма REDIS_PASSWORD, а compose е нарочно fail-closed → без
-  # този блок ПЪРВИЯТ деплой след промяната умира с неразбираема грешка от
-  # интерполацията. Тайната се генерира на сървъра; идемпотентно.
-  supreme_ensure_redis_password "$d"
-  # Каквото ще се разгърне, е и каноничното — запиши го на стабилния път СЕГА,
-  # преди deploy.sh: провал на билда не прави тайните по-малко верни.
-  supreme_persist_env "$d"
-
-  # Дъмп ПРЕДИ миграция (по модела на medqr/zabobovdol). Миграциите се пускат
-  # автоматично в backend entrypoint-а при `up`, затова застраховката трябва да
-  # е направена ПРЕДИ deploy.sh. Fail-closed: няма дъмп → няма деплой.
-  supreme_pre_deploy_dump || { deploy_failed=1; return; }
-  # `|| { … return; }` НЕ е украса: скриптът върви под `set -euo pipefail`, значи
-  # ненулев изход от subshell-а убива ЦЕЛИЯ autodeploy насред пробега — всички
-  # следващи проекти в $PROJECTS остават неразгърнати, symlink-ът и резюмето се
-  # прескачат, а базата вече е мигрирана и контейнерите вдигнати. Провалът на
-  # един продукт трябва да е провал на ЕДИН продукт. (VPS-аджията, одит 07.08.2026)
-  ( cd "$d"
-    # Собственият deploy.sh: проверява .env-ите, билдва, вдига, чака backend health
-    # (миграциите се пускат автоматично в backend entrypoint-а) и регистрира
-    # slash командите. Ако нещо липсва, той се проваля с ясна грешка.
-    # IndexNow се подава от ТОЗИ скрипт, и то само след зелен smoke — не от
-    # deploy.sh преди health (одит на VPS-аджията 25.09.2026).
-    SUPREME_SKIP_INDEXNOW=1 bash deploy.sh
-  ) || { warn "SupremeDiscordBot: deploy.sh се провали."; deploy_failed=1; supreme_rollback_hint "$d"; return; }
-  # Health на публичния frontend порт (8080). Останалите services са вътрешни
-  # и се валидират от Docker healthcheck-овете + от собствения deploy.sh.
-  if health "$SUPREME_HEALTH_URL" "SupremeDiscordBot"; then
-    # Health-check-ът казва само „нещо отговаря на 8080". Smoke тестът пита
-    # ПРОДУКТА: React корен, пререндирани маршрути, база, Redis, Discord
-    # gateway, гардът за вход, Stripe цените, правните страници, SEO
-    # артефактите. Точно тихите провали, които един 200 подминава.
-    # (Одит, 07.08.2026)
-    if bash "$d/deploy/smoke.sh"; then
-      ok "SupremeDiscordBot: smoke мина"
-      supreme_ping_indexnow "$d"   # търсачките — само към работещ release
-    else
-      warn "SupremeDiscordBot: smoke ПАДНА — деплоят е горе, но нещо не работи."
-      deploy_failed=1
-      supreme_rollback_hint "$d"
-    fi
-    supreme_install_backup_timer "$d"
-    supreme_install_restore_drill_timer "$d"
-  else
-    deploy_failed=1
-    supreme_rollback_hint "$d"
-  fi
-}
-
-# ── Откат на Supreme: РЪЧЕН, и това е нарочно ────────────────────────────────
-# medqr/vizitka/mastilko се връщат сами (rsync на .bak + рестарт на systemd unit).
-# Supreme е Docker Compose със СПОДЕЛЕНА Postgres база, върху която entrypoint-ът
-# вече е пуснал `prisma migrate deploy` — връщане на кода назад НЕ връща схемата,
-# а нова схема със стар код е по-лошо състояние от текущото. Затова тук не
-# гадаем: печатаме точната команда и оставяме човек да реши.
-#
-# (VPS-аджията, одит 07.08.2026 — дотогава провалът само вдигаше флаг и мълчеше.)
-supreme_rollback_hint() {
-  # Работещият release е този, към който сочи `current` — при провал на Supreme
-  # `current` НЕ се мести. Преди тук стоеше „вторият най-нов release“ (грешен при
-  # повторен опит), път без вложената папка на архива и без PROJECTS — командата
-  # щеше да върне назад и останалите продукти (одит на VPS-аджията 25.09.2026).
-  local live v65=""
-  live="$(readlink -f "$CURRENT_LINK" 2>/dev/null || true)"
-  warn "Supreme НЯМА автоматичен откат (Compose + вече мигрирана база)."
-  # 3.18.0 (VP2): v65_agency_removal трие agencies и servers.agencyId. Кодът <3.18.0 ги иска,
-  # затова старият entrypoint пада на проверката на схемата, а SKIP_SCHEMA_CHECK=1 води до P2022
-  # на всяка заявка към сървър. Само четене: 1 = приложена, 0 = не, друго = не може да се провери.
-  if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx supremebot_postgres; then
-    v65="$(docker exec supremebot_postgres sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -tAc \"SELECT count(*) FROM _prisma_migrations WHERE migration_name = '20261221000000_v65_agency_removal' AND finished_at IS NOT NULL\"" 2>/dev/null | tr -d '\r[:space:]' || true)"
-  fi
-  if [ "$v65" != "0" ] && [ "$v65" != "" ]; then
-    warn "след v65 откат на кода към <3.18.0 не се поддържа — само hotfix напред или restore на pre-deploy дъмпа (виж SupremeDiscordBot/deploy/RELEASE-3.18.0.md)"
-    if [ -n "$live" ]; then warn "Работещ release (current): $live"; fi
-  elif [ -n "$live" ] && [ -f "$live/deploy/autodeploy.sh" ]; then
-    warn "Работещ release (current): $live"
-    warn "Откат на КОДА:  sudo RELEASE_DIR='$live' PROJECTS='SupremeDiscordBot' bash '$live/deploy/autodeploy.sh'"
-    if [ "$v65" = "0" ]; then
-      warn "Ако старият код е преди v3.5.0 и базата вече е мигрирана до v50: първо"
-      warn "  SKIP_SCHEMA_CHECK=1 в $SUPREME_ENV_DIR/backend/.env (разликата е само 13 излишни таблици)."
-    else
-      warn "Не можах да проверя дали v65 е приложена (базата не отговаря). Преди откат на кода провери"
-      warn "  _prisma_migrations (втората команда по-долу): има ли 20261221000000_v65_agency_removal с finished_at,"
-      warn "  откат към <3.18.0 не се поддържа — виж SupremeDiscordBot/deploy/RELEASE-3.18.0.md."
-    fi
-  else
-    warn "Няма работещ release в $CURRENT_LINK — това е първият деплой."
-  fi
-  warn "ВНИМАНИЕ: миграциите вече са приложени. Ако новата схема е несъвместима"
-  warn "със стария код, първо провери 'npx prisma migrate status' в backend контейнера."
-  # VP7: deploy.sh обявява провал след 120 s, без да знае дали миграцията още тече. Преди ВСЯКО
-  # действие по тази подсказка — двете проверки (само четене).
-  warn "Преди всяко действие (само четене) — тече ли още миграция, падна ли:"
-  warn "  docker logs supremebot_backend 2>&1 | grep '\\[entrypoint\\]' | tail"
-  warn "  docker exec supremebot_postgres sh -c 'psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -c \"SELECT migration_name, finished_at, rolled_back_at FROM _prisma_migrations ORDER BY started_at DESC LIMIT 3\"'"
-}
-
-# IndexNow след деплой — правилото на репото (root CLAUDE.md) иска подаване след
-# всяка промяна, засягаща откриваемост. Ключът вече се материализира в web root;
-# липсваше само самото извикване, затова досега беше РЪЧНА стъпка, която лесно се
-# забравя. Не е фатално: при провал минава при следващия деплой.
-#
-# ЗАЩО СЕ ПОДАВА ЯВНО (реален деплой, 07.08.2026): функцията НАМИРАШЕ ключа, а
-# после викаше инструмента без него — той падаше обратно към конвенционалния
-# `<siteUrl>/indexnow-key.txt`, какъвто Supreme НЯМА: ключът стои на `<key>.txt`.
-# И понеже фронтендът е SPA (`try_files … /index.html`), онзи адрес връща 200 с
-# index.html, а не 404 — тоест провалът изглеждаше като „липсващ ключ" за ключ,
-# който е налице и се сервира коректно. Едно правило, две определения.
-supreme_ping_indexnow() {
-  local d="$1"
-  local key_file key
-  key_file="$(ls "$d"/frontend/public/*.txt 2>/dev/null | grep -E '/[0-9a-f]{32}\.txt$' | head -1 || true)"
-  [ -n "$key_file" ] || { warn "Supreme: няма IndexNow ключ в frontend/public — пропускам."; return 0; }
-  key="$(basename "$key_file" .txt)"
-  ( cd "$SRC" && node tools/seo/indexnow.mjs "https://supremebot.carbonstealth.eu" \
-      --key-file "$key_file" \
-      --key-location "https://supremebot.carbonstealth.eu/${key}.txt" ) \
-    || warn "Supreme: IndexNow подаването пропадна — не е фатално, минава при следващия деплой."
-}
-
-# Репетицията за възстановяване е БЕЗПОЛЕЗНА, ако никой не я пуска. Бекъпите си
-# имаха таймер, самата репетиция — не, тоест „можем ли да възстановим" беше
-# надежда, не факт. Седмично, в неделя през нощта. (Одит, 07.08.2026)
-supreme_install_restore_drill_timer() {
-  local d="$1"
-  local drill="$d/deploy/restore-drill.sh"
-  [ -f "$drill" ] || return 0
-  install -m 700 "$drill" /usr/local/sbin/supreme-restore-drill
-  cat > /etc/systemd/system/supreme-restore-drill.service <<'UNIT'
-[Unit]
-Description=Supreme — репетиция на възстановяването от последния бекъп
-[Service]
-Type=oneshot
-ExecStart=/usr/local/sbin/supreme-restore-drill
-UNIT
-  cat > /etc/systemd/system/supreme-restore-drill.timer <<'UNIT'
-[Unit]
-Description=Седмична репетиция на възстановяването (бекъп, който не е репетиран, е надежда)
-[Timer]
-OnCalendar=Sun 04:30
-Persistent=true
-RandomizedDelaySec=900
-[Install]
-WantedBy=timers.target
-UNIT
-  systemctl daemon-reload
-  systemctl enable --now supreme-restore-drill.timer >/dev/null 2>&1 \
-    || warn "supreme-restore-drill.timer не се активира — провери ръчно."
-  ok "репетицията за възстановяване е седмична (supreme-restore-drill.timer)"
-}
-
-# Откъде да пренесем .env файловете на Supreme — ТРИ източника, по ред на доверие:
-#   1) $SUPREME_ENV_DIR — каноничното копие; преди всеки пробег в него се слива
-#      по-пресният файл от current (редакцията може да е и на двете места);
-#   2) $CURRENT_LINK/SupremeDiscordBot — ако shared още не съществува;
-#   3) най-новият release под $RELEASES_DIR, който ги има — резерва за сървър,
-#      деплойван само със стария скрипт (преди shared да съществува).
-# Критерий за „има ги" е backend/.env — той е задължителен и никога не се
-# генерира. Печата ПЪТ, не съдържание; при нищо намерено връща 1.
-supreme_env_source() {
-  local cand
-  # shared ПЪРВО: огледалото преди всеки пробег (supreme_persist_env от current)
-  # вече е слело по-пресния от двата файла там — shared е каноничното копие.
-  for cand in "$SUPREME_ENV_DIR" "$CURRENT_LINK/SupremeDiscordBot"; do
-    if [ -f "$cand/backend/.env" ]; then printf '%s\n' "$cand"; return 0; fi
-  done
-  # releases/<TS>/<корен-от-ZIP>/SupremeDiscordBot/backend/.env → 5 нива; сортът по
-  # път е сорт по TS (лексикографски = хронологичен), най-новият отгоре.
-  cand="$(find "$RELEASES_DIR" -maxdepth 5 -path '*/SupremeDiscordBot/backend/.env' 2>/dev/null | sort -r | head -1 || true)"
-  [ -n "$cand" ] || return 1
-  printf '%s\n' "${cand%/backend/.env}"
-}
-
-# Огледай четирите .env файла от $1 в $SUPREME_ENV_DIR (700/600). Идемпотентно:
-# пише само при разлика; липсващ в $1 файл НЕ трие огледалото (по-старо копие е
-# по-добро от никакво). Никога не печата съдържание.
-supreme_persist_env() {
-  local from="$1" f
-  [ -f "$from/backend/.env" ] || return 0
-  install -d -m 700 "$SUPREME_ENV_DIR" "$SUPREME_ENV_DIR/backend" "$SUPREME_ENV_DIR/bot" "$SUPREME_ENV_DIR/frontend"
-  for f in $SUPREME_ENV_FILES; do
-    [ -f "$from/$f" ] || continue
-    # По-ПРЕСНИЯТ печели (одит на VPS-аджията 25.09.2026): бележките за 3.5.0
-    # казват „редактирай в shared/“, старите — „в current/“. Безусловното копие
-    # current → shared триеше прясна редакция в shared (напр. SKU-тата) със
-    # старото копие. `cp -a` пази mtime, затова огледалото не се „осъвременява“.
-    if [ ! -f "$SUPREME_ENV_DIR/$f" ] || { ! cmp -s "$from/$f" "$SUPREME_ENV_DIR/$f" && [ "$from/$f" -nt "$SUPREME_ENV_DIR/$f" ]; }; then
-      cp -a "$from/$f" "$SUPREME_ENV_DIR/$f"
-    fi
-    chmod 600 "$SUPREME_ENV_DIR/$f"
-  done
-  chmod 700 "$SUPREME_ENV_DIR"
-}
-
-# Сложи липсващите .env файлове от $SUPREME_ENV_DIR в Supreme папката $1 на release-а —
-# при ВСЕКИ пробег, не само когато се деплойва Supreme (инцидент 17.12.2026): пробег за
-# друг продукт местеше `current` към release без тях, а дневният бекъп
-# (supreme-backup.service), restore-drill, restore-postgres и smoke вървят от
-# /opt/few-few/current/SupremeDiscordBot и падаха на интерполацията на
-# ${POSTGRES_PASSWORD:?}. Само ДОПЪЛВА: съществуващ файл (или symlink) не се пипа;
-# липсваща подпапка не се създава; липсващ shared → тихо нищо. Печата само пътища.
-# Вика се с `|| warn` → под него set -e е изключен, затова всяка стъпка връща сама.
-supreme_env_into_release() {
-  local d="$1" f rc=0
-  [ -d "$d" ] && [ ! -L "$d" ] || return 0
-  [ -d "$SUPREME_ENV_DIR" ] || return 0
-  for f in $SUPREME_ENV_FILES; do
-    [ -f "$SUPREME_ENV_DIR/$f" ] || continue
-    if [ -e "$d/$f" ] || [ -L "$d/$f" ]; then continue; fi
-    [ -d "$(dirname "$d/$f")" ] && [ ! -L "$(dirname "$d/$f")" ] || continue
-    if cp -a "$SUPREME_ENV_DIR/$f" "$d/$f" && chmod 600 "$d/$f"; then
-      ok "Supreme: пренесох SupremeDiscordBot/$f в $d (от $SUPREME_ENV_DIR)"
-    else
-      rm -f "$d/$f" 2>/dev/null || true; rc=1
-    fi
-  done
-  return "$rc"
-}
-
-# v40 — тайната за Redis: генерирай, ако липсва, и изравни REDIS_URL.
-#
-# ЗАЩО: docker-compose.yml вече пуска Redis с `--requirepass` и е нарочно
-# fail-closed (`${REDIS_PASSWORD:?...}`). Пренесеният от сървъра .env е от преди
-# промяната и няма такава променлива → ПЪРВИЯТ деплой след нея умира с грешка от
-# интерполацията на compose, а не с нещо разбираемо. Тайната се ражда НА СЪРВЪРА
-# (никога в репото или архива), mode 600.
-#
-# Само добавя/поправя; НИКОГА не презаписва вече зададена парола — смяната ѝ би
-# обезсилила живите сесии на формите при рестарт на Redis. Идемпотентно.
-supreme_ensure_redis_password() {
-  local d="$1"
-  local root="$d/.env"
-  local pass=""
-
-  [ -f "$root" ] || { warn "Supreme: няма .env — deploy.sh ще каже какво липсва."; return 0; }
-
-  pass="$(sed -n 's/^REDIS_PASSWORD=//p' "$root" | head -1 | tr -d '\r' | tr -d "\"'")"
-
-  if [ -z "$pass" ]; then
-    if ! command -v openssl >/dev/null; then
-      warn "Supreme: липсва openssl — сложи REDIS_PASSWORD ръчно в SupremeDiscordBot/.env"
-      return 0
-    fi
-    pass="$(openssl rand -base64 24 | tr -d '/+=')"
-    # Пренасочването стои на СЪЩИЯ ред като printf — тайната отива във файла,
-    # никога в stdout. Така е видимо и за човек, и за deploy-check.mjs, който
-    # различава запис от лог точно по това.
-    printf '\n# v40 — авто-генерирана от autodeploy.sh (Redis --requirepass).\nREDIS_PASSWORD=%s\n' "$pass" >> "$root"
-    chmod 600 "$root"
-    ok "Supreme: генерирах REDIS_PASSWORD в SupremeDiscordBot/.env (mode 600)."
-  fi
-
-  # REDIS_URL в backend/.env и bot/.env — само ако още е БЕЗ парола.
-  local f
-  for f in backend/.env bot/.env; do
-    [ -f "$d/$f" ] || continue
-    if grep -qE '^REDIS_URL=.*//:[^@]+@' "$d/$f"; then
-      continue                                   # вече носи парола — не пипаме
-    fi
-    if grep -qE '^REDIS_URL=' "$d/$f"; then
-      # Вмъкваме „:<парола>@“ веднага след схемата; хостът и портът остават.
-      sed -i "s|^\(REDIS_URL=\"\?\)redis://|\1redis://:${pass}@|" "$d/$f"
-      ok "Supreme: изравних REDIS_URL в $f."
-    else
-      printf '\nREDIS_URL="redis://:%s@redis:6379"\n' "$pass" >> "$d/$f"
-      ok "Supreme: добавих REDIS_URL в $f."
-    fi
-    chmod 600 "$d/$f"
-  done
-}
-
-# Бекъп на базата на Supreme Bot ПРЕДИ миграциите — КРИПТИРАН (DPA §5.1: „30-day
-# retention, encrypted at rest“). pg_dump → gpg по тръба, със същите параметри и
-# същата парола като дневния backup-postgres.sh: явен дъмп никога не докосва диска.
-# Връща 0 и когато базата още не съществува (пръв деплой — няма какво да губим);
-# връща 1, когато базата ВЪРВИ, но снимката не може да се направи или провери
-# (липсва gpg/парола, pg_dump/gpg пада, няма PGDMP) → деплоят спира, файл не остава.
-supreme_pre_deploy_dump() {
-  local pg="supremebot_postgres"
-  if ! docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$pg"; then
-    log "Supreme: няма работеща база (пръв деплой?) — прескачам дъмпа преди миграция."
-    return 0
-  fi
-  local pass="$SUPREME_BACKUP_PASS_FILE"
-  if ! command -v gpg >/dev/null 2>&1; then
-    warn "Supreme: липсва gpg — снимката преди миграция трябва да е криптирана; НЕ деплойвам. Поправка: apt-get install -y gnupg"
-    return 1
-  fi
-  if [ ! -f "$pass" ]; then
-    warn "Supreme: липсва файлът с паролата за бекъпите $pass — без криптирана снимка НЕ деплойвам. Поправка (веднъж; запази паролата и извън сървъра):"
-    warn "  umask 077; openssl rand -base64 48 > $pass; chmod 600 $pass"
-    return 1
-  fi
-  if [ ! -s "$pass" ]; then
-    warn "Supreme: файлът с паролата за бекъпите $pass е празен — НЕ деплойвам. Поправка: попълни го със същата парола като дневния бекъп (виж SupremeDiscordBot/deploy/BACKUP.md)."
-    return 1
-  fi
-  local user db out tmp magic plain
-  user="$(docker exec "$pg" printenv POSTGRES_USER 2>/dev/null | tr -d '\r' || true)"; user="${user:-bot}"
-  db="$(docker exec "$pg" printenv POSTGRES_DB 2>/dev/null | tr -d '\r' || true)";     db="${db:-discordbot}"
-  mkdir -p "$SUPREME_BACKUP_DIR"; chmod 700 "$SUPREME_BACKUP_DIR"
-  out="$SUPREME_BACKUP_DIR/pre-deploy-$TS.dump.gpg"
-  tmp="$SUPREME_BACKUP_DIR/.pre-deploy-$TS.dump.gpg.partial"
-  if ! ( umask 077; set -o pipefail
-         docker exec "$pg" pg_dump -Fc --no-owner --no-acl -U "$user" "$db" \
-           | gpg --batch --yes --quiet --pinentry-mode loopback --no-symkey-cache \
-                 --passphrase-file "$pass" \
-                 --symmetric --cipher-algo AES256 --digest-algo SHA256 --compress-algo zlib \
-                 -o "$tmp" ); then
-    rm -f "$tmp"
-    warn "Supreme: pg_dump/gpg преди миграция се провали — НЕ деплойвам без застраховка."
-    return 1
-  fi
-  # Проверка с обратно декриптиране: паролата отваря файла и вътре е pg_dump custom
-  # формат (магия PGDMP). 2>/dev/null: head затваря тръбата → gpg вика „Broken pipe“.
-  magic="$(gpg --batch --quiet --pinentry-mode loopback --no-symkey-cache --passphrase-file "$pass" \
-             --decrypt "$tmp" 2>/dev/null | head -c 5 || true)"
-  if [ "$magic" != "PGDMP" ]; then
-    rm -f "$tmp"
-    warn "Supreme: снимката преди миграция не се декриптира до pg_dump формат (няма PGDMP) — спирам деплоя. Провери $pass и docker logs $pg."
-    return 1
-  fi
-  plain="$(gpg --batch --quiet --pinentry-mode loopback --no-symkey-cache --passphrase-file "$pass" \
-             --decrypt "$tmp" 2>/dev/null | wc -c)" || plain=0
-  if [ "$plain" -lt 1024 ]; then
-    rm -f "$tmp"
-    warn "Supreme: дъмпът преди миграция е само ${plain}B — приемам го за провален, спирам деплоя."
-    return 1
-  fi
-  mv "$tmp" "$out"; chmod 600 "$out"
-  ok "Supreme: криптирана снимка на базата преди миграция: $out ($(du -h "$out" | awk '{print $1}'))"
-  # Задържане (DPA §5.1) — чак след доказано успешна нова снимка: по-старите от 30 дни
-  # (-mmin, не -mtime: -mtime +30 пази до 31 дни) и най-много 5. Дневният таймер чисти
-  # същото и без деплой (backup-postgres.sh).
-  find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f -name 'pre-deploy-*.dump.gpg' -mmin +$((30 * 24 * 60)) -delete || true
-  ls -1t "$SUPREME_BACKUP_DIR"/pre-deploy-*.dump.gpg 2>/dev/null | tail -n +6 | xargs -r rm -f || true
-  # Явни снимки отпреди криптирането (pre-deploy-*.dump, pre-restore-*.dump): 30-те дни важат и за
-  # тях — по-старите се трият (старият код също ротираше явните pre-deploy сам). По-новите остават
-  # до ръчно триене от човек, след като види, че криптираната снимка я има.
-  find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f \( -name 'pre-deploy-*.dump' -o -name 'pre-restore-*.dump' \) \
-    -mmin +$((30 * 24 * 60)) -delete || true
-  local plain_n
-  plain_n="$(find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f \( -name 'pre-deploy-*.dump' -o -name 'pre-restore-*.dump' \) | wc -l)"
-  if [ "$plain_n" -gt 0 ]; then
-    warn "Supreme: в $SUPREME_BACKUP_DIR има $plain_n некриптирани стари снимки (pre-deploy-*.dump / pre-restore-*.dump, отпреди криптирането) — DPA §5.1 иска криптирани. Новата криптирана е готова; изтрий старите сега:"
-    warn "  rm -f $SUPREME_BACKUP_DIR/pre-deploy-*.dump $SUPREME_BACKUP_DIR/pre-restore-*.dump"
-  fi
-  return 0
-}
-
-# Самоинсталиране на дневния криптиран бекъп (DPA §5.1). Идемпотентно: пуска се
-# при всеки успешен деплой, обновява скрипта и единиците, вдига таймера веднъж.
-supreme_install_backup_timer() {
-  local d="$1"
-  command -v systemctl >/dev/null || { warn "Supreme: няма systemd — бекъп таймерът не е инсталиран."; return 0; }
-  [ -f "$d/deploy/backup-postgres.sh" ] || { warn "Supreme: липсва deploy/backup-postgres.sh в архива — бекъпът НЕ е инсталиран."; return 0; }
-  install -m 700 "$d/deploy/backup-postgres.sh"  /usr/local/sbin/supreme-backup-postgres
-  install -m 700 "$d/deploy/restore-postgres.sh" /usr/local/sbin/supreme-restore-postgres
-  install -m 644 "$d/deploy/supreme-backup.service" /etc/systemd/system/supreme-backup.service
-  install -m 644 "$d/deploy/supreme-backup.timer"   /etc/systemd/system/supreme-backup.timer
-  mkdir -p "$SUPREME_BACKUP_DIR"; chmod 700 "$SUPREME_BACKUP_DIR"
-  systemctl daemon-reload
-  systemctl enable --now supreme-backup.timer >/dev/null 2>&1 \
-    && ok "Supreme: дневен криптиран бекъп активен (supreme-backup.timer, 03:00 UTC)." \
-    || warn "Supreme: не успях да вдигна supreme-backup.timer — виж systemctl status."
-  if [ ! -s /root/.supreme-backup-pass ]; then
-    warn "Supreme: ЛИПСВА /root/.supreme-backup-pass — бекъпите ще се провалят до създаването ѝ:"
-    warn "  umask 077; openssl rand -base64 48 > /root/.supreme-backup-pass; chmod 600 /root/.supreme-backup-pass"
-    warn "  (запази паролата И извън сървъра — без нея бекъпите не се отварят). Виж SupremeDiscordBot/deploy/BACKUP.md"
-  fi
-}
-
 # ── Health check ──────────────────────────────────────────────────────────────
 # ── 3g) eternaltouch — Docker Compose ─────────────────────────────────────────
 # Имейлите на всички продукти минават през Brevo (собственикът, 25.11.2026). Продукт със SMTP се
@@ -1829,56 +1393,6 @@ korpora_rollback() {
   fi
 }
 
-# ── 3й-бис) rilievi — Docker Compose (db + app); стъпките са в rilievi/deploy/deploy.sh ──
-# Кодовете са като на korpora: 0 — жив; 3 — няма .env (машината не е настроена: пропуск, не провал);
-# 4 — контейнерите са сменени, но Rilievi не отговаря → откат на кода; друго — спрян преди смяната.
-deploy_rilievi() {
-  local d="$SRC/rilievi" rc=0
-  [ -d "$d" ] || { warn "Няма rilievi/ в архива — пропускам."; return; }
-  [ -f "$d/deploy/deploy.sh" ] || { warn "rilievi: няма deploy/deploy.sh в архива — пропускам."; return; }
-  log "Разгръщам rilievi (Docker Compose)…"
-  # `|| rc=$?`, не голо извикване: под `set -e` ненулев изход тук би убил ЦЕЛИЯ autodeploy.
-  bash "$d/deploy/deploy.sh" || rc=$?
-  case "$rc" in
-    0)
-      install -d -m 700 "$(dirname "$RILIEVI_LAST_GOOD")"
-      printf '%s\n' "$(readlink -f "$d")" > "$RILIEVI_LAST_GOOD.tmp" && mv -f "$RILIEVI_LAST_GOOD.tmp" "$RILIEVI_LAST_GOOD"
-      ;;
-    3) warn "rilievi: тази машина още не е настроена (няма .env) — пропускам, не е провал (rilievi/DEPLOY.md, т. 1)." ;;
-    4)
-      deploy_failed=1
-      if docker compose -f "$d/docker-compose.yml" logs --no-color --tail 300 app 2>/dev/null | grep -qE 'P3009|P3018'; then
-        warn "rilievi: миграцията на базата се провали — откат само на кода не помага. Бекъпът отпреди нея е в $RILIEVI_SHARED/backups; процедурата — rilievi/DEPLOY.md, „Провалена миграция“."
-      else
-        rilievi_rollback "$d" || true
-      fi
-      ;;
-    *) deploy_failed=1; warn "rilievi: деплоят спря преди смяната на контейнерите (код $rc) — работи предишният код." ;;
-  esac
-}
-
-# Откат САМО на кода към последния release, който е отговорил (никога провалилият се). Без нов дъмп:
-# иначе всеки провал гори слот от ротацията и изтласква дъмпа отпреди деплоя.
-rilievi_rollback() {
-  local failed prev="" cand
-  failed="$(readlink -f "$1" || true)"
-  cand="$(cat "$RILIEVI_LAST_GOOD" 2>/dev/null || true)"
-  if [ -n "$cand" ] && [ -f "$cand/deploy/deploy.sh" ] && [ "$(readlink -f "$cand" || true)" != "$failed" ]; then
-    prev="$cand"
-  fi
-  if [ -z "$prev" ]; then
-    warn "rilievi: няма предишен работещ release за откат — нужен е човек (cd $1 && docker compose logs app)."
-    return 1
-  fi
-  warn "rilievi: връщам предишния код ($prev)…"
-  if RILIEVI_SKIP_BACKUP=1 bash "$prev/deploy/deploy.sh"; then
-    ok "rilievi: предишният код отговаря."
-  else
-    warn "rilievi: откатът не тръгна — нужен е човек (cd $prev && docker compose logs app)."
-    return 1
-  fi
-}
-
 # ── 3й-тер) fakturist — Docker Compose (db + app); стъпките са в fakturist/deploy/deploy.sh ──
 # Кодовете са като на rilievi: 0 — жив; 3 — няма .env (машината не е настроена: пропуск, не провал);
 # 4 — контейнерите са сменени, но Фактурист не отговаря → откат на кода; друго — спрян преди смяната.
@@ -1945,73 +1459,6 @@ fakturist_rollback() {
     ok "fakturist: предишният код отговаря."
   else
     warn "fakturist: откатът не тръгна — нужен е човек (cd $prev && docker compose logs app)."
-    return 1
-  fi
-}
-
-# ── 3й-пента) rotta — Docker Compose (db + app + worker); стъпките са в rotta/deploy/deploy.sh ──
-# Кодовете са като на fakturist: 0 — жив; 3 — няма .env (машината не е настроена: пропуск, не провал);
-# 4 — контейнерите са сменени, но Rotta не отговаря → откат на кода; друго — спрян преди смяната.
-deploy_rotta() {
-  local d="$SRC/rotta" rc=0
-  [ -d "$d" ] || { warn "Няма rotta/ в архива — пропускам."; return; }
-  [ -f "$d/deploy/deploy.sh" ] || { warn "rotta: няма deploy/deploy.sh в архива — пропускам."; return; }
-  log "Разгръщам rotta (Docker Compose)…"
-  # `|| rc=$?`, не голо извикване: под `set -e` ненулев изход тук би убил ЦЕЛИЯ autodeploy.
-  bash "$d/deploy/deploy.sh" || rc=$?
-  case "$rc" in
-    0)
-      install -d -m 700 "$(dirname "$ROTTA_LAST_GOOD")"
-      printf '%s\n' "$(readlink -f "$d")" > "$ROTTA_LAST_GOOD.tmp" && mv -f "$ROTTA_LAST_GOOD.tmp" "$ROTTA_LAST_GOOD"
-      rotta_indexnow   # търсачките — само към работещ release
-      ;;
-    3) warn "rotta: тази машина още не е настроена (няма .env) — пропускам, не е провал (rotta/deploy/setup-env.sh)." ;;
-    4)
-      deploy_failed=1
-      if docker compose -f "$d/docker-compose.yml" logs --no-color --tail 300 app 2>/dev/null | grep -qE 'P3009|P3018'; then
-        warn "rotta: миграцията на базата се провали — откат само на кода не помага. Бекъпът отпреди нея е в $ROTTA_SHARED/backups; нужен е човек: migrate resolve --rolled-back <миграцията> или възстановяване от дъмпа, после deploy.sh с ROTTA_SKIP_BACKUP=1."
-      else
-        rotta_rollback "$d" || true
-      fi
-      ;;
-    *) deploy_failed=1; warn "rotta: деплоят спря преди смяната на контейнерите (код $rc) — работи предишният код." ;;
-  esac
-}
-
-# IndexNow след зелен деплой (правилото на репото): ключът е rotta/web/public/indexnow-key.txt, приложението
-# го сервира на /indexnow-key.txt и /<ключ>.txt (SPEC инв. 76); адресите — от sitemap.xml на живия сайт.
-# Не е фатално. ROTTA_INDEXNOW=0 го спира (тестов домейн).
-rotta_indexnow() {
-  [ "${ROTTA_INDEXNOW:-1}" = "1" ] || return 0
-  local keyfile="$SRC/rotta/web/public/indexnow-key.txt" key site
-  site="https://${ROTTA_DOMAIN:-rotta.carbonstealth.eu}"
-  [ -f "$keyfile" ] || { warn "rotta: няма web/public/indexnow-key.txt — пропускам IndexNow."; return 0; }
-  command -v node >/dev/null 2>&1 || { warn "rotta: няма node на хоста — пропускам IndexNow."; return 0; }
-  key="$(tr -d '[:space:]' < "$keyfile")"
-  if ( cd "$SRC" && node tools/seo/indexnow.mjs "$site" --key-file "$keyfile" --key-location "$site/${key}.txt" ); then
-    ok "rotta: IndexNow уведоми Bing/Yandex/Seznam/Naver/Yep."
-  else
-    warn "rotta: IndexNow подаването пропадна — не е фатално, минава при следващия деплой."
-  fi
-}
-
-# Откат САМО на кода към последния release, който е отговорил (никога провалилият се), без нов дъмп.
-rotta_rollback() {
-  local failed prev="" cand
-  failed="$(readlink -f "$1" || true)"
-  cand="$(cat "$ROTTA_LAST_GOOD" 2>/dev/null || true)"
-  if [ -n "$cand" ] && [ -f "$cand/deploy/deploy.sh" ] && [ "$(readlink -f "$cand" || true)" != "$failed" ]; then
-    prev="$cand"
-  fi
-  if [ -z "$prev" ]; then
-    warn "rotta: няма предишен работещ release за откат — нужен е човек (cd $1 && docker compose logs app)."
-    return 1
-  fi
-  warn "rotta: връщам предишния код ($prev)…"
-  if ROTTA_SKIP_BACKUP=1 bash "$prev/deploy/deploy.sh"; then
-    ok "rotta: предишният код отговаря."
-  else
-    warn "rotta: откатът не тръгна — нужен е човек (cd $prev && docker compose logs app)."
     return 1
   fi
 }
@@ -2871,12 +2318,6 @@ indexnow_ping() {
   fi
 }
 
-# Преди КОЙТО И ДА Е проект: огледай тайните на Supreme от `current` в shared.
-# Този пробег може да е за друг продукт и след малко да премести `current` —
-# редакция, направена в текущия release, не бива да остане назад в стар release.
-# `|| true`: съхраняването на тайни никога не проваля деплой на друг продукт.
-supreme_persist_env "$CURRENT_LINK/SupremeDiscordBot" || true
-
 # ── 3g') fivem — Docker Compose ───────────────────────────────────────────────
 # Продуктовата логика (бекъп → up → миграции → първоначално напълване) е в
 # FiveM/scripts/deploy.sh, за да живее при продукта. Тук е само това, което е
@@ -3331,14 +2772,12 @@ for p in $PROJECTS; do
     ospedali)   deploy_ospedali ;;
     nexus)      deploy_nexus ;;
     mastilko)   deploy_mastilko ;;
-    SupremeDiscordBot)    deploy_supreme ;;
     eternaltouch)         deploy_eternaltouch ;;
     piuma)      deploy_piuma ;;
     korpora)   deploy_korpora ;;
     chatchat)  deploy_chatchat ;;
     chatchat-staging) deploy_chatchat_staging ;;
     gaming|Gaming|aso) deploy_gaming ;;
-    rilievi)    deploy_rilievi ;;
     fakturist)  deploy_fakturist ;;
     semki)      deploy_semki ;;
     adblock)    deploy_adblock ;;
@@ -3347,7 +2786,6 @@ for p in $PROJECTS; do
     linketto)   deploy_linketto ;;
     liftcon)    deploy_liftcon ;;
     erp-ascensori) deploy_erp_ascensori ;;
-    rotta)      deploy_rotta ;;
     *)          warn "Непознат проект: $p" ;;
   esac
 done
@@ -3376,12 +2814,6 @@ install_cert_watch() {
   ok "cert-watch: ежедневно самолечение на сертификатите е активно"
 }
 install_cert_watch || warn "cert-watch не се инсталира — сертификатите се подновяват само от certbot.timer"
-
-# ── 3я) Тайните на Supreme във ВСЕКИ release, преди `current` да се премести ──────
-# След цикъла: ако пробегът деплойва Supreme, deploy_supreme вече е пренесъл и проверил
-# файловете (тук нищо не се пипа); ако е за друг продукт — release-ът пак ги получава,
-# защото бекъпът и репетицията на Supreme вървят от `current` (инцидент 17.12.2026).
-supreme_env_into_release "$SRC/SupremeDiscordBot" || warn "Supreme: не пренесох всички .env в $SRC/SupremeDiscordBot — провери ги (бекъпът на Supreme върви от current)."
 
 # ── 4) Маркирай текущия release + почисти старите ─────────────────────────────
 # Само УСПЕШЕН пробег става `current`.
@@ -3450,8 +2882,7 @@ compose_workdirs() {
 # беше в изтрития release — спаси ни само това, че стойностите още живееха в контейнерите.
 # Никога не презаписва съществуващ shared файл. prune обхожда от най-стария към най-новия, затова
 # спасеното е най-новото копие, а не някое застаряло. Обхват: <release>/<обвивка>/<продукт>/.env —
-# плосък release (без обвивка) и вложени .env (напр. SupremeDiscordBot/backend) не се виждат;
-# Supreme има свой стабилен дом (SUPREME_ENV_DIR).
+# плосък release (без обвивка) и вложени .env (напр. <продукт>/backend) не се виждат.
 rescue_release_env() {
   # rc трупа провалите: статусът на while е само този на последната итерация, а провал в средна
   # итерация (ENOSPC при пълен диск) иначе се губеше и release-ът се триеше с единственото копие.

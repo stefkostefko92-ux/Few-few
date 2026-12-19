@@ -10,7 +10,6 @@ export const SITES = [
   { product: "cs-revolution", url: "https://carbonstealth.eu", key: "cs-revolution/public/cs26a9f3b7d1e4c8592f0a7b3d8e5c1f64.txt" },
   { product: "zabobovdol", url: "https://zabobovdol.carbonstealth.eu", note: "ключът се сервира от маршрут (src/app/indexnow-key.txt/)" },
   { product: "medqr", url: "https://medqr.carbonstealth.eu", skip: "няма деплой засега — собственик, 24.11.2026" },
-  { product: "SupremeDiscordBot", url: "https://supremebot.carbonstealth.eu", key: "SupremeDiscordBot/frontend/public/09d438d11f84037ca203486287865836.txt" },
   { product: "adblock", url: "https://adblock.carbonstealth.eu", key: "adblock/server/indexnow_key.txt" },
   { product: "korpora", url: "https://korpora.carbonstealth.eu", key: "korpora/public/indexnow-key.txt" },
   { product: "linketto", url: "https://piuma.carbonstealth.eu", key: "linketto/public/indexnow-key.txt", note: "преименуван на Piuma (собственик, 17.11.2026) — кодът остава в linketto/" },

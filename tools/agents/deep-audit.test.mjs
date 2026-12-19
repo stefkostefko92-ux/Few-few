@@ -283,7 +283,7 @@ for (const [text, why] of [
 
 test("регистърът е честен: старите папки ги няма, новите ги има", () => {
   const { renames } = JSON.parse(readFileSync(join(ROOT, "tools", "agents", "renames.json"), "utf8"));
-  assert.ok(renames.length >= 3, "трите известни преименувания трябва да са вписани");
+  assert.ok(renames.length >= 2, "известните преименувания трябва да са вписани (supreme→SupremeDiscordBot отпадна: продуктът напусна репото)");
   for (const r of renames) {
     assert.ok(!existsSync(join(ROOT, r.old)), `„${r.old}" още съществува — редът е застоял`);
     assert.ok(existsSync(join(ROOT, r.new)), `„${r.new}" не съществува`);
