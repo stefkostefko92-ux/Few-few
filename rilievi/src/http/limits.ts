@@ -70,6 +70,14 @@ export const vistaLimiter = limiter(60_000, 120, {
   keyGenerator: (req) => (req.principal ? `u:${req.principal.user.id}` : networkKey(req)),
 });
 
+/**
+ * Прегледът на ъгъла на обхват, докато се пише (`/calcolo-argano/avvolgimento.json`): само смятане, без
+ * база; браузърът чака 300 ms след последния знак. По акаунт.
+ */
+export const anteprimaLimiter = limiter(60_000, 300, {
+  keyGenerator: (req) => (req.principal ? `u:${req.principal.user.id}` : networkKey(req)),
+});
+
 /** Писмата с PDF на листа за интервенция — по акаунт, двадесет на час. */
 export const mailLimiter = limiter(60 * 60_000, 20, {
   keyGenerator: (req) => (req.principal ? `u:${req.principal.user.id}` : networkKey(req)),

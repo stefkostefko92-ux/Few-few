@@ -1,0 +1,20 @@
+<%
+  // Предавателното число на един ред — „1 : 50“: изборът 1/2 и знаменателят. `prefisso` — 'rapporto' (новото
+  // аргано, задължително) или 'rapportoRilevato' (заварената машина, по избор: без знаменател не се пази).
+  const id = 'l-' + prefisso;
+  const kA = prefisso + 'A';
+  const kB = prefisso + 'B';
+  const vA = typeof values[kA] === 'string' ? values[kA] : '';
+  const vB = typeof values[kB] === 'string' ? values[kB] : '';
+  const errA = errori[kA] ? errSummary(kA) : null;
+  const errB = errori[kB] ? errSummary(kB) : null;
+  const descB = ['hint-' + kB, errB ? 'err-' + kB : null].filter(Boolean).join(' ');
+%><div class="field field--rapporto">
+  <span class="field__label" id="<%= id %>"><%= t('argano.campo.' + prefisso) %></span>
+  <span class="argano__rapporto">
+    <select class="select" id="f-<%= kA %>" name="<%= kA %>" aria-labelledby="<%= id %>"<% if (errA) { %> aria-invalid="true" aria-describedby="err-<%= kA %>"<% } %>><% for (const a of ['1', '2']) { %><option value="<%= a %>"<% if (vA === a || (a === '1' && !vA)) { %> selected<% } %>><%= a %></option><% } %></select>
+    <span aria-hidden="true">:</span>
+    <input class="input" id="f-<%= kB %>" name="<%= kB %>" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="<%= id %>" aria-describedby="<%= descB %>" value="<%= vB %>"<% if (errB) { %> aria-invalid="true"<% } %>>
+  </span>
+  <div class="field__piede"><p class="field__hint" id="hint-<%= kB %>"><%= t('argano.hint.' + prefisso) %></p><% if (errA) { %><p class="field__error" id="err-<%= kA %>"><%= errA %></p><% } %><% if (errB) { %><p class="field__error" id="err-<%= kB %>"><%= errB %></p><% } %></div>
+</div>
