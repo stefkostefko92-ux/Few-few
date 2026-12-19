@@ -54,11 +54,6 @@
   overflow-wrap: anywhere;
 }
 
-.argano__scheda-nota {
-  margin: 10px 0 0;
-  font-size: 0.8125rem;
-}
-
 /* Полетата на ръка („Altra fune“, „Altra misura“): скрити, докато изборът не е „altro“ (argano.js). */
 .argano__mano {
   margin-top: 16px;
