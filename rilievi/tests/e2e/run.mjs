@@ -177,13 +177,16 @@ try {
         fail('argano sheet without the address');
       if ((await page.inputValue('#f-pa-macchina')) !== 'Alto')
         fail('argano sheet without the machine room');
+      // The suspensions to change, the one order form, "2SG" (19 December 2026).
       await tick(page, 'sospensioni', 'si');
       await page.fill('#f-sospensioniNumero', '6');
-      if (!(await page.isChecked('#f-sg-automatico')))
+      await tick(page, 'operatoreOrdine', 'si');
+      await tick(page, 'operatoreModulo', 'MODULO_2SG');
+      if (!(await page.isChecked('#f-so-automatico')))
         fail('2SG sheet without the automatic doors');
-      if (!(await page.inputValue('#f-sg-riferimento')).includes(fields.numeroImpianto))
+      if (!(await page.inputValue('#f-so-riferimento')).includes(fields.numeroImpianto))
         fail('2SG sheet without the reference of the lift');
-      await page.fill('#f-sg-antePianoNr', '12');
+      await page.fill('#f-so-antePianoNr', '12');
       await checkLinkedData(page, scheme);
       await page.click('.actions button[type=submit]');
       await confirmDifferences(page, scheme);
@@ -198,7 +201,7 @@ try {
       await page.waitForFunction(
         () => document.querySelectorAll('[data-results] .row-link').length > 0,
       );
-      for (const path of ['ordine-quadro', 'dati-argano', 'sospensioni-2sg', 'ami100-mono-rtbs']) {
+      for (const path of ['ordine-quadro', 'dati-argano', 'ordine-2sg', 'ami100-mono-rtbs']) {
         const order = await page.request.get(`${sheetUrl}/${path}`);
         const bytes = await order.body();
         if (order.status() !== 200 || bytes.subarray(0, 5).toString() !== '%PDF-')

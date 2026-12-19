@@ -5,8 +5,8 @@
 бутониери по спирки), търсене (№ на асансьора, матрикула, адрес, марка, работна карта, бележки), печат
 A4 и PDF. Модулите: при табло Pelazza / MoviLift / DMG (Pitagora 4.0) / Mastech (NG120 или QI Touch — втори избор) /
 Elettroquadri (geared, gearless или oleodinamico — сам по вида на уредбата) (поръчката), „Vuoi compilare la scheda ordine
-bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на DMG), „Argano da sostituire?“ (листът с данни за аргано) и „Sospensioni da cambiare?“ /
-„Operatore da cambiare?“ (листът на 2SG за оператора и окачванията — начертан наново от нас) и отметката „AMI 100 Mono RTBS“ в
+bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на DMG), „Argano da sostituire?“ (листът с данни за аргано), „Sospensioni da cambiare?“ /
+„Vuoi cambiare operatore?“ → „Vuoi compilare il modulo d'ordine?“ → „2SG“ (един лист на 2SG за оператора и окачванията — начертан наново от нас) и отметката „AMI 100 Mono RTBS“ в
 решенията при намалено горно пространство или яма (листът AMI 100 Mono RTBS — начертан от нас) се попълва самият модул и излиза
 като отделен PDF — празният лист с данните върху него. Редът на разделите на картата се избира за всяка фирма (настройките на администратора ѝ);
 кои раздели влизат в печата и PDF-а — за всяка карта (в края на формата). Снимки и клипове — във
@@ -23,7 +23,7 @@ bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на 
 
 ## Версията
 
-**7.1 от 19 декември 2026** (3.0 — 12 ноември; 3.1 — поправките от одита преди пазара; 4.0 — проверката във VIES,
+**7.2 от 19 декември 2026** (3.0 — 12 ноември; 3.1 — поправките от одита преди пазара; 4.0 — проверката във VIES,
 връщанията и споровете през Revolut, алармите в Discord, публичните `/prezzi` и `/segnalazioni` с модерирането,
 условията 2026-11-13; 4.1 — продажбата с български ДДС при номер извън VIES, кредитните известия, условията
 2026-11-14, външният монитор на `/health`; 4.2 — пощата казва защо писмо не е тръгнало, „Richiedi la firma“ работи и
@@ -54,7 +54,7 @@ bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на 
 структура, думи и облик (виж „Документите на асистенцията, направени наново“); 6.1 — „Annota“ и на страницата на картата
 (снимката, направена там със „Scatta foto“; виж „Анотациите върху снимка“); 6.2 — адресът на гестионала и „Apri nel
 gestionale“ в картата (виж „Адресът на гестионала — връзката с ERP Ascensori, етап 0“); 6.3 — офертите в API-то с
-отделно право на ключа и новият оглед с попълнена матрикула (виж „Офертите в API-то — връзката с ERP Ascensori, етап 2“); 6.4 — новата карта от импианта на гестионала: техническите данни от връзката и „Cerca nel gestionale“ (виж „Импиантът от гестионала — връзката с ERP Ascensori, етап 3“); 6.5 — „Scrivi tutto in maiuscolo“ най-горе в картата и бележката под полето на модула, в което свързаният текст не се събира (виж „Само главни букви“ и „Текстът, отрязан до полето на модула“); 7.0 — „Calcolo argano“ по листа „Dati per RT“ и ъгълът на обхват от котите (виж „Листът „Dati per RT“ и ъгълът на обхват“); 7.1 — изчисленията цитират само нормите (виж „Източникът на формулите не се назовава“); собственикът: „Смени версията на софтуера ни и започни да я тълкуваш като versione 3.0.
+отделно право на ключа и новият оглед с попълнена матрикула (виж „Офертите в API-то — връзката с ERP Ascensori, етап 2“); 6.4 — новата карта от импианта на гестионала: техническите данни от връзката и „Cerca nel gestionale“ (виж „Импиантът от гестионала — връзката с ERP Ascensori, етап 3“); 6.5 — „Scrivi tutto in maiuscolo“ най-горе в картата и бележката под полето на модула, в което свързаният текст не се събира (виж „Само главни букви“ и „Текстът, отрязан до полето на модула“); 7.0 — „Calcolo argano“ по листа „Dati per RT“ и ъгълът на обхват от котите (виж „Листът „Dati per RT“ и ъгълът на обхват“); 7.1 — изчисленията цитират само нормите (виж „Източникът на формулите не се назовава“); 7.2 — един лист 2SG за оператора и окачванията с общ избор най-горе в раздела (виж „Един лист 2SG за оператора и окачванията“); собственикът: „Смени версията на софтуера ни и започни да я тълкуваш като versione 3.0.
 След всеки patch вдигаш цифрата след 3, при големи добавяния вдигаш цялостното ниво“). MAJOR.MINOR в ЕДНО място —
 `src/versione.ts` (`VERSIONE_SOFTWARE`); `package.json` и `package-lock.json` го следват като `MAJOR.MINOR.0`
 (тестът `tests/versione.test.ts`). **Всеки patch** (поправка или малка промяна, която стига до хората) — второто
@@ -517,7 +517,7 @@ approvazioneSchede` — включва го ADMIN в раздел „Scheda“ �
   (`operatoreModulo`, enum `OperatoreModulo`; при „Altro“ — кой, на ръка, `operatoreModuloAltro`); листът
   на 2SG се отваря от „2SG“ (`apertura` на слота `so` в registry.ts), не от „Sì“ на оператора — миграцията
   `20261110140000_operatore_modulo_ordine` даде „Sì“ и „2SG“ на картите с „Sì“ на оператора, за да остане
-  листът им отворен;
+  листът им отворен (от 7.2 веригата започва и от окачванията — виж „Един лист 2SG за оператора и окачванията“);
   бележки в „Quadro“, „Argano“ (`fields-argano.ts`) и „Serrature, sospensioni o operatore“ (така от 24
   октомври) — винаги; при „Argano da sostituire? No“ — „Tipo argano esistente“ (на ръка) и „Kit controllo
   ganasce da installare?“ с вида си на ръка при „Sì“; „Controllo su quadro manovra da installare?“ (с вида
@@ -536,6 +536,21 @@ approvazioneSchede` — включва го ADMIN в раздел „Scheda“ �
   (`single`: радио; пази се като списък от един — колоната остава масив и предишният код я чете, старите
   карти с два избора се показват както са записани, а във формата е отметнат първият; два пратени
   избора са грешка `option`).
+- **Един лист 2SG за оператора и окачванията** (собственикът, 19 декември 2026 — „Modifica modulo ordine operatore e
+  sospensioni. Inserire la scelta nella parte iniziale e compilare un modulo unico per 2sg e non 2 moduli separati, se
+  si cambia operatore e sospensioni“; изборът му: „Двата въпроса, после един избор“; версия 7.2). Разделът „Serrature,
+  sospensioni o operatore“ (`fields-serrature.ts`) започва с изборите: „Sospensioni da cambiare?“ (само автоматични) и
+  броят им, „Vuoi cambiare operatore?“ (полуавтоматични и автоматични), веднага след тях ЕДИН въпрос „Vuoi compilare
+  il modulo d'ordine?“ (`operatoreOrdine` — `when: { field: 'operatore', also: ['sospensioni'] }`: стига „Sì“ на
+  едното; окачванията на полуавтоматични не се броят — полето им е скрито, `conditionMet` гледа само видимите) →
+  „2SG“ / „Altro“ (`operatoreModulo`) и под тях листът; бравите, шейната и останалото — после. Окачванията вече не
+  отварят листа сами (`sospensioni` е без `modulo`). В `registry.ts` — един слот (`so`, `apertura` „MODULO_2SG“,
+  `path: 'ordine-2sg'`); слотът `sg`, `ModuloSlot.cede`, `data-gemelli` и `public/js/moduli-gemelli.js` са махнати,
+  а полетата `sg-…` от стара страница не се четат. Миграцията `20261219120000_modulo_2sg_unico` дава „Sì“ и „2SG“ на
+  картите с „Sì“ на окачванията при автоматични врати (`updatedAt` не мърда): JSON-ът в колоната е същият, затова
+  листът им остава отворен с писаното. Карта с „Altro“ на оператора и „Sì“ на окачванията става „2SG“ — листът ѝ
+  беше отворен от окачванията, а текстът на „Altro“ остава в колоната си, скрит. Тестове: `tests/operatore.test.ts`,
+  `tests/integration/modulo-2sg.test.ts`, e2e `porte.mjs`.
 - **Бележка в края на раздела** (собственикът, 11 ноември 2026 — „In Funi e tiranti metti campo di testo Note funi,
   tiranti e contrappeso … In Impianto metti campo di testo Note impianto“): textarea до 4000 знака, винаги видима,
   в търсенето — `noteImpianto` (Impianto), `ubicazioneNote`, `tipologiaNote`, `funiNote`, `limitatoreNote`,
@@ -572,16 +587,9 @@ approvazioneSchede` — включва го ADMIN в раздел „Scheda“ �
   полетата, които зависят от него, преди бележките на раздела (`moduliDopo`, `ordini/form.ts`).
   „Argano da sostituire?“ + „Sì“ →
   „Modulo rilievi dati argani“ (Word-ът на собственика, за всеки вид аргано — без марка и без
-  доставчик); „Sospensioni da cambiare?“ + „Sì“ → брой и листът на 2SG за оператора на кабината и
-  окачванията, а „Operatore da cambiare?“ + „Sì“ (полуавтоматични и автоматични врати) → целият същият лист
-  (същата колона `ordineSospensioni`, втори слот: префикс `so`, свой PDF). При автоматични двата въпроса
-  се виждат заедно — листът е един: с „Sì“ на окачванията е техният слот, слотът на оператора отстъпва
-  (`ModuloSlot.cede`: `slotAperto` на сървъра, обвивка `field--wide` с `data-when-not` в браузъра — тя е
-  клетката на грида, затова е широка; PDF-ът му — 404). Двата слота на един модул в една колона са един
-  лист на две места (`data-gemelli="<колона>:<модул>"`): когато на екрана се смени кое се вижда,
-  `public/js/moduli-gemelli.js` пренася в новото всичко писано и отметнато в старото (и знаците
-  `data-auto`/`data-touched`/`data-scritto`) — нищо написано не се губи при „Sì“/„No“ на окачванията; в
-  печата на картата колоната излиза веднъж. Листът на 2SG е начертан наново от нас като векторен A4
+  доставчик); листът на 2SG за оператора на кабината и окачванията — ЕДИН (виж „Един лист 2SG за оператора
+  и окачванията“ по-долу): колона `ordineSospensioni`, един слот с префикс `so`, отваря го „2SG“ на
+  `operatoreModulo`, PDF `/ordine-2sg`. Листът на 2SG е начертан наново от нас като векторен A4
   (собственикът, 30 октомври 2026 — „non generi un pdf … basato sulla scansione“): същите полета, надписи
   и ред като хартиения им модул; `scripts/moduli/2sg.mjs` (общото — `scripts/moduli/foglio.mjs`) чертае
   листа и пише координатите в картата, ключовете на полетата са старите — записаните карти пазят
@@ -607,7 +615,7 @@ approvazioneSchede` — включва го ADMIN в раздел „Scheda“ �
   (`/schede/:id/ordine-quadro`, `/ordine-quadro-movilift`, `/ordine-quadro-dmg-pitagora`,
   `/ordine-bottoniere-dmg`, `/ordine-quadro-mastech-ng120`,
   `/ordine-quadro-mastech-qi-touch`, `/ordine-quadro-elettroquadri-geared`, `…-gearless`,
-  `…-oleodinamico`, `/dati-argano`, `/sospensioni-2sg`, `/operatore-2sg`, `/ami100-mono-rtbs`; затворен
+  `…-oleodinamico`, `/dati-argano`, `/ordine-2sg` (до 7.1 — `/sospensioni-2sg` и `/operatore-2sg`, сега 404), `/ami100-mono-rtbs`; затворен
   модул → 404). В печата
   и PDF-а на картата влизат САМО модулите, които картата иска — всеки поотделно (таблото, аргано, 2SG:
   отметките `riepilogoOrdini` в края на формата, пазят се в `moduliStampati`; `riepilogoOrdini` в базата е

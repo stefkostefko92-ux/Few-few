@@ -160,8 +160,8 @@ export function displaySections(
           };
           const options = optionsView(field, values[field.key], t);
           if (options) view.options = options;
-          // Слотът на въпроса — колоната на 2SG има два (окачванията и операторът); AMI 100 Mono RTBS —
-          // на списъка, в който е отметнат (първия видим).
+          // Слотът на въпроса (таблото — на марката си); AMI 100 Mono RTBS — на списъка, в който е
+          // отметнат (първия видим).
           const slot = SLOTS.find(
             (s) =>
               campoCheApre(s, (key) => values[key], active) === field.key &&
