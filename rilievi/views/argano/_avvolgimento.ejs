@@ -1,0 +1,20 @@
+<%
+  // Ъгълът на обхват от котите — само при машина горе (`data-solo`): A, калатата и D2; D1 е ролката на новото
+  // аргано над тях. Резултатът е на сървъра: при първото рисуване — `anteprima` (и без JavaScript), докато се
+  // пише — avvolgimento.js през `/calcolo-argano/avvolgimento.json`. Формулата не стига до страницата.
+%><div class="avvolgimento" <%- solo('macchina', 'alto') %> data-avvolgimento data-url="/calcolo-argano/avvolgimento.json" role="group" aria-labelledby="h-avvolgimento">
+  <p class="avvolgimento__titolo" id="h-avvolgimento"><%= t('argano.avvolgimento.titolo') %></p>
+  <p class="avvolgimento__testo"><%= t('argano.avvolgimento.testo') %></p>
+  <div class="grid grid--righe">
+    <%- campo('avvolgimentoA', 'numero', { hint: 'avvolgimentoA' }) %>
+    <%- campo('avvolgimentoCalata', 'numero', { hint: 'avvolgimentoCalata' }) %>
+    <%- campo('avvolgimentoD2', 'numero', { hint: 'avvolgimentoD2' }) %>
+  </div>
+  <div class="avvolgimento__esito" aria-live="polite">
+    <p class="avvolgimento__errore" data-avv-errore<% if (!anteprima.errore) { %> hidden<% } %>><%= anteprima.errore || '' %></p>
+    <dl class="argano__dati avvolgimento__righe" data-avv-righe aria-label="<%= t('argano.avvolgimento.risultato') %>"<% if (!anteprima.righe.length) { %> hidden<% } %>>
+      <% for (const r of anteprima.righe) { %><div><dt><%= r.etichetta %></dt><dd><%= r.valore %> <%= r.unita %></dd></div>
+      <% } %>
+    </dl>
+  </div>
+</div>

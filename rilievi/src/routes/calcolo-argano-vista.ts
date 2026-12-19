@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { buildCorrente, improntaCalcolo } from '../build.js';
+import { anteprimaAvvolgimento } from '../argano/anteprima.js';
 import { calcolaArgano } from '../argano/calcolo.js';
 import type { ValoriForm } from '../argano/da-scheda.js';
 import { limiteDi, type DatiArgano, type ErroriArgano } from '../argano/dati.js';
@@ -103,6 +104,8 @@ export function renderCalcolo(res: Response, status: number, vista: VistaCalcolo
     // При грешки или конфликт записаните резултати не отговарят на формата — не се показват.
     sezioni:
       dati && senzaErrori && !vista.conflitto ? righeRisultato(calcolaArgano(dati), dati, t) : [],
+    // Ъгълът от котите и предупрежденията за шайбите при първото рисуване (и без JavaScript).
+    anteprima: anteprimaAvvolgimento(vista.values, t),
     funi: FUNI_SCELTA,
     cordature: CORDATURE,
     catene: CATENE,
