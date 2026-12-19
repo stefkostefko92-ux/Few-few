@@ -22,12 +22,12 @@ import {
  * двата на Mastech (NG120 и QI Touch — по втория избор, модела) и трите на Elettroquadri (по вида на
  * уредбата: електрическа — geared, MRL — gearless, хидравлична — oleodinamico); марката, моделът и
  * видът са по един, затова отворен е най-много единият. Листът с данни за аргано (за всеки вид аргано)
- * и листът на 2SG за оператора и окачванията са без марка. Листът на 2SG има два въпроса — „Sospensioni
- * da cambiare?“ при автоматични врати и „Operatore da cambiare?“ при автоматични и полуавтоматични — и
- * затова два слота (свой префикс и свой път на PDF-а) в една колона. Отворен е най-много единият: при
- * автоматични с „Sì“ и на двата листът е един — този на окачванията (слотът на оператора отстъпва,
- * `cede`). AMI 100 Mono RTBS (собственикът, 3 ноември 2026) — без въпрос „Sì/No“: отваря го отметката
- * „AMI 100 Mono RTBS“ в списъка на намаленото горно пространство или на намалената яма (`apertura`); Mono
+ * и листът на 2SG за оператора и окачванията са без марка. Листът на 2SG е един (собственикът, 19
+ * декември 2026 — „un modulo unico per 2sg e non 2 moduli separati“): отваря го изборът „2SG“ на „Vuoi
+ * compilare il modulo d'ordine?“, който се пита при „Sì“ на окачванията или на оператора; до 7.1 бяха два
+ * слота (`sg` на окачванията, `so` на оператора) — миграцията `20261219120000_modulo_2sg_unico` даде
+ * „2SG“ на картите, чийто лист отваряха окачванията. AMI 100 Mono RTBS (собственикът, 3 ноември 2026) —
+ * без въпрос „Sì/No“: отваря го отметката „AMI 100 Mono RTBS“ в списъка на намаленото горно пространство или на намалената яма (`apertura`); Mono
  * UCM и въпросът „Installare AMI 100?“ са махнати. DMG (2
  * ноември 2026): таблото Pitagora 4.0 — осмият модул под въпроса на таблото; бутониерите (QF Fixtures) —
  * своя колона под „Vuoi compilare la scheda ordine bottoniere DMG?“ в раздела „Bottoniere“, без марка
@@ -36,12 +36,12 @@ import {
 /**
  * Префиксът във формата: `oq` — таблото Pelazza, `om` — таблото MoviLift, `mn` и `mq` — таблото
  * Mastech NG120 и QI Touch, `eg`, `el` и `eo` — таблото Elettroquadri geared, gearless и oleodinamico,
- * `pa` — листът за аргано, `sg` и `so` — листът на 2SG (окачванията при автоматични врати, операторът при
- * автоматични и полуавтоматични), `ar` — AMI 100 Mono RTBS, `dp` — таблото DMG
+ * `pa` — листът за аргано, `so` — листът на 2SG (операторът и окачванията; `sg` — махнатият слот на
+ * окачванията до 7.1, не се ползва), `ar` — AMI 100 Mono RTBS, `dp` — таблото DMG
  * (Pitagora 4.0), `db` — бутониерите DMG (QF Fixtures), `gt` — таблото GEAT (собственикът, 12 ноември 2026).
  */
 export type Prefisso =
-  'oq' | 'om' | 'dp' | 'mn' | 'mq' | 'eg' | 'el' | 'eo' | 'gt' | 'pa' | 'sg' | 'so' | 'ar' | 'db';
+  'oq' | 'om' | 'dp' | 'mn' | 'mq' | 'eg' | 'el' | 'eo' | 'gt' | 'pa' | 'so' | 'ar' | 'db';
 
 export interface ModuloSlot {
   /** Марката, при която модулът се отваря; без нея — при всяка. */
@@ -55,7 +55,6 @@ export interface ModuloSlot {
   question:
     | 'quadroOrdine'
     | 'arganoPreventivo'
-    | 'sospensioni'
     | 'operatoreModulo'
     | 'fossaInterventi'
     | 'bottoniereOrdine';
@@ -64,8 +63,6 @@ export interface ModuloSlot {
    * (AMI 100 Mono RTBS — в решенията на ямата или на горното пространство).
    */
   apertura?: { valore: string; anche: readonly string[] };
-  /** Въпросът на друг слот в същата колона, който има предимство: при неговото видимо „Sì“ този е затворен. */
-  cede?: ModuloSlot['question'];
   prefix: Prefisso;
   path: string;
   modulo: Modulo;
@@ -158,20 +155,13 @@ export const SLOTS: readonly ModuloSlot[] = [
   },
   {
     column: 'ordineSospensioni',
-    question: 'sospensioni',
-    prefix: 'sg',
-    path: 'sospensioni-2sg',
-    modulo: SG,
-  },
-  {
-    column: 'ordineSospensioni',
-    // „Vuoi cambiare operatore?“ → „Vuoi compilare modulo d'ordine?“ → „2SG“ (собственикът, 10 ноември
-    // 2026); досега го отваряше „Sì“ на оператора — миграцията даде „2SG“ на тези карти.
+    // „Sospensioni“/„Vuoi cambiare operatore?“ → „Vuoi compilare il modulo d'ordine?“ → „2SG“
+    // (собственикът, 10 ноември и 19 декември 2026). Пътят е нов (до 7.1 — `sospensioni-2sg` и
+    // `operatore-2sg`; старите адреси са 404).
     question: 'operatoreModulo',
     apertura: { valore: 'MODULO_2SG', anche: [] },
-    cede: 'sospensioni',
     prefix: 'so',
-    path: 'operatore-2sg',
+    path: 'ordine-2sg',
     modulo: SG,
   },
   {
@@ -257,8 +247,8 @@ export function campoCheApre(
 /**
  * Модулът е отворен: въпросът му се вижда (`active`, полетата с условие), отговорът е „Sì“ (или
  * отметката на `apertura` в някое от полетата ѝ), марката, моделът и видът на уредбата са неговите (ако
- * има) и слотът с предимство в колоната му не е отворен (`cede`). Моделът е поле с условие — броят се
- * само видимият. `valueOf` чете от формата (низове) или от записаната карта (true за „Sì“).
+ * има). Моделът е поле с условие — броят се само видимият. `valueOf` чете от формата (низове) или от
+ * записаната карта (true за „Sì“).
  */
 export function slotAperto(
   slot: ModuloSlot,
@@ -269,7 +259,6 @@ export function slotAperto(
     campoCheApre(slot, valueOf, active) !== undefined &&
     sceltoNellaScheda(slot, valueOf) &&
     (!slot.modello || active.has(slot.modello.field)) &&
-    (!slot.impianto || active.has(slot.impianto.field)) &&
-    !(slot.cede && active.has(slot.cede) && si(valueOf(slot.cede)))
+    (!slot.impianto || active.has(slot.impianto.field))
   );
 }
