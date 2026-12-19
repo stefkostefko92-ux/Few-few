@@ -280,7 +280,7 @@ describe('a saved calculation', () => {
         '169,70',
       ])
         assert.ok(words.includes(valore), valore);
-      assert.doesNotMatch(words, /atan|arctan|arcotangente|π|radice/i);
+      assert.doesNotMatch(words, /atan|arctan|arcotangente|π|radice|RT-E|excel/i);
     },
   );
 });

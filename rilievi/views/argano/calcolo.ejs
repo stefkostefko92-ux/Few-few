@@ -92,7 +92,6 @@
         <% for (const k of datiScheda) { %><div><dt><%= t('argano.scheda.' + k) %></dt><dd data-dato="<%= k %>"><%= funeScelta ? funeScelta.dati[k] : '' %></dd></div>
         <% } %>
       </dl>
-      <p class="muted argano__scheda-nota"><%= t('argano.scheda.nota') %></p>
     </div>
     <div class="grid grid--righe argano__mano" <%- solo('fune', 'altro') %>>
       <%- campo('altroD', 'numero', { hint: 'altro' }) %><%- campo('altroSezione', 'numero') %><%- campo('altroRottura', 'numero') %><%- campo('altroMassa', 'numero') %>

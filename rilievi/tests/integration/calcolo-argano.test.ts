@@ -293,7 +293,7 @@ describe('the sheet "Dati per RT" and the wrap angle', () => {
     assert.match(form, /id="f-diametroRinvio"[^>]*value="450"/);
     assert.match(form, /id="f-avvolgimentoD2"[^>]*value="450"/);
     assert.match(form, /id="f-tensioneFreno"[^>]*value="190"/);
-    assert.doesNotMatch(form, /atan|arctan|arcotangente/i);
+    assert.doesNotMatch(form, /atan|arctan|arcotangente|RT-E|excel/i);
   });
 
   it('is worked out while typed for who writes schede, never for CLIENTE or a stranger', async () => {
@@ -344,7 +344,7 @@ describe('the sheet "Dati per RT" and the wrap angle', () => {
     assert.match(page, /<h3>Angolo di avvolgimento<\/h3>/);
     assert.match(page, /169,70 °/);
     assert.match(page, /Rapporto D\/d della puleggia di rinvio \(almeno 40\)/);
-    assert.doesNotMatch(page, /atan|arctan|arcotangente/i);
+    assert.doesNotMatch(page, /atan|arctan|arcotangente|RT-E|excel/i);
 
     const geometria = await browser.submit(pagina(scheda.id), pagina(scheda.id), {
       ...FORM,
