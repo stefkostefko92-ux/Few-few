@@ -2,8 +2,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # fetch-deploy.sh — сваля кода направо от GitHub и подава на autodeploy.sh.
 #
-# Същият деплой като ръчния, само без ръчното качване: репото е публично, значи
-# сървърът може да си вземе архива сам. НЕ прави `git pull` на машината — няма
+# Същият деплой като ръчния, само без ръчното качване: сървърът си взема архива сам —
+# от публичното репо без нищо, от частно с токен само за четене. НЕ прави `git pull` на машината — няма
 # работно дърво, няма история, няма `.git` за поддържане; сваля се неизменяем
 # архив за точен ref, точно както се качваше ZIP-ът.
 #
@@ -13,6 +13,9 @@
 #   sudo REF=claude/<клон> bash deploy/fetch-deploy.sh    # клон (и със / в името)
 #   sudo REF=09597af… bash deploy/fetch-deploy.sh         # точен комит
 #   sudo PROJECTS="piuma" bash deploy/fetch-deploy.sh     # само един продукт
+#
+# Частно репо: токен само за четене в /etc/few-few/github-token (root, 600) —
+# стъпките са в deploy/README.md → „Частно репо“. Без файла — публичният път.
 #
 # Всички променливи на autodeploy.sh (PROJECTS, FORCE_SEED, KEEP_RELEASES…) важат
 # и тук — подават се както обикновено и стигат до него през средата.
@@ -118,6 +121,41 @@ ref_guard_check
 command -v curl >/dev/null || die "Липсва curl."
 command -v tar  >/dev/null || die "Липсва tar."
 
+# ── Частно репо: токен само за четене (по избор) ─────────────────────────────
+# Без файл — както винаги: публичният codeload, без автентикация. С файл — REST
+# API-то на GitHub (`/repos/{репо}/tarball/{ref}`), което за частно репо отговаря
+# с 302 към codeload и временна връзка (5 мин). Токенът: fine-grained, само това
+# репо, „Contents: Read-only“ и нищо друго (deploy/README.md → „Частно репо“).
+# Токенът не влиза в командния ред (вижда се в `ps` и /proc/*/cmdline) и в средата
+# на autodeploy.sh: стига до curl само през stdin (`--config -`), а curl сам не
+# праща Authorization към друг хост при пренасочването. Проверката е ПРЕДИ мрежата.
+# Тест: tools/vps/fetch-deploy-token.test.mjs.
+GITHUB_TOKEN_FILE="${GITHUB_TOKEN_FILE:-/etc/few-few/github-token}"
+TOKEN=""
+
+token_load() {
+  # LC_ALL=C: в UTF-8 локал A-Z и [:space:] могат да хванат и знаци извън ASCII.
+  local f="$GITHUB_TOKEN_FILE" owner mode raw LC_ALL=C
+  { [ -e "$f" ] || [ -L "$f" ]; } || return 0
+  if [ -L "$f" ] || [ ! -f "$f" ]; then
+    die "Токенът $f трябва да е обикновен файл (не връзка, не папка) — правата на връзката не казват кой чете целта."
+  fi
+  owner="$(stat -c %u -- "$f")"; mode="$(stat -c %a -- "$f")"
+  [ "$owner" = "$(id -u)" ] \
+    || die "Токенът $f е на uid $owner, а деплоят върви като uid $(id -u) — файлът трябва да е на root: chown root:root $f"
+  if (( 8#$mode & 8#077 )); then
+    die "Токенът $f е с права $mode — чете се и от други потребители. Затегни: chmod 600 $f"
+  fi
+  raw="$(< "$f")"
+  raw="${raw//$'\r'/}"
+  # Интервали и нови редове около токена (копиран от браузъра) не са част от него.
+  raw="${raw#"${raw%%[![:space:]]*}"}"; raw="${raw%"${raw##*[![:space:]]}"}"
+  [[ "$raw" =~ ^[A-Za-z0-9_]{20,255}$ ]] \
+    || die "Съдържанието на $f не прилича на GitHub токен (празно, няколко реда или чужди знаци) — не го показвам. Сложи само токена, на един ред."
+  TOKEN="$raw"
+}
+token_load
+
 # ── Място за архива — ПРЕДИ свалянето ───────────────────────────────────────
 # Урок 2026-11-28: „Деплой от GitHub" от панела падаше с `curl: (23) client
 # returned ERROR on write`, а съобщението пращаше да се проверява ref-ът, мрежата
@@ -147,23 +185,56 @@ TS="$(date +%Y%m%d-%H%M%S)"
 SAFE_REF="$(printf '%s' "$REF" | tr -c 'A-Za-z0-9._-' '-')"
 ARCHIVE_PATH="$ARCHIVE_DIR/few-few-${SAFE_REF}-${TS}.tar.gz"
 
-# codeload приема клон, таг И пълен SHA на едно и също място, включително клон със
-# „/" в името — затова е един URL, а не познаване на вида на ref-а.
-URL="https://codeload.github.com/${REPO}/tar.gz/${REF}"
+# codeload и REST API-то приемат клон, таг И пълен SHA на едно и също място,
+# включително клон със „/" в името — затова е един URL, а не познаване на вида на ref-а.
+AUTH=0
+if [ -n "$TOKEN" ]; then
+  AUTH=1
+  URL="https://api.github.com/repos/${REPO}/tarball/${REF}"
+  HOSTS="api.github.com / codeload.github.com"
+  log "Свалям ${REPO}@${REF} (частно репо, токен от ${GITHUB_TOKEN_FILE})…"
+else
+  URL="https://codeload.github.com/${REPO}/tar.gz/${REF}"
+  HOSTS="codeload.github.com"
+  log "Свалям ${REPO}@${REF}…"
+fi
+rc=0; http=""
+if [ "$AUTH" = "1" ]; then
+  # printf е вграден в bash — токенът не става аргумент на процес. Без --location-trusted:
+  # Authorization отива само до api.github.com, codeload получава временната си връзка.
+  http="$(printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" \
+    | curl -fsSL --retry 4 --retry-delay 2 --retry-connrefused --max-time 900 --config - \
+        -w '%{http_code}' "$URL" -o "$ARCHIVE_PATH")" || rc=$?
+else
+  http="$(curl -fsSL --retry 4 --retry-delay 2 --retry-connrefused --max-time 900 \
+        -w '%{http_code}' "$URL" -o "$ARCHIVE_PATH")" || rc=$?
+fi
+unset TOKEN
 
-log "Свалям ${REPO}@${REF}…"
-rc=0
-curl -fsSL --retry 4 --retry-delay 2 --retry-connrefused --max-time 900 \
-     "$URL" -o "$ARCHIVE_PATH" || rc=$?
+# HTTP грешка: с токен 401/403/404 са три различни поправки; без токен частното репо
+# изглежда точно като липсващ ref (404), затова подсказката сочи файла за токена.
+http_fail() {
+  local code="${http:-?}"
+  if [ "$AUTH" = "1" ]; then
+    case "$code" in
+      401) die "GitHub отказа токена (HTTP 401) — изтекъл, отменен или сгрешен. Направи нов (deploy/README.md → „Частно репо“) и го запиши в ${GITHUB_TOKEN_FILE}." ;;
+      403) die "GitHub отказа достъп до ${REPO} (HTTP 403) — токенът няма „Contents: Read-only“ за това репо, организацията не го е одобрила или е ударен лимитът на заявките." ;;
+      404) die "GitHub няма ${REPO}@${REF} (HTTP 404) — няма такъв клон/таг/SHA или токенът не вижда репото (при създаването: „Only select repositories“ → ${REPO})." ;;
+    esac
+    die "GitHub няма ${REPO}@${REF} (HTTP ${code}) — провери името на клона/тага/SHA и токена в ${GITHUB_TOKEN_FILE}."
+  fi
+  die "GitHub няма ${REPO}@${REF} (HTTP ${code}) — провери името на клона/тага/SHA. Ако репото е частно — токен само за четене в ${GITHUB_TOKEN_FILE} (deploy/README.md → „Частно репо“)."
+}
+
 if [ "$rc" -ne 0 ]; then
   # Половин архив не остава: autodeploy.sh, пуснат на ръка, взима „най-новия в /root".
   rm -f -- "$ARCHIVE_PATH"
   # Причината по КОДА на curl, не едно общо изречение за всичко — общото пращаше
   # човека да гони ref и мрежа при пълен/ro диск.
   case "$rc" in
-    22) die "GitHub няма ${REPO}@${REF} (HTTP грешка) — провери името на клона/тага/SHA и че репото е публично." ;;
+    22) http_fail ;;
     23) die "Свалянето не можа да ЗАПИШЕ в $ARCHIVE_DIR (curl код 23): пълен диск, свършени inode-и или дял само за четене. $(df -Ph "$ARCHIVE_DIR" 2>/dev/null | awk 'NR==2{print "Свободни: "$4" от "$2"."}')" ;;
-    6|7|28|35|52|56) die "Връзката до codeload.github.com падна (curl код $rc) — DNS, изходяща защитна стена, прокси или GitHub не отговаря." ;;
+    6|7|28|35|52|56) die "Връзката до ${HOSTS} падна (curl код $rc) — DNS, изходяща защитна стена, прокси или GitHub не отговаря." ;;
     *) die "Свалянето на ${REPO}@${REF} падна (curl код $rc)." ;;
   esac
 fi
@@ -183,9 +254,9 @@ grep -qE '^[^/]+/deploy/autodeploy\.sh$' "$WORK/listing.txt" \
 ok "Свален: $ARCHIVE_PATH ($(du -h "$ARCHIVE_PATH" | cut -f1))"
 
 # autodeploy.sh спира без <архив>.sha256 (fail-closed). GitHub не публикува хеш на
-# codeload архивите, затова го пишем веднага след свалянето по TLS: пази файла от
+# архивите (codeload/API), затова го пишем веднага след свалянето по TLS: пази файла от
 # повреда/подмяна между свалянето и разопаковането, не доказва произхода сам по себе
-# си — произходът е TLS към codeload + проверката по-горе, че е нашето репо.
+# си — произходът е TLS към GitHub + проверката по-горе, че е нашето репо.
 ( cd "$ARCHIVE_DIR" && sha256sum "${ARCHIVE_PATH##*/}" > "${ARCHIVE_PATH##*/}.sha256" )
 chmod 600 "$ARCHIVE_PATH.sha256"
 

@@ -88,8 +88,9 @@ function runFetch(env, curlRc) {
   // Фалшивият curl: пише малко в -o (ако може) и излиза с дадения код.
   execFileSync("bash", ["-c", `cat > "${bin}/curl" <<'C'\n#!/bin/bash\nout=""; while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done\n[ -n "$out" ] && printf 'част' > "$out"\nexit ${curlRc}\nC\nchmod +x "${bin}/curl"`]);
   try {
+    // GITHUB_TOKEN_FILE към несъществуващ файл: тестът мери публичния път, дори на машина с токен.
     const r = spawnSync("bash", [path], {
-      env: { PATH: `${bin}:/usr/bin:/bin`, REF: "main", ARCHIVE_DIR: join(dir, "arch"), REF_STATE_DIR: join(dir, "refs"), HOME: dir, ...env },
+      env: { PATH: `${bin}:/usr/bin:/bin`, REF: "main", ARCHIVE_DIR: join(dir, "arch"), REF_STATE_DIR: join(dir, "refs"), HOME: dir, GITHUB_TOKEN_FILE: join(dir, "no-token"), ...env },
       encoding: "utf8",
     });
     return { ...r, left: readdirSync(join(dir, "arch")) };
@@ -103,7 +104,7 @@ test("запис: папка, в която не може да се пише →
   const r = runFetch({ ARCHIVE_DIR: "/proc/1" }, 0);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /Не мога да пиша в \/proc\/1/);
-  assert.doesNotMatch(r.stderr, /Свалям|репото е публично/, "не стига до curl и не праща към ref/мрежа");
+  assert.doesNotMatch(r.stdout + r.stderr, /Свалям|GitHub няма|репото е частно/, "не стига до curl и не праща към ref/мрежа");
 });
 
 test("място: под MIN_FREE_MB → отказ с колко има и откъде се освобождава", { skip: !asRoot && "иска root" }, () => {
@@ -117,8 +118,8 @@ test("curl по код: 23 = запис, 22 = няма такъв ref, 6 = мр�
   const w = runFetch({}, 23);
   assert.equal(w.status, 1);
   assert.match(w.stderr, /не можа да ЗАПИШЕ/);
-  assert.doesNotMatch(w.stderr, /репото е публично/, "кодът за запис не праща към ref/репо");
+  assert.doesNotMatch(w.stderr, /GitHub няма|репото е частно/, "кодът за запис не праща към ref/репо/токен");
   assert.deepEqual(w.left, [], "половин архив не остава в ARCHIVE_DIR");
-  assert.match(runFetch({}, 22).stderr, /GitHub няма .*@main/);
+  assert.match(runFetch({}, 22).stderr, /GitHub няма .*@main .*Ако репото е частно/);
   assert.match(runFetch({}, 6).stderr, /Връзката до codeload\.github\.com падна \(curl код 6\)/);
 });

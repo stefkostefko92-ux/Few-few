@@ -5,13 +5,14 @@
 
 Деплой на монорепото до жив сървър — едно действие.
 
-## Работен поток (репото е публично — сървърът си взема архива сам)
+## Работен поток (сървърът си взема архива сам — публично репо или токен само за четене)
 
 `deploy/fetch-deploy.sh` сваля **неизменяем архив за точен ref** и го подава на
 `autodeploy.sh`. Това НЕ е `git pull` на кутията (няма работно дърво, няма `.git` за
 поддържане) и НЕ е CI/CD push — пускаш го ти, когато решиш.
 
-Първият път скриптът го няма на сървъра, затова се взима от самото репо:
+Първият път скриптът го няма на сървъра, затова се взима от самото репо (така — само докато
+репото е публично; за частно виж „Частно репо“ по-долу):
 
 ```bash
 ssh root@СЪРВЪР
@@ -45,6 +46,57 @@ ZIP отпреди месец.
 Без `PROJECTS` се проверяват всички запомнени продукти. Изходи: слей клона в main и пусни
 веднъж с `ALLOW_REF_SWITCH=1`, или подай `REF=<онзи клон>`. Първият деплой (без запис) минава.
 Тест: `tools/vps/fetch-deploy-refguard.test.mjs`.
+
+### Частно репо (токен само за четене)
+
+Частно репо през codeload без токен отговаря 404 — точно като липсващ клон. Затова
+`fetch-deploy.sh` търси токен в `/etc/few-few/github-token` (друг път: `GITHUB_TOKEN_FILE=`).
+Няма ли файл — публичният път, както досега. Има ли — сваля през REST API-то на GitHub
+(`api.github.com/repos/<репо>/tarball/<ref>` → 302 към codeload с временна връзка).
+Токенът стига до curl само през stdin (не се вижда в `ps`), не тръгва към codeload при
+пренасочването и не влиза в средата на `autodeploy.sh`.
+
+**Токенът** — в GitHub: Settings → Developer settings → Personal access tokens →
+**Fine-grained tokens** → Generate new token:
+- Repository access: **Only select repositories** → `Few-few` (само него);
+- Permissions → Repository permissions → **Contents: Read-only** (GitHub сам добавя
+  „Metadata: Read-only“) — нищо друго;
+- Expiration: със срок (до 366 дни) и напомняне в календара — изтекъл токен дава ясна грешка
+  „GitHub отказа токена (HTTP 401)“, не тиха повреда.
+
+**На сървъра** (като root, `sudo -i`) — токенът се поставя, не се пише в командата (не остава в
+историята на shell-а):
+
+```bash
+install -d -m 700 -o root -g root /etc/few-few
+( umask 077; cat > /etc/few-few/github-token )   # постави токена, Enter, после Ctrl+D
+chmod 600 /etc/few-few/github-token
+```
+
+Скриптът отказва ПРЕДИ мрежата файл, който не е на root, чете се от група/други (`chmod 600`),
+е връзка или папка, или не прилича на токен — без да показва съдържанието. Провалите по HTTP
+са различни: 401 = изтекъл/отменен токен · 403 = няма „Contents: Read-only“ за репото или лимит ·
+404 = няма такъв ref или токенът не вижда репото. Тест: `tools/vps/fetch-deploy-token.test.mjs`.
+
+**Първоначално изтегляне на скрипта** при частно репо (като root, вместо командата с codeload
+по-горе):
+
+```bash
+printf 'header = "Authorization: Bearer %s"\n' "$(cat /etc/few-few/github-token)" \
+  | curl -fsSL --config - https://api.github.com/repos/stefkostefko92-ux/Few-few/tarball/main \
+  | tar -xz -C /root --strip-components=1 --wildcards '*/deploy/fetch-deploy.sh'
+bash /root/deploy/fetch-deploy.sh
+```
+
+**Ред при превръщане на репото в частно** (иначе деплоят спира): (1) тази версия на
+`fetch-deploy.sh` в `main` и един деплой от `main` — `/opt/few-few/current/deploy/fetch-deploy.sh`
+трябва да е новият; (2) файлът с токена; (3) деплой — редът „Свалям … (частно репо, токен от …)“
+доказва, че токенът се ползва (API-то го приема и докато репото е публично); (4) чак тогава
+Settings → General → Danger Zone → Change visibility → Private.
+
+Не минават през `fetch-deploy.sh` и спират при частно репо: бутонът за сайта carbonstealth.eu
+в панела (`vpsdash/src/deploy.js`, `SITE_SCRIPT`, клон `deploy-live`) и първоначалните команди
+с codeload в документацията на продуктите.
 
 ## Работен поток (резервен — ръчно качен архив)
 
