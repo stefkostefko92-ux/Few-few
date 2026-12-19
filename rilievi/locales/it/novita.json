@@ -25,6 +25,11 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-19-versione-7-0": {
+        "area": "Calcolo argano",
+        "titolo": "Versione 7.0: angolo di avvolgimento e dati per la relazione tecnica",
+        "testo": "Il calcolo argano segue il foglio «Dati per RT»: prima i dati da libretto, poi quelli da rilevare sull'impianto (anno di collaudo, piani, capienza, mano, gole, potenza, poli, tensione freno, puleggia di rinvio), poi il nuovo argano. Con il locale macchina in alto scrivi A, la calata funi e il diametro della puleggia di rinvio: l'angolo di avvolgimento si calcola mentre scrivi, in radianti e in gradi, ed entra nella verifica di aderenza. Il diametro della puleggia di trazione arriva dal rilievo e puoi cambiarlo. Se una puleggia è sotto 40 volte il diametro delle funi, compare un avviso. Tutte le misure sono in mm, come nella relazione tecnica. Il PDF riporta tutti i dati, sezione per sezione."
+      },
       "2026-12-16-versione-6-5": {
         "area": "Scheda",
         "titolo": "Versione 6.5: tutto in maiuscolo e avviso sul testo tagliato",

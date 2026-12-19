@@ -23,7 +23,7 @@ bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на 
 
 ## Версията
 
-**6.5 от 16 декември 2026** (3.0 — 12 ноември; 3.1 — поправките от одита преди пазара; 4.0 — проверката във VIES,
+**7.0 от 19 декември 2026** (3.0 — 12 ноември; 3.1 — поправките от одита преди пазара; 4.0 — проверката във VIES,
 връщанията и споровете през Revolut, алармите в Discord, публичните `/prezzi` и `/segnalazioni` с модерирането,
 условията 2026-11-13; 4.1 — продажбата с български ДДС при номер извън VIES, кредитните известия, условията
 2026-11-14, външният монитор на `/health`; 4.2 — пощата казва защо писмо не е тръгнало, „Richiedi la firma“ работи и
@@ -54,7 +54,7 @@ bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на 
 структура, думи и облик (виж „Документите на асистенцията, направени наново“); 6.1 — „Annota“ и на страницата на картата
 (снимката, направена там със „Scatta foto“; виж „Анотациите върху снимка“); 6.2 — адресът на гестионала и „Apri nel
 gestionale“ в картата (виж „Адресът на гестионала — връзката с ERP Ascensori, етап 0“); 6.3 — офертите в API-то с
-отделно право на ключа и новият оглед с попълнена матрикула (виж „Офертите в API-то — връзката с ERP Ascensori, етап 2“); 6.4 — новата карта от импианта на гестионала: техническите данни от връзката и „Cerca nel gestionale“ (виж „Импиантът от гестионала — връзката с ERP Ascensori, етап 3“); 6.5 — „Scrivi tutto in maiuscolo“ най-горе в картата и бележката под полето на модула, в което свързаният текст не се събира (виж „Само главни букви“ и „Текстът, отрязан до полето на модула“); собственикът: „Смени версията на софтуера ни и започни да я тълкуваш като versione 3.0.
+отделно право на ключа и новият оглед с попълнена матрикула (виж „Офертите в API-то — връзката с ERP Ascensori, етап 2“); 6.4 — новата карта от импианта на гестионала: техническите данни от връзката и „Cerca nel gestionale“ (виж „Импиантът от гестионала — връзката с ERP Ascensori, етап 3“); 6.5 — „Scrivi tutto in maiuscolo“ най-горе в картата и бележката под полето на модула, в което свързаният текст не се събира (виж „Само главни букви“ и „Текстът, отрязан до полето на модула“); 7.0 — „Calcolo argano“ по листа „Dati per RT“ и ъгълът на обхват от котите (виж „Листът „Dati per RT“ и ъгълът на обхват“); собственикът: „Смени версията на софтуера ни и започни да я тълкуваш като versione 3.0.
 След всеки patch вдигаш цифрата след 3, при големи добавяния вдигаш цялостното ниво“). MAJOR.MINOR в ЕДНО място —
 `src/versione.ts` (`VERSIONE_SOFTWARE`); `package.json` и `package-lock.json` го следват като `MAJOR.MINOR.0`
 (тестът `tests/versione.test.ts`). **Всеки patch** (поправка или малка промяна, която стига до хората) — второто
@@ -169,14 +169,18 @@ src/
                      потвърждението — един UPDATE) · sigillo.ts (отпечатък и печат, свой етикет) · pdf.ts
                      (A4, „Copia azienda“ / „Copia installatore“)
   argano/            изчислението за аргано по „RT-E MOD 10411-1“: calcolo.ts (формулите на листовете
-                     „Macchina“ и „Funi“, без база) · dati.ts (входът — zod, формата) · tabelle.ts
+                     „Macchina“ и „Funi“, без база) · dati.ts (входът — zod, формата) + lettura.ts (четецът на
+                     формата, общ) + dati-rt.ts (листът „Dati per RT“ и котите на ъгъла) · avvolgimento.ts
+                     (ъгълът на обхват от котите и 40 × d, без база) · anteprima.ts (прегледът му във формата) ·
+                     dati-righe.ts (входът по раздели за PDF-а) · tabelle.ts
                      (въжетата TELCAL/DONATI, мерките на компенсацията) · fune.ts (въжето за показване:
                      формация, нишки, клас, cordatura) · da-scheda.ts (попълването от
                      „Modulo rilievi dati argani“) · righe.ts (резултатите като редове — страница и PDF) ·
                      formato.ts · service.ts (четене, запис върху `base`, одит) · pdf.ts (A4) ·
                      pdf-testata.ts (общото на PDF-ите на изчисленията: шрифтът, главата на фирмата,
                      долният ред) · impianto.ts (уредбата без карта — zod) · liberi.ts (изчислението
-                     без карта) · elenco.ts (списъкът и търсенето на страницата в менюто)
+                     без карта) · elenco.ts (списъкът и търсенето на страницата в менюто); прегледът на
+                     ъгъла — routes/calcolo-argano-anteprima.ts
   limitatore/        изчислението за ограничителя по листа „Limitatore“ на „RT-E MOD 10411-1“ vers. 1.36 и бележката
                      „Paracadute e intervento limitatore in base al collaudo“: norme.ts (нормата по годината,
                      допустимият парашут, V1 мин./макс., контактът — без база) · fune.ts (ограничителите PFB,
@@ -260,7 +264,7 @@ locales/it/          common · auth · schede · users · aziende · requests ·
                      interventi · cartelli · argano · limitatore · verbali · buoni · preventivi · clienti · pagamenti ·
                      vies · rimborsi · allarmi · prezzi · segnalazioni (.json) — единственият
 public/              css/ (портал: base, buttons, shell, layout, plate, forms, pages, data, sheet, misure,
-                     moduli, allegati, foto-stampa, schizzi, schizzo-editor, interventi, rapporto, verbali, buoni, preventivi, cartelli, argano, print;
+                     moduli, allegati, foto-stampa, schizzi, schizzo-editor, interventi, rapporto, verbali, buoni, preventivi, cartelli, argano, avvolgimento, print;
                      витрина: site, shaft,
                      site-hero, site-parts,
                      site-request),
@@ -283,7 +287,8 @@ public/              css/ (портал: base, buttons, shell, layout, plate, fo
                      (дръжките) · schizzo-selezione.js ·
                      schizzo-azioni.js · schizzo-valore.js (лентата за стойност) · schizzo-menu.js
                      (менютата — и от клавиатурата) · schizzo-comandi.js (лентите, клавиатурата,
-                     отваряне/затваряне); css/schizzo-barre.css — лентите и менютата;
+                     отваряне/затваряне); css/schizzo-barre.css — лентите и менютата; js/argano.js +
+                     js/avvolgimento.js — само във формата на изчислението за аргано;
                      img/ (og.png и apple-touch-icon.png — `npm run brand:images`; site/ — снимките на
                      витрината, `npm run render:encode`; brand/ и favicon-32/192.png — логата,
                      `npm run brand:logo`), indexnow-key.txt
@@ -1507,6 +1512,37 @@ moduli:geat` (`scripts/moduli/geat.mjs` проверява всяко име, в
   добавя): `schedaId` по избор, `aziendaId` на всяко изчисление (досегашните — от картата си),
   `indirizzo`/`matricola`/`numeroImpianto`/`searchText` и `CalcoloArgano_impianto_check` — без карта
   не се пази без адрес.
+- **Листът „Dati per RT“ и ъгълът на обхват** (собственикът, 19 декември 2026 — „I quadranti gialli sono gli unici che
+  si dovranno variare … la formula non la renderei visibile“; файловете му „Calcolo avvolgimento frizione“ и „Dati per
+  RT“; изборите: в „Calcolo argano“, листът замества досегашната подредба, A — едно поле, „arcotangente“ с π; версия
+  7.0). **Формата** (`views/argano/calcolo.ejs`): `_dati-rt.ejs` — „Dati da libretto“ и „Dati da rilevare sull'impianto“
+  в реда на листа (полетата на изчислението — товар, маси, скорост, ход, машината, окачването, броят на въжетата — стоят
+  там; новите — година на колаудо, марка, спирки, капацитет, въжетата по книжката, градусите на канала, огледаната
+  шайба, ръката dx/sx, огледаното предавателно число, гнезда, диаметър на въжетата, огледаният ъгъл, мотор
+  AC1/AC2/Inverter, мощности, обороти, полюси, напрежение на спирачката, rinvio — по избор, `dati-rt.ts`, `LIMITI_RT`);
+  после „Nuovo argano“ (задвижването, оборотите или VVVF, `_rapporto.ejs`, D1 с подсказка, каналът, `_avvolgimento.ejs`,
+  ъгълът, забавянето, предупрежденията), въжетата, компенсацията (веригата/въжето, тегло и шайба на обтегача — листът
+  ги има там). Огледаното попълва в браузъра полетата на новото аргано (D1, предавателното число, оборотите,
+  задвижването, D2), докато в тях не е писано (`argano.js`, `SEGUE`); сървърът ги предлага от „Modulo rilievi dati
+  argani“ и от картата (`prefillArgano(valori, scheda)`: марка, година, спирки, капацитет). **Ъгълът**
+  (`avvolgimento.ts`): само при машина горе; B = калата − r1 − r2, L = √(A² + B²), α = π − atan(B/A) + atan((r1 − r2)/L),
+  в градуси α·180/π; пази се закръглен до 0,01 (`angoloDaQuote`), а котите — в `dati.avvolgimento` (`{a, calata, d2}`).
+  Котите се четат, щом A или калатата са писани (D2 сам — не: идва попълнен от rinvio); тогава трите са задължителни, а
+  невъзможна геометрия или ъгъл извън 90–360° е грешка `geometria` на A; написаният на ръка ъгъл тогава не се чете.
+  Записаното се приема само цяло (`datiRtCoerenti`: котите — само при машина горе и ъгълът точно техният).
+  **Формулата не стига до браузъра:** прегледът (`anteprima.ts`) е на сървъра — при рисуването на страницата и през
+  `GET /calcolo-argano/avvolgimento.json` (`schede:write`, `anteprimaLimiter` 300/мин. на акаунт, zod, `no-store`,
+  CLIENTE — 403); числата идват готови, на италиански. `avvolgimento.js` (300 ms) пише ъгъла в полето „само за четене“
+  и показва B, r1, r2, радианите и градусите; без коти полето е пак на ръка (написаното се връща). **40 × d**
+  (`avvisiPulegge`, `MINIMO_D_SU_D`): D1 и D2 (котата D2, иначе rinvio) под 40 пъти въжето (от таблиците, на ръка, иначе
+  огледаното) — предупреждение под „Nuovo argano“ при всяка машина, записът не спира; D/d на rinvio е и ред в
+  резултатите (`rapportoRinvio`), а ъгълът от котите — раздел „Angolo di avvolgimento“ преди сцеплението. PDF-ът —
+  входът по раздели в две колони (`dati-righe.ts`; въжетата и компенсацията — един раздел, без повтореното в
+  резултатите), без формулата; пълен лист без компенсация — две страници, с компенсация предупреждението и подписът
+  отиват цели на трета. Всичко е JSON в `CalcoloArgano.dati` — без миграция; изчисление отпреди 7.0 се чете и смята
+  както е. Тестове: `tests/argano-avvolgimento.test.ts` (еталоните — сметнати отделно от кода, в Python; спрямо Excel-а се сменя само π), `argano-dati-rt.test.ts`,
+  `argano-anteprima.test.ts`, `argano-righe.test.ts`, `argano-pdf.test.ts`, `integration/calcolo-argano.test.ts`, e2e
+  `argano.mjs` (`checkAvvolgimento`).
 - **Изчислението за ограничителя** (`src/limitatore/`, `routes/calcolo-limitatore*.ts`; собственикът, 30 ноември
   2026 — „Искам да премахнеш напълно calcolo limitatore и да то пресъздадем отначало базирайки се на тези два
   файла“: листът „Limitatore“ на „RT-E MOD 10411-1“ vers. 1.36 (с „Dati Generali“ и „TABELLE“) и бележката

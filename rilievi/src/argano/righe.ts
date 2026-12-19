@@ -1,4 +1,5 @@
 import type { Translator } from '../i18n.js';
+import type { RisultatoAvvolgimento } from './avvolgimento.js';
 import type { RisultatoArgano } from './calcolo.js';
 import type { DatiArgano } from './dati.js';
 import { numero, percentuale } from './formato.js';
@@ -7,7 +8,7 @@ import { funeDi } from './tabelle.js';
 
 /**
  * Резултатите като редове за показване — едни и същи на страницата и в PDF-а: раздел (скорост, въжета,
- * компенсация, сцепление, натиск), редове „надпис — стойност — мярка“, отметка ОК/НЕ на проверките и
+ * компенсация, ъгълът на обхват — само от котите, без формулата, сцепление, натиск), редове „надпис — стойност — мярка“, отметка ОК/НЕ на проверките и
  * заключението на раздела. Текстовете са от речника (`argano.r.*`).
  */
 
@@ -95,6 +96,15 @@ export function righeRisultato(
       valore: numero(f.rapportoDiametri, 1),
       ok: f.okDiametri,
     },
+    ...(f.rapportoRinvio === null
+      ? []
+      : [
+          {
+            etichetta: t('argano.r.rapportoRinvio'),
+            valore: numero(f.rapportoRinvio, 1),
+            ok: f.okRinvio,
+          },
+        ]),
   ];
   const c = r.compensazione;
   const compensazione: Riga[] =
@@ -156,7 +166,18 @@ export function righeRisultato(
     ok,
     testo: t(`argano.esito.${key}.${ok ? 'ok' : 'no'}`),
   });
-  const funiOk = f.okNumero && f.okDiametro && f.okSicurezza && f.okDiametri;
+  const funiOk = f.okNumero && f.okDiametro && f.okSicurezza && f.okDiametri && f.okRinvio;
+  const w = r.avvolgimento;
+  const avvolgimento: SezioneRisultati[] = w
+    ? [
+        {
+          key: 'avvolgimento',
+          titolo: t('argano.r.avvolgimento'),
+          righe: righeAvvolgimento(w, t),
+          esito: { ok: true, testo: t('argano.esito.avvolgimento') },
+        },
+      ]
+    : [];
   return [
     {
       key: 'velocita',
@@ -171,6 +192,7 @@ export function righeRisultato(
       righe: compensazione,
       esito: esito('compensazione', c.ok),
     },
+    ...avvolgimento,
     {
       key: 'aderenza',
       titolo: t('argano.r.aderenza'),
@@ -183,6 +205,22 @@ export function righeRisultato(
       righe: pressione,
       esito: esito('pressione', p.ok),
     },
+  ];
+}
+
+const mm = (x: number) => numero(x, Number.isInteger(x) ? 0 : 1);
+
+/**
+ * Ъгълът от котите като редове — резултатите на Excel-а на клиента, без формулата („la formula non la
+ * renderei visibile“): в резултатите, в PDF-а и в прегледа на живо във формата (`anteprima.ts`).
+ */
+export function righeAvvolgimento(w: RisultatoAvvolgimento, t: Translator): Riga[] {
+  return [
+    { etichetta: t('argano.r.avvB'), valore: mm(w.b), unita: 'mm' },
+    { etichetta: t('argano.r.avvR1'), valore: mm(w.r1), unita: 'mm' },
+    { etichetta: t('argano.r.avvR2'), valore: mm(w.r2), unita: 'mm' },
+    { etichetta: t('argano.r.avvRadianti'), valore: numero(w.radianti, 4), unita: 'rad' },
+    { etichetta: t('argano.r.avvGradi'), valore: numero(w.gradi, 2), unita: '°' },
   ];
 }
 

@@ -2,7 +2,7 @@ import PDFDocument from 'pdfkit';
 import type { AziendaCartello } from '../cartelli/pdf.js';
 import type { Translator } from '../i18n.js';
 import type { DatiArgano } from './dati.js';
-import { numero } from './formato.js';
+import { datiPerSezione } from './dati-righe.js';
 import {
   disegnaAvvertenza,
   disegnaPiede,
@@ -16,13 +16,13 @@ import {
   W,
 } from './pdf-testata.js';
 import type { SezioneRisultati } from './righe.js';
-import { nomeFune } from './righe.js';
 
 /**
  * PDF-ът на изчислението за аргано (A4, отделен от картата — собственикът, 31 октомври 2026): горе логото
- * и данните на фирмата, заглавието и уредбата, после входните данни и раздели с резултатите (стойност,
- * мярка, ОК/НЕ) и заключение на всеки, предупреждението и полето за подпис на техника; долу на всяка
- * страница кой и кога е генерирал листа и кога и от кого е записано. DejaVu Sans, вграден.
+ * и данните на фирмата, заглавието и уредбата, после входните данни по разделите на формата в две колони
+ * (листът „Dati per RT“, новото аргано, въжетата, компенсацията — `dati-righe.ts`) и раздели с резултатите
+ * (стойност, мярка, ОК/НЕ) и заключение на всеки, предупреждението и полето за подпис на техника; долу на
+ * всяка страница кой и кога е генерирал листа и кога и от кого е записано. DejaVu Sans, вграден.
  */
 
 export interface CalcoloPdfOptions {
@@ -35,41 +35,6 @@ export interface CalcoloPdfOptions {
   generato: { quando: string; autore: string; build: string; impronta: string };
   testata: AziendaCartello;
   fontDir: string;
-}
-
-/** Входните данни като двойки „надпис — стойност“ (мерките са в надписа). */
-function datiInRighe(d: DatiArgano, t: Translator): Array<[string, string]> {
-  const n = (v: number) => numero(v, v % 1 ? 2 : 0);
-  const righe: Array<[string, string]> = [
-    [t('argano.campo.portata'), `${n(d.portata)} kg`],
-    [t('argano.campo.massaCabina'), `${n(d.massaCabina)} kg`],
-    [t('argano.campo.massaContrappeso'), `${n(d.massaContrappeso)} kg`],
-    [t('argano.campo.velocita'), `${n(d.velocita)} m/s`],
-    [t('argano.campo.corsa'), `${n(d.corsa)} m`],
-    [t('argano.campo.sospensione'), t(`argano.opzione.sospensione.${d.sospensione}`)],
-    [t('argano.campo.macchina'), t(`argano.opzione.macchina.${d.macchina}`)],
-    [t('argano.campo.azionamento'), t(`argano.opzione.azionamento.${d.azionamento}`)],
-    d.azionamento === 'VVVF'
-      ? [
-          t('argano.campo.velocitaVvvf'),
-          `${n(d.velocitaVvvf!)} m/s · ${t(`argano.opzione.motoreVvvf.${d.motoreVvvf}`)}`,
-        ]
-      : [t('argano.campo.giriMotore'), `${n(d.giriMotore!)} rpm`],
-    [t('argano.campo.rapporto'), `${d.rapportoA} : ${n(d.rapportoB)}`],
-    [t('argano.campo.diametroPuleggia'), `${n(d.diametroPuleggia)} mm`],
-    [t('argano.campo.gola'), `${t(`argano.opzione.gola.${d.gola}`)}, ${n(d.angoloGola)}°`],
-    [t('argano.campo.angoloAvvolgimento'), `${n(d.angoloAvvolgimento)}°`],
-    [
-      t('argano.campo.fune'),
-      `${d.funiNumero} × ${d.fune === 'altro' ? `${n(d.funeAltro!.d)} mm (${t('argano.opzione.fune.altro')})` : nomeFune(d.fune)}`,
-    ],
-    [
-      t('argano.campo.funiSostituzione'),
-      t(d.funiSostituzione ? 'argano.funiNuove' : 'argano.funiVerifica'),
-    ],
-  ];
-  if (d.decelerazioneRidotta) righe.push([t('argano.campo.decelerazioneRidotta'), t('argano.si')]);
-  return righe;
 }
 
 export function renderCalcoloArgano(o: CalcoloPdfOptions): Promise<Buffer> {
@@ -122,18 +87,18 @@ export function renderCalcoloArgano(o: CalcoloPdfOptions): Promise<Buffer> {
       .stroke();
     doc
       .font('Sans-Bold')
-      .fontSize(10.5)
+      .fontSize(10)
       .fillColor(INK)
-      .text(testo, M, y + 5, { width: W });
-    y = doc.y + 4;
+      .text(testo, M, y + 4, { width: W });
+    y = doc.y + 3;
   };
   // Височината на реда е по-високото от надписа и стойността (дългата стойност минава на нов ред).
   const riga = (etichetta: string, valore: string, esito?: boolean) => {
     const larghe = { label: W * 0.58, value: W * 0.28 };
-    doc.font('Sans').fontSize(8.5);
+    doc.font('Sans').fontSize(8);
     const hLabel = doc.heightOfString(etichetta, { width: larghe.label });
     doc.font('Sans-Bold');
-    const h = Math.max(hLabel, doc.heightOfString(valore, { width: larghe.value }), 11);
+    const h = Math.max(hLabel, doc.heightOfString(valore, { width: larghe.value }), 10);
     if (y + h > PAGE.height - M - 14) {
       doc.addPage();
       y = M;
@@ -145,27 +110,66 @@ export function renderCalcoloArgano(o: CalcoloPdfOptions): Promise<Buffer> {
         width: W * 0.11,
         align: 'right',
       });
-    y += h + 2.5;
+    y += h + 1.5;
   };
 
-  titolo(t('argano.dati'));
-  for (const [etichetta, valore] of datiInRighe(o.dati, t)) riga(etichetta, valore);
+  // Входните данни — две двойки „надпис — стойност“ на ред; стойността взима колкото ѝ трябва (между 30 и
+  // 60 % от колоната), надписът — останалото; височината на реда е по-високата от двете двойки.
+  const inColonne = (righe: Array<[string, string]>) => {
+    const gap = 18;
+    const larga = (W - gap) / 2;
+    const misura = ([etichetta, valore]: [string, string]) => {
+      doc.fontSize(8);
+      const value = Math.min(
+        larga * 0.6,
+        Math.max(larga * 0.3, doc.font('Sans-Bold').widthOfString(valore) + 2),
+      );
+      const label = larga - value - 6;
+      const h = Math.max(
+        doc.font('Sans').heightOfString(etichetta, { width: label }),
+        doc.font('Sans-Bold').heightOfString(valore, { width: value }),
+      );
+      return { etichetta, valore, label, value, h };
+    };
+    for (let i = 0; i < righe.length; i += 2) {
+      const coppia = righe.slice(i, i + 2).map(misura);
+      const h = Math.max(10, ...coppia.map((c) => c.h));
+      if (y + h > PAGE.height - M - 14) {
+        doc.addPage();
+        y = M;
+      }
+      coppia.forEach((c, j) => {
+        const x = M + j * (larga + gap);
+        doc.font('Sans').fillColor(INK).text(c.etichetta, x, y, { width: c.label });
+        doc
+          .font('Sans-Bold')
+          .text(c.valore, x + larga - c.value, y, { width: c.value, align: 'right' });
+      });
+      y += h + 2;
+    }
+  };
+
+  for (const sezione of datiPerSezione(o.dati, t)) {
+    titolo(sezione.titolo);
+    inColonne(sezione.righe);
+    y += 2;
+  }
   for (const sezione of o.sezioni) {
-    y += 6;
+    y += 4;
     titolo(sezione.titolo);
     for (const r of sezione.righe)
       riga(r.etichetta, r.unita ? `${r.valore} ${r.unita}` : r.valore, r.ok);
     doc
       .font('Sans-Bold')
-      .fontSize(8.5)
+      .fontSize(8)
       .fillColor(INK)
-      .text(sezione.esito.testo, M, y + 2, { width: W });
-    y = doc.y + 4;
+      .text(sezione.esito.testo, M, y + 1.5, { width: W });
+    y = doc.y + 3;
   }
-  y += 8;
+  y += 6;
   doc.font('Sans').fontSize(7.5).fillColor(MUTED).text(t('argano.nota'), M, y, { width: W });
   // Предупреждението и полето за подпис на техника; долу на всяка страница — кой, кога, с какво.
-  disegnaAvvertenza(doc, t, doc.y + 12);
+  disegnaAvvertenza(doc, t, doc.y + 8);
   disegnaPiede(doc, t, { generato: o.generato, salvato: o.salvato });
   return inBuffer(doc);
 }

@@ -1,0 +1,70 @@
+/* Ъгълът на обхват от котите (views/argano/_avvolgimento.ejs): блокът с A, калатата и D2 под шайбата на новото
+   аргано, резултатът като данни, грешката — червена (само грешките са червени); предупрежденията за шайба под
+   40 × d — черна линия отляво, не червено: не спират записа. */
+
+.avvolgimento {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--wash);
+}
+
+.avvolgimento__titolo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.avvolgimento__testo {
+  margin: 4px 0 12px;
+  max-width: 72ch;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.avvolgimento__esito:empty {
+  display: none;
+}
+
+.avvolgimento__errore {
+  margin: 12px 0 0;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.avvolgimento__righe {
+  margin-top: 12px;
+}
+
+.avvolgimento__errore[hidden],
+.avvolgimento__righe[hidden] {
+  display: none;
+}
+
+.avvolgimento__avvisi {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.avvolgimento__avvisi:empty {
+  display: none;
+}
+
+.avviso-puleggia {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--line-strong);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Полето, което пише сървърът: изглежда като поле, но не се пише в него. */
+.argano .input[readonly] {
+  background: var(--wash);
+  border-style: dashed;
+}
+
+.avvolgimento + .grid {
+  margin-top: 20px;
+}
