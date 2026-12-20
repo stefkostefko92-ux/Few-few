@@ -70,6 +70,8 @@ const GRUPPI: ReadonlyArray<{ key: string; voci: readonly Definizione[] }> = [
       { href: '/cartelli', key: 'nav.cartelli', icon: 'stop', cap: 'interventi:read' },
       { href: '/interventi', key: 'nav.interventi', icon: 'wrench', cap: 'interventi:read' },
       { href: '/verbali', key: 'nav.verbali', icon: 'sign', cap: 'interventi:read' },
+      // „Scheda presa impianto“ (собственикът, 20 декември 2026) — до протоколите, със същите права.
+      { href: '/prese', key: 'nav.prese', icon: 'clipboard', cap: 'interventi:read' },
     ],
   },
   {
@@ -165,6 +167,13 @@ const NUOVO: readonly Definizione[] = [
     key: 'nuovo.verbale',
     descKey: 'nuovo.verbaleDesc',
     icon: 'sign',
+    cap: 'interventi:write',
+  },
+  {
+    href: '/prese/nuova',
+    key: 'nuovo.presa',
+    descKey: 'nuovo.presaDesc',
+    icon: 'clipboard',
     cap: 'interventi:write',
   },
   {

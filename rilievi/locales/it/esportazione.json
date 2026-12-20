@@ -3,7 +3,7 @@
     "inCorso": "L'esportazione di questa azienda è già in corso. Attendi che finisca e riprova.",
     "scarica": {
       "titolo": "Scarica tutti i dati",
-      "testo": "Un unico file .tar con tutto quello che l'azienda ha nel portale. Dentro trovi il file dati.json, il logo, le foto e i video già elaborati e i documenti confermati in PDF/A. Il file dati.json contiene azienda, persone e ruoli, schede con misure e schizzi, rapporti di intervento con firme e sigilli, cartelli, calcoli, verbali, buoni di lavoro, preventivi, listino e anagrafica clienti, registro delle attività. Si apre con qualsiasi programma per archivi (7-Zip, Archivio di Windows e Mac, tar).",
+      "testo": "Un unico file .tar con tutto quello che l'azienda ha nel portale. Dentro trovi il file dati.json, il logo, le foto e i video già elaborati e i documenti confermati in PDF/A. Il file dati.json contiene azienda, persone e ruoli, schede con misure e schizzi, rapporti di intervento con firme e sigilli, cartelli, calcoli, verbali, schede presa impianto, buoni di lavoro, preventivi, listino e anagrafica clienti, registro delle attività. Si apre con qualsiasi programma per archivi (7-Zip, Archivio di Windows e Mac, tar).",
       "esclusi": "Non contiene password, chiavi della verifica in due passaggi, link e codici di accesso: non sono dati dell'azienda, ma chiavi personali.",
       "bottone": "Scarica tutti i dati",
       "ultima": "Ultima esportazione: {data}, da {nome}.",
@@ -80,7 +80,7 @@
         "dati": "dati.json: tutti i dati in JSON (UTF-8). Date e ore in ISO 8601 (UTC); i numeri decimali sono testo, per esempio «6.5».",
         "logo": "logo.png o logo.jpg: il logo dell'azienda, se c'è.",
         "allegati": "allegati/<scheda>/<id>.jpg o .mp4: le foto (JPEG, fino a 2560 px, senza metadati) e i video (MP4, H.264 e AAC, fino a 1080p) già elaborati.",
-        "documenti": "documenti/: i rapporti di intervento e i verbali confermati in PDF/A (per ogni verbale, la copia azienda e la copia installatore) e ogni buono di lavoro e ogni preventivo in PDF/A, così com'è al momento dell'esportazione.",
+        "documenti": "documenti/: i rapporti di intervento e i verbali confermati in PDF/A (per ogni verbale, la copia azienda e la copia installatore), le schede presa impianto confermate e ogni buono di lavoro e ogni preventivo in PDF/A, così com'è al momento dell'esportazione.",
         "versioni": "versioni/<scheda>.json: la cronologia di ogni scheda, un file per scheda."
       },
       "struttura": {
@@ -100,6 +100,7 @@
           "calcoliArgano": "I calcoli argano con i dati di ingresso. I risultati non sono salvati: si ricalcolano dai dati.",
           "calcoliLimitatore": "I calcoli del limitatore con i dati di ingresso.",
           "verbali": "I verbali di chiusura cantiere: parti dell'impianto con lo stato alla riconsegna, documenti consegnati, esito e riserve, con le firme, l'impronta e il sigillo.",
+          "prese": "Le schede presa impianto: dati dell'impianto e della manutenzione precedente, controlli con esito e note, anomalie con priorità, sintesi finale, con le firme, l'impronta e il sigillo.",
           "buoni": "I buoni di lavoro: cantiere, lavori (parte dell'impianto, descrizione, stato, data), materiali, verifiche alla riconsegna, sicurezza e interruzioni, tempi e tecnici e, in «firme», ogni firma con il suo posto (lavoro, verifica o firma in fondo), il tracciato, l'impronta SHA-256 di ciò che firma e il sigillo.",
           "registro": "Il registro delle attività dell'azienda, per il periodo in cui è conservato: chi, quando, che cosa, senza il contenuto delle schede. Le azioni dell'amministrazione del portale compaiono senza autore.",
           "preventivi": "I preventivi (anche se i preventivi sono disattivati): numero, data, validità, cliente, oggetto, impianto, righe (codice, descrizione, unità, quantità in millesimi, prezzo in centesimi, sconto in centesimi di punto, aliquota IVA), totali in centesimi, note, condizioni e stato.",

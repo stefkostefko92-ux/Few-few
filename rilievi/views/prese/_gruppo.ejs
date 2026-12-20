@@ -1,0 +1,50 @@
+<%
+  // Една група от формата на „Scheda presa impianto“ (src/prese/campi.ts): полетата по вида си и редовете за
+  // контрол (изборът от скалата и бележката). Имената: полето — ключът му, редът — `c-<ключ>-e` и `c-<ключ>-n`.
+  // `str`, `list`, `aria`, `messageOf` идват от form.ejs (подадени изрично — локалните му не стигат до тук).
+%><div class="grid grid--righe">
+<% for (const campo of gruppo.campi || []) { const k = campo.k; const label = t('prese.campo.' + k); const hint = aiutoCampi.has(k) ? t('prese.campoAiuto.' + k) : ''; %>
+<% if (campo.tipo === 'scelta' || campo.tipo === 'spunte') { %>
+  <fieldset class="choice field field--wide" id="f-<%= k %>"<% if (errors[k]) { %> aria-describedby="err-<%= k %>"<% } %>>
+    <legend><%= label %></legend>
+    <div class="choice__opts">
+      <% for (const o of campo.opzioni) { %><label class="tick"><% if (campo.tipo === 'scelta') { %><input type="radio" name="<%= k %>" value="<%= o %>" data-clearable<% if (str(k) === o) { %> checked<% } %>><% } else { %><input type="checkbox" name="<%= k %>" value="<%= o %>"<% if (list(k).includes(o)) { %> checked<% } %>><% } %><span class="tick__box" aria-hidden="true"></span><span><%= t('prese.opzione.' + k + '.' + o) %></span></label><% } %>
+    </div>
+    <% if (hint) { %><p class="field__hint"><%= hint %></p><% } %>
+    <% if (errors[k]) { %><p class="field__error" id="err-<%= k %>"><%= messageOf(k) %></p><% } %>
+  </fieldset>
+<% } else if (campo.tipo === 'nota') { %>
+  <div class="field field--wide">
+    <label class="field__label" for="f-<%= k %>"><%= label %></label>
+    <textarea class="textarea" id="f-<%= k %>" name="<%= k %>" rows="3" maxlength="<%= campo.max %>"<% if (hint) { %> aria-describedby="h-<%= k %><%= errors[k] ? ' err-' + k : '' %>"<% } %><%- hint ? (errors[k] ? ' aria-invalid="true"' : '') : aria(k) %>><%= str(k) %></textarea>
+    <div class="field__piede"><% if (hint) { %><p class="field__hint" id="h-<%= k %>"><%= hint %></p><% } %><% if (errors[k]) { %><p class="field__error" id="err-<%= k %>"><%= messageOf(k) %></p><% } %></div>
+  </div>
+<% } else { %>
+  <div class="field<%= campo.tipo === 'testo' && campo.max >= 160 ? ' field--doppia' : '' %>">
+    <label class="field__label" for="f-<%= k %>"><%= label %></label>
+    <% if (campo.tipo === 'data') { %><input class="input" id="f-<%= k %>" name="<%= k %>" type="date"<% if (k === 'data') { %> required<% } %> min="1950-01-01" max="2099-12-31" value="<%= str(k) %>"<%- aria(k) %>>
+    <% } else { %><input class="input" id="f-<%= k %>" name="<%= k %>" type="<%= /email/i.test(k) ? 'email' : /telefono/i.test(k) ? 'tel' : 'text' %>" maxlength="<%= campo.max %>" autocomplete="off" value="<%= str(k) %>"<%- aria(k) %>><% } %>
+    <div class="field__piede"><% if (errors[k]) { %><p class="field__error" id="err-<%= k %>"><%= messageOf(k) %></p><% } %></div>
+  </div>
+<% } %>
+<% } %>
+</div>
+<% if ((gruppo.controlli || []).length) { const scala = scale[gruppo.scala || 'esito']; %>
+<% if ((gruppo.scala || 'esito') === 'esito') { %><p class="field__hint presa-legenda"><%= t('prese.scalaLegenda') %></p><% } %>
+<ul class="presa-controlli">
+  <% for (const c of gruppo.controlli) { const ke = 'c-' + c + '-e', kn = 'c-' + c + '-n'; const label = t('prese.controllo.' + c); %><li class="presa-controllo">
+    <fieldset class="presa-controllo__scelta" id="f-<%= ke %>"<% if (errors[ke]) { %> aria-describedby="err-<%= ke %>"<% } %>>
+      <legend class="presa-controllo__nome"><%= label %><% if (gruppo.aiuto) { %> <span class="presa-controllo__aiuto"><%= t('prese.aiuto.' + c) %></span><% } %></legend>
+      <div class="choice__opts">
+        <% for (const v of scala) { %><label class="tick tick--sm"><input type="radio" name="<%= ke %>" value="<%= v %>" data-clearable<% if (str(ke) === v) { %> checked<% } %>><span class="tick__box" aria-hidden="true"></span><span><%= t('prese.scala.' + v) %></span></label><% } %>
+      </div>
+      <% if (errors[ke]) { %><p class="field__error" id="err-<%= ke %>"><%= messageOf(ke) %></p><% } %>
+    </fieldset>
+    <div class="field presa-controllo__nota">
+      <label class="visually-hidden" for="f-<%= kn %>"><%= label %> — <%= t('prese.colonna.nota') %></label>
+      <input class="input" id="f-<%= kn %>" name="<%= kn %>" type="text" maxlength="<%= maxNotaControllo %>" autocomplete="off" placeholder="<%= t('prese.colonna.nota') %>" value="<%= str(kn) %>"<%- aria(kn) %>>
+      <% if (errors[kn]) { %><p class="field__error" id="err-<%= kn %>"><%= messageOf(kn) %></p><% } %>
+    </div>
+  </li><% } %>
+</ul>
+<% } %>

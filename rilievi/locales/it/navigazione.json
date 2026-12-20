@@ -15,6 +15,8 @@
     "clienteDesc": "Nome, indirizzo e P. IVA salvati una volta: nel preventivo scegli il cliente e i dati si compilano da soli.",
     "verbale": "Verbale di cantiere",
     "verbaleDesc": "Il verbale di chiusura cantiere, con copia azienda e copia installatore.",
+    "presa": "Scheda presa impianto",
+    "presaDesc": "La presa in carico di un impianto in manutenzione: documenti, stato tecnico, anomalie, firme.",
     "cartello": "Cartello fermo impianto",
     "cartelloDesc": "L'avviso da affiggere, con il logo e i dati dell'azienda.",
     "argano": "Calcolo argano",

@@ -7,6 +7,7 @@ import { isPartial, principalOf, requireCapability, requireCsrf } from '../auth/
 import { canAnywhere, canIn, canInPerTogliere, spansAziende } from '../auth/scope.js';
 import { cartelliDellaScheda } from '../cartelli/scheda.js';
 import { verbaliDellaScheda } from '../verbali/service.js';
+import { preseDellaScheda } from '../prese/service.js';
 import { buoniDellaScheda } from '../buoni/elenco.js';
 import { preventiviDellaScheda } from '../preventivi/elenco.js';
 import { linkGestionale } from '../aziende/gestionale.js';
@@ -265,6 +266,10 @@ schedeRouter.get('/schede/:id', read, async (req, res) => {
     // Протоколите „Verbale di chiusura cantiere“ от картата — за който вижда асистенцията на фирмата.
     verbali: canIn(principalOf(req).user, 'interventi:read', scheda.aziendaId)
       ? await verbaliDellaScheda(scope(req, 'interventi:read'), scheda.id)
+      : null,
+    // „Scheda presa impianto“ от картата — за който вижда асистенцията на фирмата.
+    prese: canIn(principalOf(req).user, 'interventi:read', scheda.aziendaId)
+      ? await preseDellaScheda(scope(req, 'interventi:read'), scheda.id)
       : null,
     // „Buono di lavoro“ от картата — за който вижда асистенцията на фирмата.
     buoni: canIn(principalOf(req).user, 'interventi:read', scheda.aziendaId)
