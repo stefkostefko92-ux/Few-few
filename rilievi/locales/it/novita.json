@@ -25,6 +25,11 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-20-versione-8-1": {
+        "area": "Calcolo argano",
+        "titolo": "Versione 8.1: la nota sull'angolo di avvolgimento",
+        "testo": "Nella pagina e nel PDF del calcolo argano cambia la nota sotto l'angolo di avvolgimento: l'angolo viene ricavato dalle quote ed è quello usato per la verifica di aderenza, quindi il risultato è corretto solo se le quote di riferimento sono esatte."
+      },
       "2026-12-20-versione-8-0": {
         "area": "Documenti",
         "titolo": "Versione 8.0: la scheda presa impianto",
