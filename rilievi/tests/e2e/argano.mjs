@@ -51,6 +51,50 @@ async function checkRopeChoice(page, name) {
   if (!(await visible('#f-compAltroMassa'))) fail(`${name}: "Altra misura" shows no fields`);
 }
 
+// The drawing of the quotes (views/argano/_avvolgimento.ejs): painted on the canvas, and the field in focus lights
+// up its measure — the picture changes when A gets the focus and goes back when the focus leaves the form.
+async function checkSchema(page, name) {
+  const canvas = page.locator('.avvolgimento__schema canvas');
+  const url = () => canvas.evaluate((c) => c.toDataURL());
+  // The pixels with ink: the canvas has no background, everything drawn is opaque.
+  const inchiostro = () => {
+    const c = document.querySelector('.avvolgimento__schema canvas');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+    return n;
+  };
+  try {
+    await page.waitForFunction(inchiostro, null, { timeout: 5000 });
+  } catch {
+    return fail(`${name}: the drawing of the quotes is not painted`);
+  }
+  const n = await page.evaluate(inchiostro);
+  if (n < 2000) fail(`${name}: the drawing of the quotes is almost empty (${n} pixels)`);
+  if (!(await page.locator('[data-avv-guida]').isVisible()))
+    fail(`${name}: the line under the drawing does not say that the field lights up its measure`);
+  const prima = await url();
+  await page.focus('#f-avvolgimentoA');
+  const cambiato = (url) =>
+    page.waitForFunction(
+      (vecchio) => document.querySelector('.avvolgimento__schema canvas').toDataURL() !== vecchio,
+      url,
+      { timeout: 5000 },
+    );
+  try {
+    await cambiato(prima);
+  } catch {
+    fail(`${name}: the drawing does not light up A when its field has the focus`);
+  }
+  const acceso = await url();
+  await page.locator('#f-avvolgimentoA').blur();
+  try {
+    await cambiato(acceso);
+  } catch {
+    fail(`${name}: the drawing stays lit after the focus left the form`);
+  }
+}
+
 /** The wrap angle from the quotes, worked out by the server while typed (A 1042, calata 710, D1 520, D2 450). */
 export async function checkAvvolgimento(page, name) {
   const angolo = page.locator('#f-angoloAvvolgimento');
@@ -58,6 +102,7 @@ export async function checkAvvolgimento(page, name) {
   if (await page.locator('#f-avvolgimentoA').isVisible())
     fail(`${name}: the quotes show with the machine room below`);
   await page.selectOption('#f-macchina', 'alto');
+  await checkSchema(page, name);
   await page.fill('#f-angoloAvvolgimento', '175');
   // The new machine follows the survey while nobody wrote in it.
   await page.fill('#f-diametroPuleggiaRilevato', '520');

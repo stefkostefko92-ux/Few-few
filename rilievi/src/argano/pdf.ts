@@ -16,13 +16,16 @@ import {
   W,
 } from './pdf-testata.js';
 import type { SezioneRisultati } from './righe.js';
+import { altezzaSchemaPdf, disegnaSchemaAvvolgimento, LARGHEZZA_SCHEMA_PDF } from './pdf-schema.js';
+import { schemaAvvolgimento } from './schema-avvolgimento.js';
 
 /**
  * PDF-ът на изчислението за аргано (A4, отделен от картата — собственикът, 31 октомври 2026): горе логото
  * и данните на фирмата, заглавието и уредбата, после входните данни по разделите на формата в две колони
  * (листът „Dati per RT“, новото аргано, въжетата, компенсацията — `dati-righe.ts`) и раздели с резултатите
  * (стойност, мярка, ОК/НЕ) и заключение на всеки, предупреждението и полето за подпис на техника; долу на
- * всяка страница кой и кога е генерирал листа и кога и от кого е записано. DejaVu Sans, вграден.
+ * всяка страница кой и кога е генерирал листа и кога и от кого е записано. В раздела „Angolo di avvolgimento“
+ * редовете са вляво, а схемата на котите — вдясно (`pdf-schema.ts`). DejaVu Sans, вграден.
  */
 
 export interface CalcoloPdfOptions {
@@ -93,8 +96,9 @@ export function renderCalcoloArgano(o: CalcoloPdfOptions): Promise<Buffer> {
     y = doc.y + 3;
   };
   // Височината на реда е по-високото от надписа и стойността (дългата стойност минава на нов ред).
-  const riga = (etichetta: string, valore: string, esito?: boolean) => {
-    const larghe = { label: W * 0.58, value: W * 0.28 };
+  // `larga` — ширината на редовете (по-тясна, когато вдясно стои схемата на ъгъла).
+  const riga = (etichetta: string, valore: string, esito?: boolean, larga = W) => {
+    const larghe = { label: larga * 0.58, value: larga * 0.28 };
     doc.font('Sans').fontSize(8);
     const hLabel = doc.heightOfString(etichetta, { width: larghe.label });
     doc.font('Sans-Bold');
@@ -104,10 +108,10 @@ export function renderCalcoloArgano(o: CalcoloPdfOptions): Promise<Buffer> {
       y = M;
     }
     doc.font('Sans').fillColor(INK).text(etichetta, M, y, { width: larghe.label });
-    doc.font('Sans-Bold').text(valore, M + W * 0.6, y, { width: larghe.value, align: 'right' });
+    doc.font('Sans-Bold').text(valore, M + larga * 0.6, y, { width: larghe.value, align: 'right' });
     if (esito !== undefined)
-      doc.text(esito ? t('argano.r.ok') : t('argano.r.no'), M + W * 0.89, y, {
-        width: W * 0.11,
+      doc.text(esito ? t('argano.r.ok') : t('argano.r.no'), M + larga * 0.89, y, {
+        width: larga * 0.11,
         align: 'right',
       });
     y += h + 1.5;
@@ -154,17 +158,35 @@ export function renderCalcoloArgano(o: CalcoloPdfOptions): Promise<Buffer> {
     inColonne(sezione.righe);
     y += 2;
   }
+  const schema = schemaAvvolgimento(t);
+  const hSchema = altezzaSchemaPdf(schema, LARGHEZZA_SCHEMA_PDF);
   for (const sezione of o.sezioni) {
     y += 4;
+    // Ъгълът от котите: схемата вдясно, цялата на страницата на раздела си.
+    const conSchema = sezione.key === 'avvolgimento';
+    if (conSchema && y + 20 + hSchema > PAGE.height - M - 14) {
+      doc.addPage();
+      y = M;
+    }
     titolo(sezione.titolo);
+    const inizio = y;
+    const larga = conSchema ? W - LARGHEZZA_SCHEMA_PDF - 16 : W;
+    if (conSchema)
+      disegnaSchemaAvvolgimento(
+        doc,
+        schema,
+        M + W - LARGHEZZA_SCHEMA_PDF,
+        inizio + 2,
+        LARGHEZZA_SCHEMA_PDF,
+      );
     for (const r of sezione.righe)
-      riga(r.etichetta, r.unita ? `${r.valore} ${r.unita}` : r.valore, r.ok);
+      riga(r.etichetta, r.unita ? `${r.valore} ${r.unita}` : r.valore, r.ok, larga);
     doc
       .font('Sans-Bold')
       .fontSize(8)
       .fillColor(INK)
-      .text(sezione.esito.testo, M, y + 1.5, { width: W });
-    y = doc.y + 3;
+      .text(sezione.esito.testo, M, y + 1.5, { width: larga });
+    y = Math.max(doc.y + 3, conSchema ? inizio + 2 + hSchema + 3 : 0);
   }
   y += 6;
   doc.font('Sans').fontSize(7.5).fillColor(MUTED).text(t('argano.nota'), M, y, { width: W });

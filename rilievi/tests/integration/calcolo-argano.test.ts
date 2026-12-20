@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { Browser, makeAzienda, prisma, signedIn, startApp, stopApp } from './harness.js';
+import { schemaAvvolgimento } from '../../src/argano/schema-avvolgimento.js';
+import { translatorFor } from '../../src/i18n.js';
 
 before(startApp);
 after(stopApp);
@@ -294,6 +296,20 @@ describe('the sheet "Dati per RT" and the wrap angle', () => {
     assert.match(form, /id="f-avvolgimentoD2"[^>]*value="450"/);
     assert.match(form, /id="f-tensioneFreno"[^>]*value="190"/);
     assert.doesNotMatch(form, /atan|arctan|arcotangente|RT-E|excel/i);
+    // The drawing of the quotes: the same shapes as the PDF, as data for the canvas, and in words without
+    // JavaScript.
+    const tela = /<canvas[^>]*data-schema="([^"]*)"/.exec(form);
+    assert.ok(tela, 'the canvas of the drawing');
+    const html = (x: string) =>
+      x
+        .replace(/&#34;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&');
+    assert.deepEqual(JSON.parse(html(tela[1]!)), schemaAvvolgimento(translatorFor('it')));
+    assert.match(form, /<p>Schema delle misure: in alto la puleggia di trazione/);
+    assert.match(form, /src="\/static\/js\/avvolgimento-schema\.js/);
   });
 
   it('is worked out while typed for who writes schede, never for CLIENTE or a stranger', async () => {

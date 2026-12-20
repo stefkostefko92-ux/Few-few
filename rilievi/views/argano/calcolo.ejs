@@ -23,7 +23,7 @@
     if (e === 'range') { const [min, max] = limiteDi(k); return t('argano.errore.range', { min: String(min).replace('.', ','), max: String(max).replace('.', ',') }); }
     return t('argano.errore.' + e);
   };
-%><%- include('../partials/top', { title, scripts: ['argano', 'avvolgimento'] }) %>
+%><%- include('../partials/top', { title, scripts: ['argano', 'avvolgimento', 'avvolgimento-schema'] }) %>
 <div class="page-head">
   <div>
     <a href="<%= percorso.indietro.href %>"><%= percorso.indietro.testo %></a>
