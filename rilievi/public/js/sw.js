@@ -99,7 +99,8 @@ function senzaFirme(corpo) {
 }
 
 /** The forms kept when the network fails: new and edited field documents (never signatures, deletions). */
-const MODULI = /^\/(schede|interventi|buoni|verbali|cartelli|preventivi)(\/[a-z0-9]{20,40})?$/;
+const MODULI =
+  /^\/(schede|interventi|buoni|verbali|prese|cartelli|preventivi)(\/[a-z0-9]{20,40})?$/;
 const GIORNI = 7;
 const SCADENZA = GIORNI * 24 * 60 * 60 * 1000;
 /** As the form of a scheda on the server (4 MB): a bigger body is not a form of ours. */

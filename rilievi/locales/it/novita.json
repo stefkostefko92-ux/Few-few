@@ -25,6 +25,11 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-20-versione-8-0": {
+        "area": "Documenti",
+        "titolo": "Versione 8.0: la scheda presa impianto",
+        "testo": "Nel menu Documenti c'è la scheda presa impianto: la usi quando la tua azienda prende in carico la manutenzione di un impianto. La crei dalla scheda di rilievo, con i dati dell'impianto già scritti, oppure da zero. Dentro trovi il subentro e i documenti con il Comune, il passaggio dal manutentore precedente, i controlli con esito e note, le anomalie con priorità e la sintesi finale, anche «non preso in carico». Il tecnico e il proprietario o l'amministratore firmano con il dito; poi la scheda resta bloccata e la scarichi in PDF o la invii per email. Il responsabile tecnico e il referente firmano a mano sul foglio."
+      },
       "2026-12-20-versione-7-3": {
         "area": "Calcolo argano",
         "titolo": "Versione 7.3: lo schema delle misure dell'angolo di avvolgimento",

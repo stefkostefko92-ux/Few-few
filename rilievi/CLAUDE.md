@@ -23,7 +23,7 @@ bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на 
 
 ## Версията
 
-**7.3 от 20 декември 2026** (3.0 — 12 ноември; 3.1 — поправките от одита преди пазара; 4.0 — проверката във VIES,
+**8.0 от 20 декември 2026** (3.0 — 12 ноември; 3.1 — поправките от одита преди пазара; 4.0 — проверката във VIES,
 връщанията и споровете през Revolut, алармите в Discord, публичните `/prezzi` и `/segnalazioni` с модерирането,
 условията 2026-11-13; 4.1 — продажбата с български ДДС при номер извън VIES, кредитните известия, условията
 2026-11-14, външният монитор на `/health`; 4.2 — пощата казва защо писмо не е тръгнало, „Richiedi la firma“ работи и
@@ -54,7 +54,7 @@ bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на 
 структура, думи и облик (виж „Документите на асистенцията, направени наново“); 6.1 — „Annota“ и на страницата на картата
 (снимката, направена там със „Scatta foto“; виж „Анотациите върху снимка“); 6.2 — адресът на гестионала и „Apri nel
 gestionale“ в картата (виж „Адресът на гестионала — връзката с ERP Ascensori, етап 0“); 6.3 — офертите в API-то с
-отделно право на ключа и новият оглед с попълнена матрикула (виж „Офертите в API-то — връзката с ERP Ascensori, етап 2“); 6.4 — новата карта от импианта на гестионала: техническите данни от връзката и „Cerca nel gestionale“ (виж „Импиантът от гестионала — връзката с ERP Ascensori, етап 3“); 6.5 — „Scrivi tutto in maiuscolo“ най-горе в картата и бележката под полето на модула, в което свързаният текст не се събира (виж „Само главни букви“ и „Текстът, отрязан до полето на модула“); 7.0 — „Calcolo argano“ по листа „Dati per RT“ и ъгълът на обхват от котите (виж „Листът „Dati per RT“ и ъгълът на обхват“); 7.1 — изчисленията цитират само нормите (виж „Източникът на формулите не се назовава“); 7.2 — един лист 2SG за оператора и окачванията с общ избор най-горе в раздела (виж „Един лист 2SG за оператора и окачванията“); 7.3 — схемата на котите на ъгъла на обхват във формата и в PDF-а (виж „Листът „Dati per RT“ и ъгълът на обхват“); собственикът: „Смени версията на софтуера ни и започни да я тълкуваш като versione 3.0.
+отделно право на ключа и новият оглед с попълнена матрикула (виж „Офертите в API-то — връзката с ERP Ascensori, етап 2“); 6.4 — новата карта от импианта на гестионала: техническите данни от връзката и „Cerca nel gestionale“ (виж „Импиантът от гестионала — връзката с ERP Ascensori, етап 3“); 6.5 — „Scrivi tutto in maiuscolo“ най-горе в картата и бележката под полето на модула, в което свързаният текст не се събира (виж „Само главни букви“ и „Текстът, отрязан до полето на модула“); 7.0 — „Calcolo argano“ по листа „Dati per RT“ и ъгълът на обхват от котите (виж „Листът „Dati per RT“ и ъгълът на обхват“); 7.1 — изчисленията цитират само нормите (виж „Източникът на формулите не се назовава“); 7.2 — един лист 2SG за оператора и окачванията с общ избор най-горе в раздела (виж „Един лист 2SG за оператора и окачванията“); 7.3 — схемата на котите на ъгъла на обхват във формата и в PDF-а (виж „Листът „Dati per RT“ и ъгълът на обхват“); 8.0 — „Scheda presa impianto“ в „Documenti“ (виж „Scheda presa impianto“); собственикът: „Смени версията на софтуера ни и започни да я тълкуваш като versione 3.0.
 След всеки patch вдигаш цифрата след 3, при големи добавяния вдигаш цялостното ниво“). MAJOR.MINOR в ЕДНО място —
 `src/versione.ts` (`VERSIONE_SOFTWARE`); `package.json` и `package-lock.json` го следват като `MAJOR.MINOR.0`
 (тестът `tests/versione.test.ts`). **Всеки patch** (поправка или малка промяна, която стига до хората) — второто
@@ -168,6 +168,13 @@ src/
                      транзакцията с `FOR SHARE`; черновата с `base`; одитът) · conferma.ts (двата подписа и
                      потвърждението — един UPDATE) · sigillo.ts (отпечатък и печат, свой етикет) · pdf.ts
                      (A4, „Copia azienda“ / „Copia installatore“)
+  prese/             „Scheda presa impianto“: campi-tipi.ts (видовете, скалите, изходите, приоритетите) + campi.ts
+                     (ЕДИНСТВЕНИЯТ списък — разделите от campi-generali.ts, campi-tecniche.ts, campi-chiusura.ts) ·
+                     dati.ts (колоните ↔ `dati`, с недоверие) · form.ts (разборът — zod; стойностите на формата) ·
+                     da-scheda.ts (попълването от картата — без база) · service.ts (запис с `base`, картата в
+                     транзакцията с `FOR SHARE`, одитът) · conferma.ts (двата подписа и потвърждението — един
+                     UPDATE) · sigillo.ts (отпечатък и печат, свой етикет) · vista.ts (листът за страницата) ·
+                     pdf.ts + pdf-pagina.ts (A4, PDF/A, повече страници)
   argano/            изчислението за аргано по „RT-E MOD 10411-1“: calcolo.ts (формулите на листовете
                      „Macchina“ и „Funi“, без база) · dati.ts (входът — zod, формата) + lettura.ts (четецът на
                      формата, общ) + dati-rt.ts (листът „Dati per RT“ и котите на ъгъла) · avvolgimento.ts
@@ -262,10 +269,10 @@ views/               EJS: partials/ (горна и долна лента, таб
                      account/, audit/; снимките — schede/_allegati*.ejs, allegato-elimina.ejs; скицникът —
                      schede/_schizzo.ejs (листът като SVG), _schizzo-foglio.ejs, _schizzo-editor.ejs
 locales/it/          common · auth · schede · users · aziende · requests · site · mail · allegati · schizzi ·
-                     interventi · cartelli · argano · limitatore · verbali · buoni · preventivi · clienti · pagamenti ·
+                     interventi · cartelli · argano · limitatore · verbali · prese · buoni · preventivi · clienti · pagamenti ·
                      vies · rimborsi · allarmi · prezzi · segnalazioni (.json) — единственият
 public/              css/ (портал: base, buttons, shell, layout, plate, forms, pages, data, sheet, misure,
-                     moduli, allegati, foto-stampa, schizzi, schizzo-editor, interventi, rapporto, verbali, buoni, preventivi, cartelli, argano, avvolgimento, print;
+                     moduli, allegati, foto-stampa, schizzi, schizzo-editor, interventi, rapporto, verbali, prese, buoni, preventivi, cartelli, argano, avvolgimento, print;
                      витрина: site, shaft,
                      site-hero, site-parts,
                      site-request),
@@ -1195,6 +1202,36 @@ moduli:geat` (`scripts/moduli/geat.mjs` проверява всяко име, в
   „Copia installatore“ под заглавието, долу на всяка страница и в заглавието на файла), само при непокътнат печат.
   Права — тези на асистенцията (`interventi:read`/`interventi:write`). Без номер и без изтриване (както рапорта); в
   износа и в изтриването на фирмата.
+- **„Scheda presa impianto“** (`src/prese/`, `routes/prese.ts` + `prese-nuova.ts` + `prese-firma.ts`, `views/prese/`,
+  `public/css/prese.css`; собственикът, 20 декември 2026 — „Compare the two files and select whichever is the better one to
+  create a new tab called Scheda presa impianto“; изборите му: „B + 3 da A“, „Menu Documenti“, „Col dito, poi bloccata“;
+  версия 8.0). Листът, с който фирмата поема поддръжката на уредба: основата е по-пълният от двата листа на собственика
+  (B), с три неща от другия (A) — изходът „Non preso in carico“, предаването от предишния поддържащ (completa / parziale /
+  non avvenuta / non applicabile) и документите за смяната пред Comune. Без страница „Fonti“ и без твърдение за UNI EN ISO
+  8100 (тестът го пази); долу на всяка страница — „Documento operativo interno - non sostituisce verifiche periodiche,
+  collaudi o certificazioni“ (`prese.avvertenza`). Меню „Documenti“ → „Schede presa impianto“ (до протоколите), „Nuovo“ →
+  „Scheda presa impianto“ и бутон на картата. От картата (`/prese/nuova?scheda=<id>`, търсенето `?cerca=` — общото с
+  табелата и протокола) идват адресът, матрикулата, № на асансьора, фабричният №, годината, производителят, органът за
+  проверки, товарът, хората, спирките, въжетата и MRL (`da-scheda.ts`), датата е днешната; без карта — празен. Полетата —
+  ЕДИН списък (`prese/campi.ts`, 12 раздела: уредба, клиент, идентификация, документи, конфигурация, компоненти, шахта,
+  безопасност, проби, аномалии, поддръжка, затваряне); в колони са само датата, клиентът, адресът, матрикулата, № и изходът
+  (списъкът, търсенето), другото е в `dati` (JSON, четен с недоверие — `dati.ts`): известните ключове, само попълнените,
+  ключ не се маха и не се преименува (канонът на отпечатъка). Контролите — скала OK / anomalia / non verificabile / non
+  applicabile с бележка (`c-<ключ>-e`, `c-<ключ>-n`), приложенията — само „Sì“; аномалиите — до 20 реда (зона, аномалия,
+  приоритет P0–P3, действие, срок), формата показва попълнените и още два (поне шест), останалите — под „Altre righe“.
+  Изходът (`ESITI`: completata, documentiMancanti, riserve, sospesa, nonPresa) — без него не се подписва (страницата за
+  подпис връща към формата, CHECK `PresaImpianto_esito_check`); при riserve/sospesa/nonPresa — задължителна синтеза.
+  Подписите — като протокола: техникът и собственикът/администраторът с пръст на отделна страница върху окончателния лист
+  (`informativa` на фирмата, копие по имейл по избор), отпечатък `rilievi/presa/v1` и печат HMAC `rilievi/presa/sigillo/v1`
+  (`INTERVENTI_SEAL_KEY`), повторен подпис — във всички документи (`firmeGiaUsate` гледа и `PresaImpianto`, `LOCK_FIRME`);
+  CHECK `PresaImpianto_firme_check` (чернова без подпис и име). Отговорникът на фирмата и референтът/портиерът подписват на
+  ръка — празни полета в PDF-а. След потвърждението листът е само за четене (формата и POST-ът пренасочват); PDF/A A4
+  (`/prese/:id/pdf`, повече страници, таблиците повтарят главата си) и имейл (`/prese/:id/invia`, `mailLimiter`, адресът не
+  се пази, одит `PRESA_EMAIL` — само при тръгнало писмо) — само при непокътнат печат; нарушен — „Il sigillo non corrisponde
+  al contenuto firmato“. Права — на асистенцията (`interventi:read`/`write`), чужд лист — 404. Без номер и без изтриване. В
+  износа (`prese` в `dati.json`, PDF/A в `documenti/prese/`), в изтриването на фирмата, в числата и проверката на кода на
+  MASTER (`/master/verifica`), в черновите без мрежа (`bozze.js`, `sw.js`). Миграция `20261220120000_presa_impianto` (само
+  добавя). Тестове: `tests/prese.test.ts`, `tests/integration/prese.test.ts`.
 - **„Buono di lavoro“** (`src/buoni/`, `routes/buoni*.ts`, `views/buoni/`; собственикът, 12 ноември 2026 — „Alcune
   firme possono essere lasciate vuote per poi farle a mano sul foglio“; „da scheda o libero“; кодът и клаузата —
   „impostabili per azienda“; от 6.0 — наш документ: „Lavori, materiali, verifiche nostre“, виж „Документите на

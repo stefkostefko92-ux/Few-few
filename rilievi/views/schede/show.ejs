@@ -24,6 +24,7 @@
     <% if (!scheda.deletedAt && canIn('interventi:write', scheda.aziendaId)) { %><a class="btn" href="/buoni/nuovo?scheda=<%= scheda.id %>"><%- include('../partials/icon', { name: 'buono' }) %><%= t('buoni.daScheda.crea') %></a><% } %>
     <% if (!scheda.deletedAt && scheda.azienda.preventiviAttivi && canIn('preventivi:write', scheda.aziendaId)) { %><a class="btn" href="/preventivi/nuovo?scheda=<%= scheda.id %>"><%- include('../partials/icon', { name: 'euro' }) %><%= t('preventivi.daScheda.crea') %></a><% } %>
     <% if (!scheda.deletedAt && canIn('interventi:write', scheda.aziendaId)) { %><a class="btn" href="/verbali/nuovo?scheda=<%= scheda.id %>"><%- include('../partials/icon', { name: 'sign' }) %><%= t('verbali.daScheda.crea') %></a><% } %>
+    <% if (!scheda.deletedAt && canIn('interventi:write', scheda.aziendaId)) { %><a class="btn" href="/prese/nuova?scheda=<%= scheda.id %>"><%- include('../partials/icon', { name: 'clipboard' }) %><%= t('prese.daScheda.crea') %></a><% } %>
     <% if (!scheda.deletedAt && canIn('schede:write', scheda.aziendaId)) { %><a class="btn" href="/schede/nuova?da=<%= scheda.id %>"><%- include('../partials/icon', { name: 'copy' }) %><%= t('flusso.duplica.azione') %></a><% } %>
     <% if (!scheda.deletedAt && canIn('schede:delete', scheda.aziendaId)) { %><a class="btn btn--ghost" href="/schede/<%= scheda.id %>/elimina"><%- include('../partials/icon', { name: 'trash' }) %><%= t('scheda.actions.delete') %></a><% } %>
   </div>
@@ -122,6 +123,15 @@
     <h2 class="section__title" id="h-verbali-scheda"><%= t('verbali.daScheda.dellaScheda') %></h2>
     <ul role="list">
       <% for (const v of verbali) { %><li><a href="/verbali/<%= v.id %>"><%= fmt.day(v.data) %></a><% if (v.buono) { %> · <%= t('verbali.campo.buono') %> <%= v.buono %><% } %> · <%= t(v.confermatoAt ? 'verbali.statoVerbale.chiuso' : 'verbali.statoVerbale.bozza') %></li>
+      <% } %>
+    </ul>
+  </section>
+  <% } %>
+  <% if (typeof prese !== 'undefined' && prese && prese.length) { %>
+  <section class="cartelli-scheda" aria-labelledby="h-prese-scheda">
+    <h2 class="section__title" id="h-prese-scheda"><%= t('prese.daScheda.dellaScheda') %></h2>
+    <ul role="list">
+      <% for (const p of prese) { %><li><a href="/prese/<%= p.id %>"><%= fmt.day(p.data) %></a><% if (p.esito) { %> · <%= t('prese.opzione.esito.' + p.esito) %><% } %> · <%= t(p.confermatoAt ? 'prese.statoPresa.chiusa' : 'prese.statoPresa.bozza') %></li>
       <% } %>
     </ul>
   </section>
