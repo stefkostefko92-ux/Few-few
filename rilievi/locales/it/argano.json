@@ -314,7 +314,7 @@
         "ok": "Pressione specifica entro il limite.",
         "no": "Pressione specifica oltre il limite: serve una puleggia più grande o più funi."
       },
-      "avvolgimento": "Angolo ricavato dalle quote: è quello della verifica di aderenza. Il risultato è giusto solo se le quote sono giuste."
+      "avvolgimento": "L’angolo viene ricavato dalle quote ed è quello utilizzato per la verifica di aderenza. La correttezza del risultato è pertanto subordinata all’esattezza delle quote di riferimento."
     },
     "scheda": {
       "titolo": "Caratteristiche della fune scelta",
