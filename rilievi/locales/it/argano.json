@@ -327,10 +327,25 @@
     },
     "avvolgimento": {
       "titolo": "Angolo di avvolgimento dalle quote",
-      "testo": "Solo con il locale macchina in alto. Scrivi A, la calata funi e D2: D1 è la puleggia di trazione nuova qui sopra. L'angolo si calcola da solo e va nella verifica di aderenza. Tutte le misure sono in mm.",
+      "testo": "Solo con il locale macchina in alto. Scrivi A, la calata funi e D2: D1 è la puleggia di trazione nuova qui sopra. Lo schema mostra dove si prende ogni misura. L'angolo si calcola da solo e va nella verifica di aderenza. Tutte le misure sono in mm.",
       "mancano": "Per calcolare l'angolo servono A, calata, D1 e D2.",
       "fuoriLimite": "Controlla le quote: A e calata tra 1 e 20.000 mm, D1 e D2 tra 50 e 2.000 mm.",
       "risultato": "Risultato del calcolo"
+    },
+    "schema": {
+      "descrizione": "Schema delle misure: in alto la puleggia di trazione (diametro D1, raggio r1), più in basso e di lato la puleggia di rinvio (diametro D2, raggio r2). A è la distanza verticale tra i centri delle due pulegge, B quella orizzontale. La calata funi è la distanza tra le due funi che scendono. α è l'angolo con cui la fune avvolge la puleggia di trazione.",
+      "guida": "Quando scrivi in un campo, nello schema si evidenzia la sua misura.",
+      "trazione": "Puleggia di trazione",
+      "rinvio": "Puleggia di rinvio",
+      "nota": "Schema non in scala",
+      "d1": "D1",
+      "d2": "D2",
+      "r1": "r1",
+      "r2": "r2",
+      "a": "A",
+      "b": "B",
+      "calata": "Calata funi",
+      "alfa": "α"
     },
     "avviso": {
       "trazione": "Puleggia di trazione D1 = {diametro} mm: sotto il minimo di {minimo} mm (40 volte la fune da {d} mm).",

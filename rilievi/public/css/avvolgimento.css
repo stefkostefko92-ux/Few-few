@@ -1,6 +1,7 @@
 /* Ъгълът на обхват от котите (views/argano/_avvolgimento.ejs): блокът с A, калатата и D2 под шайбата на новото
-   аргано, резултатът като данни, грешката — червена (само грешките са червени); предупрежденията за шайба под
-   40 × d — черна линия отляво, не червено: не спират записа. */
+   аргано, схемата на котите (платно — avvolgimento-schema.js; на телефон над полетата, от 900 px вдясно от тях),
+   резултатът като данни, грешката — червена (само грешките са червени); предупрежденията за шайба под 40 × d —
+   черна линия отляво, не червено: не спират записа. */
 
 .avvolgimento {
   margin-top: 20px;
@@ -20,6 +21,61 @@
   max-width: 72ch;
   color: var(--muted);
   font-size: 0.9375rem;
+}
+
+.avvolgimento__corpo {
+  display: grid;
+  gap: 16px;
+}
+
+.avvolgimento__schema {
+  justify-self: center;
+  width: 100%;
+  max-width: 440px;
+  margin: 0;
+}
+
+/* Пропорциите на схемата (100 × 64 — src/argano/schema-avvolgimento.ts; тестът ги сверява). */
+.avvolgimento__schema canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 100 / 64;
+}
+
+.avvolgimento__schema canvas > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.avvolgimento__guida {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.avvolgimento__guida[hidden] {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .avvolgimento__corpo {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+    align-items: start;
+    column-gap: 24px;
+  }
+
+  .avvolgimento__schema {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .avvolgimento__quote {
+    grid-column: 1;
+    grid-row: 1;
+  }
 }
 
 .avvolgimento__esito:empty {

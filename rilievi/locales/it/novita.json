@@ -25,6 +25,11 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-20-versione-7-3": {
+        "area": "Calcolo argano",
+        "titolo": "Versione 7.3: lo schema delle misure dell'angolo di avvolgimento",
+        "testo": "Nel calcolo argano, accanto alle quote dell'angolo di avvolgimento, c'è uno schema: la puleggia di trazione (D1, r1), la puleggia di rinvio (D2, r2), le distanze A e B tra i centri, la calata funi e l'angolo α. Quando scrivi in un campo, nello schema si evidenzia la sua misura. Lo stesso schema è nel PDF, accanto ai risultati dell'angolo."
+      },
       "2026-12-19-versione-7-2": {
         "area": "Scheda",
         "titolo": "Versione 7.2: un solo modulo 2SG per operatore e sospensioni",

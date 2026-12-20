@@ -236,7 +236,7 @@ describe('a saved calculation', () => {
   );
 
   it(
-    'shows the sheet "Dati per RT" by section and the wrap angle from the quotes, never the formula',
+    'shows the sheet "Dati per RT" by section and the wrap angle from the quotes with its drawing, never the formula',
     { skip: !fontsHere && 'DejaVu fonts are not installed here' },
     async () => {
       const pdf = await renderCalcoloArgano({
@@ -278,6 +278,10 @@ describe('a saved calculation', () => {
         '710',
         '450',
         '169,70',
+        // The drawing of the quotes beside the rows of the wrap angle.
+        'Puleggia di trazione',
+        'Calata funi',
+        'Schema non in scala',
       ])
         assert.ok(words.includes(valore), valore);
       assert.doesNotMatch(words, /atan|arctan|arcotangente|π|radice|RT-E|excel/i);
