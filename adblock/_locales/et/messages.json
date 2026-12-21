@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Näitab iga Google’i, Bingi ja DuckDuckGo tulemuse kõrval, mitu jälgijat see sait keskmisel lehel laadib (WhoTracks.me andmed). Töötab selles seadmes; midagi ei saadeta."
+  },
+  "ytBypassTitle": {
+    "message": "Reklaamid on YouTube’is lubatud kuni $1"
+  },
+  "ytBypassText": {
+    "message": "Video ei hakanud blokeerimisega mängima, seepärast näidatakse YouTube’is mõnda aega reklaame. Blokeerimine tuleb ise tagasi."
+  },
+  "ytBypassClipTitle": {
+    "message": "Reklaamid on selles videos lubatud kuni $1"
+  },
+  "ytBypassClipText": {
+    "message": "See ei hakanud blokeerimisega mängima. Kõigi teiste videote puhul jääb blokeerimine sisse."
+  },
+  "ytBypassRetry": {
+    "message": "Proovi kohe uuesti"
+  },
+  "opt_ytlog": {
+    "message": "YouTube’i sündmused"
+  },
+  "opt_ytlog_desc": {
+    "message": "Mis YouTube’i taasesitusega viimasel ajal juhtus (viimased 50 sündmust), hoitakse ainult selles seadmes: ei aadresse ega videote pealkirju. Kui klipid enam ei laadi, kopeeri need oma sõnumisse meile."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopeeri"
+  },
+  "opt_ytlog_empty": {
+    "message": "Veel pole midagi."
   }
 }

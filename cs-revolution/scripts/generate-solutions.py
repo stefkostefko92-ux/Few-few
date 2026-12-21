@@ -68,7 +68,7 @@ L = {
    u=dict(erp="/servizi/erp/", software="/servizi/sviluppo-software/", web="/servizi/sviluppo-siti-web/", ecom="/servizi/ecommerce/",
           app="/servizi/app-mobile/", seo="/servizi/seo/", hosting="/servizi/hosting/", test="/test/", pricing="/prezzi/",
           sectors="/settori/", asc="/settori/ascensori/", cases="/case-study/", cs_erp="/case-study/erp-ascensori/",
-          cs_nexus="/case-study/nexus-dominion/", cs_ou="/case-study/ou-vaptsarov/", cs_treti="/case-study/treti-mart/")),
+          cs_nexus="/case-study/nexus-dominion/", cs_ou="/case-study/ou-vaptsarov/", cs_treti="/case-study/treti-mart/", cs_chat="/case-study/chatchat/")),
  "en": dict(
    prefix="/en", urlbase="/en/solutions/", og="og/og-servizi-en.png", locale="en_US", home="/en/", contact="/en/contact/",
    hub_name="Solutions", tag="// SOLUTIONS", cta="REQUEST A FREE QUOTE", faq_h2="Frequently asked questions",
@@ -82,7 +82,7 @@ L = {
           ecom="/en/services/ecommerce/", app="/en/services/mobile-apps/", seo="/en/services/seo/", hosting="/en/services/hosting/",
           test="/en/test/", pricing="/en/pricing/", sectors="/en/industries/", asc="/en/industries/ascensori/",
           cases="/en/case-studies/", cs_erp="/en/case-studies/erp-ascensori/", cs_nexus="/en/case-studies/nexus-dominion/",
-          cs_ou="/en/case-studies/ou-vaptsarov/", cs_treti="/en/case-studies/treti-mart/")),
+          cs_ou="/en/case-studies/ou-vaptsarov/", cs_treti="/en/case-studies/treti-mart/", cs_chat="/en/case-studies/chatchat/")),
  "bg": dict(
    prefix="/bg", urlbase="/bg/resheniya/", og="og/og-servizi-bg.png", locale="bg_BG", home="/bg/", contact="/bg/kontakti/",
    hub_name="Решения", tag="// РЕШЕНИЯ", cta="ЗАЯВИ БЕЗПЛАТНА ОФЕРТА", faq_h2="Често задавани въпроси",
@@ -96,7 +96,7 @@ L = {
           app="/bg/uslugi/mobilni-prilozheniya/", seo="/bg/uslugi/seo/", hosting="/bg/uslugi/hosting/", test="/bg/test/",
           pricing="/bg/ceni/", sectors="/bg/branshove/", asc="/bg/branshove/ascensori/", cases="/bg/keys-studii/",
           cs_erp="/bg/keys-studii/erp-ascensori/", cs_nexus="/bg/keys-studii/nexus-dominion/",
-          cs_ou="/bg/keys-studii/ou-vaptsarov/", cs_treti="/bg/keys-studii/treti-mart/")),
+          cs_ou="/bg/keys-studii/ou-vaptsarov/", cs_treti="/bg/keys-studii/treti-mart/", cs_chat="/bg/keys-studii/chatchat/")),
 }
 
 # ── Проектите (снимка в public/work/<shot>-480.webp; текстът — от портфолиото и кейс стъдитата) ──
@@ -158,6 +158,10 @@ P = {
    it="MMO browser dark fantasy medievale: React, Node.js, PostgreSQL, Redis, Socket.IO e Docker; più di 52 modelli nel database e 27 pagine di gioco.",
    en="Medieval dark fantasy browser MMO: React, Node.js, PostgreSQL, Redis, Socket.IO and Docker; 52+ database models and 27 game pages.",
    bg="Средновековно dark fantasy браузър MMO: React, Node.js, PostgreSQL, Redis, Socket.IO и Docker; над 52 модела в базата и 27 игрови страници.")),
+ "chatchat": dict(name="ChatChat", shot="chatchat", links=[("case", "cs_chat")], t=dict(
+   it="Supporto tecnico con AI per i quadri di manovra: risposte solo dai manuali, con la fonte, e un filtro a regole fisse prima del tecnico. Schermata con dati dimostrativi.",
+   en="AI technical support for lift control panels: answers only from the manuals, with the source, and a fixed-rule filter before the technician. Screen with demo data.",
+   bg="Техническа поддръжка с AI за асансьорни табла: отговори само от ръководствата, с източник, и филтър с твърди правила преди техника. Екран с демонстрационни данни.")),
  "fivem": dict(name="FiveM Bulgaria", shot=None, links=[("site", "https://fivembulgaria.carbonstealth.eu")], t=dict(
    it="Tutti i server FiveM RP bulgari in un posto: stato online, numero di giocatori, framework (ESX, QBCore, Qbox), whitelist e Discord, con aggiornamento automatico.",
    en="Every Bulgarian FiveM RP server in one place: online status, player count, framework (ESX, QBCore, Qbox), whitelist and Discord, updating automatically.",
@@ -166,9 +170,9 @@ P = {
 
 # ── Общата основа (хостинг и поддръжка: src/pricing.json, addons hosting/maintenance) ──
 BASE_TXT = dict(
-  it='Sotto ogni soluzione c\'è la stessa base: <a href="/servizi/hosting/">hosting in UE</a> con SSL e CDN, manutenzione con aggiornamenti, backup e monitoraggio, e dati che restano nell\'Unione Europea. Il primo anno di hosting è incluso nei pacchetti dei siti; poi l\'hosting costa €13 al mese e la manutenzione €58 al mese, IVA esclusa (<a href="/prezzi/">prezzi</a>).',
-  en='Every solution sits on the same foundation: <a href="/en/services/hosting/">EU hosting</a> with SSL and CDN, maintenance with updates, backups and monitoring, and data that stays in the European Union. The first year of hosting is included in the website packages; after that hosting costs €13 a month and maintenance €58 a month, excluding VAT (<a href="/en/pricing/">pricing</a>).',
-  bg='Под всяко решение стои една и съща основа: <a href="/bg/uslugi/hosting/">хостинг в ЕС</a> със SSL и CDN, поддръжка с обновления, резервни копия и наблюдение, и данни, които остават в Европейския съюз. Първата година хостинг е включена в пакетите за сайтове; после хостингът е 15 € на месец, а поддръжката — 69 € на месец, с ДДС (<a href="/bg/ceni/">цени</a>).')
+  it='Sotto ogni soluzione c\'è la stessa base: <a href="/servizi/hosting/">hosting in UE</a> con SSL, manutenzione con aggiornamenti, backup e monitoraggio, su server nell\'Unione europea. Il primo anno di hosting è incluso nei pacchetti dei siti; poi l\'hosting costa €13 al mese e la manutenzione €58 al mese, IVA esclusa (<a href="/prezzi/">prezzi</a>).',
+  en='Every solution sits on the same foundation: <a href="/en/services/hosting/">EU hosting</a> with SSL, maintenance with updates, backups and monitoring, on servers in the European Union. The first year of hosting is included in the website packages; after that hosting costs €13 a month and maintenance €58 a month, excluding VAT (<a href="/en/pricing/">pricing</a>).',
+  bg='Под всяко решение стои една и съща основа: <a href="/bg/uslugi/hosting/">хостинг в ЕС</a> със SSL, поддръжка с обновления, резервни копия и наблюдение, на сървъри в Европейския съюз. Първата година хостинг е включена в пакетите за сайтове; после хостингът е 15 € на месец, а поддръжката — 69 € на месец, с ДДС (<a href="/bg/ceni/">цени</a>).')
 
 START_AFTER = dict(
   it="Con queste informazioni prepariamo una proposta con ambito di lavoro, tempi e prezzo. Il preventivo è gratuito.",
@@ -354,11 +358,11 @@ DIRS = [
  # AI — одобрено от собственика 21.12.2026: 35 агента без имена, сигурността първа, сървърът — само „в ЕС“
  # (без държава, по желание на собственика), моделът Qwen4-35B-A3B, тестове за сигурност само с подписано
  # възлагане, цена по оферта. Факти: .claude/agents (35, 10 екипа в _teams.json), 8 guard куки, secret-scan,
- # Claude през Vertex AI в ЕС в otgovorko/piuma/agentgw/chatchat. Без проекти със снимки — вместо тях eco.
+ # Claude през Vertex AI в ЕС в otgovorko/piuma/agentgw/chatchat. Проектът с кейс е ChatChat; след него — eco.
  dict(key="ai", slug=dict(it="intelligenza-artificiale", en="artificial-intelligence", bg="izkustven-intelekt"),
   names=dict(it="Intelligenza artificiale", en="Artificial intelligence", bg="Изкуствен интелект"),
   stype=dict(it="Agenti AI, LLM privato e sicurezza informatica", en="AI agents, private LLM and cybersecurity", bg="AI агенти, частен LLM и киберсигурност"),
-  icons=["software", "security", "hosting"], proofs=[],
+  icons=["software", "security", "hosting"], proofs=["chatchat"],
   badge=dict(it="35 agenti specializzati · sicurezza informatica prima di tutto", en="35 specialized agents · cybersecurity first",
              bg="35 специализирани агента · киберсигурността на първо място"),
   svc=[("software", None, None, dict(
@@ -374,9 +378,9 @@ DIRS = [
           en=("Agents on your website", "Through our server in the EU, on the domains and for the tasks you decide. The assistant tells people right away that it is an AI."),
           bg=("Агенти на сайта ви", "През нашия сървър в ЕС, на домейните и за задачите, които вие определите. Асистентът казва веднага на хората, че е изкуствен интелект."))),
        ("hosting", None, None, dict(
-          it=("LLM privato", "Qwen 4 sul nostro server nell'Unione europea, per i dati che non devono arrivare a nessun fornitore esterno."),
-          en=("Private LLM", "Qwen 4 on our server in the European Union, for data that must not reach any outside provider."),
-          bg=("Частен LLM", "Qwen 4 на наш сървър в Европейския съюз — за данни, които не бива да стигат до външен доставчик."))),
+          it=("LLM privato", "Qwen 4 sul nostro server nell'Unione europea, per i dati che non devono arrivare a nessun fornitore di AI esterno."),
+          en=("Private LLM", "Qwen 4 on our server in the European Union, for data that must not reach any outside AI provider."),
+          bg=("Частен LLM", "Qwen 4 на наш сървър в Европейския съюз — за данни, които не бива да стигат до външен доставчик на AI."))),
        ("security", None, None, dict(
           it=("Test di sicurezza (penetration test)", "Test di penetrazione su siti, API e reti, solo con un incarico firmato da chi ha il diritto di autorizzarlo e un perimetro definito: rapporto con la gravità e le correzioni, poi una nuova verifica."),
           en=("Security testing", "Penetration tests of websites, APIs and networks, only with an engagement signed by whoever has the right to authorize it and a defined scope: a report with severity and fixes, then a retest."),
@@ -397,7 +401,7 @@ DIRS = [
      other_h3="Le altre squadre",
      other_p="Coordinamento dell'intero ecosistema · qualità del codice e test · rilascio, server e monitoraggio · testi e traduzioni in italiano, inglese e bulgaro · visibilità su Google e nelle risposte delle AI · pagamenti e cassa fiscale · norme UE, regole delle piattaforme, norme tecniche e fisco · app, estensioni del browser e Discord · design, video, 3D, stampa 3D e CNC.",
      human_h3="Decide una persona", human_p="Gli agenti preparano e una persona decide. Nulla va online, nessun pagamento parte e nessun post viene pubblicato senza un'approvazione umana.",
-     learn_h3="Imparano da ogni errore", learn_p="Ogni errore diventa una lezione verificata e un caso di prova, che ricontrolliamo prima di ogni cambiamento agli agenti.",
+     learn_h3="Imparano da ogni errore", learn_p="Gli errori verificati diventano lezioni e casi di prova, che ricontrolliamo prima di ogni cambiamento agli agenti.",
      note="Claude e Claude Code sono marchi di Anthropic, Qwen di Alibaba Cloud, Google e Vertex AI di Google LLC. Li citiamo solo per dire quali modelli e servizi usiamo: non siamo partner né affiliati e queste aziende non approvano i nostri servizi."),
    en=dict(h2="Our ecosystem: 35 agents, 10 teams",
      p="We don't use one assistant for everything. We have 35 agents: each is an AI model with its own instructions, tools and rules for a different job, organized in 10 teams. Every team has an agent that coordinates it and a point where a person decides.",
@@ -414,7 +418,7 @@ DIRS = [
      other_h3="The other teams",
      other_p="Coordination of the whole ecosystem · code quality and tests · release, servers and monitoring · texts and translations in Italian, English and Bulgarian · visibility on Google and in AI answers · payments and fiscal tills · EU law, platform rules, technical standards and tax · apps, browser extensions and Discord · design, video, 3D, 3D printing and CNC.",
      human_h3="A person decides", human_p="The agents prepare, a person decides. Nothing goes live, no payment goes out and no post is published without human approval.",
-     learn_h3="They learn from every mistake", learn_p="Every mistake becomes a verified lesson and a test case, which we re-run before any change to the agents.",
+     learn_h3="They learn from every mistake", learn_p="Verified mistakes become lessons and test cases, which we re-run before any change to the agents.",
      note="Claude and Claude Code are trademarks of Anthropic, Qwen of Alibaba Cloud, Google and Vertex AI of Google LLC. We name them only to say which models and services we use: we are not partners or affiliates, and these companies do not endorse our services."),
    bg=dict(h2="Нашата екосистема: 35 агента, 10 екипа",
      p="Не ползваме един асистент за всичко. Имаме 35 агента: всеки е AI модел със свои инструкции, инструменти и правила за различна задача, разпределени в 10 екипа. Всеки екип има агент, който го координира, и място, където решава човек.",
@@ -431,7 +435,7 @@ DIRS = [
      other_h3="Другите екипи",
      other_p="Координация на цялата екосистема · качество на кода и тестове · пускане, сървъри и наблюдение · текстове и преводи на италиански, английски и български · видимост в Google и в отговорите на AI · плащания и фискални каси · правото на ЕС, правилата на платформите, технически норми и данъци · приложения, разширения за браузъра и Discord · дизайн, видео, 3D, 3D печат и CNC.",
      human_h3="Решава човек", human_p="Агентите подготвят, човек решава. Нищо не излиза на живо, никое плащане не тръгва и никой пост не се публикува без одобрение от човек.",
-     learn_h3="Учат се от всяка грешка", learn_p="Всяка грешка става проверен урок и тестов случай, който пускаме отново преди всяка промяна по агентите.",
+     learn_h3="Учат се от всяка грешка", learn_p="Проверените грешки стават уроци и тестови случаи, които пускаме отново преди всяка промяна по агентите.",
      note="Claude и Claude Code са търговски марки на Anthropic, Qwen — на Alibaba Cloud, Google и Vertex AI — на Google LLC. Споменаваме ги само за да кажем кои модели и услуги ползваме: не сме партньори или свързани лица и тези компании не одобряват нашите услуги.")),
   t=dict(
    it=dict(title="Intelligenza artificiale per aziende: agenti AI | Carbon Stealth", h1="Intelligenza artificiale, con la sicurezza prima di tutto",

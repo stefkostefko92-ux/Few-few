@@ -45,7 +45,7 @@
       "breadcrumb": { "@id": "https://adblock.carbonstealth.eu/youtube-ad-blocker#breadcrumb" },
       "primaryImageOfPage": "https://adblock.carbonstealth.eu/og.png",
       "datePublished": "2026-10-16",
-      "dateModified": "2026-11-30"
+      "dateModified": "2026-12-21"
     },
     {
       "@type": "BreadcrumbList",
@@ -61,7 +61,7 @@
       "mainEntity": [
         { "@type": "Question", "name": "Is the YouTube ad blocker free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is part of Supreme AdBlock, which is free, with no account and no paid tier." } },
         { "@type": "Question", "name": "Does it work with Manifest V3?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Supreme AdBlock was built for Manifest V3, Chrome's current extension platform, so the end of the old platform does not affect it." } },
-        { "@type": "Question", "name": "Can YouTube stop me from watching?", "acceptedAnswer": { "@type": "Answer", "text": "YouTube says ad blockers go against its Terms of Service. What it does about them is show a warning and, on some accounts, stop playing videos. Supreme AdBlock avoids the signals YouTube looks for, and if playback is refused anyway it steps aside on YouTube for six hours so your videos play." } },
+        { "@type": "Question", "name": "Can YouTube stop me from watching?", "acceptedAnswer": { "@type": "Answer", "text": "YouTube says ad blockers go against its Terms of Service. What it does about them is show a warning and, on some accounts, stop playing videos. Supreme AdBlock avoids the signals YouTube looks for, and if a video is refused anyway it lets that video through with ads so it plays, and steps aside on all of YouTube only when others are refused too." } },
         { "@type": "Question", "name": "Does it work in the YouTube app or on a TV?", "acceptedAnswer": { "@type": "Answer", "text": "No. It works on youtube.com in your desktop browser and in YouTube players embedded on other sites. A browser extension cannot reach the YouTube apps on phones, tablets or TVs." } },
         { "@type": "Question", "name": "Does it see what I watch?", "acceptedAnswer": { "@type": "Answer", "text": "No. The change happens inside the page, on your device. Nothing about the videos you watch is stored or sent anywhere." } },
         { "@type": "Question", "name": "A video won't play. What should I do?", "acceptedAnswer": { "@type": "Answer", "text": "Reload the page first. If two ad blockers are switched on, turn one off: two blockers working on YouTube at once can stall the player. The support page has the other steps." } }
@@ -270,20 +270,20 @@
     <section class="blk" id="detected">
       <div class="wrap prose">
         <h2>“Ad blockers are not allowed on YouTube”: what happens</h2>
-        <p><b>Updated 30 November 2026.</b> Supreme AdBlock steps aside on YouTube for six hours, reloads the page, and the video plays with ads. Blocking resumes by itself six hours after the last time it stepped aside.</p>
-        <p>It acts when the page shows YouTube's blocker warning, or when the player shows a “Playback ID” error that stays on screen for 8 seconds while the extension is not already retrying the clip. It does this at most twice per tab in six hours, never twice within 90 seconds, so a page never reloads in a loop. During the six hours Settings shows <b>YouTube bypass: ACTIVE</b>.</p>
-        <p>What you can do: wait for the six hours to pass, switch <b>YouTube ad blocking</b> off in Settings at any time (the rest of the protection keeps working), or turn off any second ad blocker on YouTube. While blocking is on, Supreme AdBlock hides that warning and the dark layer over the page; if it cannot step aside, it shows YouTube's warning again so you can act on it. It cannot promise that YouTube will never show it. YouTube decides that, not the extension.</p>
+        <p><b>Updated 21 December 2026.</b> Supreme AdBlock allows ads for that one video for 30 minutes and reloads it, so it plays, with ads. Since 6.6.0 your other videos and tabs keep their protection. If YouTube refuses again within the hour, the extension steps aside on all of YouTube for 30 minutes; from the third refusal in six hours, for six hours. Blocking resumes by itself.</p>
+        <p>It acts when the page shows YouTube's blocker warning, or when the player shows a “Playback ID” error that stays on screen for 8 seconds while the extension is not already retrying the clip. It does this at most twice per video and tab in six hours, never twice within 90 seconds, so a page never reloads in a loop. Meanwhile the popup on that video says until when ads are allowed, and Settings shows <b>YouTube bypass: ACTIVE</b>. If the video does not play with ads allowed either, blocking comes back at once.</p>
+        <p>What you can do: press <b>Try again now</b> in the popup or wait for the time to pass, switch <b>YouTube ad blocking</b> off in Settings at any time (the rest of the protection keeps working), or turn off any second ad blocker on YouTube. While blocking is on, Supreme AdBlock hides that warning and the dark layer over the page; if it cannot step aside, it shows YouTube's warning again so you can act on it. It cannot promise that YouTube will never show it. YouTube decides that, not the extension.</p>
       </div>
     </section>
 
     <section class="blk" id="stalls">
       <div class="wrap prose">
         <h2>The video stops or buffers after a few videos</h2>
-        <p><b>Updated 30 November 2026.</b> One known cause is a player that YouTube sees behaving differently from a normal one. Supreme AdBlock is built not to cause that, but it cannot rule it out.</p>
+        <p><b>Updated 21 December 2026.</b> One known cause is a player that YouTube sees behaving differently from a normal one. Supreme AdBlock is built not to cause that, but it cannot rule it out.</p>
         <ul class="dots">
           <li>It does <b>not</b> block <code>googlevideo.com</code>, the video servers, or the playback reports <code>/ptracking</code>. Of the <code>/api/stats/atr</code> reports, only the one that carries the ad's state is answered on your device; the rest reach YouTube as usual. A player that stops reporting is a signal YouTube counts.</li>
           <li>It does <b>not</b> add special request flags to the player by default.</li>
-          <li>If a clip does not start because YouTube holds it back, the extension asks for it again at once, in the other request forms YouTube accepts, as soon as the player itself reports the stall (since 6.1.1; it used to wait 10 seconds). Only if none of those starts the clip and nothing moves for about 25 seconds does it reload the page; if the stall returns within three minutes, it steps aside for six hours, as above.</li>
+          <li>If a clip does not start because YouTube holds it back, the extension asks for it again at once, in the other request forms YouTube accepts, as soon as the player itself reports the stall (since 6.1.1; it used to wait 10 seconds). Only if none of those starts the clip and nothing moves for about 25 seconds does it reload the page; if the stall returns within three minutes, it lets that one video through with ads for 30 minutes, as above.</li>
         </ul>
         <p>Buffering in the middle of a video on a slow connection is not something the extension fixes. If it keeps happening, reload the page, turn off any other ad blocker, and follow the steps on the <a href="/support#youtube">support page</a>.</p>
       </div>
@@ -333,7 +333,7 @@
         <h3>Does it work with Manifest V3?</h3>
         <p>Yes. Supreme AdBlock was built for Manifest V3, Chrome's current extension platform, so the end of the old platform does not affect it.</p>
         <h3>Can YouTube stop me from watching?</h3>
-        <p>YouTube says ad blockers go against its Terms of Service. What it does about them is show a warning and, on some accounts, stop playing videos. Supreme AdBlock avoids the signals YouTube looks for, and if playback is refused anyway it steps aside on YouTube for six hours so your videos play.</p>
+        <p>YouTube says ad blockers go against its Terms of Service. What it does about them is show a warning and, on some accounts, stop playing videos. Supreme AdBlock avoids the signals YouTube looks for, and if a video is refused anyway it lets that video through with ads so it plays, and steps aside on all of YouTube only when others are refused too.</p>
         <h3>Does it work in the YouTube app or on a TV?</h3>
         <p>No. It works on youtube.com in your desktop browser and in YouTube players embedded on other sites. A browser extension cannot reach the YouTube apps on phones, tablets or TVs.</p>
         <h3>Does it see what I watch?</h3>

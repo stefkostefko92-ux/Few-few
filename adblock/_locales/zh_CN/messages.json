@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "在 Google、Bing 和 DuckDuckGo 的每条搜索结果旁显示该网站平均每个页面加载多少跟踪器（WhoTracks.me 数据）。在此设备上运行，不会发送任何内容。"
+  },
+  "ytBypassTitle": {
+    "message": "YouTube 广告暂时允许，直到 $1"
+  },
+  "ytBypassText": {
+    "message": "开启拦截时有视频无法播放，因此 YouTube 会暂时播放广告。拦截会自动恢复。"
+  },
+  "ytBypassClipTitle": {
+    "message": "此视频暂时允许广告，直到 $1"
+  },
+  "ytBypassClipText": {
+    "message": "开启拦截时此视频无法播放。其他所有视频仍保持拦截。"
+  },
+  "ytBypassRetry": {
+    "message": "立即重试"
+  },
+  "opt_ytlog": {
+    "message": "YouTube 事件"
+  },
+  "opt_ytlog_desc": {
+    "message": "最近 YouTube 播放发生的情况（最近 50 条），只保存在此设备上：不含网址，也不含视频标题。如果视频无法加载，请将其复制到发给我们的消息中。"
+  },
+  "opt_ytlog_copy": {
+    "message": "复制"
+  },
+  "opt_ytlog_empty": {
+    "message": "暂无记录。"
   }
 }

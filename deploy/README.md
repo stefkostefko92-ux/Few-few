@@ -142,7 +142,17 @@ ZIP отпреди месец.
   llms.txt,*.png,*.webp}`) в `/var/www/adblock`. `filters.json` се публикува САМО заедно с
   валидния си Ed25519 подпис (подписва се в staging, после `mv` на двойката); без ключ
   (`/etc/caddy/adblock-signing.key`) старата подписана двойка остава и деплоят
-  сигнализира — Chrome 137+ иначе отхвърля всички live ъпдейти. Без access логове (Caddy
+  сигнализира — Chrome 137+ иначе отхвърля всички live ъпдейти.
+  **Ежедневните филтри** (`deploy/adblock-filters/`): деплоят слага генератора в `/opt/adblock-filters`, пуска
+  `adblock-filters.timer` (≈05:23 и 17:23) и веднъж услугата. Тя сваля EasyList, EasyPrivacy и филтрите на uBlock
+  Origin като потребител без права (`DynamicUser`), а `publish.sh` (root) проверява, подписва и сменя двойката.
+  Версията расте (`ГГГГММДДNN`); файлът от репото никога не се публикува върху по-нова. Без node или systemd —
+  старият път. Листите не са се сваляли от 3 дни → услугата е `failed`. Проверка: `systemctl list-timers
+  adblock-filters.timer`, `journalctl -u adblock-filters -n 20`. Откат:
+  `sudo systemctl disable --now adblock-filters.timer` (последната подписана двойка остава на място; следващите
+  деплои не го включват сами). След деплой на release отпреди 21.12.2026 — `sudo systemctl start adblock-filters`:
+  старият `autodeploy.sh` публикува версия 3, която разширенията отказват.
+  Без access логове (Caddy
   без `log`, nginx `access_log off`) — това обещава политиката за поверителност.
   Инсталира/обновява Caddy сайт-блока (`adblock/server/Caddyfile` →
   `/etc/caddy/sites/adblock.caddy` + `import sites/*.caddy` в главния Caddyfile),

@@ -12,7 +12,7 @@
   // Stall watchdog stage 1 (youtube_skip): this tab reloaded because playback
   // never started → no request flags this time.
   let noFlags = false;
-  try { noFlags = sessionStorage.getItem("tbab_yt_noflags") === "1"; } catch {}
+  try { noFlags = sessionStorage.getItem("ytps_nf") === "1"; } catch {}
 
   chrome.storage?.local.get(["liveConfig"], (data) => {
     let yt = data && data.liveConfig && data.liveConfig.youtube;
