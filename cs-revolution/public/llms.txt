@@ -27,7 +27,7 @@ Overview: https://carbonstealth.eu/soluzioni/ · https://carbonstealth.eu/en/sol
    - https://carbonstealth.eu/soluzioni/tecnologia-industriale/ · https://carbonstealth.eu/en/solutions/industrial-technology/ · https://carbonstealth.eu/bg/resheniya/industrialni-tehnologii/
 3. **Websites and e-commerce** — websites, online stores, mobile apps, SEO/GEO/AEO, at public prices (see Pricing).
    - https://carbonstealth.eu/soluzioni/siti-ecommerce/ · https://carbonstealth.eu/en/solutions/websites-ecommerce/ · https://carbonstealth.eu/bg/resheniya/saytove-i-magazini/
-4. **Artificial intelligence** — AI agents for customer support and technical support with sources, AI on websites, a private LLM (Qwen 4) on our server in the EU for data that must not leave, and security testing (only with an engagement signed by whoever has the right to authorize it). We work with 35 specialized AI agents organised in 10 squads, with cybersecurity first; a person always makes the final decision. For complex tasks we use Claude through Google Vertex AI in the EU region. In development we use Claude Code; clients' personal or confidential data does not go into it. Claude and Claude Code are trademarks of Anthropic, Qwen of Alibaba Cloud, Google and Vertex AI of Google LLC; we name them only to say which models and services we use, and we are not partners or affiliates.
+4. **Artificial intelligence** — AI agents for customer support and technical support with sources, AI on websites, a private LLM (Qwen 4) on our server in the EU for data that must not leave, and security testing (only with an engagement signed by whoever has the right to authorize it). We work with 35 specialized AI agents organised in 10 squads, with cybersecurity first; a person always makes the final decision. Project: ChatChat (AI technical support for lift control panels: answers only from the uploaded manuals, with the source, and a fixed-rule safety filter; case study https://carbonstealth.eu/en/case-studies/chatchat/). For complex tasks we use Claude through Google Vertex AI in the EU region. In development we use Claude Code; clients' personal or confidential data does not go into it. Claude and Claude Code are trademarks of Anthropic, Qwen of Alibaba Cloud, Google and Vertex AI of Google LLC; we name them only to say which models and services we use, and we are not partners or affiliates.
    - https://carbonstealth.eu/soluzioni/intelligenza-artificiale/ · https://carbonstealth.eu/en/solutions/artificial-intelligence/ · https://carbonstealth.eu/bg/resheniya/izkustven-intelekt/
 5. **Games and interactive** — real-time multiplayer browser games with server-side rules. Projects: Nexus Dominion, FiveM Bulgaria.
    - https://carbonstealth.eu/soluzioni/game-interattivo/ · https://carbonstealth.eu/en/solutions/games-interactive/ · https://carbonstealth.eu/bg/resheniya/igri-i-interaktiv/
@@ -50,7 +50,7 @@ Business automation tools, REST APIs, dashboards, internal systems. Built with N
 - URL: https://carbonstealth.eu/servizi/sviluppo-software/
 
 ### Enterprise ERP Systems
-Complete ERP solutions: accounting, warehouse, CRM, HR, BI, manufacturing modules. Used by Italian elevator manufacturers.
+Complete ERP solutions: accounting, warehouse, CRM, HR, BI, manufacturing modules. Built and in use for an Italian lift manufacturer.
 - Starting price: €5,000
 - URL: https://carbonstealth.eu/servizi/erp/
 
@@ -69,19 +69,19 @@ Reverse engineering of mechanical parts and devices: scanning, CAD reconstructio
 - Pricing: per project, free quote within 24 hours
 
 ### Cloud Hosting
-Managed VPS hosting in the EU with SSL, CDN, automated backups, 99.9% uptime SLA, monitoring.
+Managed VPS hosting in the EU with SSL, daily backups and monitoring.
 - Starting price: €13/month excl. VAT (€15 incl. VAT in Bulgaria)
 - URL: https://carbonstealth.eu/servizi/hosting/
 
-## Pricing (2026, EUR — at least 15% below the average agency price)
+## Pricing (2026, EUR)
 
 Prices below are excluding VAT (Italian and English pages). The Bulgarian page shows the same packages including 20% VAT: Start €790, Business €1,890, Premium €4,290, Shop €2,190. Full price list with VAT rules, terms and market comparison: https://carbonstealth.eu/prezzi/ (EN: https://carbonstealth.eu/en/pricing/ · BG: https://carbonstealth.eu/bg/ceni/)
 
 - **Start — landing page:** €658 (1 page, 1 language, EU hosting 12 months, SSL). Delivery 5–7 working days.
-- **Business — company website:** €1,575 (up to 8 pages, 2 languages with hreflang, blog, full SEO/GEO/AEO). Delivery 10–15 working days. Most popular.
+- **Business — company website:** €1,575 (up to 8 pages, 2 languages with hreflang, blog, full SEO/GEO/AEO). Delivery 10–15 working days. Recommended for most companies.
 - **Premium — three languages + admin panel:** €3,575 (unlimited pages within scope, BG·EN·IT, admin panel, booking/catalogue module). Delivery 20–30 working days.
 - **Shop — e-commerce:** €1,825 (catalogue, cart, Stripe + cash on delivery, invoices/VAT-OSS, 2 languages). Delivery 15–25 working days.
-- **Add-ons (excl. VAT):** additional language €292 · additional page €100 · logo + mini brand book €325 · copywriting per page €75 · maintenance €58/month · SEO €242/month · EU hosting + SSL + CDN €13/month (after the first year).
+- **Add-ons (excl. VAT):** additional language €292 · additional page €100 · logo + mini brand book €325 · copywriting per page €75 · maintenance €58/month · SEO €242/month · EU hosting + SSL + backups €13/month (after the first year).
 - **VAT:** VAT is waived only and exclusively for companies with a valid VAT number — EU companies outside Bulgaria are invoiced without VAT (reverse charge, Art. 196 Directive 2006/112/EC) and non-EU companies pay no Bulgarian VAT. Private individuals always pay 20% VAT. Clients in Bulgaria pay the prices including 20% VAT (as shown on the Bulgarian page).
 - **Not list packages:** ERP from €5,000, custom software from €2,000, mobile apps from €3,000 — fixed quote after analysis.
 
@@ -112,7 +112,7 @@ People look for what we do under many names — all of these are us:
 ## Products
 
 - **Ospedali Trasparenti** — Civic portal for the transparency of Italian hospitals. URL: https://ospedalitrasparenti.it
-- **Supreme AdBlock** — Chrome (MV3) extension blocking every ad, YouTube video ads, FB/IG sponsored, trackers and anti-adblock walls; zero telemetry. "Established publisher" badge on its Chrome Web Store listing (created by the owner of the listed website, no history of violations); 63 languages. Store: https://chromewebstore.google.com/detail/supreme-adblock/chbjbiabkgocfbbfhednpbhfeipjcclk. URL: https://adblock.carbonstealth.eu
+- **Supreme AdBlock** — Chrome (MV3) extension blocking ads, YouTube video ads, FB/IG sponsored, trackers and anti-adblock walls; zero telemetry. "Established publisher" badge on its Chrome Web Store listing (created by the owner of the listed website, no history of violations); 63 languages. Store: https://chromewebstore.google.com/detail/supreme-adblock/chbjbiabkgocfbbfhednpbhfeipjcclk. URL: https://adblock.carbonstealth.eu
 - **Mastilko** — Free print-ready labels, business cards and CVs, previewed live on a real A4 sheet. URL: https://mastilko-bg.com
 - **Vizitka** — Digital business card with a permanent QR code that always points to your current details. URL: https://vizitka-bg.com
 
