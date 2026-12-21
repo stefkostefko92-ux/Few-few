@@ -83,7 +83,8 @@ python3 scripts/rebrand-static.py  # nav/footer tweaks (logo size, pricing link,
 python3 scripts/solutions-nav.py   # one menu on every page (HOME · SOLUZIONI ▾ · SETTORI · CASI STUDIO · PREZZI · CHI SIAMO · CONTATTI), "part of" line on service pages, Solutions block on /en/ and /bg/
 python3 scripts/seo-footer-links.py # "Risorse" row in every static footer (hubs are otherwise orphans)
 python3 scripts/seo-keywords.py    # <meta keywords> on every page that lacks one (≥5, "Carbon Stealth")
-python3 scripts/adsense-inject.py  # Google AdSense loader in every <head> (CSP in nginx allows it; ads.txt in public/)
+python3 scripts/adsense-inject.py  # consent bar + AdSense (`/js/cs-ads.js`) ONLY on blog and glossary pages; removes it everywhere else
+python3 scripts/stats-inject.py    # cookie-free counter (`/js/cs-stats.js`) on every page
 python3 scripts/it-accents.py      # Italian accents (perché, più, già…) on IT pages + generators, never inside URLs
 python3 scripts/work-images.py     # real project screenshots (public/work/*.webp) on portfolio + case studies
 python3 scripts/seo-index-policy.py # only cities with a real client/office stay indexed; the rest noindex,follow + out of the sitemaps (doorway policy)
@@ -95,11 +96,33 @@ python3 scripts/static-theme.py    # shared Carbon/Chrome theme, mobile nav togg
 python3 scripts/self-host-fonts.py # every Google Fonts link → /fonts/fonts.css (self-hosted woff2; GDPR) — after the theme
 ```
 All post-processors are idempotent — run the whole chain after any regeneration.
+`generate-casestudies.py` is safe to re-run (its sitemap dates only move forward). For the other generators prefer an
+exact replacement in the generator **and** in the pages: a full re-run touches hundreds of files.
 City pages: do NOT add more indexed "<service> <city>" pages — a city is indexable only with a real,
 verifiable project or office there (`KEEP_CITIES` in `seo-index-policy.py`, content in `geo-cases.py`). Never put
 content in `<noscript>`: it is invisible to people and mostly to Google (30 pages used to).
 Static generators use Python `.format()` — never inject brace-heavy JS into their
 templates; post-process the OUTPUT (that's what `inject-widgets.py` is for).
+
+## Ads, consent, statistics
+- **Ads live only in the blog and the glossary**, never on pages that sell. `public/js/cs-ads.js` asks first; before
+  "Accept" and after "Reject" no request goes to Google. The choice is kept 6 months in `localStorage` (`cs_cookie`,
+  `cs_cookie_at`); Global Privacy Control counts as "no", also over an older "Accept". Consent is withdrawn with one
+  button on the cookie policy. The list of sections lives in two places that must match:
+  `scripts/adsense-inject.py` and the `map $uri $cs_csp` at the top of `nginx/carbonstealth.conf` — outside them the
+  CSP allows only our own sites.
+- **Statistics are ours:** `cs-stats.js` → `api/stats.php` → one file of daily totals per day in `api/logs/`
+  (`stats_YYYY-MM-DD.json`): views per page, referring site names, clicks on WhatsApp/phone/email and sent forms. No
+  cookie, IP, browser, time or identifier, so there is no "unique visitors" number and there must not be one: adding any
+  of these changes what the privacy and cookie policies promise. Totals are kept 13 months. The report (admin panel →
+  Посещения) needs the admin session.
+- **Retention runs in code:** `api/_retention.php` deletes contact requests (`contacts_YYYY-MM.log`, `leads.log`) after 24
+  months and `/test/` results (`scans.log`) after 12, and strips IP/browser from old lines. The first request of the day
+  triggers it (marker `retention.json`). Write a log line only through `cs_log_append` — same lock, so nothing is lost while
+  a file is being trimmed. Change a period here → change privacy §5 and the `/test/` consent text in the three languages.
+  Requests already delivered to the mailbox are not covered: those are deleted by hand.
+- **Claims:** publish only what we can prove today. No uptime percentages, partner or certification badges, or project
+  counts beyond the portfolio. Never name where the AI server is — "in the EU" is the whole statement.
 
 ## Production server — READ THE RUNBOOK
 Deploy, live-patch, and troubleshooting are documented in
@@ -126,9 +149,9 @@ Deploy, live-patch, and troubleshooting are documented in
   `sudo cs-admin setup|password|recovery|revoke|status` (`server/cs-admin.php`, installed by
   `deploy-all.sh`). The password is typed by the owner on the server — never in chat, the
   repo or the archive. The old shared `CS_ADMIN_TOKEN` / `X-CS-Token` is **removed**.
-- Auth tests (acceptance criteria К1–К13 in the header): `php tests/admin-auth.test.php`
-  — part of this product's quality gate, together with `php -l api/*.php server/*.php`
-  and the build.
+- Quality gate: `php -l api/*.php server/*.php` · `php tests/admin-auth.test.php` (criteria К1–К13 in the header) ·
+  `php tests/contact.test.php` · `php tests/stats.test.php` (С1–С9) · `php tests/retention.test.php` (Л1–Л8) · `npx vite build && node scripts/prerender-home.cjs` ·
+  from the repo root `node tools/security/secret-scan.mjs`.
 - SMTP goes through Gmail via `api/smtp-local.php` (git-ignored) + the dependency-free
   `api/smtp-native.php`. Needs a Google **App Password**. Outbound port 25 is not used (many VPS hosts block it) — 587/465 only. The server is at **netcup** (EU), not Hetzner.
 - Users often want **no-download live patches**: apply via pasted shell commands
@@ -146,6 +169,9 @@ English pages show NET prices = gross ÷ 1.20 rounded ("+ IVA" / "+ VAT", "IVA e
 maintenance €69 → €58/month.
 ERP (€5 000), custom software (€2 000), mobile apps (€3 000) and the ERP support
 contract (€500/month with SLA) have no portfolio equivalent and stay as they are.
+**No public "X% below market"** and no crossed-out market prices: the reference is our own estimate, so the 15% rule is
+checked only inside the generator (`assert`). What we publish is the table of market ranges with its sources. Under every
+price stands the other VAT figure (IT/EN: with VAT for private customers; BG: without VAT) — `otherVat` in the JSON.
 The full price list (4 packages, add-ons, VAT rules, terms, FAQ, market table) is
 generated by `scripts/generate-pricing.py` → `/prezzi/`, `/en/pricing/`, `/bg/ceni/` +
 `src/pricing.json` (the homepage `#pricing` section reads that JSON). Change numbers

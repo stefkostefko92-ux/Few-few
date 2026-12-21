@@ -1,5 +1,5 @@
 /* Carbon Stealth VCC — service worker (offline + fast repeat visits, PWA installable) */
-const VERSION = 'cs-v5'; // v5: back to the pre-redesign look (Carbon & Chrome reverted) — drop any cached v4 files
+const VERSION = 'cs-v6'; // v6: рекламите са само след съгласие — изхвърля старите страници със стария код за реклами
 const CORE = ['/', '/manifest.webmanifest', '/logo.png', '/favicon.svg', '/offline.html'];
 
 self.addEventListener('install', (e) => {

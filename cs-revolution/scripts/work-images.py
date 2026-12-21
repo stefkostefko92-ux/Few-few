@@ -17,15 +17,23 @@ HOST_TO_SLUG = {
     "ospedalitrasparenti.it": "ospedali-trasparenti", "vizitka-bg.com": "vizitka", "mastilko-bg.com": "mastilko",
     "panevascensori.it": "panev-ascensori", "zabobovdol.carbonstealth.eu": "zabobovdol",
     "korpora.carbonstealth.eu": "korpora", "rilievi.carbonstealth.eu": "rilievi", "fakturist.carbonstealth.eu": "fakturist",
+    "chatchat.carbonstealth.eu": "chatchat",
 }
 ALT = {"it": "Schermata del sito {name}", "en": "Screenshot of the {name} website", "bg": "Екранна снимка на сайта {name}"}
+# Продукт зад вход: снимката е от истинското приложение с измислени данни — и това пише под нея.
+DEMO = {"chatchat": {
+    "it": ("Schermata di ChatChat: una diagnosi con la causa, i controlli e la fonte", "L'interfaccia reale con dati dimostrativi: modello di quadro e manuale sono inventati."),
+    "en": ("ChatChat screen: a diagnosis with its cause, checks and source", "The real interface with demo data: the panel model and the manual are invented."),
+    "bg": ("Екран на ChatChat: диагноза с причина, проверки и източник", "Истинският интерфейс с демонстрационни данни: моделът на таблото и ръководството са измислени.")}}
 
 
 def img(slug, name, lang, eager=False):
     load = 'fetchpriority="high"' if eager else 'loading="lazy"'
-    alt = ALT[lang].format(name=name)
+    demo = DEMO.get(slug, {}).get(lang)
+    alt = demo[0] if demo else ALT[lang].format(name=name)
+    note = f'<p class="note" style="font-size:12px;color:#8a949b;margin-top:-6px">{demo[1]}</p>' if demo else ""
     return (f'<img class="work-shot" src="/work/{slug}.webp" srcset="/work/{slug}-480.webp 480w, /work/{slug}.webp 960w" '
-            f'sizes="(max-width:900px) 100vw, 860px" width="960" height="600" {load} decoding="async" alt="{alt}">')
+            f'sizes="(max-width:900px) 100vw, 860px" width="960" height="600" {load} decoding="async" alt="{alt}">' + note)
 
 
 def lang_of(p):

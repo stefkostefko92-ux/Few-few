@@ -67,7 +67,7 @@ var LANGS = {
   },
   hero_desc: {
     it: "Progettiamo e sviluppiamo ERP e software gestionale su misura, software per la produzione, siti web ed e-commerce — con la precisione di un'officina di ingegneria. Dalla Bulgaria a Milano. Lavoriamo con l'intelligenza artificiale: 35 agenti AI specializzati e un modello Qwen 4 sul nostro server nell'UE, per i dati che non devono arrivare a fornitori esterni. Preventivo gratuito entro 24 ore.",
-    en: "We design and build custom ERP and business software, production software, websites and e-commerce — with the precision of an engineering shop. From Bulgaria to Milan. We work with artificial intelligence: 35 specialized AI agents and a Qwen 4 model on our EU server, for data that must not reach outside providers. Free quote within 24 hours.",
+    en: "We design and build custom ERP and business software, production software, websites and e-commerce — with the precision of an engineering shop. From Bulgaria to Milan. We work with artificial intelligence: 35 specialized AI agents and a Qwen 4 model on our EU server, for data that must not reach outside AI providers. Free quote within 24 hours.",
     bg: "Проектираме и разработваме ERP и бизнес софтуер по поръчка, софтуер за производството, сайтове и онлайн магазини — с прецизността на инженерен цех. От България до Милано. Работим с изкуствен интелект: 35 специализирани AI агента и модел Qwen 4 на наш сървър в ЕС — за данни, които не бива да стигат до външни доставчици. Безплатна оферта до 24 часа."
   },
   // ── ABOUT ──
@@ -82,7 +82,7 @@ var LANGS = {
     en: "Carbon Stealth is a full-spectrum digital agency. Web apps, multiplayer games, IoT dashboards, PLC programming \u2014 from Bobov Dol to the entire world.",
     bg: "Carbon Stealth \u0435 \u0434\u0438\u0433\u0438\u0442\u0430\u043B\u043D\u0430 \u0430\u0433\u0435\u043D\u0446\u0438\u044F \u0441 \u043F\u044A\u043B\u0435\u043D \u0441\u043F\u0435\u043A\u0442\u044A\u0440 \u043E\u0442 \u0443\u0441\u043B\u0443\u0433\u0438. \u0423\u0435\u0431 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F, \u043C\u0443\u043B\u0442\u0438\u043F\u043B\u0435\u0439\u044A\u0440 \u0438\u0433\u0440\u0438, IoT, PLC \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u0438\u0440\u0430\u043D\u0435 \u2014 \u043E\u0442 \u0411\u043E\u0431\u043E\u0432 \u0434\u043E\u043B \u0437\u0430 \u0446\u0435\u043B\u0438\u044F \u0441\u0432\u044F\u0442."
   },
-  stat_1: { it: "PROGETTI COMPLETATI", en: "PROJECTS COMPLETED", bg: "\u0417\u0410\u0412\u042A\u0420\u0428\u0415\u041D\u0418 \u041F\u0420\u041E\u0415\u041A\u0422\u0418" },
+  stat_1: { it: "AGENTI AI NEL NOSTRO LAVORO", en: "AI AGENTS IN OUR WORK", bg: "AI АГЕНТА В РАБОТАТА НИ" },
   stat_2: { it: "PROGETTI ONLINE NEL PORTFOLIO", en: "LIVE PROJECTS IN THE PORTFOLIO", bg: "\u041F\u0420\u041E\u0415\u041A\u0422\u0418 \u041D\u0410 \u0416\u0418\u0412\u041E \u0412 \u041F\u041E\u0420\u0422\u0424\u041E\u041B\u0418\u041E\u0422\u041E" },
   stat_3: { it: "LINGUE", en: "LANGUAGES", bg: "\u0415\u0417\u0418\u041A\u0410" },
   stat_4: { it: "TEMPLATES USATI", en: "TEMPLATES USED", bg: "\u0428\u0410\u0411\u041B\u041E\u041D\u0418" },
@@ -159,15 +159,6 @@ var LANGS = {
     en: "Web development, ERP software, mobile apps and SEO/GEO/AEO across Europe. EIK 208725180. Premium digital solutions for ambitious businesses.",
     bg: "\u0423\u0435\u0431 \u0440\u0430\u0437\u0440\u0430\u0431\u043E\u0442\u043A\u0430, ERP \u0441\u043E\u0444\u0442\u0443\u0435\u0440, \u043C\u043E\u0431\u0438\u043B\u043D\u0438 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F \u0438 SEO/GEO/AEO \u0437\u0430 \u0415\u0432\u0440\u043E\u043F\u0430. \u0415\u0418\u041A 208725180. \u041F\u0440\u0435\u043C\u0438\u0443\u043C \u0434\u0438\u0433\u0438\u0442\u0430\u043B\u043D\u0438 \u0440\u0435\u0448\u0435\u043D\u0438\u044F \u0437\u0430 \u0430\u043C\u0431\u0438\u0446\u0438\u043E\u0437\u043D\u0438 \u0431\u0438\u0437\u043D\u0435\u0441\u0438."
   },
-  // ── COOKIE BANNER ──
-  cookie_text: {
-    it: "Usiamo cookie tecnici propri. Il sito mostra annunci Google (AdSense), che usano cookie: con «Accetta» possono essere personalizzati; con «Rifiuta» sono non personalizzati, ma Google usa comunque cookie per limitarne la frequenza e contarli. Puoi cambiare scelta dalla Politica Cookie.",
-    en: "We use our own technical cookies. The site shows Google ads (AdSense), which use cookies: “Accept” allows personalised ads; with “Reject” ads are non-personalised, but Google still uses cookies to cap their frequency and count them. You can change your choice from the Cookie Policy.",
-    bg: "\u0418\u0437\u043F\u043E\u043B\u0437\u0432\u0430\u043C\u0435 \u0441\u043E\u0431\u0441\u0442\u0432\u0435\u043D\u0438 \u0442\u0435\u0445\u043D\u0438\u0447\u0435\u0441\u043A\u0438 \u0431\u0438\u0441\u043A\u0432\u0438\u0442\u043A\u0438. \u0421\u0430\u0439\u0442\u044A\u0442 \u043F\u043E\u043A\u0430\u0437\u0432\u0430 \u0440\u0435\u043A\u043B\u0430\u043C\u0438 \u043D\u0430 Google (AdSense), \u043A\u043E\u0438\u0442\u043E \u043F\u043E\u043B\u0437\u0432\u0430\u0442 \u0431\u0438\u0441\u043A\u0432\u0438\u0442\u043A\u0438: \u0441 \u201E\u041F\u0440\u0438\u0435\u043C\u0438\u201C \u043C\u043E\u0436\u0435 \u0434\u0430 \u0441\u0430 \u043F\u0435\u0440\u0441\u043E\u043D\u0430\u043B\u0438\u0437\u0438\u0440\u0430\u043D\u0438; \u0441 \u201E\u041E\u0442\u043A\u0430\u0436\u0438\u201C \u0441\u0430 \u043D\u0435\u043F\u0435\u0440\u0441\u043E\u043D\u0430\u043B\u0438\u0437\u0438\u0440\u0430\u043D\u0438, \u043D\u043E Google \u043F\u0430\u043A \u043F\u043E\u043B\u0437\u0432\u0430 \u0431\u0438\u0441\u043A\u0432\u0438\u0442\u043A\u0438, \u0437\u0430 \u0434\u0430 \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0430\u0432\u0430 \u0447\u0435\u0441\u0442\u043E\u0442\u0430\u0442\u0430 \u0438\u043C \u0438 \u0434\u0430 \u0433\u0438 \u043E\u0442\u0447\u0438\u0442\u0430. \u041C\u043E\u0436\u0435\u0442\u0435 \u0434\u0430 \u043F\u0440\u043E\u043C\u0435\u043D\u0438\u0442\u0435 \u0438\u0437\u0431\u043E\u0440\u0430 \u0441\u0438 \u043E\u0442 \u041F\u043E\u043B\u0438\u0442\u0438\u043A\u0430\u0442\u0430 \u0437\u0430 \u0431\u0438\u0441\u043A\u0432\u0438\u0442\u043A\u0438.",
-  },
-  cookie_accept: { it: "ACCETTA", en: "ACCEPT", bg: "\u041F\u0420\u0418\u0415\u041C\u0418" },
-  cookie_reject: { it: "RIFIUTA", en: "REJECT", bg: "\u041E\u0422\u041A\u0410\u0416\u0418" },
-  cookie_more: { it: "Politica Cookie", en: "Cookie Policy", bg: "\u041F\u043E\u043B\u0438\u0442\u0438\u043A\u0430 \u0437\u0430 \u0411\u0438\u0441\u043A\u0432\u0438\u0442\u043A\u0438" },
   // ── CONTACT FORM ──
   form_name: { it: "Nome e Cognome", en: "Full Name", bg: "\u0418\u043C\u0435 \u0438 \u0424\u0430\u043C\u0438\u043B\u0438\u044F" },
   form_email: { it: "Email", en: "Email", bg: "\u0418\u043C\u0435\u0439\u043B" },
@@ -371,8 +362,6 @@ function SEOInjector() {
         /* Hero padding */
         #hero { padding:12px !important; }
         
-        /* Cookie banner stack */
-        .cs-cookie { flex-direction:column !important; text-align:center; }
         
         /* Hide decorative elements */
         .cs-scroll-indicator { display:none !important; }
@@ -452,9 +441,9 @@ function SEOInjector() {
           { "@type": "HowToStep", "position": 1, "name": "Analisi e Brief", "text": "Studiamo il tuo progetto, gli obiettivi e il target. Definiamo scope, timeline e budget.", "url": "https://carbonstealth.eu/contatti/" },
           { "@type": "HowToStep", "position": 2, "name": "Architettura e Design", "text": "Progettiamo la struttura, wireframe e design UI/UX. Prototipo interattivo per approvazione." },
           { "@type": "HowToStep", "position": 3, "name": "Sviluppo", "text": "Costruiamo con React, Node.js, PostgreSQL. Code review e test su ogni feature." },
-          { "@type": "HowToStep", "position": 4, "name": "Test e QA", "text": "Test su dispositivi reali, performance audit, sicurezza. Lighthouse score 90+." },
-          { "@type": "HowToStep", "position": 5, "name": "Lancio", "text": "Deploy su VPS nell'UE, configurazione DNS, SSL, CDN. SEO on-page completo." },
-          { "@type": "HowToStep", "position": 6, "name": "Supporto", "text": "3 mesi di supporto gratuito. Bug fix entro 24 ore. Manutenzione e aggiornamenti." }
+          { "@type": "HowToStep", "position": 4, "name": "Test e QA", "text": "Test su dispositivi reali, performance audit, sicurezza. Controllo con Lighthouse." },
+          { "@type": "HowToStep", "position": 5, "name": "Lancio", "text": "Deploy su VPS nell'UE, configurazione DNS e SSL. SEO on-page completo." },
+          { "@type": "HowToStep", "position": 6, "name": "Supporto", "text": "Assistenza inclusa da 30 giorni a 12 mesi, secondo il pacchetto. Poi manutenzione e aggiornamenti, se li vuoi." }
         ]
       }
     ];
@@ -1614,7 +1603,6 @@ export default function App(){
   // (the ipapi.co IP lookup was removed: it sent every visitor's IP to a US company on load;
   //  detectLang() already picks the language from the browser and the time zone)
   const[mobileMenu,setMobileMenu]=useState(false);
-  const[cookieOk,setCookieOk]=useState(function(){try{return localStorage.getItem("cs_cookie")!==null}catch(e){return false}});
   useChromeLight(lang);
   // every section is watched, so the carriage leaves the nav when you read a section it has no link for
   var activeSec=useActiveSection(["hero","solutions","proof","sectors","portfolio","pricing","products","lab","monument","coverage","about","games","contact","faq"],lang);
@@ -1631,8 +1619,6 @@ export default function App(){
 
   function handleFormSubmit(){if(!formName.trim()||!formEmail.trim()||!formMsg.trim())return;setFormSent("sending");fetch("/api/contact.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:formName,email:formEmail,phone:formPhone,message:formMsg,company:formCompany,country:formCountry,solution:formSolution,budget:formBudget,lang:lang,_gotcha:""})}).then(function(r){return r.json()}).then(function(d){if(d.ok){setFormSent("ok");if(window.csTrack)window.csTrack("generate_lead",{form:"contact",solution:formSolution||"none",budget:formBudget||"none",country:formCountry||"none"});setTimeout(function(){setFormSent(false);setFormName("");setFormEmail("");setFormPhone("");setFormMsg("");setFormCompany("");setFormCountry("");setFormSolution("");setFormBudget("")},5000)}else{setFormSent("error")}}).catch(function(){setFormSent("error");setTimeout(function(){setFormSent(false)},4000)})}
   useEffect(function(){if(!mobileMenu)return;function k(e){if(e.key==="Escape")setMobileMenu(false)}document.addEventListener("keydown",k);return function(){document.removeEventListener("keydown",k)}},[mobileMenu]);
-  function acceptCookies(){setCookieOk(true);try{localStorage.setItem("cs_cookie","accepted")}catch(e){}}
-  function rejectCookies(){setCookieOk(true);try{localStorage.setItem("cs_cookie","rejected")}catch(e){}}
 
   // Admin panel: Ctrl+Shift+A or type "admin" in terminal
   useEffect(function(){function go(){window.location.assign("/admin/")}function h(e){if(e.ctrlKey&&e.shiftKey&&(e.key==="A"||e.key==="a")){e.preventDefault();go();}}window.addEventListener("keydown",h);window.addEventListener("cs-admin-toggle",go);return function(){window.removeEventListener("keydown",h);window.removeEventListener("cs-admin-toggle",go)}},[]);
@@ -2150,8 +2136,7 @@ export default function App(){
               <div style={{fontFamily:HEAD,fontWeight:800,fontSize:"1.5rem",letterSpacing:"-.02em",color:INK,marginBottom:8}}>{tier.name[lang]}</div>
               <p style={{fontSize:11,lineHeight:1.7,color:INK2,minHeight:"6.8em"}}>{tier.desc[lang]}</p>
               <div className="cs-chrome" style={Object.assign({fontFamily:HEAD,fontWeight:900,fontSize:"2.1rem",letterSpacing:"-.03em",lineHeight:1,margin:"14px 0 4px"},CHROME)}>{fmtEur(tier.price[lang],lang)}</div>
-              <div className="cs-gauge" aria-hidden="true" style={{"--w":(tier.price[lang]/tier.market[lang]*100).toFixed(1)+"%"}}><b/><i/></div>
-              <div style={{fontSize:10,color:INK2,lineHeight:1.6,marginBottom:14}}><s style={{color:"#8A949B"}}>{fmtEur(tier.market[lang],lang)}</s> {ui.market} {"·"} <b style={{color:C}}>{"−"}{tier.discount}% {ui.saving}</b></div>
+              <div style={{fontSize:10,color:INK2,lineHeight:1.6,margin:"6px 0 14px"}}>{tier.otherVat[lang]}</div>
               <ul style={{listStyle:"none",padding:0,margin:"0 0 14px",flex:1}}>{tier.features[lang].map(function(f){return <li key={f} style={{fontSize:11,lineHeight:1.6,paddingLeft:16,position:"relative",marginBottom:6,color:"#ccc"}}><span aria-hidden="true" style={{position:"absolute",left:0,color:C}}>{"✓"}</span>{f}</li>})}</ul>
               <div style={{fontSize:10,color:INK2,marginBottom:12}}>{ui.delivery}: {tier.days[0]}{"–"}{tier.days[1]} {ui.days}</div>
               <div className="cs-cta" {...kb(function(){scrollToId("contact")},ui.choose)} style={Object.assign({textAlign:"center",fontFamily:MONO,fontSize:10,letterSpacing:".14em",color:C,border:"1px solid rgba("+CR+",.4)",padding:"12px 12px",textTransform:"uppercase",cursor:"none"},CTA_GLOW)}>{ui.choose} {"→"}</div>
@@ -2160,7 +2145,7 @@ export default function App(){
 
         <div style={{fontSize:9,letterSpacing:".5em",color:C,margin:"48px 0 16px"}}>{"// "+PRICING.ui[lang].addonsTitle.toUpperCase()}</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:10}}>
-          {PRICING.addons.map(function(a){var ui=PRICING.ui[lang];return <div key={a.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,border:"1px solid rgba(245,245,240,.08)",padding:"12px 14px",fontSize:11,lineHeight:1.6,color:"#ccc"}}><span>{a.name[lang]}</span><span style={{whiteSpace:"nowrap",textAlign:"right"}}><b style={{color:INK,fontSize:13}}>{fmtEur(a.price[lang],lang)}</b><br/><span style={{fontSize:9,color:INK2}}>{a.kind==="monthly"?ui.monthly:ui.once} {"·"} <span style={{color:C}}>{"−"}{a.discount}%</span></span></span></div>})}
+          {PRICING.addons.map(function(a){var ui=PRICING.ui[lang];return <div key={a.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,border:"1px solid rgba(245,245,240,.08)",padding:"12px 14px",fontSize:11,lineHeight:1.6,color:"#ccc"}}><span>{a.name[lang]}</span><span style={{whiteSpace:"nowrap",textAlign:"right"}}><b style={{color:INK,fontSize:13}}>{fmtEur(a.price[lang],lang)}</b><br/><span style={{fontSize:9,color:INK2}}>{a.kind==="monthly"?ui.monthly:ui.once} {"·"} {a.otherVat[lang]}</span></span></div>})}
         </div>
 
         <div style={{display:"flex",flexWrap:"wrap",gap:20,alignItems:"center",marginTop:40}}>
@@ -2186,7 +2171,7 @@ export default function App(){
             // "Established publisher" badge on the Chrome Web Store listing ("Created by the owner of the listed
             // website. The publisher has a good record with no history of violations.") — checked 2026-10-09.
             // Shown in our own colours with Google's wording quoted: no Google-style seal, no "Google badge" claim.
-            {name:"Supreme AdBlock",url:"https://adblock.carbonstealth.eu",tag:"PRIVACY · CHROME",verified:true,store:"https://chromewebstore.google.com/detail/supreme-adblock/chbjbiabkgocfbbfhednpbhfeipjcclk",desc:{it:"Estensione Chrome (MV3) che blocca ogni pubblicità — annunci video YouTube, sponsorizzati FB/IG, tracker e muri anti-adblock. Nessuna telemetria.",en:"Chrome extension (MV3) that blocks every ad — YouTube video ads, FB/IG sponsored posts, trackers and anti-adblock walls. Zero telemetry.",bg:"Chrome разширение (MV3), което блокира всяка реклама — вкл. видео реклами в YouTube, спонсорирани във FB/IG, тракери и anti-adblock стени. Без телеметрия."}},
+            {name:"Supreme AdBlock",url:"https://adblock.carbonstealth.eu",tag:"PRIVACY · CHROME",verified:true,store:"https://chromewebstore.google.com/detail/supreme-adblock/chbjbiabkgocfbbfhednpbhfeipjcclk",desc:{it:"Estensione Chrome (MV3) che blocca la pubblicità — annunci video YouTube, sponsorizzati FB/IG, tracker e muri anti-adblock. Nessuna telemetria.",en:"Chrome extension (MV3) that blocks ads — YouTube video ads, FB/IG sponsored posts, trackers and anti-adblock walls. Zero telemetry.",bg:"Chrome разширение (MV3), което блокира реклами — вкл. видео реклами в YouTube, спонсорирани във FB/IG, тракери и anti-adblock стени. Без телеметрия."}},
             {name:"Supreme Bot",url:"https://supremebot.carbonstealth.eu",tag:"SAAS · DISCORD",desc:{it:"Bot Discord per ticket e piattaforma SaaS multi-tenant: ticket, moduli di candidatura, pannelli, bot white-label e AI.",en:"Discord ticket bot and multi-tenant SaaS platform: tickets, application forms, panels, white-label bots and AI.",bg:"Discord бот за тикети и multi-tenant SaaS платформа: тикети, формуляри за кандидатстване, панели, white-label ботове и AI."}},
             {name:"FiveM Bulgaria",url:"https://fivembulgaria.carbonstealth.eu",tag:"GAMING · BG",desc:{it:"Tutti i server FiveM RP bulgari in un posto: stato online, giocatori, framework (ESX, QBCore, Qbox), whitelist e Discord. Aggiornamento automatico.",en:"Every Bulgarian FiveM RP server in one place: online status, player count, framework (ESX, QBCore, Qbox), whitelist and Discord. Auto-updating.",bg:"Всички български FiveM RP сървъри на едно място: онлайн статус, брой играчи, рамка (ESX, QBCore, Qbox), whitelist и Discord. Обновява се автоматично."}},
             {name:"Panev Ascensori",url:"https://panevascensori.it",tag:"ASCENSORI · IT",desc:{it:"Staffe brevettate per ascensori: fissaggio regolabile di porte di piano e guide del contrappeso su murature irregolari. Brevetto UIBM, made in Italy.",en:"Patented elevator brackets: adjustable fixing of landing doors and counterweight guides on irregular masonry. UIBM patent, made in Italy.",bg:"Патентовани скоби за асансьори: регулируем монтаж на етажни врати и водачи на противотежестта върху неравна зидария. Патент UIBM, made in Italy."}},
@@ -2316,7 +2301,7 @@ export default function App(){
           <div style={{maxWidth:420,marginBottom:32,border:"1px solid rgba("+CR+",.14)",boxShadow:"0 0 32px rgba("+CR+",.08)",background:"#000",overflow:"hidden"}}>
             <img src="/brand/cs-poster.webp" alt="Carbon Stealth VCC — design, development, performance" width={1024} height={1024} loading="lazy" decoding="async" style={{display:"block",width:"100%",height:"auto"}}/>
           </div>
-          {[[t("stat_1"),"50+"],[t("stat_2"),"14"],[t("stat_3"),"IT \u00b7 EN \u00b7 BG"],[t("stat_4"),"0"]].map(function(item,i){
+          {[[t("stat_1"),"35"],[t("stat_2"),"14"],[t("stat_3"),"IT \u00b7 EN \u00b7 BG"],[t("stat_4"),"0"]].map(function(item,i){
             return <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",padding:"14px 0",borderBottom:"1px solid rgba(245,245,240,.08)"}}>
               <span style={{fontSize:9,letterSpacing:".25em",textTransform:"uppercase",color:"#ddd"}}>{item[0]}</span>
               <DrumNumber value={item[1]} style={{fontFamily:HEAD,fontWeight:900,fontSize:i===3?"2rem":"1.4rem",letterSpacing:"-.02em",color:i===3?C:"#C9D1D6"}}/></div>})}
@@ -2488,7 +2473,6 @@ export default function App(){
             })}
             <div style={{marginTop:16,display:"flex",flexWrap:"wrap",gap:"6px 12px",whiteSpace:"nowrap"}}>
               <span style={{fontSize:8,color:"#ccc",letterSpacing:".15em"}}>SSL {lang==="it"?"PROTETTO":lang==="bg"?"\u0417\u0410\u0429\u0418\u0422\u0415\u041D":"SECURED"}</span>
-              <span style={{fontSize:8,color:"#ccc",letterSpacing:".15em"}}>99.9% UPTIME</span>
               <a href="/status/" style={{fontSize:8,color:C,letterSpacing:".15em",textDecoration:"none",cursor:"none"}}>{"\u25CF"} {lang==="it"?"STATO LIVE":lang==="bg"?"\u0421\u0422\u0410\u0422\u0423\u0421 \u041D\u0410 \u0416\u0418\u0412\u041E":"LIVE STATUS"} {"\u2192"}</a>
             </div>
           </div>
@@ -2567,21 +2551,11 @@ export default function App(){
 
       {/* ═══ FLOATING WHATSAPP CTA (conversion) ═══ */}
       <a href="https://wa.me/393792969699" target="_blank" rel="noopener" aria-label="WhatsApp" className="cs-wa"
-        style={{position:"fixed",right:"clamp(16px,3vw,28px)",bottom:cookieOk?"clamp(16px,3vw,28px)":"92px",zIndex:99998,width:56,height:56,borderRadius:"50%",background:"#25D366",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 6px 24px rgba(37,211,102,.35)",transition:"transform .18s "+EASE}}
+        style={{position:"fixed",right:"clamp(16px,3vw,28px)",bottom:"clamp(16px,3vw,28px)",zIndex:99998,width:56,height:56,borderRadius:"50%",background:"#25D366",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 6px 24px rgba(37,211,102,.35)",transition:"transform .18s "+EASE}}
         onMouseEnter={function(e){e.currentTarget.style.transform="scale(1.08)"}} onMouseLeave={function(e){e.currentTarget.style.transform="scale(1)"}}>
         <svg width="30" height="30" viewBox="0 0 32 32" fill="#fff" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.1.6 4.1 1.6 5.9L4 29l8.3-1.6c1.7.9 3.6 1.4 5.7 1.4 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7.7.7-3.6-.2-.4c-1-1.6-1.5-3.4-1.5-5.3 0-5.5 4.5-9.9 10-9.9s10 4.4 10 9.9-4.5 10.2-9.9 10.2zm5.5-7.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.2-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5-.1-.2-.7-1.7-1-2.3-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.3 5.2 4.6.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.6-.4z"/></svg>
       </a>
 
-      {/* ═══ COOKIE CONSENT BANNER — GDPR ═══ */}
-      {!cookieOk && <div style={{position:"fixed",bottom:0,left:0,right:0,zIndex:99999,background:"rgba(0,0,0,.97)",borderTop:"1px solid rgba("+CR+",.2)",padding:"16px 20px",display:"flex",flexWrap:"wrap",gap:12,alignItems:"center",justifyContent:"space-between"}}>
-        <div style={{flex:1,minWidth:280}}>
-          <p style={{fontSize:12,color:"#ccc",lineHeight:1.7,margin:0}}>{t("cookie_text")} <a href={lang==="bg"?"/bg/cookie/":lang==="en"?"/en/cookie/":"/cookie/"} style={{color:C,textDecoration:"none"}}>{t("cookie_more")}</a></p>
-        </div>
-        <div style={{display:"flex",gap:8}}>
-          <div {...kb(rejectCookies,t("cookie_reject"))} style={{padding:"8px 20px",border:"1px solid rgba("+CR+",.4)",background:"rgba("+CR+",.1)",color:C,fontSize:11,letterSpacing:".15em",cursor:"pointer",minHeight:24}}>{t("cookie_reject")}</div>
-          <div {...kb(acceptCookies,t("cookie_accept"))} style={{padding:"8px 20px",border:"1px solid rgba("+CR+",.4)",background:"rgba("+CR+",.1)",color:C,fontSize:11,letterSpacing:".15em",cursor:"pointer",minHeight:24}}>{t("cookie_accept")}</div>
-        </div>
-      </div>}
 
     </div>);
 }
