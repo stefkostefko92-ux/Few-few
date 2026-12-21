@@ -130,7 +130,7 @@ Deploy, live-patch, and troubleshooting are documented in
   — part of this product's quality gate, together with `php -l api/*.php server/*.php`
   and the build.
 - SMTP goes through Gmail via `api/smtp-local.php` (git-ignored) + the dependency-free
-  `api/smtp-native.php`. Needs a Google **App Password**. Hetzner blocks port 25.
+  `api/smtp-native.php`. Needs a Google **App Password**. Outbound port 25 is not used (many VPS hosts block it) — 587/465 only. The server is at **netcup** (EU), not Hetzner.
 - Users often want **no-download live patches**: apply via pasted shell commands
   (`base64 | tar` extract, `sed` on nginx, idempotent `python3` on static HTML), then
   ALWAYS commit the same change to the repo so the next deploy keeps it.

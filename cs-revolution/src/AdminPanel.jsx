@@ -642,7 +642,7 @@ function Panel({ me, onSignedOut }) {
   }
 
   function viewSystem() {
-    const it = [["IP на сървъра", server.server_ip], ["Доставчик", "Hetzner · NBG1"], ["ОС", server.os], ["Nginx", server.nginx_version], ["PHP", server.php_version], ["Сертификат", server.ssl_issuer],
+    const it = [["IP на сървъра", server.server_ip], ["Доставчик", "netcup (ЕС)"], ["ОС", server.os], ["Nginx", server.nginx_version], ["PHP", server.php_version], ["Сертификат", server.ssl_issuer],
       ["Валиден до", (server.ssl_expires || "…") + (server.ssl_days ? " · " + server.ssl_days + " дни" : "")], ["TLS", server.tls_version], ["Натоварване", server.load], ["Памет", (server.memory_pct || 0) + "%"], ["Диск", (server.disk_pct || 0) + "%"], ["Процеси", server.processes]];
     const sslWarn = (server.ssl_days || 99) < 21;
     return (
