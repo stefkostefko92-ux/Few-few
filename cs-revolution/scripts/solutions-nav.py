@@ -2,10 +2,10 @@
 """Новата структура (доклад SEO/GEO/AEO, 22.11.2026, §3) върху всички статични страници. Идемпотентно.
 
 1. Едно и също меню навсякъде (14 варианта → 1): HOME · SOLUZIONI ▾ · SETTORI · CASI STUDIO · PREZZI ·
-   CHI SIAMO · CONTATTI. „Soluzioni“ води към хъба и отваря четирите направления (CSS :hover/:focus-within,
+   CHI SIAMO · CONTATTI. „Soluzioni“ води към хъба и отваря петте направления (CSS :hover/:focus-within,
    без JS; на телефон са в отвореното меню). Логото (първата връзка в <nav>) не се пипа.
 2. Всяка страница на услуга казва към кое направление принадлежи („Fa parte di …“) под заглавието.
-3. Статичните начални /en/ и /bg/: H1 с новото обещание и блок „Решения“ (трите водещи направления,
+3. Статичните начални /en/ и /bg/: H1 с новото обещание и блок „Решения“ (трите водещи направления + AI,
    доказателства, браншове) преди услугите; игрите — тясна лента преди контактите.
 
 Пуска се от cs-revolution/ след генераторите и rebrand-static.py, преди static-theme.py.
@@ -86,8 +86,8 @@ GAMES_RX = re.compile(r"<!--cs-games-->.*?<!--/cs-games-->\n?", re.S)
 def home_block(lang):
     t, u = HOME_TXT[lang], L[lang]["u"]
     cards = ""
-    for d in DIRS[:3]:
-        proj = " · ".join(sol.name_of(k, lang) for k in d["proofs"][:3])
+    for d in DIRS[:4]:  # трите водещи + AI (без игрите — те са тясната лента)
+        proj = " · ".join(sol.name_of(k, lang) for k in d["proofs"][:3]) or d["badge"][lang]
         cards += (f'<div class="card"><h3><a href="{URL(lang, d)}">{d["names"][lang]}</a></h3>'
                   f'<p>{d["t"][lang]["promise"]}</p><span class="price">{proj}</span></div>')
     return (f'<!--cs-solutions--><h2>{t["h2"]}</h2>\n<div class="grid">{cards}</div>\n'

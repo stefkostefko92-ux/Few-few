@@ -1,6 +1,6 @@
 # Carbon Stealth VCC
 
-> Digital solutions agency based in Bobov Dol, Bulgaria. Specializing in web development, ERP systems, mobile applications, game development, IoT/embedded systems, and SEO/AEO optimization.
+> Digital solutions agency based in Bobov Dol, Bulgaria. Specializing in web development, ERP systems, mobile applications, game development, IoT/embedded systems, AI agents and SEO/AEO optimization.
 
 ## About
 
@@ -16,9 +16,9 @@
 **Phone (Bulgaria):** +359 877 414 874
 **Website:** https://carbonstealth.eu
 
-## Solutions (four areas)
+## Solutions (five areas)
 
-The services are grouped in four areas; the first two are the main focus.
+The services are grouped in five areas; the first two are the main focus.
 Overview: https://carbonstealth.eu/soluzioni/ · https://carbonstealth.eu/en/solutions/ · https://carbonstealth.eu/bg/resheniya/
 
 1. **Business software** — custom ERP, management software and API integrations. Projects: ERP Ascensori (production, warehouse, invoicing, 7 access levels), Rilievi Impianti (lift survey sheets that fill in manufacturers' order forms), Fakturist (Bulgarian e-invoicing, EN 16931 XML).
@@ -27,7 +27,9 @@ Overview: https://carbonstealth.eu/soluzioni/ · https://carbonstealth.eu/en/sol
    - https://carbonstealth.eu/soluzioni/tecnologia-industriale/ · https://carbonstealth.eu/en/solutions/industrial-technology/ · https://carbonstealth.eu/bg/resheniya/industrialni-tehnologii/
 3. **Websites and e-commerce** — websites, online stores, mobile apps, SEO/GEO/AEO, at public prices (see Pricing).
    - https://carbonstealth.eu/soluzioni/siti-ecommerce/ · https://carbonstealth.eu/en/solutions/websites-ecommerce/ · https://carbonstealth.eu/bg/resheniya/saytove-i-magazini/
-4. **Games and interactive** — real-time multiplayer browser games with server-side rules. Projects: Nexus Dominion, FiveM Bulgaria.
+4. **Artificial intelligence** — AI agents for customer support and technical support with sources, AI on websites, a private LLM (Qwen 4) on our own server in the EU for data that must not leave, and security testing. We work with 35 specialized AI agents organised in 10 squads, with cybersecurity first; a person always makes the final decision. For complex tasks we use Claude through Google Vertex AI in the EU region. Claude is a trademark of Anthropic and Qwen of Alibaba Cloud; we use their models and are not official partners.
+   - https://carbonstealth.eu/soluzioni/intelligenza-artificiale/ · https://carbonstealth.eu/en/solutions/artificial-intelligence/ · https://carbonstealth.eu/bg/resheniya/izkustven-intelekt/
+5. **Games and interactive** — real-time multiplayer browser games with server-side rules. Projects: Nexus Dominion, FiveM Bulgaria.
    - https://carbonstealth.eu/soluzioni/game-interattivo/ · https://carbonstealth.eu/en/solutions/games-interactive/ · https://carbonstealth.eu/bg/resheniya/igri-i-interaktiv/
 
 ## Services
