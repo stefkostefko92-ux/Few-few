@@ -2615,6 +2615,51 @@ adblock_indexnow_key() {
   INKEY="$key"
 }
 
+# Ежедневните филтри: генераторът, таймерът и подписването (deploy/adblock-filters/). Работното копие е в
+# /opt/adblock-filters, не в release: таймерът тича и след като старите release-и се изчистят. Връща 0 само
+# ако точно генерираният файл е публикуван с подпис; иначе deploy_adblock продължава по стария път.
+# Услугата подписва с ключа по подразбиране; друг ключ се задава на ръка в /etc/default/adblock-filters.
+adblock_live_filters() {
+  local a="$SRC/adblock" u="$SRC/deploy/adblock-filters" app="${ADBLOCK_FILTERS_APP:-/opt/adblock-filters}" started=1 timer=1
+  [ -d "$u" ] && [ -f "$a/tools/live_filters.mjs" ] || return 1
+  command -v systemctl >/dev/null && command -v node >/dev/null || { warn "adblock: няма node или systemd на хоста — филтрите не се обновяват всеки ден."; return 1; }
+  rm -rf "$app.new" || return 1
+  mkdir -p "$app.new/tools" "$app.new/lib" "$app.new/scriptlets" "$app.new/server" "$app.new/rules" || return 1
+  cp "$a/manifest.json" "$a/background.js" "$app.new/" || return 1
+  cp "$a/tools/live_filters.mjs" "$app.new/tools/" || return 1
+  cp "$a/lib/abp2dnr.js" "$app.new/lib/" || return 1
+  cp "$a/scriptlets/policy.js" "$app.new/scriptlets/" || return 1
+  cp "$a/server/filters.json" "$app.new/server/" || return 1
+  cp "$a"/rules/*.json "$app.new/rules/" || return 1
+  chown -R root:root "$app.new" || return 1
+  chmod -R u=rwX,go=rX "$app.new" || return 1
+  # спрян на ръка таймер (откатът в deploy/README.md) остава спрян и след следващия деплой
+  if [ -f /etc/systemd/system/adblock-filters.timer ] && ! systemctl is-enabled --quiet adblock-filters.timer; then timer=0; fi
+  install -m 755 "$u/publish.sh" /usr/local/sbin/adblock-filters-publish || return 1
+  install -m 644 "$u/adblock-filters.service" /etc/systemd/system/adblock-filters.service || return 1
+  install -m 644 "$u/adblock-filters.timer" /etc/systemd/system/adblock-filters.timer || return 1
+  if [ ! -f /etc/default/adblock-filters ]; then printf 'ADBLOCK_WWW=%s\n' "$ADBLOCK_WWW" > /etc/default/adblock-filters || return 1; fi
+  rm -rf "$app.old" || return 1
+  if [ -d "$app" ]; then mv "$app" "$app.old" || return 1; fi
+  mv "$app.new" "$app" || return 1
+  rm -rf "$app.old"
+  systemctl daemon-reload || return 1
+  if [ "$timer" = 1 ]; then systemctl enable --now adblock-filters.timer >/dev/null 2>&1 || warn "adblock: adblock-filters.timer не тръгна"
+  else warn "adblock: adblock-filters.timer е спрян на ръка — оставям го спрян; филтрите се обновяват само при деплой."; fi
+  # restart, не start: ако таймерът тъкмо я е пуснал, start само би изчакал пуск със старите ръчни полета.
+  systemctl restart adblock-filters.service || started=0
+  # Истината е публикуваният файл: услугата е failed и когато листите не са се свалили, а ръчните полета са минали.
+  if cmp -s /var/lib/adblock-filters/filters.json "$ADBLOCK_WWW/filters.json" \
+     && node "$app/tools/live_filters.mjs" --check "$ADBLOCK_WWW/filters.json" --sig "$ADBLOCK_WWW/filters.json.sig"; then
+    [ "$started" = 1 ] || warn "adblock: листите не се обновиха — journalctl -u adblock-filters -n 20"
+    return 0
+  fi
+  journalctl -u adblock-filters -n 8 --no-pager 2>/dev/null | sed 's/^/    /' || true
+  return 1
+}
+# Версията във filters.json (0, ако я няма).
+adblock_filters_version() { local v; v="$(sed -n 's/^ *"version": *\([0-9][0-9]*\).*/\1/p' "$1" 2>/dev/null | head -n1 || true)"; echo "${v:-0}"; }
+
 deploy_adblock() {
   local d="$SRC/adblock/server"
   [ -d "$d" ] || { warn "Няма adblock/server/ в архива — пропускам."; return; }
@@ -2685,7 +2730,16 @@ deploy_adblock() {
   # (disableRequestFlags). Затова: подписваме в staging и публикуваме двойката
   # чак след успешен подпис; без ключ или при провал СТАРАТА (съвпадаща) двойка
   # остава на място. Ключът живее САМО на сървъра (adblock/server/README.md).
-  if [ -f "$d/filters.json" ]; then
+  # Обичайният път е услугата adblock-filters (домейните от листите + ръчните полета от репото, два пъти на ден);
+  # файлът от репото се публикува направо само без нея и никога върху по-нова версия — разширенията помнят
+  # последната видяна и отказват по-стара.
+  local daily=1
+  adblock_live_filters || { daily=0; deploy_failed=1; warn "adblock: ежедневните филтри НЕ работят — публикувам по стария път (само файла от репото)."; }
+  if [ "$daily" = 1 ]; then
+    ok "adblock: filters.json версия $(adblock_filters_version "$ADBLOCK_WWW/filters.json") е публикуван с подпис; обновява се два пъти на ден (adblock-filters.timer)"
+  elif [ "$(adblock_filters_version "$ADBLOCK_WWW/filters.json")" -gt "$(adblock_filters_version "$d/filters.json")" ]; then
+    warn "adblock: публикуваната версия $(adblock_filters_version "$ADBLOCK_WWW/filters.json") остава — файлът от репото е по-стар. Виж: journalctl -u adblock-filters -n 20"
+  elif [ -f "$d/filters.json" ]; then
     local stage; stage="$(mktemp -d)"
     cp "$d/filters.json" "$stage/filters.json"
     if [ -f "$ADBLOCK_SIGNING_KEY" ] \
