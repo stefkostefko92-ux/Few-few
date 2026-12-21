@@ -12,6 +12,7 @@ header('X-Content-Type-Options: nosniff');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') exit(0);
 require_once __DIR__.'/_auth.php';
+require_once __DIR__.'/_retention.php';
 
 // ═══ UTILS ═══
 function jsonOut($data, $code = 200) {
@@ -423,21 +424,17 @@ if ($action === 'analyze') {
     $consent = !empty($input['consent']) && $input['consent'] === true;
     if ($consent) {
         $logPath = cs_log_dir() . '/scans.log';
-        if (!file_exists(dirname($logPath))) @mkdir(dirname($logPath), 0755, true);
         $logEntry = [
             'ts' => date('c'),
             'url' => $url,
             'host' => $host,
             'perf_mobile' => $result['psi_mobile']['performance'] ?? null,
             'seo_mobile' => $result['psi_mobile']['seo'] ?? null,
-            'ip' => cs_client_ip(),
-            'ua' => substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 200),
             'consent' => true,
             'ab_variant' => $input['ab_variant'] ?? null,
         ];
-        $sNew = !file_exists($logPath);
-        @file_put_contents($logPath, json_encode($logEntry) . "\n", FILE_APPEND | LOCK_EX);
-        if ($sNew) @chmod($logPath, 0600);   // IP + UA — owner only
+        cs_log_append($logPath, $logEntry);   // без IP и браузър — така пише до отметката за съгласие
+        cs_retention_daily();
     }
 
     jsonOut($result);
@@ -467,13 +464,10 @@ if ($action === 'lead') {
         'email' => $email,
         'phone' => $phone,
         'tested_url' => $testedUrl,
-        'message' => substr($message, 0, 500),
-        'ip' => cs_client_ip(),
-        'ua' => substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 200),
+        'message' => mb_substr($message, 0, 500, 'UTF-8'),
     ];
-    $lNew = !file_exists($leadsPath);
-    @file_put_contents($leadsPath, json_encode($leadEntry) . "\n", FILE_APPEND | LOCK_EX);
-    if ($lNew) @chmod($leadsPath, 0600);   // lead PII — owner only
+    cs_log_append($leadsPath, $leadEntry);
+    cs_retention_daily();                  // срокът за пазене (политика, т. 5): api/_retention.php
 
     // Send email notification to info@carbonstealth.eu
     require_once __DIR__ . '/email-templates.php';
