@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Yn dangos wrth bob canlyniad yn Google, Bing a DuckDuckGo faint o dracwyr y mae’r wefan honno’n eu llwytho ar dudalen arferol (data WhoTracks.me). Mae’n gweithio ar y ddyfais hon; does dim byd yn cael ei anfon."
+  },
+  "ytBypassTitle": {
+    "message": "Hysbysebion wedi’u caniatáu ar YouTube tan $1"
+  },
+  "ytBypassText": {
+    "message": "Doedd fideo ddim yn chwarae gyda’r rhwystro ymlaen, felly mae hysbysebion yn chwarae ar YouTube am ychydig. Mae’r rhwystro’n dod yn ôl ohono’i hun."
+  },
+  "ytBypassClipTitle": {
+    "message": "Hysbysebion wedi’u caniatáu ar y fideo hwn tan $1"
+  },
+  "ytBypassClipText": {
+    "message": "Doedd e ddim yn chwarae gyda’r rhwystro ymlaen. Mae’r rhwystro’n aros ymlaen ar gyfer pob fideo arall."
+  },
+  "ytBypassRetry": {
+    "message": "Rhoi cynnig arall nawr"
+  },
+  "opt_ytlog": {
+    "message": "Digwyddiadau YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Beth ddigwyddodd i chwarae YouTube yn ddiweddar (y 50 digwyddiad olaf), wedi’i gadw ar y ddyfais hon yn unig: dim cyfeiriadau, dim teitlau fideo. Os yw clipiau’n stopio llwytho, copïwch nhw i’ch neges atom."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copïo"
+  },
+  "opt_ytlog_empty": {
+    "message": "Dim byd eto."
   }
 }

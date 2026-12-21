@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Toont naast elk resultaat in Google, Bing en DuckDuckGo hoeveel trackers die website op een gemiddelde pagina laadt (gegevens van WhoTracks.me). Werkt op dit apparaat; er wordt niets verzonden."
+  },
+  "ytBypassTitle": {
+    "message": "Advertenties op YouTube toegestaan tot $1"
+  },
+  "ytBypassText": {
+    "message": "Een video wilde niet afspelen met blokkeren aan, dus spelen er een tijdje advertenties op YouTube. Het blokkeren komt vanzelf terug."
+  },
+  "ytBypassClipTitle": {
+    "message": "Advertenties bij deze video toegestaan tot $1"
+  },
+  "ytBypassClipText": {
+    "message": "Hij wilde niet afspelen met blokkeren aan. Voor alle andere video’s blijft het blokkeren aan."
+  },
+  "ytBypassRetry": {
+    "message": "Nu opnieuw proberen"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-gebeurtenissen"
+  },
+  "opt_ytlog_desc": {
+    "message": "Wat er de laatste tijd met afspelen op YouTube is gebeurd (de laatste 50 gebeurtenissen), alleen op dit apparaat bewaard: geen adressen, geen videotitels. Laden clips niet meer, kopieer ze dan in je bericht aan ons."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopiëren"
+  },
+  "opt_ytlog_empty": {
+    "message": "Nog niets."
   }
 }

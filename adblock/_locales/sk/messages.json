@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Vo výsledkoch Google, Bing a DuckDuckGo ukazuje pri každom webe, koľko sledovačov načíta na priemernej stránke (údaje WhoTracks.me). Funguje v tomto zariadení; nič sa neodosiela."
+  },
+  "ytBypassTitle": {
+    "message": "Reklamy na YouTube povolené do $1"
+  },
+  "ytBypassText": {
+    "message": "Video sa pri zapnutom blokovaní neprehralo, preto sa na YouTube chvíľu zobrazujú reklamy. Blokovanie sa vráti samo."
+  },
+  "ytBypassClipTitle": {
+    "message": "Reklamy pri tomto videu povolené do $1"
+  },
+  "ytBypassClipText": {
+    "message": "Pri zapnutom blokovaní sa neprehralo. Pri všetkých ostatných videách zostáva blokovanie zapnuté."
+  },
+  "ytBypassRetry": {
+    "message": "Skúsiť znova"
+  },
+  "opt_ytlog": {
+    "message": "Udalosti YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Čo sa v poslednom čase dialo s prehrávaním na YouTube (posledných 50 udalostí), uložené len v tomto zariadení: bez adries a bez názvov videí. Ak sa videá prestanú načítavať, skopírujte ich do správy pre nás."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopírovať"
+  },
+  "opt_ytlog_empty": {
+    "message": "Zatiaľ nič."
   }
 }

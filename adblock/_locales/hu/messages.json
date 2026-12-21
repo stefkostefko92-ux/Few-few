@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "A Google, a Bing és a DuckDuckGo minden találata mellett megmutatja, hány nyomkövetőt tölt be az adott webhely egy átlagos oldalon (WhoTracks.me-adatok). Ezen az eszközön működik; semmit sem küld el."
+  },
+  "ytBypassTitle": {
+    "message": "A YouTube-on $1-ig engedélyezve vannak a hirdetések"
+  },
+  "ytBypassText": {
+    "message": "Egy videó nem indult el bekapcsolt blokkolással, ezért egy ideig hirdetések jelennek meg a YouTube-on. A blokkolás magától visszatér."
+  },
+  "ytBypassClipTitle": {
+    "message": "Ebben a videóban $1-ig engedélyezve vannak a hirdetések"
+  },
+  "ytBypassClipText": {
+    "message": "Bekapcsolt blokkolással nem indult el. Az összes többi videónál a blokkolás bekapcsolva marad."
+  },
+  "ytBypassRetry": {
+    "message": "Próbáld újra most"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-események"
+  },
+  "opt_ytlog_desc": {
+    "message": "Mi történt mostanában a YouTube-lejátszással (az utolsó 50 esemény), csak ezen az eszközön tárolva: címek és videócímek nélkül. Ha a videók nem töltődnek be, másold őket a nekünk írt üzenetedbe."
+  },
+  "opt_ytlog_copy": {
+    "message": "Másolás"
+  },
+  "opt_ytlog_empty": {
+    "message": "Még semmi."
   }
 }

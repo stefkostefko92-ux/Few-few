@@ -965,5 +965,41 @@
   "opt_search_trackers_sub": {
     "message": "Shows next to each Google, Bing and DuckDuckGo result how many trackers that site loads on an average page (WhoTracks.me data). It works on this device; nothing is sent.",
     "description": "Settings: what the toggle does. Google, Bing, DuckDuckGo and WhoTracks.me are names, do not translate them."
+  },
+  "ytBypassTitle": {
+    "message": "Ads allowed on YouTube until $1",
+    "description": "Popup card title while ads are allowed on YouTube (the bypass). $1 is a clock time such as 14:32. YouTube is a name, do not translate it."
+  },
+  "ytBypassText": {
+    "message": "A video would not play with blocking on, so ads play on YouTube for a while. Blocking comes back by itself.",
+    "description": "Popup card: why ads play on YouTube for now. YouTube is a name."
+  },
+  "ytBypassClipTitle": {
+    "message": "Ads allowed on this video until $1",
+    "description": "Popup card title while ads are allowed on the one YouTube video that would not play. $1 is a clock time such as 14:32."
+  },
+  "ytBypassClipText": {
+    "message": "It would not play with blocking on. Blocking stays on for every other video.",
+    "description": "Popup card: why ads play on this video, and that the other videos keep their protection."
+  },
+  "ytBypassRetry": {
+    "message": "Try again now",
+    "description": "Popup card button: end the YouTube bypass now and reload the tab."
+  },
+  "opt_ytlog": {
+    "message": "YouTube events",
+    "description": "Settings, Engine health: heading of the YouTube event log."
+  },
+  "opt_ytlog_desc": {
+    "message": "What happened to YouTube playback lately (the last 50 events), kept only on this device: no addresses, no video titles. If clips stop loading, copy them into your message to us.",
+    "description": "Settings: what the YouTube event log is. YouTube is a name."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copy",
+    "description": "Settings: button that copies the YouTube event log to the clipboard."
+  },
+  "opt_ytlog_empty": {
+    "message": "Nothing yet.",
+    "description": "Settings: the YouTube event log has no entries."
   }
 }

@@ -93,6 +93,9 @@ popup/ · options/       UI (popup + настройки; карти „Филт�
                         (receiptOf — веднъж на месец, данните „около“) са същият лист; **най-много една карта на отваряне,
                         отзивът с предимство** (showCard), а reviewDue НЕ гледа признаците (иначе е филтър по мнение) —
                         гейт в tests/cards.test.mjs. „Сподели“ копира чистия адрес на листинга само за CWS инсталация.
+                        **YouTube bypass (6.5.1):** на раздел с YouTube, докато рекламите там са разрешени (`getStats.ytBypass`),
+                        същият лист казва докога + „Try again now“ (`ytBypassEnd` → SW, презарежда раздела); идва след отзива,
+                        но SW не иска отзив на такъв раздел (`reviewAsk` гледа `ytHere`). 6.6.0: `ytBypass.clip` → „…on this video“, само на раздела с този клип. Никога вграден ред — 595 px от 600.
 blocked/                страницата вместо опасен сайт: динамично redirect правило (regexSubstitution →
                         chrome.runtime.getURL — затова е WAR БЕЗ use_dynamic_url), приоритет 2 (под разрешен сайт,
                         пауза и YouTube bypass). „Продължи“ само през SW (`proceedDangerous`: http(s), хост от URLhaus)
@@ -263,8 +266,8 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   състояние (регексът на uBO) се отговаря локално; таймерът 17000 ms (fake buffering) → 17 ms.
   **Без** request флагове по подразбиране (isInlinePlaybackNoAd на watch страница е сигнал);
   filters.json `requestFlags` може да ги пусне, с plain-retry резервата. `youtube_skip` само mute +
-  родния Skip — **никога** 16× (YouTube го брои). Ако YouTube все пак откаже, bypass-ът (6 ч) маха
-  и `sa-youtube`, и scriptlet-ите от YouTube страниците.
+  родния Skip — **никога** 16× (YouTube го брои). Ако YouTube все пак откаже, bypass-ът маха
+  и `sa-youtube`, и scriptlet-ите — от 6.6.0 само от страниците на отказания клип (виж „Bypass по клип“).
 - **YouTube 5.7 (флагнат клиент: вшита реклама, отказ, 0x0, изкуствено забавяне).** По метода на поддръжниците на uBO,
   като НАШ код в `youtube_main.js` (само www.youtube.com, не за Premium): реклама, вшита в потока („SSAP, AD“ в
   `getStatsForNerds`) → `seekTo` до края ѝ през API-то на плейъра — единственото позволено превъртане, и никога ако
@@ -282,8 +285,8 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   махат след 2 s игра — `push` е най-горещата функция на страницата. Списъкът с форми е по клип. Всеки опит праща `tbab-yt-retry` на документа
   (родният dispatchEvent, взет преди страницата) → `youtube_skip` рестартира часовника си (25 s спиране и 8 s
   Playback ID; най-много 1/s и 20 на страница): bypass-ът е само след изчерпани опити. **6.2.3:** засядане и Playback ID са „два удара“ (първият е един обикновен
-  reload, вторият в 3 мин → bypass); bypass по засядане е **30 мин** (`reason:"stall"`, `YT_BYPASS_STALL_MS`, отделен
-  брояч до 12), Playback ID/enforcement — 6 ч; скрит таб не е засядане. Отказ завършва с
+  reload, вторият в 3 мин → bypass); bypass по засядане е **30 мин** (`reason:"stall"`, отделен
+  брояч до 12), колко и докъде за другите — „Bypass по клип“; скрит таб не е засядане. Отказ завършва с
   един опит „както е“; засядане — с формите и после заявки както са, без нов опит. След опит в плейлист плейлистът се връща.
   **Вграденият `ytInitialPlayerResponse` (пълно зареждане)** го чисти `youtube_main` при присвояване (неприсвоен
   капан се маха при DOMContentLoaded) — правилата на uBO
@@ -293,6 +296,36 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   `youtube.noShapes` / `youtube.noSsapJump` (булеви). **Изключение от „никога googlevideo“:** само фалшивата заявка с
   `expire` в миналото — динамично правило 69998 от днешната дата (`fakeGvRule`, опреснява се на 12 ч), НИКОГА фиксиран
   регекс (този на uBO хваща истински заявки от януари 2027); RE2 има 2 KB лимит — `tests/ytrules.test.mjs`.
+- **Bypass по клип (6.6.0) — рекламата ПРЕДИ клипа.** До 6.5.1 един провален клип пускаше рекламите във всеки YouTube раздел
+  за 30 мин–6 ч. Сега `ytBypassStep(reason, clip, past, again, now)` в SW решава колко широко: първи отказ → само този клип,
+  30 мин; същият клип пак, без id или още един до час (засядане — още два) → целият YouTube 30 мин; трети отказ за 6 ч →
+  6 ч (засядане — никога). Storage: `ytBypassUntil`, `ytBypassReason`, `ytBypassClips` (id-та, САМО докато трае; празно = целият
+  YouTube), `ytBypassPast` (часове, ≤ 20, без id). Клипът се изключва с `excludeMatches` (`ytClipPatterns` — шаблоните на Chrome
+  покриват и query-то) и правило 70000 с `regexFilter` + `isUrlFilterCaseSensitive` (id-тата различават главни/малки).
+  Решава адресът, с който документът е ЗАРЕДЕН: `youtube_skip` (`leftCleanPage`) презарежда веднъж при следващ клип в чист
+  документ и при връщане към bypass-натия клип в защитен. Клип, който засяда и чист → `ytBypassFailed` (само reason stall): bypass-ът
+  пада (от няколко клипа — само този), 30 мин клипът не се пипа, и при диалога на YouTube. Засядане и Playback ID се гледат само на
+  адрес с клип: визуализация на началната страница не отваря нищо. Бележките в `sessionStorage` са `ytps_*` — без наше име, ключовете
+  са видими за страницата (гейт в yt_preroll.test). `syncScriptlets` сменя `excludeMatches` на място (`updateContentScripts`) — разрегистриране +
+  регистриране оставяше другите раздели миг без защита.
+- **Пробила реклама (6.6.0).** `ad-showing` при включена защита → `reload()` на същия клип от `clipAt`, ВЕДНЪЖ на клип
+  (`adTried`); SSAP не се презарежда (границите са на потока). Опитите свършат → `tbab-yt-spent` / `tbab-yt-refused` на документа →
+  `youtube_skip` чака 4 s (не 25) или иска bypass веднага. `youtube_ads.css` не крие `.video-ads`, докато върви реклама (Skip).
+- **Празни рамки (6.6.0).** `sa-youtube` е с `matchOriginAsFallback`: в about:blank/srcdoc/blob рамка скриптът само чете
+  `window.frameElement.contentWindow` → куките слага РОДИТЕЛСКОТО копие (един комплект, една карта за toString). Второ копие
+  в рамката би се видяло. Кука, която чете адрес от обект, го чете ВЕДНЪЖ и праща прочетеното.
+- **Домейните от filters.json са в `liveDomains`, не в `liveConfig` (6.6.0).** `liveConfig` се чете във ВСЯКА рамка (content.js,
+  youtube_loader, youtube_skip) — в него само козметика, YouTube имена, търсачки и броят (`domains`). Нов голям списък → отделен ключ.
+- **Дневник на YouTube (6.5.1).** `storage.local.ytLog` — последните 50 `{t, k, n?, r?}`: вид от затворен списък
+  (`YT_PAGE_EVENTS` от страницата през `ytEvent`; `bypass`/`bypass-end` пише само SW), число (секунди/минути), причина от
+  `YT_BYPASS_REASONS`. **Никога адрес, заглавие, id на клип или текстът на грешката** (носи Playback ID). `ytEvent` — само
+  YouTube рамка, бюджет 30/10 s в SW + `MAX_PAGE_EVENTS` в youtube_skip; записите през една опашка (`ytLogChain`). Не е в
+  `EXPORT_KEYS`; „Reset statistics“ го трие; изброен в PRIVACY.md и server/privacy.html. Показва го options/ytlog.js.
+  `ytBypass` винаги носи `reason` (stall | playback | enforcement); пази се `ytBypassReason` — тази, която е определила края.
+  Всяка промяна на bypass-а (`ytBypass`, `endYtBypass`, `reconcileYtBypass`) — през `ytState` (една опашка): засечени
+  „Try again now“ и нов bypass иначе разминават storage и правило 70000. `endYtBypass("expired")` при `until` в бъдещето
+  само превъоръжава алармата.
+  Гейт: tests/yt_bypass.test.mjs + събитията в tests/youtube.test.mjs.
 - **Невидимост (5.7).** Всяка кука (youtube_main, twitch_main, `cloak` в engine.js) маха своите `chrome-extension://`
   редове от `e.stack` при хвърляне — `Function.prototype.toString.call({})` трябва да хвърля като родния. **Никакви
   обвивки на `appendChild`/`insertBefore`/`append`/`prepend`** в YouTube: под всеки вмъкнат елемент стоеше наш кадър;
@@ -336,7 +369,7 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   сканират целия документ при всяка промяна: само добавените поддървета, промени само на
   текст не струват нищо, една `querySelectorAll` на списък, не на селектор.
 - **Content script ≠ страница на разширението:** SW приема от content script само
-  `smartHit`, `getCosmetic`, `saveCustomSelector`, `ytBypass`, `cookieRejected`; всичко
+  `smartHit`, `getCosmetic`, `saveCustomSelector`, `ytBypass`, `ytBypassFailed`, `ytEvent`, `cookieRejected`, `searchTrackers`; всичко
   друго (вкл. `undoHidden`, `importForeign`, `setAllow` с `minutes`, `siteBlock`, `proceedDangerous`) — само от
   popup/options/report/welcome/blocked
   (`sender.url` на разширението).

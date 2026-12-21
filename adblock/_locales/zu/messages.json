@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Ibonisa eduze komphumela ngamunye we-Google, Bing ne-DuckDuckGo ukuthi leyo sayithi ilayisha abalandeleli abangaki ekhasini elijwayelekile (idatha ye-WhoTracks.me). Isebenza kule divayisi; akukho okuthunyelwayo."
+  },
+  "ytBypassTitle": {
+    "message": "Izikhangiso zivunyelwe ku-YouTube kuze kube ngu-$1"
+  },
+  "ytBypassText": {
+    "message": "Ividiyo ayizange idlale ngesikhathi ukuvimba kuvuliwe, ngakho izikhangiso zizodlala ku-YouTube isikhashana. Ukuvimba kuzobuya ngokwako."
+  },
+  "ytBypassClipTitle": {
+    "message": "Izikhangiso zivunyelwe kule vidiyo kuze kube ngu-$1"
+  },
+  "ytBypassClipText": {
+    "message": "Ayizange idlale ngesikhathi ukuvimba kuvuliwe. Ukuvimba kuhlala kuvuliwe kuwo wonke amanye amavidiyo."
+  },
+  "ytBypassRetry": {
+    "message": "Zama futhi manje"
+  },
+  "opt_ytlog": {
+    "message": "Imicimbi ye-YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Okwenzeke ekudlaleni kwe-YouTube muva nje (imicimbi engama-50 yokugcina), kugcinwe kule divayisi kuphela: awekho amakheli, azikho izihloko zamavidiyo. Uma iziqeshana ziyeka ukulayisha, zikopishele emlayezweni wakho kithi."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopisha"
+  },
+  "opt_ytlog_empty": {
+    "message": "Akukho okwamanje."
   }
 }

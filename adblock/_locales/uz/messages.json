@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google, Bing va DuckDuckGo natijalarining har biri yonida shu sayt oʻrtacha bir sahifada nechta treker yuklashini koʻrsatadi (WhoTracks.me maʼlumotlari). Shu qurilmada ishlaydi; hech narsa yuborilmaydi."
+  },
+  "ytBypassTitle": {
+    "message": "YouTube’da reklamaga $1 gacha ruxsat berilgan"
+  },
+  "ytBypassText": {
+    "message": "Bloklash yoqilganda video ijro etilmadi, shuning uchun bir muddat YouTube’da reklama ko‘rsatiladi. Bloklash o‘zi qaytadi."
+  },
+  "ytBypassClipTitle": {
+    "message": "Bu videoda reklamaga $1 gacha ruxsat berilgan"
+  },
+  "ytBypassClipText": {
+    "message": "Bloklash yoqilganda ijro etilmadi. Boshqa barcha videolar uchun bloklash yoqilgan holda qoladi."
+  },
+  "ytBypassRetry": {
+    "message": "Hozir qayta urinish"
+  },
+  "opt_ytlog": {
+    "message": "YouTube hodisalari"
+  },
+  "opt_ytlog_desc": {
+    "message": "So‘nggi paytda YouTube ijrosida nima bo‘lgani (oxirgi 50 hodisa), faqat shu qurilmada saqlanadi: manzillarsiz, video nomlarisiz. Kliplar yuklanmay qolsa, ularni bizga yozadigan xabaringizga nusxalang."
+  },
+  "opt_ytlog_copy": {
+    "message": "Nusxalash"
+  },
+  "opt_ytlog_empty": {
+    "message": "Hozircha hech narsa yo‘q."
   }
 }

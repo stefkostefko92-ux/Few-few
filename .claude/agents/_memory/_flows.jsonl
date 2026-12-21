@@ -1344,3 +1344,8 @@
 {"t":"handoff","ts":"2026-12-21T06:04:00.978Z","id":"r032fafa6","from":"seo","to":"prevodach","status":"има бележки","run":"05c6889a"}
 {"t":"start","ts":"2026-12-21T06:07:09.373Z","id":"r1b9a16d4","flow":"авто","lead":"pravniyat-razbirach","auto":true}
 {"t":"handoff","ts":"2026-12-21T06:07:09.374Z","id":"r1b9a16d4","from":"pravniyat-razbirach","to":"човек","status":"блокер","run":"e031edfa"}
+{"t":"start","ts":"2026-12-21T11:12:54.575Z","id":"r6b41073b","flow":"авто","lead":"hromadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-21T11:12:54.575Z","id":"r6b41073b","from":"hromadjiyata","to":"човек","status":"има бележки","run":"9ccc0f53"}
+{"t":"start","ts":"2026-12-21T21:31:57.073Z","id":"r352ea028","flow":"авто","lead":"hromadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-21T21:31:57.073Z","id":"r352ea028","from":"hromadjiyata","to":"kodadjiyata","status":"има бележки","run":"994cd062"}
+{"t":"handoff","ts":"2026-12-21T21:46:38.804Z","id":"r352ea028","from":"vps-adjiyata","to":"оркестратор","status":"блокер","run":"49f6e8c6"}

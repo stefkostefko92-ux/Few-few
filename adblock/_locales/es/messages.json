@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Muestra junto a cada resultado de Google, Bing y DuckDuckGo cuántos rastreadores carga ese sitio en una página media (datos de WhoTracks.me). Funciona en este dispositivo; no se envía nada."
+  },
+  "ytBypassTitle": {
+    "message": "Anuncios permitidos en YouTube hasta las $1"
+  },
+  "ytBypassText": {
+    "message": "Un vídeo no se reproducía con el bloqueo activado, así que durante un rato se muestran anuncios en YouTube. El bloqueo vuelve solo."
+  },
+  "ytBypassClipTitle": {
+    "message": "Anuncios permitidos en este vídeo hasta las $1"
+  },
+  "ytBypassClipText": {
+    "message": "No se reproducía con el bloqueo activado. El bloqueo sigue activo en todos los demás vídeos."
+  },
+  "ytBypassRetry": {
+    "message": "Reintentar ahora"
+  },
+  "opt_ytlog": {
+    "message": "Eventos de YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Qué ha pasado últimamente con la reproducción en YouTube (los últimos 50 eventos), guardado solo en este dispositivo: sin direcciones ni títulos de vídeos. Si los vídeos dejan de cargar, cópialos en tu mensaje para nosotros."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copiar"
+  },
+  "opt_ytlog_empty": {
+    "message": "Todavía nada."
   }
 }

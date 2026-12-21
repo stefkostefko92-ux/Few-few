@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Viser ved hvert resultat i Google, Bing og DuckDuckGo, hvor mange trackere webstedet indlæser på en gennemsnitlig side (data fra WhoTracks.me). Det virker på denne enhed; intet sendes."
+  },
+  "ytBypassTitle": {
+    "message": "Annoncer tilladt på YouTube indtil $1"
+  },
+  "ytBypassText": {
+    "message": "En video ville ikke afspille med blokering slået til, så der vises annoncer på YouTube et stykke tid. Blokeringen vender tilbage af sig selv."
+  },
+  "ytBypassClipTitle": {
+    "message": "Annoncer tilladt i denne video indtil $1"
+  },
+  "ytBypassClipText": {
+    "message": "Den ville ikke afspille med blokering slået til. Blokeringen er stadig slået til for alle andre videoer."
+  },
+  "ytBypassRetry": {
+    "message": "Prøv igen nu"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-hændelser"
+  },
+  "opt_ytlog_desc": {
+    "message": "Hvad der er sket med afspilning på YouTube for nylig (de seneste 50 hændelser), gemt kun på denne enhed: ingen adresser, ingen videotitler. Hvis klip holder op med at indlæse, så kopiér dem ind i din besked til os."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopiér"
+  },
+  "opt_ytlog_empty": {
+    "message": "Intet endnu."
   }
 }
