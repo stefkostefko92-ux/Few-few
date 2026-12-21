@@ -8,7 +8,7 @@
  *   php scripts/smtp-test.php you@example.com
  *
  * Prints the full SMTP conversation (SMTPDebug=2) so any register.it /
- * Hetzner issue is visible. Sends to the address you pass, or SMTP_TO.
+ * hosting-provider issue is visible. Sends to the address you pass, or SMTP_TO.
  */
 declare(strict_types=1);
 
