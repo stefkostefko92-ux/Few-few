@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Een video wilde niet afspelen met blokkeren aan, dus spelen er een tijdje advertenties op YouTube. Het blokkeren komt vanzelf terug."
   },
+  "ytBypassClipTitle": {
+    "message": "Advertenties bij deze video toegestaan tot $1"
+  },
+  "ytBypassClipText": {
+    "message": "Hij wilde niet afspelen met blokkeren aan. Voor alle andere video’s blijft het blokkeren aan."
+  },
   "ytBypassRetry": {
     "message": "Nu opnieuw proberen"
   },

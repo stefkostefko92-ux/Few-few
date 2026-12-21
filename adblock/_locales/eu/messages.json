@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Bideo bat ez zen erreproduzitzen blokeoa aktibatuta zegoela, eta horregatik iragarkiak erakusten dira YouTube-n denbora batez. Blokeoa berez itzultzen da."
   },
+  "ytBypassClipTitle": {
+    "message": "Iragarkiak baimenduta bideo honetan $1 arte"
+  },
+  "ytBypassClipText": {
+    "message": "Ez zen erreproduzitzen blokeoa aktibatuta zegoela. Blokeoa aktibatuta dago beste bideo guztietan."
+  },
   "ytBypassRetry": {
     "message": "Saiatu berriro orain"
   },

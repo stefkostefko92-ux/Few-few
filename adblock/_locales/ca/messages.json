@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Un vídeo no es reproduïa amb el bloqueig activat, així que durant una estona es mostren anuncis a YouTube. El bloqueig torna tot sol."
   },
+  "ytBypassClipTitle": {
+    "message": "Anuncis permesos en aquest vídeo fins a les $1"
+  },
+  "ytBypassClipText": {
+    "message": "No es reproduïa amb el bloqueig activat. El bloqueig continua actiu per a tots els altres vídeos."
+  },
   "ytBypassRetry": {
     "message": "Torna-ho a provar ara"
   },

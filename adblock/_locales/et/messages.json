@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Video ei hakanud blokeerimisega mängima, seepärast näidatakse YouTube’is mõnda aega reklaame. Blokeerimine tuleb ise tagasi."
   },
+  "ytBypassClipTitle": {
+    "message": "Reklaamid on selles videos lubatud kuni $1"
+  },
+  "ytBypassClipText": {
+    "message": "See ei hakanud blokeerimisega mängima. Kõigi teiste videote puhul jääb blokeerimine sisse."
+  },
   "ytBypassRetry": {
     "message": "Proovi kohe uuesti"
   },

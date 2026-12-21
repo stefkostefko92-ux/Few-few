@@ -20,6 +20,9 @@ const log = () => mock.store.get("ytLog") || [];
 const until = () => Number(mock.store.get("ytBypassUntil")) || 0;
 const BYPASS_RULE = 70000;
 
+// 6.6.0: за кой клип важи режимът и кога става за целия YouTube — tests/yt_preroll.test.mjs; тук няма id в
+// заявките, тоест режимът е за целия YouTube.
+
 // ---------- 1) режимът пази причината; срокът зависи от нея ----------
 {
   let r = await sendMessage(mock.listeners, { type: "ytBypass", reason: "stall" }, yt);
@@ -31,7 +34,10 @@ const BYPASS_RULE = 70000;
 
   r = await sendMessage(mock.listeners, { type: "ytBypass", reason: "playback" }, yt);
   await settle();
-  ok("Playback ID → 6 h, the longer reason replaces the shorter one", r.ok && until() - Date.now() > 5.9 * 60 * MIN && mock.store.get("ytBypassReason") === "playback");
+  ok("Playback ID the first time → still 30 min (until 6.6.0: 6 h at once)", r.ok && until() - Date.now() <= 30 * MIN);
+  r = await sendMessage(mock.listeners, { type: "ytBypass", reason: "playback" }, yt);
+  await settle();
+  ok("…the third refusal in six hours → 6 h, the longer reason replaces the shorter one", r.ok && until() - Date.now() > 5.9 * 60 * MIN && mock.store.get("ytBypassReason") === "playback");
 
   r = await sendMessage(mock.listeners, { type: "ytBypass", reason: "stall" }, yt);
   await settle();

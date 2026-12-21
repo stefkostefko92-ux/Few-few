@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Video ei toistunut eston ollessa päällä, joten YouTubessa näytetään mainoksia hetken. Esto palaa itsestään."
   },
+  "ytBypassClipTitle": {
+    "message": "Mainokset sallittu tässä videossa klo $1 asti"
+  },
+  "ytBypassClipText": {
+    "message": "Se ei toistunut eston ollessa päällä. Esto pysyy päällä kaikissa muissa videoissa."
+  },
   "ytBypassRetry": {
     "message": "Yritä nyt uudelleen"
   },

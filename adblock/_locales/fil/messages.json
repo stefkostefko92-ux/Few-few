@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Hindi nag-play ang isang video habang naka-on ang pag-block, kaya may mga ad sa YouTube nang ilang sandali. Kusang babalik ang pag-block."
   },
+  "ytBypassClipTitle": {
+    "message": "Pinapayagan ang mga ad sa video na ito hanggang $1"
+  },
+  "ytBypassClipText": {
+    "message": "Hindi ito nag-play habang naka-on ang pag-block. Naka-on pa rin ang pag-block sa lahat ng ibang video."
+  },
   "ytBypassRetry": {
     "message": "Subukan ulit ngayon"
   },

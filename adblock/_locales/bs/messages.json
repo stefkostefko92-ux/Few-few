@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Video se nije htio pokrenuti dok je blokiranje bilo uključeno, pa se na YouTubeu neko vrijeme prikazuju reklame. Blokiranje se vraća samo."
   },
+  "ytBypassClipTitle": {
+    "message": "Reklame u ovom videu dozvoljene do $1"
+  },
+  "ytBypassClipText": {
+    "message": "Nije se htio pokrenuti dok je blokiranje bilo uključeno. Za sve druge videe blokiranje ostaje uključeno."
+  },
   "ytBypassRetry": {
     "message": "Pokušaj ponovo sada"
   },

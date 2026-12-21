@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Một video không phát được khi bật chặn, nên quảng cáo sẽ phát trên YouTube trong một thời gian. Tính năng chặn sẽ tự bật lại."
   },
+  "ytBypassClipTitle": {
+    "message": "Cho phép quảng cáo trong video này đến $1"
+  },
+  "ytBypassClipText": {
+    "message": "Video này không phát được khi bật chặn. Tính năng chặn vẫn bật cho mọi video khác."
+  },
   "ytBypassRetry": {
     "message": "Thử lại ngay"
   },

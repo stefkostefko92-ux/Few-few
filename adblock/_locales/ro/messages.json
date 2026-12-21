@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Un videoclip nu pornea cu blocarea activată, așa că o vreme pe YouTube rulează reclame. Blocarea revine de la sine."
   },
+  "ytBypassClipTitle": {
+    "message": "Reclamele la acest videoclip sunt permise până la $1"
+  },
+  "ytBypassClipText": {
+    "message": "Nu pornea cu blocarea activată. Blocarea rămâne activă pentru toate celelalte videoclipuri."
+  },
   "ytBypassRetry": {
     "message": "Încearcă din nou acum"
   },

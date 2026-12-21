@@ -932,6 +932,12 @@
   "ytBypassText": {
     "message": "Ein Video ließ sich bei aktiver Blockierung nicht abspielen, daher läuft auf YouTube eine Weile Werbung. Die Blockierung kommt von selbst zurück."
   },
+  "ytBypassClipTitle": {
+    "message": "Werbung in diesem Video erlaubt bis $1"
+  },
+  "ytBypassClipText": {
+    "message": "Es ließ sich bei aktiver Blockierung nicht abspielen. Für alle anderen Videos bleibt die Blockierung an."
+  },
   "ytBypassRetry": {
     "message": "Jetzt erneut versuchen"
   },

@@ -806,6 +806,10 @@
   const isYtHost = /(^|\.)youtube(-nocookie)?\.com$/.test(host);
   let noCosmeticsSite = false;
   let ytBypassOn = false;
+  // 6.6.0: the bypass is for the clips that would not play (ytBypassClips), or — none named — for all of YouTube
+  const loadedHref = String(location.href || "");
+  const ytBypassHere = (d) => isYtHost && !!d.ytBypassUntil && d.ytBypassUntil > Date.now() &&
+    (!Array.isArray(d.ytBypassClips) || !d.ytBypassClips.length || d.ytBypassClips.some((c) => loadedHref.includes(c)));
   // Switching cosmetics OFF must also reveal what was already hidden — an open
   // YouTube tab that did not trigger the bypass would otherwise keep its
   // manipulated DOM for the whole window while we claim a clean client.
@@ -839,11 +843,11 @@
   };
 
   chrome.storage?.local.get(
-    ["enabled", "allowlist", "customHidden", "userFilters", "features", "liveConfig", "noCosmetics", "ytBypassUntil"],
+    ["enabled", "allowlist", "customHidden", "userFilters", "features", "liveConfig", "noCosmetics", "ytBypassUntil", "ytBypassClips"],
     (data) => {
       enabled = data.enabled !== false;
       noCosmeticsSite = (data.noCosmetics || []).some(hostMatches);
-      ytBypassOn = isYtHost && !!data.ytBypassUntil && data.ytBypassUntil > Date.now();
+      ytBypassOn = ytBypassHere(data);
       recomputeCosmeticsOff();
       if (cosmeticsOff) gate(false);
       smartEnabled = (data.features || {}).smart !== false;
@@ -892,14 +896,11 @@
         }
       });
     }
-    if (changes.noCosmetics || (isYtHost && changes.ytBypassUntil)) {
+    if (changes.noCosmetics || (isYtHost && (changes.ytBypassUntil || changes.ytBypassClips))) {
       if (changes.noCosmetics) noCosmeticsSite = (changes.noCosmetics.newValue || []).some(hostMatches);
-      if (isYtHost && changes.ytBypassUntil) {
-        const until = changes.ytBypassUntil.newValue;
-        ytBypassOn = !!until && until > Date.now();
-      }
-      recomputeCosmeticsOff();
-      chrome.storage.local.get("allowlist", (d) => {
+      chrome.storage.local.get(["allowlist", "ytBypassUntil", "ytBypassClips"], (d) => {
+        ytBypassOn = ytBypassHere(d || {});
+        recomputeCosmeticsOff();
         allowed = ((d && d.allowlist) || []).some(hostMatches);
         gate(enabled && !allowed && !genericHideHost && !cosmeticsOff);
         if (enabled && !allowed && !cosmeticsOff) hide();

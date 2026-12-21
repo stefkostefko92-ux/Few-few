@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Um vídeo não reproduzia com o bloqueio ativado, por isso durante algum tempo aparecem anúncios no YouTube. O bloqueio volta sozinho."
   },
+  "ytBypassClipTitle": {
+    "message": "Anúncios permitidos neste vídeo até às $1"
+  },
+  "ytBypassClipText": {
+    "message": "Não reproduzia com o bloqueio ativado. O bloqueio continua ativo em todos os outros vídeos."
+  },
   "ytBypassRetry": {
     "message": "Tentar novamente agora"
   },

@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "開啟封鎖時有影片無法播放，因此 YouTube 會暫時播放廣告。封鎖會自動恢復。"
   },
+  "ytBypassClipTitle": {
+    "message": "此影片暫時允許廣告，直到 $1"
+  },
+  "ytBypassClipText": {
+    "message": "開啟封鎖時此影片無法播放。其他所有影片仍維持封鎖。"
+  },
   "ytBypassRetry": {
     "message": "立即重試"
   },

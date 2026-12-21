@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Film nie chciał się odtworzyć przy włączonym blokowaniu, więc przez jakiś czas na YouTube wyświetlają się reklamy. Blokowanie wróci samo."
   },
+  "ytBypassClipTitle": {
+    "message": "Reklamy w tym filmie dozwolone do $1"
+  },
+  "ytBypassClipText": {
+    "message": "Nie chciał się odtworzyć przy włączonym blokowaniu. Dla wszystkich innych filmów blokowanie pozostaje włączone."
+  },
   "ytBypassRetry": {
     "message": "Spróbuj ponownie teraz"
   },

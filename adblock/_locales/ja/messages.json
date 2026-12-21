@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "ブロックがオンの状態で動画が再生されなかったため、しばらくの間 YouTube で広告が再生されます。ブロックは自動的に戻ります。"
   },
+  "ytBypassClipTitle": {
+    "message": "この動画の広告を $1 まで許可中"
+  },
+  "ytBypassClipText": {
+    "message": "ブロックがオンの状態では再生されませんでした。ほかの動画ではブロックはオンのままです。"
+  },
   "ytBypassRetry": {
     "message": "今すぐ再試行"
   },

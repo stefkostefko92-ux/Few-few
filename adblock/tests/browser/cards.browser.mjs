@@ -111,13 +111,17 @@ try {
   await set({ ytBypassUntil: Date.now() + 30 * 60000, ytBypassReason: "stall" });
   p = await popup();
   ok("a running YouTube bypass: no card over another site", (await shown(p)).length === 0);
-  await p.evaluate(() => showYtCard(Date.now() + 30 * 60000)); // what the popup does over a YouTube tab
+  await p.evaluate(() => showYtCard({ until: Date.now() + 30 * 60000, clip: false })); // what the popup does over a YouTube tab
   ok(`…the card over a YouTube tab (${await p.textContent("#ytTitle")})`, (await shown(p)).join() === "ytCard" && /^Ads allowed on YouTube until .+\d/.test(await p.textContent("#ytTitle")));
   await p.click("#ytRetry"); await p.waitForTimeout(800);
   const after = await get(["ytBypassUntil", "ytBypassReason", "ytLog"]);
   ok("„Try again now“ ends the bypass in the service worker and logs it", after.ytBypassUntil === undefined && after.ytBypassReason === undefined &&
     Array.isArray(after.ytLog) && after.ytLog.at(-1).k === "bypass-end" && after.ytLog.at(-1).r === "user");
   ok("…and closes the card", (await shown(p)).length === 0);
+  await p.close();
+  p = await popup();
+  await p.evaluate(() => showYtCard({ until: Date.now() + 30 * 60000, clip: true }));
+  ok(`…a bypass for one clip says so (${await p.textContent("#ytTitle")})`, /^Ads allowed on this video until .+\d/.test(await p.textContent("#ytTitle")) && /every other video/.test(await p.textContent("#ytText")));
   await p.close();
 
   // ---- 6) repair page: „Did it fix the site?“ ----

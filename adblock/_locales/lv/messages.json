@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Ar ieslēgtu bloķēšanu video neatskaņojās, tāpēc kādu laiku YouTube rāda reklāmas. Bloķēšana atgriezīsies pati."
   },
+  "ytBypassClipTitle": {
+    "message": "Reklāmas šajā video atļautas līdz $1"
+  },
+  "ytBypassClipText": {
+    "message": "Ar ieslēgtu bloķēšanu tas neatskaņojās. Visiem pārējiem video bloķēšana paliek ieslēgta."
+  },
   "ytBypassRetry": {
     "message": "Mēģināt vēlreiz tagad"
   },

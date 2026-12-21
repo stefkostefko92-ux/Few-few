@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "En video ville inte spelas upp med blockering på, så det visas annonser på YouTube en stund. Blockeringen kommer tillbaka av sig själv."
   },
+  "ytBypassClipTitle": {
+    "message": "Annonser tillåtna i den här videon till $1"
+  },
+  "ytBypassClipText": {
+    "message": "Den ville inte spelas upp med blockering på. Blockeringen är fortfarande på för alla andra videor."
+  },
   "ytBypassRetry": {
     "message": "Försök igen nu"
   },

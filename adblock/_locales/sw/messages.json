@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Video moja haikucheza uzuiaji ukiwa umewashwa, kwa hivyo matangazo yanacheza kwenye YouTube kwa muda. Uzuiaji unarudi wenyewe."
   },
+  "ytBypassClipTitle": {
+    "message": "Matangazo yameruhusiwa kwenye video hii hadi $1"
+  },
+  "ytBypassClipText": {
+    "message": "Haikucheza uzuiaji ukiwa umewashwa. Uzuiaji unabaki umewashwa kwa video nyingine zote."
+  },
   "ytBypassRetry": {
     "message": "Jaribu tena sasa"
   },

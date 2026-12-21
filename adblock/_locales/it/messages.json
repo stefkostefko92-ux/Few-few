@@ -932,6 +932,12 @@
   "ytBypassText": {
     "message": "Un video non partiva con il blocco attivo, quindi per un po’ su YouTube passano gli annunci. Il blocco torna da solo."
   },
+  "ytBypassClipTitle": {
+    "message": "Annunci consentiti in questo video fino alle $1"
+  },
+  "ytBypassClipText": {
+    "message": "Non partiva con il blocco attivo. Per tutti gli altri video il blocco resta attivo."
+  },
   "ytBypassRetry": {
     "message": "Riprova ora"
   },

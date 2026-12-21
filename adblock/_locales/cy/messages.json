@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Doedd fideo ddim yn chwarae gyda’r rhwystro ymlaen, felly mae hysbysebion yn chwarae ar YouTube am ychydig. Mae’r rhwystro’n dod yn ôl ohono’i hun."
   },
+  "ytBypassClipTitle": {
+    "message": "Hysbysebion wedi’u caniatáu ar y fideo hwn tan $1"
+  },
+  "ytBypassClipText": {
+    "message": "Doedd e ddim yn chwarae gyda’r rhwystro ymlaen. Mae’r rhwystro’n aros ymlaen ar gyfer pob fideo arall."
+  },
   "ytBypassRetry": {
     "message": "Rhoi cynnig arall nawr"
   },

@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Myndband vildi ekki spilast með lokun á, svo auglýsingar spilast á YouTube um stund. Lokunin kemur sjálfkrafa aftur."
   },
+  "ytBypassClipTitle": {
+    "message": "Auglýsingar leyfðar í þessu myndbandi til $1"
+  },
+  "ytBypassClipText": {
+    "message": "Það vildi ekki spilast með lokun á. Lokunin er áfram á fyrir öll önnur myndbönd."
+  },
   "ytBypassRetry": {
     "message": "Reyna aftur núna"
   },

@@ -77,6 +77,10 @@ try {
       document.getElementById("ytTitle").textContent = msg("ytBypassTitle", "11:59 PM");
       document.getElementById("ytCard").hidden = false;
       r.yt = Math.round(document.getElementById("ytCard").getBoundingClientRect().height);
+      // 6.6.0: …and the same card when only this video is let through
+      document.getElementById("ytTitle").textContent = msg("ytBypassClipTitle", "11:59 PM");
+      document.getElementById("ytText").textContent = msg("ytBypassClipText");
+      r.yt = Math.max(r.yt, Math.round(document.getElementById("ytCard").getBoundingClientRect().height));
       return r;
     }, { M, l }) });
   }

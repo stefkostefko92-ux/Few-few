@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Une vidéo ne se lançait pas avec le blocage activé : des publicités passent donc sur YouTube pendant un moment. Le blocage revient tout seul."
   },
+  "ytBypassClipTitle": {
+    "message": "Publicités autorisées sur cette vidéo jusqu’à $1"
+  },
+  "ytBypassClipText": {
+    "message": "Elle ne se lançait pas avec le blocage activé. Le blocage reste actif pour toutes les autres vidéos."
+  },
   "ytBypassRetry": {
     "message": "Réessayer maintenant"
   },

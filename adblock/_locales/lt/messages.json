@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Įjungus blokavimą vaizdo įrašas nepasileido, todėl kurį laiką „YouTube“ rodomos reklamos. Blokavimas grįš savaime."
   },
+  "ytBypassClipTitle": {
+    "message": "Reklamos šiame vaizdo įraše leidžiamos iki $1"
+  },
+  "ytBypassClipText": {
+    "message": "Įjungus blokavimą jis nepasileido. Visiems kitiems vaizdo įrašams blokavimas lieka įjungtas."
+  },
   "ytBypassRetry": {
     "message": "Bandyti dar kartą dabar"
   },

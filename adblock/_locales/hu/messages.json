@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Egy videó nem indult el bekapcsolt blokkolással, ezért egy ideig hirdetések jelennek meg a YouTube-on. A blokkolás magától visszatér."
   },
+  "ytBypassClipTitle": {
+    "message": "Ebben a videóban $1-ig engedélyezve vannak a hirdetések"
+  },
+  "ytBypassClipText": {
+    "message": "Bekapcsolt blokkolással nem indult el. Az összes többi videónál a blokkolás bekapcsolva marad."
+  },
   "ytBypassRetry": {
     "message": "Próbáld újra most"
   },

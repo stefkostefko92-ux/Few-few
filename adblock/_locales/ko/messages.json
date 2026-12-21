@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "차단이 켜진 상태에서 동영상이 재생되지 않아 잠시 YouTube에서 광고가 재생됩니다. 차단은 자동으로 돌아옵니다."
   },
+  "ytBypassClipTitle": {
+    "message": "$1까지 이 동영상의 광고 허용"
+  },
+  "ytBypassClipText": {
+    "message": "차단이 켜진 상태에서 재생되지 않았습니다. 다른 모든 동영상에서는 차단이 계속 켜져 있습니다."
+  },
   "ytBypassRetry": {
     "message": "지금 다시 시도"
   },

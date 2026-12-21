@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "开启拦截时有视频无法播放，因此 YouTube 会暂时播放广告。拦截会自动恢复。"
   },
+  "ytBypassClipTitle": {
+    "message": "此视频暂时允许广告，直到 $1"
+  },
+  "ytBypassClipText": {
+    "message": "开启拦截时此视频无法播放。其他所有视频仍保持拦截。"
+  },
   "ytBypassRetry": {
     "message": "立即重试"
   },

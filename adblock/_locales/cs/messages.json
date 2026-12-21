@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Video se při zapnutém blokování nepřehrálo, proto se na YouTube chvíli zobrazují reklamy. Blokování se vrátí samo."
   },
+  "ytBypassClipTitle": {
+    "message": "Reklamy u tohoto videa povoleny do $1"
+  },
+  "ytBypassClipText": {
+    "message": "Při zapnutém blokování se nepřehrálo. U všech ostatních videí zůstává blokování zapnuté."
+  },
   "ytBypassRetry": {
     "message": "Zkusit znovu"
   },

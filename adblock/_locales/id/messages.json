@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Sebuah video tidak mau diputar saat pemblokiran aktif, jadi iklan diputar di YouTube untuk sementara. Pemblokiran akan kembali dengan sendirinya."
   },
+  "ytBypassClipTitle": {
+    "message": "Iklan diizinkan di video ini hingga $1"
+  },
+  "ytBypassClipText": {
+    "message": "Video ini tidak mau diputar saat pemblokiran aktif. Pemblokiran tetap aktif untuk semua video lainnya."
+  },
   "ytBypassRetry": {
     "message": "Coba lagi sekarang"
   },

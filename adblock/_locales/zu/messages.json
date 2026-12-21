@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Ividiyo ayizange idlale ngesikhathi ukuvimba kuvuliwe, ngakho izikhangiso zizodlala ku-YouTube isikhashana. Ukuvimba kuzobuya ngokwako."
   },
+  "ytBypassClipTitle": {
+    "message": "Izikhangiso zivunyelwe kule vidiyo kuze kube ngu-$1"
+  },
+  "ytBypassClipText": {
+    "message": "Ayizange idlale ngesikhathi ukuvimba kuvuliwe. Ukuvimba kuhlala kuvuliwe kuwo wonke amanye amavidiyo."
+  },
   "ytBypassRetry": {
     "message": "Zama futhi manje"
   },

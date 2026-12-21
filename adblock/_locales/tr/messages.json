@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Engelleme açıkken bir video oynatılmadı, bu yüzden bir süre YouTube’da reklamlar oynatılacak. Engelleme kendiliğinden geri gelir."
   },
+  "ytBypassClipTitle": {
+    "message": "Bu videoda reklamlara $1 saatine kadar izin verildi"
+  },
+  "ytBypassClipText": {
+    "message": "Engelleme açıkken oynatılmadı. Diğer tüm videolarda engelleme açık kalır."
+  },
   "ytBypassRetry": {
     "message": "Şimdi yeniden dene"
   },

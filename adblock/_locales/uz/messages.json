@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Bloklash yoqilganda video ijro etilmadi, shuning uchun bir muddat YouTube’da reklama ko‘rsatiladi. Bloklash o‘zi qaytadi."
   },
+  "ytBypassClipTitle": {
+    "message": "Bu videoda reklamaga $1 gacha ruxsat berilgan"
+  },
+  "ytBypassClipText": {
+    "message": "Bloklash yoqilganda ijro etilmadi. Boshqa barcha videolar uchun bloklash yoqilgan holda qoladi."
+  },
   "ytBypassRetry": {
     "message": "Hozir qayta urinish"
   },

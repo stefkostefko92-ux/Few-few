@@ -7,15 +7,17 @@
   const num = (e) => (typeof e.n === "number" ? e.n : "?");
   const YT_EVENT_TEXT = {
     retry: () => "clip retried in place (next request shape)",
+    "ad-retry": () => "an ad started — the clip was loaded again in place",
     slow: (e) => "clip took " + num(e) + " s to start",
-    "reload-stall": () => "clip did not start for 25 s — page reloaded once",
+    "reload-stall": () => "clip did not start — page reloaded once",
     "reload-error": () => "playback error (Playback ID) — page reloaded once",
     enforce: () => "YouTube's ad-blocker dialog appeared",
     error: () => "playback error with a Playback ID",
     ad: (e) => "an ad got through — muted, " + num(e) + " s",
     "ad-bypass": (e) => "ad during the bypass — " + num(e) + " s",
     bypass: (e) => "bypass on: ads allowed on YouTube for " + num(e) + " min (" + (YT_REASON[e.r] || "unknown") + ")",
-    "bypass-end": (e) => (e.r === "user" ? "bypass ended: “Try again now”" : "bypass ended: time is up"),
+    "bypass-clip": (e) => "bypass on for that one clip, " + num(e) + " min: ads allowed on it, the rest of YouTube stays protected (" + (YT_REASON[e.r] || "unknown") + ")",
+    "bypass-end": (e) => (e.r === "user" ? "bypass ended: “Try again now”" : e.r === "useless" ? "bypass ended: the clip does not start without blocking either" : "bypass ended: time is up"),
   };
   let ytLogLines = [];
 
@@ -30,7 +32,7 @@
       const ul = $("ytLogList");
       ul.textContent = "";
       ytLogLines = [];
-      if (r && r.until) ytLogLines.push("bypass running until " + ytWhen(r.until) + " (" + (YT_REASON[r.reason] || "unknown") + ")");
+      if (r && r.until) ytLogLines.push((r.clip ? "bypass for one clip" : "bypass") + " running until " + ytWhen(r.until) + " (" + (YT_REASON[r.reason] || "unknown") + ")");
       const log = r && Array.isArray(r.log) ? r.log.slice().reverse() : []; // newest first
       for (const e of log) {
         const text = e && typeof e.t === "number" && YT_EVENT_TEXT[e.k] ? YT_EVENT_TEXT[e.k](e) : "";

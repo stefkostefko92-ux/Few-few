@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Një video nuk po luhej me bllokimin aktiv, prandaj për një kohë në YouTube shfaqen reklama. Bllokimi kthehet vetë."
   },
+  "ytBypassClipTitle": {
+    "message": "Reklamat në këtë video lejohen deri në $1"
+  },
+  "ytBypassClipText": {
+    "message": "Nuk po luhej me bllokimin aktiv. Bllokimi mbetet aktiv për të gjitha videot e tjera."
+  },
   "ytBypassRetry": {
     "message": "Provo sërish tani"
   },

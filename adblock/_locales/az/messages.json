@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "Bloklama açıq olanda bir video oynamadı, ona görə də bir müddət YouTube-da reklamlar göstərilir. Bloklama özü geri qayıdır."
   },
+  "ytBypassClipTitle": {
+    "message": "Bu videoda reklamlara $1 qədər icazə verilib"
+  },
+  "ytBypassClipText": {
+    "message": "Bloklama açıq olanda oynamadı. Bütün digər videolarda bloklama açıq qalır."
+  },
   "ytBypassRetry": {
     "message": "İndi yenidən cəhd et"
   },

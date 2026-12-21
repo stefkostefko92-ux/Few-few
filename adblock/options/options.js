@@ -157,7 +157,7 @@ function renderHealth() {
       [L("opt_h_sig", "Update signatures"), h.ed25519 ? "Ed25519 verified (" + h.keys + " key" + (h.keys === 1 ? "" : "s") + ")" : "browser cannot verify Ed25519 — best-effort", h.ed25519],
       [L("opt_h_user", "My filters / allowlist rules"), h.dynamic.user + " / " + h.dynamic.allow, true],
       [L("opt_h_popup", "Popup-ad hosts baked"), String(h.popupHosts), h.popupHosts > 0],
-      [L("opt_h_yt", "YouTube bypass"), h.dynamic.ytBypass ? "ACTIVE (ads allowed on YouTube until it expires)" : "inactive", !h.dynamic.ytBypass],
+      [L("opt_h_yt", "YouTube bypass"), h.dynamic.ytBypass === "clip" ? "ACTIVE for one video that would not play (the rest of YouTube is protected)" : h.dynamic.ytBypass ? "ACTIVE (ads allowed on YouTube until it expires)" : "inactive", !h.dynamic.ytBypass],
       [L("opt_h_danger", "Malware warning page"), !h.malwareOn ? "off (Malware protection is switched off)" : h.dynamic.danger ? "armed for " + h.dynamic.danger.toLocaleString(UI_LANG) + " sites" : "NOT armed", !h.malwareOn || h.dynamic.danger > 0],
     ];
     const c = h.capacity;

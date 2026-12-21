@@ -930,6 +930,12 @@
   "ytBypassText": {
     "message": "’n Video wou nie speel terwyl blokkering aan was nie, daarom speel advertensies vir ’n ruk op YouTube. Blokkering keer vanself terug."
   },
+  "ytBypassClipTitle": {
+    "message": "Advertensies op hierdie video toegelaat tot $1"
+  },
+  "ytBypassClipText": {
+    "message": "Dit wou nie speel terwyl blokkering aan was nie. Blokkering bly aan vir elke ander video."
+  },
   "ytBypassRetry": {
     "message": "Probeer nou weer"
   },
