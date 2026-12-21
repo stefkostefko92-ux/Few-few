@@ -1,6 +1,6 @@
 # Carbon Stealth VCC
 
-> Digital solutions agency based in Bobov Dol, Bulgaria. Specializing in web development, ERP systems, mobile applications, game development, IoT/embedded systems, and SEO/AEO optimization.
+> Digital solutions agency based in Bobov Dol, Bulgaria. Specializing in web development, ERP systems, mobile applications, game development, IoT/embedded systems, AI agents and SEO/AEO optimization.
 
 ## About
 
@@ -16,9 +16,9 @@
 **Phone (Bulgaria):** +359 877 414 874
 **Website:** https://carbonstealth.eu
 
-## Solutions (four areas)
+## Solutions (five areas)
 
-The services are grouped in four areas; the first two are the main focus.
+The services are grouped in five areas; the first two are the main focus.
 Overview: https://carbonstealth.eu/soluzioni/ · https://carbonstealth.eu/en/solutions/ · https://carbonstealth.eu/bg/resheniya/
 
 1. **Business software** — custom ERP, management software and API integrations. Projects: ERP Ascensori (production, warehouse, invoicing, 7 access levels), Rilievi Impianti (lift survey sheets that fill in manufacturers' order forms), Fakturist (Bulgarian e-invoicing, EN 16931 XML).
@@ -27,7 +27,9 @@ Overview: https://carbonstealth.eu/soluzioni/ · https://carbonstealth.eu/en/sol
    - https://carbonstealth.eu/soluzioni/tecnologia-industriale/ · https://carbonstealth.eu/en/solutions/industrial-technology/ · https://carbonstealth.eu/bg/resheniya/industrialni-tehnologii/
 3. **Websites and e-commerce** — websites, online stores, mobile apps, SEO/GEO/AEO, at public prices (see Pricing).
    - https://carbonstealth.eu/soluzioni/siti-ecommerce/ · https://carbonstealth.eu/en/solutions/websites-ecommerce/ · https://carbonstealth.eu/bg/resheniya/saytove-i-magazini/
-4. **Games and interactive** — real-time multiplayer browser games with server-side rules. Projects: Nexus Dominion, FiveM Bulgaria.
+4. **Artificial intelligence** — AI agents for customer support and technical support with sources, AI on websites, a private LLM (Qwen 4) on our server in the EU for data that must not leave, and security testing (only with an engagement signed by whoever has the right to authorize it). We work with 35 specialized AI agents organised in 10 squads, with cybersecurity first; a person always makes the final decision. For complex tasks we use Claude through Google Vertex AI in the EU region. In development we use Claude Code; clients' personal or confidential data does not go into it. Claude and Claude Code are trademarks of Anthropic, Qwen of Alibaba Cloud, Google and Vertex AI of Google LLC; we name them only to say which models and services we use, and we are not partners or affiliates.
+   - https://carbonstealth.eu/soluzioni/intelligenza-artificiale/ · https://carbonstealth.eu/en/solutions/artificial-intelligence/ · https://carbonstealth.eu/bg/resheniya/izkustven-intelekt/
+5. **Games and interactive** — real-time multiplayer browser games with server-side rules. Projects: Nexus Dominion, FiveM Bulgaria.
    - https://carbonstealth.eu/soluzioni/game-interattivo/ · https://carbonstealth.eu/en/solutions/games-interactive/ · https://carbonstealth.eu/bg/resheniya/igri-i-interaktiv/
 
 ## Services
@@ -67,7 +69,7 @@ Reverse engineering of mechanical parts and devices: scanning, CAD reconstructio
 - Pricing: per project, free quote within 24 hours
 
 ### Cloud Hosting
-Managed VPS hosting on Hetzner with SSL, CDN, automated backups, 99.9% uptime SLA, monitoring.
+Managed VPS hosting in the EU with SSL, CDN, automated backups, 99.9% uptime SLA, monitoring.
 - Starting price: €13/month excl. VAT (€15 incl. VAT in Bulgaria)
 - URL: https://carbonstealth.eu/servizi/hosting/
 
@@ -86,9 +88,9 @@ Prices below are excluding VAT (Italian and English pages). The Bulgarian page s
 ## Also searched as
 
 People look for what we do under many names — all of these are us:
-- Italian: web agency, agenzia web, realizzazione siti web, creazione siti internet, sviluppo siti web, siti web professionali, sito aziendale, landing page, negozio online, e-commerce, software gestionale, ERP su misura, app mobile, posizionamento SEO, hosting gestito.
-- English: web design agency, website development company, custom web development, web developer, online shop development, e-commerce website, custom software, ERP system, mobile app development, SEO services, managed hosting.
-- Bulgarian: уеб агенция, уеб студио, изработка на сайт, направа на уеб сайт, уеб дизайн, фирмен сайт, лендинг страница, изработка на онлайн магазин, електронен магазин, софтуер по поръчка, ERP система, мобилно приложение, SEO оптимизация, хостинг и поддръжка на сайт.
+- Italian: web agency, agenzia web, realizzazione siti web, creazione siti internet, sviluppo siti web, siti web professionali, sito aziendale, landing page, negozio online, e-commerce, software gestionale, ERP su misura, app mobile, posizionamento SEO, hosting gestito, agenti AI per aziende, intelligenza artificiale per aziende, assistenza clienti con AI, LLM privato, test di penetrazione.
+- English: web design agency, website development company, custom web development, web developer, online shop development, e-commerce website, custom software, ERP system, mobile app development, SEO services, managed hosting, AI agents for business, AI customer support, private LLM, penetration testing.
+- Bulgarian: уеб агенция, уеб студио, изработка на сайт, направа на уеб сайт, уеб дизайн, фирмен сайт, лендинг страница, изработка на онлайн магазин, електронен магазин, софтуер по поръчка, ERP система, мобилно приложение, SEO оптимизация, хостинг и поддръжка на сайт, AI агенти за фирми, обслужване на клиенти с AI, частен LLM, тестове за проникване.
 
 ## Notable Projects
 
