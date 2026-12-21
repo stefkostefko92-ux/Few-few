@@ -1340,3 +1340,7 @@
 {"t":"handoff","ts":"2026-12-17T17:48:55.942Z","id":"r2a623f1a","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"9da1366f"}
 {"t":"start","ts":"2026-12-17T18:33:24.834Z","id":"rd0d2be82","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-17T18:33:24.834Z","id":"rd0d2be82","from":"kodadjiyata","to":"друг","status":"наред","run":"f16ac24b","toRaw":"Изпитателя"}
+{"t":"start","ts":"2026-12-21T06:04:00.978Z","id":"r032fafa6","flow":"авто","lead":"seo","auto":true}
+{"t":"handoff","ts":"2026-12-21T06:04:00.978Z","id":"r032fafa6","from":"seo","to":"prevodach","status":"има бележки","run":"05c6889a"}
+{"t":"start","ts":"2026-12-21T06:07:09.373Z","id":"r1b9a16d4","flow":"авто","lead":"pravniyat-razbirach","auto":true}
+{"t":"handoff","ts":"2026-12-21T06:07:09.374Z","id":"r1b9a16d4","from":"pravniyat-razbirach","to":"човек","status":"блокер","run":"e031edfa"}
