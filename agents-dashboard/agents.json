@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-12-17",
+    "updated": "2026-12-21",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -13118,7 +13118,7 @@
           "Mozilla web-ext lint — статична проверка (валидна и за Chrome пакети)",
           "chromestatus.com — наличност на API по Chrome milestone"
         ],
-        "lessons": 249
+        "lessons": 250
       },
       "evolution": [
         {
@@ -13522,9 +13522,20 @@
           "date": "2026-12-09",
           "event": "v23.4 — учене",
           "detail": "Научи: content.js toRegex отхвърляше регекс над 200 знака, затова дългият списък „/Sponsored|P… (+15 още)"
+        },
+        {
+          "version": "23.5.0",
+          "date": "2026-12-21",
+          "event": "v23.5 — учене",
+          "detail": "Научи: В adblock/background.js onMessage приема съобщение от content script само ако типът е в…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-21",
+          "type": "learning",
+          "summary": "Научи: „В adblock/background.js onMessage приема съобщение от content script само ако типът е в…\""
+        },
         {
           "date": "2026-12-17",
           "type": "quarantine",
