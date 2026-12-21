@@ -1338,7 +1338,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 941
+        "lessons": 943
       },
       "evolution": [
         {
@@ -2234,9 +2234,20 @@
           "date": "2026-12-17",
           "event": "v89.1 — учене",
           "detail": "Научи: В SupremeDiscordBot анонимизацията при изтриване по искане пише username \"[deleted-user… (+26 още)"
+        },
+        {
+          "version": "89.3.0",
+          "date": "2026-12-21",
+          "event": "v89.3 — учене",
+          "detail": "Научи: При set -e и pipefail присвояване x=\"$(sed … липсващ_файл 2>/dev/null | tr …)\" прекъсва… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-21",
+          "type": "learning",
+          "summary": "Научи: „При set -e и pipefail присвояване x=\"$(sed … липсващ_файл 2>/dev/null | tr …)\" прекъсва…\" (+1 още)"
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
