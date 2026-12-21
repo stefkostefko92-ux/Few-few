@@ -1349,3 +1349,8 @@
 {"t":"start","ts":"2026-12-21T21:31:57.073Z","id":"r352ea028","flow":"авто","lead":"hromadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-21T21:31:57.073Z","id":"r352ea028","from":"hromadjiyata","to":"kodadjiyata","status":"има бележки","run":"994cd062"}
 {"t":"handoff","ts":"2026-12-21T21:46:38.804Z","id":"r352ea028","from":"vps-adjiyata","to":"оркестратор","status":"блокер","run":"49f6e8c6"}
+{"t":"start","ts":"2026-12-21T21:32:22.016Z","id":"re47168d2","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-21T21:32:22.016Z","id":"re47168d2","from":"kodadjiyata","to":"друг","status":"има бележки","run":"338e2e7a","toRaw":"главната сесия"}
+{"t":"handoff","ts":"2026-12-21T21:33:40.028Z","id":"re47168d2","from":"pravniyat-razbirach","to":"човек","status":"има бележки","run":"3d7ba0b6"}
+{"t":"start","ts":"2026-12-21T21:51:14.208Z","id":"rd99a6510","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-21T21:51:14.209Z","id":"rd99a6510","from":"kodadjiyata","to":"друг","status":"има бележки","run":"231d67cb","toRaw":"агента, възложил прегледа"}
