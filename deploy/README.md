@@ -152,6 +152,9 @@ ZIP отпреди месец.
   Health-ът е best-effort HTTPS на публичния адрес — минава едва след като **DNS A/AAAA
   за `adblock.carbonstealth.eu` сочи VPS-а** (ръчна стъпка) и Caddy издаде TLS; провал тук
   е предупреждение, не блокира деплоя. Няма тайни (чисто статично).
+  IndexNow ключът (`adblock/server/indexnow_key.txt`) се публикува на два адреса: `/<ключ>.txt`
+  (keyLocation на автоматичния пинг) и `/indexnow-key.txt` (подразбирането на `tools/seo/indexnow.mjs`,
+  за да мине ръчната команда без `--key-location`). Ключ извън формата на IndexNow не се публикува.
   Само adblock: `sudo bash deploy/adblock-site.sh` — обвивка, която вика същия път с
   `PROJECTS="adblock"` (през `fetch-deploy.sh`, или `autodeploy.sh` при подаден `ARCHIVE=`);
   втора реализация вече няма, защото старата изостана от тази.

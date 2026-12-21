@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (emnyama) noma ekhanyayo"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Gcina izilungiselelo, uhlu lwabavunyelwe nezihlungi kuvumelanisiwe kuyo yonke i-Chrome ongene ngayo ku-akhawunti"
+    "message": "Gcina izilungiselelo, uhlu lwabavunyelwe nezihlungi kuvumelanisiwe kuyo yonke i-$1 ongene ngayo ku-akhawunti"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Isusa izikhangiso zevidiyo ku-YouTube. Kuvale uma amavidiyo engadlali."
@@ -532,7 +532,7 @@
     "message": "Kulandwa ku-$1 uma ukuvula"
   },
   "opt_lists_error": {
-    "message": "I-Chrome yenqabe lokhu kuhlanganiswa kwezinhlu ($1). Vala ezinye."
+    "message": "I-$2 yenqabe lokhu kuhlanganiswa kwezinhlu ($1). Vala ezinye."
   },
   "opt_badge_recommended": {
     "message": "kunconyelwa ulimi lwakho"

@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (sombre) ou clair"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Synchronise les paramètres, la liste des sites autorisés et les filtres sur tous les Chrome où vous êtes connecté"
+    "message": "Synchronise les paramètres, la liste des sites autorisés et les filtres sur tous les $1 où vous êtes connecté"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Supprime les pubs vidéo sur YouTube. Désactivez cette option si les vidéos ne se lancent pas."
@@ -532,7 +532,7 @@
     "message": "Se télécharge depuis $1 lorsque vous l’activez"
   },
   "opt_lists_error": {
-    "message": "Chrome a refusé cette combinaison de listes ($1). Désactivez-en quelques-unes."
+    "message": "$2 a refusé cette combinaison de listes ($1). Désactivez-en quelques-unes."
   },
   "opt_badge_recommended": {
     "message": "recommandée pour votre langue"

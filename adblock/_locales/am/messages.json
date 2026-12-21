@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (ጨለማ) ወይም ብርሃን"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "በገቡበት እያንዳንዱ Chrome ላይ ቅንብሮችን፣ የተፈቀዱ ዝርዝርን እና ማጣሪያዎችን ያስምሩ"
+    "message": "በገቡበት እያንዳንዱ $1 ላይ ቅንብሮችን፣ የተፈቀዱ ዝርዝርን እና ማጣሪያዎችን ያስምሩ"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "በYouTube ላይ የቪዲዮ ማስታወቂያዎችን ያስወግዳል። ቪዲዮዎች ካልተጫወቱ ያጥፉት።"
@@ -532,7 +532,7 @@
     "message": "ሲያበሩት ከ$1 ይወርዳል"
   },
   "opt_lists_error": {
-    "message": "Chrome ይህን የዝርዝሮች ጥምረት አልተቀበለም ($1)። አንዳንዶቹን ያጥፉ።"
+    "message": "$2 ይህን የዝርዝሮች ጥምረት አልተቀበለም ($1)። አንዳንዶቹን ያጥፉ።"
   },
   "opt_badge_recommended": {
     "message": "ለቋንቋዎ የሚመከር"

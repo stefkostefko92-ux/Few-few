@@ -626,9 +626,48 @@ chrome.contextMenus?.onClicked.addListener((info, tab) => {
   else if (info.menuItemId === "tbab-zap") chrome.tabs.sendMessage(tab.id, { type: "activateZapper" });
 });
 
+// The order lists give way when Chrome refuses the enabled static rules (quota): the optional big list, then the
+// regional lists (biggest first), then ag-base and ag-social, and only then every list. Core rulesets never go.
+function listDropLadder(enable, catalog) {
+  const info = new Map(catalog.map((e) => ["list_" + e.id, e]));
+  const lists = enable.filter((id) => id.startsWith("list_"));
+  const size = (id) => Number((info.get(id) || {}).network) || 0;
+  const regional = lists.filter((id) => (info.get(id) || {}).group === "regional").sort((a, b) => size(b) - size(a) || (a < b ? -1 : 1));
+  const steps = ["list_ag-base-more", ...regional, "list_ag-base", "list_ag-social"].filter((id) => lists.includes(id));
+  return { steps, all: lists };
+}
+// Returns the ids (without "list_") that are off now; every step is one atomic updateEnabledRulesets call.
+async function dropListsStepwise(enable, disable, catalog) {
+  const { steps, all } = listDropLadder(enable, catalog);
+  const dnr = chrome.declarativeNetRequest;
+  const attempt = (gone) => dnr.updateEnabledRulesets({
+    enableRulesetIds: enable.filter((id) => !gone.includes(id)),
+    disableRulesetIds: disable.concat(gone.filter((id) => !disable.includes(id))),
+  });
+  const gone = [];
+  for (const id of steps) {
+    gone.push(id);
+    try { await attempt(gone); return gone.map((x) => x.slice(5)); } catch (e) { console.warn("ruleset toggle failed without", id, e); }
+  }
+  try { await attempt(all); return all.map((x) => x.slice(5)); } catch (e2) { console.warn("core ruleset toggle failed", e2); }
+  return []; // 6.2.4: Chrome refused even the core alone — nothing changed (every call is atomic); listsError says why
+}
+
+// 6.2.4: one applyState at a time. The drop ladder awaits a call per step; a toggle from the popup in the middle
+// must not let the older set of rulesets land after the newer one. A call made while another one still waits to
+// start shares that run — it reads storage when it starts, so it applies the latest choice.
+let applyChain = Promise.resolve(), applyWaiting = null;
+function applyState() {
+  if (applyWaiting) return applyWaiting;
+  const run = applyChain.then(() => { applyWaiting = null; return applyStateNow(); });
+  applyWaiting = run;
+  applyChain = run.catch(() => {});
+  return run;
+}
+
 // Enable or disable the bundled static rulesets. The YouTube ruleset also
 // follows the "youtube" feature toggle so it can be turned off independently.
-async function applyState() {
+async function applyStateNow() {
   const { enabled, features } = await chrome.storage.local.get(["enabled", "features"]);
   const on = enabled !== false;
   const f = features || DEFAULTS.features;
@@ -657,21 +696,17 @@ async function applyState() {
       enableRulesetIds: enable,
       disableRulesetIds: disable,
     });
-    await chrome.storage.local.set({ listsError: "" });
+    await chrome.storage.local.set({ listsError: "", listsDropped: [] });
   } catch (e) {
-    // Atomic: nothing changed. The usual cause is Chrome's static-rule quota
-    // (too many lists on at once) — shown in Settings, never silent. Retry
-    // without the optional lists so protection never drops below the core
-    // rulesets (otherwise a resume after a pause left EasyList & co. off).
+    // Atomic: nothing changed. The usual cause is Chrome's static-rule quota (too many lists on at once) —
+    // shown in Settings, never silent. 6.2.3: give up lists one step at a time, never the whole set at once
+    // (the core rulesets stay in every step): ag-base-more → the regional lists, the biggest first →
+    // ag-base, ag-social → every list. What fell is written to storage (Settings → engine health).
     console.warn("ruleset toggle failed", e);
-    try { await chrome.storage.local.set({ listsError: String((e && e.message) || e) }); } catch {}
-    const listIds = all.filter((id) => id.startsWith("list_"));
-    try {
-      await chrome.declarativeNetRequest.updateEnabledRulesets({
-        enableRulesetIds: enable.filter((id) => !id.startsWith("list_")),
-        disableRulesetIds: disable.filter((id) => !id.startsWith("list_")).concat(listIds),
-      });
-    } catch (e2) { console.warn("core ruleset toggle failed", e2); }
+    const msg = String((e && e.message) || e);
+    try { await chrome.storage.local.set({ listsError: msg }); } catch {}
+    const dropped = await dropListsStepwise(enable, disable, catalog);
+    try { await chrome.storage.local.set({ listsDropped: dropped }); } catch {}
   }
   await setPauseRule(!on);
   await syncFakeGvRule(ytOn);
@@ -689,7 +724,10 @@ async function applyState() {
 // dynamically (not in the manifest) so we can honour the global on/off toggle
 // and skip allowlisted sites. `world:"MAIN"` needs Chrome 111+ (min is 121).
 const SCRIPTLET_SCRIPT_ID = "sa-scriptlets";
+// 6.5: "sa-ubo-dNN" = the uBO data by top-level domain; "sa-ubo-NN" were the 6.0–6.4 chunks (cleared on
+// update: the prefix keeps them ours)
 const UBO_CHUNK_PREFIX = "sa-ubo-";
+const UBO_DATA_PREFIX = "sa-ubo-d";
 // uBO entity directives (example.*) ride in a manifest content script; while the uBO
 // list is off this one runs first and drops that data before the engine sees it.
 const UBO_ENTITIES_OFF_ID = "sa-ubo-entities-off";
@@ -894,32 +932,32 @@ async function scriptletPlan() {
   // excluded exactly, so the subdomain keeps these — lib/modes.js basicExcludes)
   const excludeMatches = hostPatterns(allowlist).concat(SA_MODES.basicExcludes(mode, siteModes));
 
-  // uBlock Origin directives: DATA chunks (scriptlets/ubo/cNN.js) registered right
-  // before the chunk build of the engine (scriptlets/ubo_engine.js), only on their own
-  // hosts. main.js (globals, entities, popup guard) runs everywhere and no longer
-  // lists the chunk hosts as excludeMatches: Chrome copies every registered pattern
-  // into every renderer, and that duplicate list cost ~4 MB per page process (6.0,
-  // measured with tools/perf_memory.mjs). A host belongs to exactly one chunk.
+  // uBlock Origin directives (6.5): one registration per data file, on its top-level domains (`*://*.de/*`,
+  // scriptlets/ubo_index.json) — the file (every host of those TLDs, as plain strings) and the chunk build of
+  // the engine (scriptlets/ubo_engine.js), which looks up only this page's host chain and does nothing more
+  // where the page is not in the data. Until 6.4 these were 64 chunks on 16 817 host patterns: Chrome copies
+  // every registered pattern into every renderer, ~9 MB per page process (tools/perf_memory.mjs).
   const uboScripts = [];
   let uboOn = true;
   try {
     const { on: listsOn } = await listState();
     uboOn = listsOn.has("ubo");
-    // Basic for every site: no uBO chunks (they cannot be narrowed to the sites set higher)
+    // Basic for every site: no uBO data (it cannot be narrowed to the sites set higher)
     if (uboOn && !basicMode) {
       const index = await (await fetch(chrome.runtime.getURL("scriptlets/ubo_index.json"))).json();
-      for (const c of index) {
-        const m = /c(\d+)\.js$/.exec(c.file);
-        const matches = c.hosts.filter((h) => HOST_RE.test(h)).map((h) => `*://*.${h}/*`);
+      for (const g of index) {
+        const m = /\/d(\d+)\.js$/.exec(g.file);
+        // an invalid match pattern would fail the whole registration
+        const matches = (g.tlds || []).filter((t) => /^[a-z][a-z0-9-]*$/.test(t)).map((t) => `*://*.${t}/*`);
         if (!m || !matches.length) continue;
         uboScripts.push({
-          id: UBO_CHUNK_PREFIX + m[1], matches, js: [c.file, "scriptlets/ubo_engine.js"],
+          id: UBO_DATA_PREFIX + m[1], matches, js: [g.file, "scriptlets/ubo_engine.js"],
           runAt: "document_start", allFrames: true, world: "MAIN", persistAcrossSessions: true,
           ...(excludeMatches.length || ytBypass ? { excludeMatches: excludeMatches.concat(ytBypass ? YT_PATTERNS : []) } : {}),
         });
       }
     }
-  } catch (e) { console.warn("uBO scriptlet chunks unavailable", e); }
+  } catch (e) { console.warn("uBO scriptlet data unavailable", e); }
 
   // main.js follows the protection level exactly like content.js (6.0, lib/modes.js): Standard —
   // the top frame, Strict — every frame, Basic — not at all. In every frame it cost ~33 MB on the five
@@ -1508,18 +1546,84 @@ async function syncUserRulesNow() {
   }
 }
 
-// Домейн-специфична козметика от EasyList (bundle-ната при билда). Зарежда се
-// мързеливо и живее в паметта на service worker-а; content.js я иска per host.
-let cosmeticBundle = null;
-async function getCosmeticBundle() {
-  if (cosmeticBundle) return cosmeticBundle;
-  try {
-    const res = await fetch(chrome.runtime.getURL("rules/cosmetic_specific.json"));
-    cosmeticBundle = await res.json();
-  } catch {
-    cosmeticBundle = { specific: {}, unhide: {}, genericHide: [] };
+// Домейн-специфичната козметика (6.5) е на части: rules/cosmetic/<src>/<NN>.json (src = base за EasyList +
+// EasyPrivacy, иначе id на листа), разделена по хеш на ключа. Страницата иска само частите на своите ключове;
+// преди цялата козметика на всеки включен лист (4,8 MB по подразбиране) живееше разпарсена тук (≈ 42 MB от
+// процеса, tools/perf_memory.mjs) и се парсваше наново при всяко събуждане, преди първата страница да получи нещо.
+// Същата функция е в tools/build_filters.mjs (tests/cosmetic_parts.test.mjs проверява, че са еднакви).
+function cosmeticHash(key) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+function cosmeticPart(key, n) {
+  return (cosmeticHash(key) % n).toString(16).padStart(2, "0");
+}
+// rules/cosmetic/<src>/keys.bin: the sorted hashes of the source's keys (uint32 LE). Most keys of most pages are in
+// no list — without it a new site read ~25 parts (~14 ms, and the cache churned). Read once per source (≤ 72 KB),
+// searched without parsing anything; a missing file means "read the parts", as before.
+const keyIndex = new Map(); // src → Promise<DataView|null>
+function loadKeyIndex(src) {
+  let p = keyIndex.get(src);
+  if (!p) {
+    p = fetch(chrome.runtime.getURL(`rules/cosmetic/${src}/keys.bin`)).then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((b) => (b ? new DataView(b) : null)).catch(() => null);
+    keyIndex.set(src, p);
   }
-  return cosmeticBundle;
+  return p;
+}
+function hasKeyHash(view, h) {
+  let lo = 0, hi = (view.byteLength >> 2) - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1, v = view.getUint32(mid << 2, true);
+    if (v === h) return true;
+    if (v < h) lo = mid + 1; else hi = mid - 1;
+  }
+  return false;
+}
+const PART_CACHE_MAX = 48; // ≈ 2 MB JSON at most; the worker sleeps after 30 s anyway
+const partCache = new Map(); // "<src>/<NN>" → Promise<object|null>, oldest first
+function loadCosmeticPart(src, nn) {
+  const k = src + "/" + nn;
+  let p = partCache.get(k);
+  if (p) { partCache.delete(k); partCache.set(k, p); return p; }
+  // A failed read answers null now (fail-open: hide less, never more) but is not remembered — the next lookup reads again.
+  p = fetch(chrome.runtime.getURL(`rules/cosmetic/${k}.json`)).then((r) => r.json()).catch(() => {
+    if (partCache.get(k) === p) partCache.delete(k);
+    return null;
+  });
+  partCache.set(k, p);
+  if (partCache.size > PART_CACHE_MAX) partCache.delete(partCache.keys().next().value);
+  return p;
+}
+// One source's selectors for the keys of a page (chain order), read from the parts of those keys only.
+async function cosmeticFromParts(src, parts, chain) {
+  const out = { hide: [], unhide: [], genericHide: false };
+  if (!parts) return out;
+  const index = await loadKeyIndex(src);
+  const keys = index ? chain.filter((d) => hasKeyHash(index, cosmeticHash(d))) : chain;
+  const found = await Promise.all(keys.map((d) => loadCosmeticPart(src, cosmeticPart(d, parts))));
+  keys.forEach((d, i) => {
+    const e = found[i] && Object.prototype.hasOwnProperty.call(found[i], d) ? found[i][d] : null;
+    if (!e) return;
+    if (e.h) out.hide.push(...e.h);
+    if (e.u) out.unhide.push(...e.u);
+    if (e.g) out.genericHide = true;
+  });
+  return out;
+}
+// One read per worker life, shared by lookups that start together (a page and its frames as the worker wakes);
+// a failed read is not remembered.
+let baseCosmeticMeta = null; // Promise<{ parts }>
+function getBaseCosmeticMeta() {
+  if (!baseCosmeticMeta) {
+    const p = fetch(chrome.runtime.getURL("rules/cosmetic_specific.json")).then((r) => r.json()).catch(() => {
+      if (baseCosmeticMeta === p) baseCosmeticMeta = null;
+      return { parts: 0 };
+    });
+    baseCosmeticMeta = p;
+  }
+  return baseCosmeticMeta;
 }
 
 // Всички селектори за host: точният домейн + всеки родителски суфикс
@@ -1543,21 +1647,16 @@ function entityKeysOf(host) {
 }
 
 async function cosmeticFor(host) {
-  const { specific = {}, unhide = {}, genericHide = [] } = await getCosmeticBundle();
-  const hide = [];
-  const show = [];
   const chain = domainChain(host || "").concat(entityKeysOf(host || ""));
-  for (const d of chain) {
-    if (specific[d]) hide.push(...specific[d]);
-    if (unhide[d]) show.push(...unhide[d]);
-  }
+  const [base, lists] = await Promise.all([
+    getBaseCosmeticMeta().then((m) => cosmeticFromParts("base", m.parts, chain)),
+    listCosmeticFor(host, chain),
+  ]);
   // $generichide за този хост (или родителски суфикс) → content.js спира
   // прилагането на глобалния генеричен CSS тук.
-  const ghSet = genericHide.length ? new Set(genericHide) : null;
-  const genericHideHere = ghSet ? chain.some((d) => ghSet.has(d)) : false;
-  const lists = await listCosmeticFor(host, chain);
+  const genericHideHere = base.genericHide;
   return {
-    hide: hide.concat(lists.hide), unhide: show.concat(lists.unhide),
+    hide: base.hide.concat(lists.hide), unhide: base.unhide.concat(lists.unhide),
     genericHide: genericHideHere || lists.genericHide, css: genericHideHere ? [] : lists.css,
   };
 }
@@ -1686,10 +1785,10 @@ async function doSyncRemoteLists(enabled, force) {
   }
 }
 
-// Cosmetics per list: bundled → rules/cosmetic_<id>.json (lazy, cached);
-// remote → storage. Site-specific selectors go to content.js with the EasyList
-// ones; each list's generic CSS is inserted into the page as a user stylesheet
-// (gated by html[data-tbab-on] exactly like cosmetic_generic.css).
+// Cosmetics per list: bundled → rules/cosmetic_<id>.json (its generic CSS + how many parts its site-specific
+// selectors have, lazy, cached; the selectors come from rules/cosmetic/<id>/ by key, 6.5); remote → storage.
+// Site-specific selectors go to content.js with the EasyList ones; each list's generic CSS is inserted into the
+// page as a user stylesheet (gated by html[data-tbab-on] exactly like cosmetic_generic.css).
 const bundledCosmetic = new Map();
 const remoteCosmetic = new Map();
 async function listCosmetic(e) {
@@ -1708,21 +1807,32 @@ async function listCosmetic(e) {
   }
   return bundledCosmetic.get(e.id);
 }
+// a remote list (the user's own download) is kept whole in storage, as before
+function cosmeticFromWhole(c, chain) {
+  const out = { hide: [], unhide: [], genericHide: false };
+  for (const d of chain) {
+    if (c.specific && c.specific[d]) out.hide.push(...c.specific[d]);
+    if (c.unhide && c.unhide[d]) out.unhide.push(...c.unhide[d]);
+  }
+  out.genericHide = !!((c.genericHide || []).length && chain.some((d) => c.genericHide.includes(d)));
+  return out;
+}
 async function listCosmeticFor(host, chain) {
   const { catalog, on } = await listState();
+  const per = await Promise.all(catalog.filter((e) => on.has(e.id)).map(async (e) => {
+    const c = await listCosmetic(e);
+    if (!c) return null;
+    const r = e.delivery === "remote" ? cosmeticFromWhole(c, chain) : await cosmeticFromParts(e.id, c.parts, chain);
+    return { ...r, css: c.css };
+  }));
   const hide = [], show = [], css = [];
   let genericHide = false;
-  for (const e of catalog) {
-    if (!on.has(e.id)) continue;
-    const c = await listCosmetic(e);
-    if (!c) continue;
-    for (const d of chain) {
-      if (c.specific && c.specific[d]) hide.push(...c.specific[d]);
-      if (c.unhide && c.unhide[d]) show.push(...c.unhide[d]);
-    }
-    const gh = (c.genericHide || []).length && chain.some((d) => c.genericHide.includes(d));
-    if (gh) genericHide = true;
-    else if (c.css) css.push(c.css);
+  for (const r of per) { // catalog order, as before
+    if (!r) continue;
+    hide.push(...r.hide);
+    show.push(...r.unhide);
+    if (r.genericHide) genericHide = true;
+    else if (r.css) css.push(r.css);
   }
   return { hide, unhide: show, css, genericHide };
 }
@@ -2196,7 +2306,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         try {
           const { catalog, on } = await listState();
           out.lists = catalog.filter((e) => on.has(e.id)).map((e) => e.id);
-          out.listsError = (await chrome.storage.local.get("listsError")).listsError || "";
+          const st = await chrome.storage.local.get(["listsError", "listsDropped"]);
+          out.listsError = st.listsError || "";
+          out.listsDropped = Array.isArray(st.listsDropped) ? st.listsDropped.filter((x) => typeof x === "string").slice(0, 60) : [];
           out.dynamic.remote = 0;
           for (const r of await chrome.declarativeNetRequest.getDynamicRules()) if (r.id >= REMOTE_RULE_BASE) out.dynamic.remote++;
         } catch {}

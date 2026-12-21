@@ -25,6 +25,36 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-20-versione-8-1": {
+        "area": "Calcolo argano",
+        "titolo": "Versione 8.1: la nota sull'angolo di avvolgimento",
+        "testo": "Nella pagina e nel PDF del calcolo argano cambia la nota sotto l'angolo di avvolgimento: l'angolo viene ricavato dalle quote ed è quello usato per la verifica di aderenza, quindi il risultato è corretto solo se le quote di riferimento sono esatte."
+      },
+      "2026-12-20-versione-8-0": {
+        "area": "Documenti",
+        "titolo": "Versione 8.0: la scheda presa impianto",
+        "testo": "Nel menu Documenti c'è la scheda presa impianto: la usi quando la tua azienda prende in carico la manutenzione di un impianto. La crei dalla scheda di rilievo, con i dati dell'impianto già scritti, oppure da zero. Dentro trovi il subentro e i documenti con il Comune, il passaggio dal manutentore precedente, i controlli con esito e note, le anomalie con priorità e la sintesi finale, anche «non preso in carico». Il tecnico e il proprietario o l'amministratore firmano con il dito; poi la scheda resta bloccata e la scarichi in PDF o la invii per email. Il responsabile tecnico e il referente firmano a mano sul foglio."
+      },
+      "2026-12-20-versione-7-3": {
+        "area": "Calcolo argano",
+        "titolo": "Versione 7.3: lo schema delle misure dell'angolo di avvolgimento",
+        "testo": "Nel calcolo argano, accanto alle quote dell'angolo di avvolgimento, c'è uno schema: la puleggia di trazione (D1, r1), la puleggia di rinvio (D2, r2), le distanze A e B tra i centri, la calata funi e l'angolo α. Quando scrivi in un campo, nello schema si evidenzia la sua misura. Lo stesso schema è nel PDF, accanto ai risultati dell'angolo."
+      },
+      "2026-12-19-versione-7-2": {
+        "area": "Scheda",
+        "titolo": "Versione 7.2: un solo modulo 2SG per operatore e sospensioni",
+        "testo": "Con le porte automatiche la sezione «Serrature, sospensioni o operatore» si apre con le due scelte: «Sospensioni da cambiare?» e «Vuoi cambiare operatore?». Se rispondi Sì a una delle due, chiede una sola volta «Vuoi compilare il modulo d'ordine?» e, con 2SG, compili un unico modulo 2SG per tutte e due, non più due moduli separati. Anche il PDF è uno solo. Nelle schede già salvate con le sospensioni da cambiare il modulo 2SG resta aperto con i dati scritti."
+      },
+      "2026-12-19-versione-7-1": {
+        "area": "Calcolo argano",
+        "titolo": "Versione 7.1: il calcolo argano cita solo le norme",
+        "testo": "Nella pagina e nel PDF del calcolo argano i riferimenti sono solo alle norme: UNI 10411-1:2024 e, per gli impianti marcati CE, UNI 10411-11:2024. Anche i suggerimenti sotto i campi sono più brevi."
+      },
+      "2026-12-19-versione-7-0": {
+        "area": "Calcolo argano",
+        "titolo": "Versione 7.0: angolo di avvolgimento e dati per la relazione tecnica",
+        "testo": "Il calcolo argano segue il foglio «Dati per RT»: prima i dati da libretto, poi quelli da rilevare sull'impianto (anno di collaudo, piani, capienza, mano, gole, potenza, poli, tensione freno, puleggia di rinvio), poi il nuovo argano. Con il locale macchina in alto scrivi A, la calata funi e il diametro della puleggia di rinvio: l'angolo di avvolgimento si calcola mentre scrivi, in radianti e in gradi, ed entra nella verifica di aderenza. Il diametro della puleggia di trazione arriva dal rilievo e puoi cambiarlo. Se una puleggia è sotto 40 volte il diametro delle funi, compare un avviso. Tutte le misure sono in mm. Il PDF riporta tutti i dati, sezione per sezione."
+      },
       "2026-12-16-versione-6-5": {
         "area": "Scheda",
         "titolo": "Versione 6.5: tutto in maiuscolo e avviso sul testo tagliato",

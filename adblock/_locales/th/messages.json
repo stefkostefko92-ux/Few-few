@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (มืด) หรือสว่าง"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "ซิงค์การตั้งค่า รายการที่อนุญาต และตัวกรองในทุก Chrome ที่คุณลงชื่อเข้าใช้"
+    "message": "ซิงค์การตั้งค่า รายการที่อนุญาต และตัวกรองในทุก $1 ที่คุณลงชื่อเข้าใช้"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "ลบโฆษณาวิดีโอบน YouTube ปิดหากวิดีโอเล่นไม่ได้"
@@ -532,7 +532,7 @@
     "message": "ดาวน์โหลดจาก $1 เมื่อคุณเปิดใช้"
   },
   "opt_lists_error": {
-    "message": "Chrome ปฏิเสธรายการชุดนี้ ($1) โปรดปิดบางรายการ"
+    "message": "$2 ปฏิเสธรายการชุดนี้ ($1) โปรดปิดบางรายการ"
   },
   "opt_badge_recommended": {
     "message": "แนะนำสำหรับภาษาของคุณ"

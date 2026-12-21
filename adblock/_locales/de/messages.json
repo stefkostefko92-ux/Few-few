@@ -216,7 +216,7 @@
     "message": "Carbon Stealth (dunkel) oder hell"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Hält Einstellungen, Erlaubnisliste und Filter in jedem Chrome synchron, in dem Sie angemeldet sind"
+    "message": "Hält Einstellungen, Erlaubnisliste und Filter in jedem $1 synchron, in dem Sie angemeldet sind"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Entfernt Videowerbung auf YouTube. Schalten Sie es aus, wenn Videos nicht abspielen."
@@ -534,7 +534,7 @@
     "message": "Wird von $1 geladen, wenn Sie sie einschalten"
   },
   "opt_lists_error": {
-    "message": "Chrome hat diese Kombination von Listen abgelehnt ($1). Schalten Sie einige aus."
+    "message": "$2 hat diese Kombination von Listen abgelehnt ($1). Schalten Sie einige aus."
   },
   "opt_badge_recommended": {
     "message": "empfohlen für Ihre Sprache"

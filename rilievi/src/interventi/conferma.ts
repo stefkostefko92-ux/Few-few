@@ -136,7 +136,7 @@ export async function firmeGiaUsate(
   hashes: readonly string[],
 ): Promise<Set<string>> {
   const list = [...hashes];
-  const [interventi, verbali, buoni] = await Promise.all([
+  const [interventi, verbali, buoni, prese] = await Promise.all([
     tx.intervento.findMany({
       where: { OR: [{ firmaTecnicoHash: { in: list } }, { firmaClienteHash: { in: list } }] },
       select: { firmaTecnicoHash: true, firmaClienteHash: true },
@@ -147,12 +147,18 @@ export async function firmeGiaUsate(
     }),
     // Подписите на „Buono di lavoro“ (src/buoni/) — по едно място на ред.
     tx.buonoFirma.findMany({ where: { hash: { in: list } }, select: { hash: true } }),
+    // „Scheda presa impianto“ (src/prese/) — техникът и собственикът или администраторът.
+    tx.presaImpianto.findMany({
+      where: { OR: [{ firmaTecnicoHash: { in: list } }, { firmaClienteHash: { in: list } }] },
+      select: { firmaTecnicoHash: true, firmaClienteHash: true },
+    }),
   ]);
   return new Set(
     [
       ...interventi.flatMap((r) => [r.firmaTecnicoHash, r.firmaClienteHash]),
       ...verbali.flatMap((r) => [r.firmaTecnicoHash, r.firmaSupervisoreHash]),
       ...buoni.map((r) => r.hash),
+      ...prese.flatMap((r) => [r.firmaTecnicoHash, r.firmaClienteHash]),
     ].filter((h): h is string => h !== null),
   );
 }

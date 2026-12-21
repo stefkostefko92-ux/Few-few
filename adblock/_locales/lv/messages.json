@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tumšs) vai gaišs"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Uztur iestatījumus, atļauto sarakstu un filtrus sinhronizētus katrā Chrome, kurā esat pierakstījies"
+    "message": "Uztur iestatījumus, atļauto sarakstu un filtrus sinhronizētus katrā $1, kurā esat pierakstījies"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Noņem video reklāmas pakalpojumā YouTube. Izslēdziet, ja video netiek atskaņoti."
@@ -532,7 +532,7 @@
     "message": "Tiek lejupielādēts no $1, kad to ieslēdzat"
   },
   "opt_lists_error": {
-    "message": "Chrome noraidīja šo sarakstu kombināciju ($1). Izslēdziet dažus."
+    "message": "$2 noraidīja šo sarakstu kombināciju ($1). Izslēdziet dažus."
   },
   "opt_badge_recommended": {
     "message": "ieteicams jūsu valodai"

@@ -45,3 +45,56 @@ describe('the machine calculation as on the owner sheet', () => {
     assert.match(v.valore, /^\d+,\d{2}$/);
   });
 });
+
+// The wrap angle worked out from the quotes (the owner, 19 December 2026): its own section before the traction
+// check, with the results of the client's workbook (B, the two radii, the angle in radians and in degrees) and
+// never the formula; the diverter must be at least 40 times the rope too, like the traction sheave.
+describe('the wrap angle and the diverter among the results', () => {
+  const CON_QUOTE: DatiArgano = {
+    ...BASE,
+    diametroPuleggia: 520,
+    angoloAvvolgimento: 169.7,
+    avvolgimento: { a: 1042, calata: 710, d2: 450 },
+  };
+  const sezioni = (d: DatiArgano) => righeRisultato(calcolaArgano(d), d, t);
+  const valore = (righe: { etichetta: string; valore: string }[], etichetta: string) =>
+    righe.find((x) => x.etichetta === etichetta)?.valore;
+
+  it('has its own section before the traction check, with the numbers of the workbook', () => {
+    const tutte = sezioni(CON_QUOTE);
+    assert.deepEqual(
+      tutte.map((s) => s.key),
+      ['velocita', 'funi', 'compensazione', 'avvolgimento', 'aderenza', 'pressione'],
+    );
+    const righe = tutte.find((s) => s.key === 'avvolgimento')!.righe;
+    assert.equal(valore(righe, t('argano.r.avvB')), '225');
+    assert.equal(valore(righe, t('argano.r.avvR1')), '260');
+    assert.equal(valore(righe, t('argano.r.avvR2')), '225');
+    assert.equal(valore(righe, t('argano.r.avvRadianti')), '2,9617');
+    assert.equal(valore(righe, t('argano.r.avvGradi')), '169,70');
+    const testo = JSON.stringify(righe);
+    assert.doesNotMatch(testo, /atan|arctan|arcotangente|π/i);
+  });
+
+  it('is not there when the angle is typed by hand', () => {
+    assert.deepEqual(
+      sezioni(BASE).map((s) => s.key),
+      ['velocita', 'funi', 'compensazione', 'aderenza', 'pressione'],
+    );
+  });
+
+  it('checks the diverter D/d: from the quotes, else from the survey, else no row', () => {
+    const d = calcolaArgano(BASE).funi.d;
+    const funi = (dati: DatiArgano) => sezioni(dati).find((s) => s.key === 'funi')!;
+    const riga = (dati: DatiArgano) =>
+      funi(dati).righe.find((x) => x.etichetta === t('argano.r.rapportoRinvio'));
+    assert.equal(riga(BASE), undefined);
+    const dalleQuote = riga(CON_QUOTE)!;
+    assert.equal(dalleQuote.valore, numero(450 / d, 1));
+    assert.equal(dalleQuote.ok, 450 / d >= 40);
+    const piccola = { ...BASE, diametroRinvio: 38 * d };
+    assert.equal(riga(piccola)!.ok, false);
+    assert.equal(funi(piccola).esito.ok, false);
+    assert.equal(funi(piccola).esito.testo, t('argano.esito.funi.no'));
+  });
+});

@@ -1,0 +1,33 @@
+<%
+  // Листът на клиента „Dati per RT“ (собственикът, 19 декември 2026), в неговия ред: „Dati da libretto“ и „Dati da
+  // rilevare sull'impianto“. Полетата на изчислението (товар, маси, скорост, ход, машината, окачването, броят на
+  // въжетата) стоят тук, на мястото им в листа; другите са описание на заварената уредба — по избор. Огледаното
+  // попълва в браузъра полетата на новото аргано, докато в тях не е писано (argano.js).
+%><fieldset class="section"<% if (!puoScrivere) { %> disabled<% } %>>
+    <legend class="section__title"><%= t('argano.sezione.libretto') %></legend>
+    <div class="grid grid--righe">
+      <%- campo('annoCollaudo', 'numero') %><%- campo('marca', 'testo') %>
+      <%- campo('corsa', 'numero') %><%- campo('piani', 'numero') %><%- campo('velocita', 'numero', { hint: 'velocita' }) %>
+      <%- campo('portata', 'numero') %><%- campo('capienza', 'numero') %>
+      <%- campo('macchina', 'scelta', { opzioni: op('macchina', ['alto', 'basso']) }) %>
+      <%- campo('funiNumeroLibretto', 'numero') %><%- campo('funiDiametroLibretto', 'numero') %><%- campo('funiTrefoliLibretto', 'numero') %>
+      <%- campo('angoloGolaDichiarato', 'numero') %>
+      <%- campo('massaCabina', 'numero') %><%- campo('massaContrappeso', 'numero') %>
+    </div>
+  </fieldset>
+  <fieldset class="section"<% if (!puoScrivere) { %> disabled<% } %>>
+    <legend class="section__title"><%= t('argano.sezione.rilevato') %></legend>
+    <div class="grid grid--righe">
+      <%- campo('sospensione', 'scelta', { opzioni: op('sospensione', ['1:1', '1:2', '1:4']) }) %>
+      <%- campo('diametroPuleggiaRilevato', 'numero') %>
+      <%- campo('mano', 'scelta', { opzioni: op('mano', ['dx', 'sx']) }) %>
+      <%- include('_rapporto', { prefisso: 'rapportoRilevato', errSummary }) %>
+      <%- campo('gole', 'numero') %><%- campo('funiNumero', 'numero') %><%- campo('funiDiametro', 'numero') %>
+      <%- campo('avvolgimentoRilevato', 'numero', { hint: 'avvolgimentoRilevato' }) %>
+      <%- campo('motoreRilevato', 'scelta', { opzioni: op('motoreRilevato', ['1V', '2V', 'VVVF']), classe: 'field--riga-telefono' }) %>
+      <%- campo('potenzaInverter', 'numero') %><%- campo('potenzaKw', 'numero') %><%- campo('potenzaCv', 'numero') %>
+      <%- campo('giriRilevati', 'numero') %><%- campo('poli', 'numero') %>
+      <%- campo('tensioneFreno', 'numero') %>
+      <%- campo('diametroRinvio', 'numero') %>
+    </div>
+  </fieldset>

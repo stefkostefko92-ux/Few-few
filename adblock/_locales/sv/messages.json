@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (mörkt) eller ljust"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Håll inställningar, tillåtna webbplatser och filter synkroniserade i alla Chrome där du är inloggad"
+    "message": "Håll inställningar, tillåtna webbplatser och filter synkroniserade i alla $1 där du är inloggad"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Tar bort videoannonser på YouTube. Stäng av om videor inte spelas upp."
@@ -532,7 +532,7 @@
     "message": "Laddas ned från $1 när du slår på den"
   },
   "opt_lists_error": {
-    "message": "Chrome avvisade den här kombinationen av listor ($1). Stäng av några."
+    "message": "$2 avvisade den här kombinationen av listor ($1). Stäng av några."
   },
   "opt_badge_recommended": {
     "message": "rekommenderas för ditt språk"

@@ -214,7 +214,7 @@
     "message": "Carbon Stealth(어둡게) 또는 밝게"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "로그인한 모든 Chrome에서 설정, 허용 목록, 필터를 동기화합니다"
+    "message": "로그인한 모든 $1에서 설정, 허용 목록, 필터를 동기화합니다"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "YouTube의 동영상 광고를 삭제합니다. 동영상이 재생되지 않으면 끄세요."
@@ -532,7 +532,7 @@
     "message": "켜면 $1에서 다운로드됩니다"
   },
   "opt_lists_error": {
-    "message": "Chrome에서 이 목록 조합을 거부했습니다($1). 일부를 끄세요."
+    "message": "$2에서 이 목록 조합을 거부했습니다($1). 일부를 끄세요."
   },
   "opt_badge_recommended": {
     "message": "사용자 언어에 추천"

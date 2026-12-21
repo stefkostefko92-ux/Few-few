@@ -25,14 +25,16 @@ describe('the menu', () => {
       '/cartelli',
       '/interventi',
       '/verbali',
+      '/prese',
     ]);
     // The documents in the owner's order (12 November 2026): Preventivi, Buoni, Cartelli, Interventi, Verbali.
-    // The customers registry lives with the quotes (13 November 2026) and stands next to them.
+    // The customers registry lives with the quotes (13 November 2026) and stands next to them; the takeover
+    // sheet of a lift (20 December 2026) comes after the closing reports.
     assert.deepEqual(
       per('ADMIN')
         .gruppi.find((g) => g.key === 'documenti')!
         .voci.map((v) => v.href),
-      ['/preventivi', '/clienti', '/buoni', '/cartelli', '/interventi', '/verbali'],
+      ['/preventivi', '/clienti', '/buoni', '/cartelli', '/interventi', '/verbali', '/prese'],
     );
     assert.deepEqual(hrefs('ADMIN').slice(-4), [
       '/utenti',
@@ -56,6 +58,7 @@ describe('the menu', () => {
         '/cartelli/nuovo',
         '/interventi/nuovo',
         '/verbali/nuovo',
+        '/prese/nuova',
         '/calcolo-argano/nuovo',
         '/calcolo-limitatore/nuovo',
       ],
@@ -63,7 +66,7 @@ describe('the menu', () => {
     assert.deepEqual(
       per('ADMIN')
         .nuovo.map((v) => v.href)
-        .slice(1, 7),
+        .slice(1, 8),
       [
         '/preventivi/nuovo',
         '/clienti/nuovo',
@@ -71,6 +74,7 @@ describe('the menu', () => {
         '/cartelli/nuovo',
         '/interventi/nuovo',
         '/verbali/nuovo',
+        '/prese/nuova',
       ],
     );
     assert.deepEqual(per('CLIENTE').nuovo, [], 'read only: nothing to create');

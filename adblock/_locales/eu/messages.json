@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (iluna) edo argia"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Mantendu ezarpenak, baimendutako webguneak eta iragazkiak sinkronizatuta saioa hasita duzun Chrome guztietan"
+    "message": "Mantendu ezarpenak, baimendutako webguneak eta iragazkiak sinkronizatuta saioa hasita duzun $1 guztietan"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "YouTubeko bideo-iragarkiak kentzen ditu. Desaktibatu bideoak erreproduzitzen ez badira."
@@ -532,7 +532,7 @@
     "message": "$1 helbidetik deskargatzen da aktibatzen duzunean"
   },
   "opt_lists_error": {
-    "message": "Chromek zerrenden konbinazio hau baztertu du ($1). Desaktibatu batzuk."
+    "message": "$2k zerrenden konbinazio hau baztertu du ($1). Desaktibatu batzuk."
   },
   "opt_badge_recommended": {
     "message": "zure hizkuntzarako gomendatua"

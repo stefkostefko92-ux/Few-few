@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (fosc) o clar"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Manté sincronitzats la configuració, la llista de llocs permesos i els filtres a tots els Chrome on hàgiu iniciat la sessió"
+    "message": "Manté sincronitzats la configuració, la llista de llocs permesos i els filtres a tots els $1 on hàgiu iniciat la sessió"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Elimina els anuncis de vídeo a YouTube. Desactiveu-ho si els vídeos no es reprodueixen."
@@ -532,7 +532,7 @@
     "message": "Es baixa de $1 quan l’activeu"
   },
   "opt_lists_error": {
-    "message": "Chrome ha rebutjat aquesta combinació de llistes ($1). Desactiveu-ne algunes."
+    "message": "$2 ha rebutjat aquesta combinació de llistes ($1). Desactiveu-ne algunes."
   },
   "opt_badge_recommended": {
     "message": "recomanada per a la vostra llengua"

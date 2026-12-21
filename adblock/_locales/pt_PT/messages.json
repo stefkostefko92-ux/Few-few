@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (escuro) ou claro"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Mantém as definições, a lista de sites permitidos e os filtros sincronizados em todos os Chrome em que tem sessão iniciada"
+    "message": "Mantém as definições, a lista de sites permitidos e os filtros sincronizados em todos os $1 em que tem sessão iniciada"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Remove os anúncios em vídeo no YouTube. Desative se os vídeos não forem reproduzidos."
@@ -532,7 +532,7 @@
     "message": "É transferida de $1 quando a ativar"
   },
   "opt_lists_error": {
-    "message": "O Chrome recusou esta combinação de listas ($1). Desative algumas."
+    "message": "O $2 recusou esta combinação de listas ($1). Desative algumas."
   },
   "opt_badge_recommended": {
     "message": "recomendada para o seu idioma"

@@ -2593,6 +2593,28 @@ deploy_vpsdashboard() {
 # Caddy сайт-блока (adblock/server/Caddyfile → /etc/caddy/sites/adblock.caddy,
 # import в главния Caddyfile). Валидира преди reload → нула downtime. Идемпотентно:
 # повторно пускане само презаписва файловете и презарежда конфига. Няма тайни.
+
+# IndexNow ключ на adblock (adblock/server/indexnow_key.txt) → www root на ДВА адреса с едно и също
+# съдържание: /<key>.txt — keyLocation, който indexnow_ping подава след деплоя (схемата от
+# спецификацията на IndexNow), и /indexnow-key.txt — адресът, който tools/seo/indexnow.mjs ползва по
+# подразбиране (стандартът на репото). Без втория ръчният пинг подаваше keyLocation с 404 и
+# търсачките отхвърлят такова подаване при проверката на ключа. Ключ извън [A-Za-z0-9-]{8,128}
+# (форматът на IndexNow) не се публикува — името на файла идва от ключа, затова „../“ никога не
+# става път. Слага INKEY за indexnow_ping; празен INKEY = без пинг.
+adblock_indexnow_key() {
+  local f="$1" www="$2" key
+  INKEY=""
+  [ -f "$f" ] || return 0
+  key=$(tr -d '[:space:]' < "$f")
+  if [[ ! "$key" =~ ^[A-Za-z0-9-]{8,128}$ ]]; then
+    warn "adblock: $f не е валиден IndexNow ключ — не го публикувам и пропускам пинга."
+    return 0
+  fi
+  printf '%s' "$key" > "$www/$key.txt"
+  printf '%s' "$key" > "$www/indexnow-key.txt"
+  INKEY="$key"
+}
+
 deploy_adblock() {
   local d="$SRC/adblock/server"
   [ -d "$d" ] || { warn "Няма adblock/server/ в архива — пропускам."; return; }
@@ -2647,11 +2669,8 @@ deploy_adblock() {
     mkdir -p "$ADBLOCK_WWW/.well-known"
     rsync -a "$d/.well-known/" "$ADBLOCK_WWW/.well-known/"
   fi
-  # IndexNow ключ: материализираме <key>.txt в www root от indexnow_key.txt.
-  if [ -f "$d/indexnow_key.txt" ]; then
-    INKEY=$(tr -d '[:space:]' < "$d/indexnow_key.txt")
-    [ -n "$INKEY" ] && printf '%s' "$INKEY" > "$ADBLOCK_WWW/$INKEY.txt"
-  fi
+  # IndexNow ключ: двата адреса в www root (adblock_indexnow_key); слага INKEY за indexnow_ping.
+  adblock_indexnow_key "$d/indexnow_key.txt" "$ADBLOCK_WWW"
   chmod 755 "$ADBLOCK_WWW"
   find "$ADBLOCK_WWW" -maxdepth 1 -type f -exec chmod 644 {} +
   # Собственик като другите статични пътища: caddy юзъра ако съществува, иначе root

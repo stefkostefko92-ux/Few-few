@@ -11,7 +11,7 @@
       "schede": "Schede impianto",
       "schedeNota": "{ultimi30} nuove negli ultimi 30 giorni · {cestino} nel cestino",
       "documenti": "Documenti di assistenza",
-      "documentiNota": "{interventi} rapporti di intervento · {verbali} verbali · {cartelli} cartelli",
+      "documentiNota": "{interventi} rapporti di intervento · {verbali} verbali · {prese} schede presa impianto · {cartelli} cartelli",
       "calcoli": "Calcoli salvati",
       "calcoliNota": "{argano} argano · {limitatore} limitatore · {emissioni} PDF scaricati in 30 giorni",
       "richieste": "Richieste di accesso",
@@ -156,7 +156,8 @@
         "emissione": "Calcolo {calcolo} scaricato in PDF",
         "accettazione": "Copia delle condizioni di servizio firmate",
         "intervento": "Rapporto di intervento n. {numero}",
-        "verbale": "Verbale di chiusura cantiere"
+        "verbale": "Verbale di chiusura cantiere",
+        "presa": "Scheda presa impianto"
       },
       "calcolo": {
         "argano": "argano",

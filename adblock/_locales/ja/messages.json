@@ -214,7 +214,7 @@
     "message": "Carbon Stealth（ダーク）またはライト"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "ログインしているすべての Chrome で、設定・許可リスト・フィルタを同期します"
+    "message": "ログインしているすべての $1 で、設定・許可リスト・フィルタを同期します"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "YouTube の動画広告を削除します。動画が再生されない場合はオフにしてください。"
@@ -532,7 +532,7 @@
     "message": "オンにすると $1 からダウンロードされます"
   },
   "opt_lists_error": {
-    "message": "Chrome がこのリストの組み合わせを拒否しました（$1）。いくつかオフにしてください。"
+    "message": "$2 がこのリストの組み合わせを拒否しました（$1）。いくつかオフにしてください。"
   },
   "opt_badge_recommended": {
     "message": "あなたの言語におすすめ"
