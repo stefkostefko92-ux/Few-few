@@ -14,6 +14,9 @@
  *  Л6  Почистването тръгва само, най-много веднъж на ден, от коя да е заявка към сайта — и без ново запитване.
  *  Л7  Потокът в админ панела не изпуска запитване, дошло точно при почистването.
  *  Л8  Библиотеката api/_retention.php не е входна точка (404 при пряка заявка).
+ *  Л9  Повреди: недописан ред не повлича следващото запитване (и вече залепените се спасяват); копие от прекъснато
+ *      почистване се маха; 29 февруари не трие месец по-рано; голям файл се чисти с малко памет; без записан
+ *      белег за деня не се чисти; писмото до екипа тръгва преди почистването, а полетата имат таван.
  */
 declare(strict_types=1);
 
@@ -88,6 +91,51 @@ $names = array_column(rows($LEADS), 'name');
 ok(count(array_filter($names, fn($n) => $n[0] === 'n')) === 600 && count(array_unique($names)) === count($names), '4 процеса × 150 нови записа + 2 почистващи → всичките 600 са налице, без повторения');
 ok(count(array_filter($names, fn($n) => $n[0] === 's')) === 150 && !in_array('x', $names, true), 'старите 150 валидни са налице, изтеклите ги няма');
 
+section('Л9 · повреди и крайни случаи');
+$half = '{"ts":"' . date('c') . '","name":"Par';
+file_put_contents($LEADS, $half);
+cs_log_append($LEADS, ['ts' => date('c'), 'name' => 'След прекъсване']);
+cs_retention_run();
+ok(array_column(rows($LEADS), 'name') === ['След прекъсване'], 'запитване след недописан ред се пази');
+file_put_contents($LEADS, $half . $line(['ts' => $ago('-1 month'), 'name' => 'Залепен']) . $half . $line(['ts' => $ago('-30 months'), 'name' => 'Изтекъл']));
+cs_retention_run();
+ok(array_column(rows($LEADS), 'name') === ['Залепен'], 'вече залепено запитване се спасява, а изтеклото пак се маха');
+$left = "$LEADS.0123456789ab.tmp";
+file_put_contents($left, 'копие с лични данни');
+cs_retention_run();
+ok(!is_file($left) && count(rows($LEADS)) === 1, 'копие от прекъснато почистване се маха, файлът остава');
+
+$feb = (int)strtotime('2028-02-29 10:00:00');
+foreach (['2026-02', '2026-03'] as $ym) file_put_contents("$LOGS/contacts_$ym.log", "ред\n");
+$keepLeads = (string)file_get_contents($LEADS);
+cs_retention_run($feb);
+ok(!is_file("$LOGS/contacts_2026-02.log") && is_file("$LOGS/contacts_2026-03.log"), 'на 29.02.2028 месец 03.2026 още се пази');
+cs_retention_run((int)strtotime('2028-03-01 10:00:00'));
+ok(!is_file("$LOGS/contacts_2026-03.log"), 'на 01.03.2028 вече го няма');
+
+$fh = fopen($LEADS, 'w');
+fwrite($fh, $line(['ts' => $ago('-30 months'), 'name' => 'Old']));
+$big = $line(['ts' => $ago('-1 month'), 'name' => str_repeat('я', 2000)]);
+for ($i = 0; $i < 2000; $i++) fwrite($fh, $big);
+fclose($fh);
+file_put_contents($TMP . '/big.php', '<?php putenv("CS_LOG_DIR=' . $LOGS . '"); require ' . var_export($ROOT . '/api/_auth.php', true) . '; require ' . var_export($ROOT . '/api/_retention.php', true) . '; cs_retention_run(); echo "ok";');
+$got = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=8M ' . escapeshellarg($TMP . '/big.php') . ' 2>/dev/null');
+clearstatcache();
+ok($got === 'ok' && filesize($LEADS) === 2000 * strlen($big), sprintf('файл от %d MB се чисти с 8 MB памет', intdiv(2000 * strlen($big), 1048576)));
+
+@unlink("$LOGS/retention.json"); mkdir("$LOGS/retention.json");      // белегът не може да се запише (както при пълен диск)
+$stale = $line(['ts' => $ago('-30 months'), 'name' => 'Old']);
+file_put_contents($LEADS, $stale);
+cs_retention_daily();
+ok((string)file_get_contents($LEADS) === $stale, 'без записан белег не се чисти при всяка заявка');
+rmdir("$LOGS/retention.json");
+cs_retention_daily();
+ok((string)file_get_contents($LEADS) === '', 'щом белегът се записва — чисти');
+
+$src = (string)file_get_contents($ROOT . '/api/analyze.php');
+$lead = substr($src, (int)strpos($src, "if (\$action === 'lead')"), (int)strpos($src, "if (\$action === 'stats')") - (int)strpos($src, "if (\$action === 'lead')"));
+ok(strrpos($lead, 'cs_retention_daily()') > strrpos($lead, 'sendHtmlEmail('), 'писмата тръгват преди почистването');
+
 // ── истинският сървър ─────────────────────────────────────────────────────────
 $PORT = random_int(20000, 40000);
 $proc = proc_open([PHP_BINARY, '-d', 'sendmail_path=/bin/true', '-S', "127.0.0.1:$PORT", '-t', $WEB], [1 => ['file', $TMP . '/out', 'w'], 2 => ['file', $TMP . '/err', 'w']], $pipes, $WEB, $ENV);
@@ -124,6 +172,10 @@ $r = is_file($LEADS) ? rows($LEADS) : [];
 ok($st === 200 && ($j['ok'] ?? false) && count($r) === 1 && $r[0]['name'] === 'Мария', 'запитване от /test/ се записва');
 ok(count($r) === 1 && !isset($r[0]['ip']) && !isset($r[0]['ua']) && strpos(json_encode($r), '127.0.0.1') === false, 'без IP и браузър');
 $src = (string)file_get_contents($ROOT . '/api/analyze.php');
+@unlink($LEADS);
+[$st] = http('POST', '/api/analyze.php?action=lead', [O, 'Content-Type: application/json'], json_encode(['action' => 'lead', 'name' => str_repeat('Я', 100000), 'phone' => str_repeat('1', 100000), 'message' => 'Тест']));
+$r = is_file($LEADS) ? rows($LEADS) : [];
+ok($st === 200 && count($r) === 1 && mb_strlen($r[0]['name'], 'UTF-8') === 200 && strlen($r[0]['phone']) === 60 && filesize($LEADS) < 4096, 'дълги полета се режат до тавана');
 ok(!preg_match("/'(?:ip|ua)'\s*=>/", $src), 'нито едно място в analyze.php не записва IP или браузър');
 
 section('Л7 · потокът в админ панела');

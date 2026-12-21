@@ -426,12 +426,12 @@ if ($action === 'analyze') {
         $logPath = cs_log_dir() . '/scans.log';
         $logEntry = [
             'ts' => date('c'),
-            'url' => $url,
+            'url' => substr($url, 0, 500),
             'host' => $host,
             'perf_mobile' => $result['psi_mobile']['performance'] ?? null,
             'seo_mobile' => $result['psi_mobile']['seo'] ?? null,
             'consent' => true,
-            'ab_variant' => $input['ab_variant'] ?? null,
+            'ab_variant' => is_string($input['ab_variant'] ?? null) ? substr($input['ab_variant'], 0, 20) : null,
         ];
         cs_log_append($logPath, $logEntry);   // без IP и браузър — така пише до отметката за съгласие
         cs_retention_daily();
@@ -446,11 +446,11 @@ if ($action === 'lead') {
     if (trim($input['_gotcha'] ?? '') !== '') jsonOut(['ok' => true]);
     if (!cs_rate_limit('lead', 6, 3600)) jsonOut(['ok' => false, 'error' => 'Too many requests. Try again later.'], 429);
     $email = trim($input['email'] ?? '');
-    $phone = trim($input['phone'] ?? '');
+    $phone = mb_substr(trim($input['phone'] ?? ''), 0, 60, 'UTF-8');
     $testedUrl = trim($input['tested_url'] ?? '');
     if ($testedUrl !== '' && !(filter_var($testedUrl, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $testedUrl))) $testedUrl = '';
     $testedUrl = substr($testedUrl, 0, 500);
-    $name = trim(strip_tags($input['name'] ?? ''));
+    $name = mb_substr(trim(strip_tags($input['name'] ?? '')), 0, 200, 'UTF-8');
     $message = trim(strip_tags($input['message'] ?? ''));
 
     if (!$email && !$phone) jsonOut(['ok' => false, 'error' => 'Email or phone required'], 400);
@@ -467,7 +467,6 @@ if ($action === 'lead') {
         'message' => mb_substr($message, 0, 500, 'UTF-8'),
     ];
     cs_log_append($leadsPath, $leadEntry);
-    cs_retention_daily();                  // срокът за пазене (политика, т. 5): api/_retention.php
 
     // Send email notification to info@carbonstealth.eu
     require_once __DIR__ . '/email-templates.php';
@@ -488,6 +487,7 @@ if ($action === 'lead') {
         sendHtmlEmail($email, $autoResp['subject'], $autoResp['body']);
     }
 
+    cs_retention_daily();                  // срокът за пазене (политика, т. 5) — след писмата, за да не ги спре
     jsonOut(['ok' => true, 'message' => 'Lead saved']);
 }
 

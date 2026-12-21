@@ -150,7 +150,7 @@ Deploy, live-patch, and troubleshooting are documented in
   `deploy-all.sh`). The password is typed by the owner on the server — never in chat, the
   repo or the archive. The old shared `CS_ADMIN_TOKEN` / `X-CS-Token` is **removed**.
 - Quality gate: `php -l api/*.php server/*.php` · `php tests/admin-auth.test.php` (criteria К1–К13 in the header) ·
-  `php tests/contact.test.php` · `php tests/stats.test.php` (С1–С9) · `php tests/retention.test.php` (Л1–Л8) · `npx vite build && node scripts/prerender-home.cjs` ·
+  `php tests/contact.test.php` · `php tests/stats.test.php` (С1–С9) · `php tests/retention.test.php` (Л1–Л9) · `npx vite build && node scripts/prerender-home.cjs` ·
   from the repo root `node tools/security/secret-scan.mjs`.
 - SMTP goes through Gmail via `api/smtp-local.php` (git-ignored) + the dependency-free
   `api/smtp-native.php`. Needs a Google **App Password**. Outbound port 25 is not used (many VPS hosts block it) — 587/465 only. The server is at **netcup** (EU), not Hetzner.
