@@ -238,6 +238,11 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   `adblock.carbonstealth.eu/filters.json` (+ `.sig` — Ed25519 подпис, проверява
   се при конфигуриран ключ) — само ДАННИ (домейни, CSS селектори, YT полета),
   които се валидират строго и не се изпълняват. Данни са разрешени в MV3; код не е.
+- **filters.json на живо ≠ server/filters.json.** Публикуваният файл се генерира на сървъра два пъти на ден
+  (`tools/live_filters.mjs` + `deploy/adblock-filters/`): ръчните полета от репото + новите домейни (само голи `||домейн^`) от
+  EasyList, EasyPrivacy и uBO, които пакетът няма. Версията там е `ГГГГММДДNN` и само расте; `version` в репото остава малка.
+  Нов ключ във файла → `KEYS` в `check()` (иначе publish.sh отказва) + `sanitizeConfig`. Подробно: `server/README.md`. Гейтове:
+  `tests/live_filters.test.mjs`, `tools/vps/adblock-filters.test.mjs`.
 - **Scriptlets (`##+js`):** точно uBOL моделът — КОДЪТ (`scriptlets/engine.js`) е
   фиксиран в пакета; per-site директивите се **пекат при билда** от `list.txt` в
   `scriptlets/main.js` (+ `scriptlets/ubo/`). **От 5.1.4 няма канал на живо:** нито код,
