@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google, Bing və DuckDuckGo nəticələrinin hər birinin yanında həmin saytın orta hesabla bir səhifədə neçə izləyici yüklədiyini göstərir (WhoTracks.me məlumatları). Bu cihazda işləyir; heç nə göndərilmir."
+  },
+  "ytBypassTitle": {
+    "message": "YouTube-da reklamlara $1 qədər icazə verilib"
+  },
+  "ytBypassText": {
+    "message": "Bloklama açıq olanda bir video oynamadı, ona görə də bir müddət YouTube-da reklamlar göstərilir. Bloklama özü geri qayıdır."
+  },
+  "ytBypassRetry": {
+    "message": "İndi yenidən cəhd et"
+  },
+  "opt_ytlog": {
+    "message": "YouTube hadisələri"
+  },
+  "opt_ytlog_desc": {
+    "message": "Son vaxtlar YouTube oxudulmasında baş verənlər (son 50 hadisə), yalnız bu cihazda saxlanılır: ünvan yoxdur, video adı yoxdur. Kliplər yüklənmirsə, onları bizə göndərdiyiniz mesaja kopyalayın."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopyala"
+  },
+  "opt_ytlog_empty": {
+    "message": "Hələ heç nə yoxdur."
   }
 }

@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Menunjukkan di sebelah setiap hasil Google, Bing dan DuckDuckGo berapa banyak penjejak yang dimuatkan oleh tapak itu secara purata pada setiap halaman (data WhoTracks.me). Berfungsi pada peranti ini; tiada apa-apa yang dihantar."
+  },
+  "ytBypassTitle": {
+    "message": "Iklan dibenarkan di YouTube sehingga $1"
+  },
+  "ytBypassText": {
+    "message": "Sebuah video tidak dapat dimainkan semasa penyekatan dihidupkan, jadi iklan dimainkan di YouTube buat sementara. Penyekatan akan kembali dengan sendirinya."
+  },
+  "ytBypassRetry": {
+    "message": "Cuba lagi sekarang"
+  },
+  "opt_ytlog": {
+    "message": "Peristiwa YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Apa yang berlaku pada main balik YouTube baru-baru ini (50 peristiwa terakhir), disimpan hanya pada peranti ini: tiada alamat, tiada tajuk video. Jika klip berhenti dimuatkan, salin ke dalam mesej anda kepada kami."
+  },
+  "opt_ytlog_copy": {
+    "message": "Salin"
+  },
+  "opt_ytlog_empty": {
+    "message": "Belum ada apa-apa."
   }
 }

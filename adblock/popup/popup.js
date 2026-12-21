@@ -14,6 +14,7 @@ const FALLBACK = {
   shareCopied: "Link copied",
   modeBasicDesc: "Network blocking only: the lightest, almost nothing breaks. YouTube keeps its own protection.",
   managedNote: "Set by your organization",
+  ytBypassTitle: "Ads allowed on YouTube until $1",
 };
 
 const toggle = $("toggle");
@@ -392,9 +393,31 @@ function showCard(res) {
   if (sheetShown) return;
   const rv = res.review;
   if (rv && rv.url && rv.on && rv.ask) return showReviewCard(rv, res.blockedTotal);
+  // 6.5.1: ads are allowed on this YouTube tab for now (the SW never asks for a review there)
+  if (res.ytBypass && res.ytBypass.until > Date.now()) return showYtCard(res.ytBypass.until);
   if (res.help && res.help.ask && currentHost) return showHelpCard();
   if (res.receipt && res.receipt.ask) return showReceiptCard(res.receipt);
 }
+
+// 6.5.1: YouTube refused to play a video with blocking on, so the service worker allows ads on YouTube for a
+// while (30 min for a clip that never started, 6 h for YouTube's own dialog or a repeated playback error). It used
+// to be visible only in Settings. „Try again now“ ends it and reloads this tab: blocking is back at once.
+function showYtCard(until) {
+  let time;
+  try { time = new Intl.DateTimeFormat(UI_LANG, { hour: "numeric", minute: "2-digit" }).format(until); }
+  catch { time = new Date(until).toLocaleTimeString(); }
+  $("ytTitle").textContent = t("ytBypassTitle", [time]);
+  openSheet($("ytCard"));
+}
+$("ytRetry").addEventListener("click", () => {
+  $("ytRetry").disabled = true;
+  chrome.runtime.sendMessage({ type: "ytBypassEnd" }, () => {
+    void chrome.runtime.lastError;
+    if (currentTabId != null) chrome.tabs.reload(currentTabId);
+    closeSheet();
+  });
+});
+$("ytClose").addEventListener("click", closeSheet);
 
 // Отзив в Chrome Web Store: тиха ★ в долната лента + най-много два пъти карта след реална полза.
 // Настройки махат и двете. Нищо не се праща никъде: линкът отваря страницата с отзивите в магазина.

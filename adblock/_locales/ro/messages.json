@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Afișează lângă fiecare rezultat din Google, Bing și DuckDuckGo câte trackere încarcă site-ul respectiv pe o pagină medie (date WhoTracks.me). Funcționează pe acest dispozitiv; nu se trimite nimic."
+  },
+  "ytBypassTitle": {
+    "message": "Reclamele pe YouTube sunt permise până la $1"
+  },
+  "ytBypassText": {
+    "message": "Un videoclip nu pornea cu blocarea activată, așa că o vreme pe YouTube rulează reclame. Blocarea revine de la sine."
+  },
+  "ytBypassRetry": {
+    "message": "Încearcă din nou acum"
+  },
+  "opt_ytlog": {
+    "message": "Evenimente YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Ce s-a întâmplat recent cu redarea pe YouTube (ultimele 50 de evenimente), păstrat doar pe acest dispozitiv: fără adrese, fără titluri de videoclipuri. Dacă videoclipurile nu se mai încarcă, copiază-le în mesajul tău către noi."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copiază"
+  },
+  "opt_ytlog_empty": {
+    "message": "Încă nimic."
   }
 }

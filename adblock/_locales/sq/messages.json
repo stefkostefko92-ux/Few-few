@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Shfaq pranë çdo rezultati në Google, Bing dhe DuckDuckGo sa gjurmues ngarkon ai sajt në një faqe mesatare (të dhëna nga WhoTracks.me). Funksionon në këtë pajisje; nuk dërgohet asgjë."
+  },
+  "ytBypassTitle": {
+    "message": "Reklamat në YouTube lejohen deri në $1"
+  },
+  "ytBypassText": {
+    "message": "Një video nuk po luhej me bllokimin aktiv, prandaj për një kohë në YouTube shfaqen reklama. Bllokimi kthehet vetë."
+  },
+  "ytBypassRetry": {
+    "message": "Provo sërish tani"
+  },
+  "opt_ytlog": {
+    "message": "Ngjarjet e YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Çfarë ka ndodhur kohët e fundit me luajtjen në YouTube (50 ngjarjet e fundit), ruhet vetëm në këtë pajisje: pa adresa, pa tituj videosh. Nëse videot ndalojnë së ngarkuari, kopjojini në mesazhin tuaj për ne."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopjo"
+  },
+  "opt_ytlog_empty": {
+    "message": "Ende asgjë."
   }
 }

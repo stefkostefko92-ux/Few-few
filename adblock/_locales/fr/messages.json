@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Affiche à côté de chaque résultat Google, Bing et DuckDuckGo le nombre de traqueurs que ce site charge sur une page moyenne (données WhoTracks.me). Fonctionne sur cet appareil ; rien n’est envoyé."
+  },
+  "ytBypassTitle": {
+    "message": "Publicités autorisées sur YouTube jusqu’à $1"
+  },
+  "ytBypassText": {
+    "message": "Une vidéo ne se lançait pas avec le blocage activé : des publicités passent donc sur YouTube pendant un moment. Le blocage revient tout seul."
+  },
+  "ytBypassRetry": {
+    "message": "Réessayer maintenant"
+  },
+  "opt_ytlog": {
+    "message": "Événements YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Ce qui est arrivé récemment à la lecture sur YouTube (les 50 derniers événements), conservé uniquement sur cet appareil : ni adresses, ni titres de vidéos. Si les vidéos ne se chargent plus, copiez-les dans votre message."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copier"
+  },
+  "opt_ytlog_empty": {
+    "message": "Rien pour l’instant."
   }
 }

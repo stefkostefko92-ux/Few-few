@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Ipinapakita sa tabi ng bawat resulta sa Google, Bing, at DuckDuckGo kung ilang tracker ang nilo-load ng site na iyon sa karaniwang page (data ng WhoTracks.me). Gumagana ito sa device na ito; walang ipinapadala."
+  },
+  "ytBypassTitle": {
+    "message": "Pinapayagan ang mga ad sa YouTube hanggang $1"
+  },
+  "ytBypassText": {
+    "message": "Hindi nag-play ang isang video habang naka-on ang pag-block, kaya may mga ad sa YouTube nang ilang sandali. Kusang babalik ang pag-block."
+  },
+  "ytBypassRetry": {
+    "message": "Subukan ulit ngayon"
+  },
+  "opt_ytlog": {
+    "message": "Mga event sa YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Ang nangyari sa pag-play sa YouTube kamakailan (ang huling 50 event), nakatago lang sa device na ito: walang address, walang pamagat ng video. Kung huminto sa pag-load ang mga clip, kopyahin ang mga ito sa mensahe mo sa amin."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopyahin"
+  },
+  "opt_ytlog_empty": {
+    "message": "Wala pa."
   }
 }

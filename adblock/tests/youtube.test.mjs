@@ -48,11 +48,15 @@ function ytTab({ now = 10 * HOUR, storage = {}, session = {}, els = {}, reply = 
   sb.MutationObserver = class { constructor(cb) { sb.__mo = cb; } observe() {} };
   sb.setInterval = () => 1;
   const messages = [];
+  const events = []; // 6.5.1: ytEvent (the local YouTube log) — kept apart so `messages` stays "bypass requests"
   const listeners = [];
   sb.chrome = {
     runtime: {
       getURL: (p) => "chrome-extension://id/" + p,
-      sendMessage: (msg, cb) => { messages.push(msg); const r = reply(msg); if (cb) cb(r); },
+      sendMessage: (msg, cb) => {
+        if (msg && msg.type === "ytEvent") { events.push(msg); if (cb) cb({ ok: true }); return; }
+        messages.push(msg); const r = reply(msg); if (cb) cb(r);
+      },
     },
     storage: {
       local: { get: (keys, cb) => cb(storage) },
@@ -64,7 +68,7 @@ function ytTab({ now = 10 * HOUR, storage = {}, session = {}, els = {}, reply = 
   const change = (c) => listeners.forEach((f) => f(c, "local"));
   // youtube_main (MAIN world) retried the clip: the event it sends on the document
   const retried = () => (docListeners["tbab-yt-retry"] || []).forEach((f) => f({ type: "tbab-yt-retry" }));
-  return { sb, attrs, created, dispatched, messages, session, load, run, change, retried };
+  return { sb, attrs, created, dispatched, messages, events, session, load, run, change, retried };
 }
 const player = (...classes) => ({ classList: { contains: (c) => classes.includes(c) } });
 const video = () => ({ muted: false, playbackRate: 1, currentTime: 5, duration: 600 });
@@ -830,10 +834,10 @@ const stalledTab = (extra = {}) => {
   const m = t.messages.find((x) => x.type === "ytBypass");
   ok("stall stage 2: the bypass request says why (reason: stall) — the service worker keeps it short", !!m && m.reason === "stall" && t.sb.__reloads === 1);
   ok("stall stage 2: own counter (tbab_yt_bypass_sn), the enforcement counter is not spent", t.session.tbab_yt_bypass_sn === "1" && t.session.tbab_yt_bypass_n === undefined);
-  // enforcement dialog keeps the full window: no reason in the message
+  // enforcement dialog keeps the full window; 6.5.1: it says so (reason "enforcement") — the popup shows why
   const e = ytTab({ now, storage: { enabled: true }, els: { "ytd-enforcement-message-view-model": enforcement } });
   e.load("youtube_skip.js");
-  ok("enforcement dialog: the bypass request carries no reason (full 6 h, as before)", e.messages.length === 1 && e.messages[0].reason === undefined);
+  ok("enforcement dialog: the bypass request says why (reason: enforcement — full 6 h, as before)", e.messages.length === 1 && e.messages[0].reason === "enforcement");
 }
 {
   // след 2 засядания-bypass-а на 30 мин НЕ спира: засядащият таб не остава без изход (отделен таван 12)
@@ -859,7 +863,7 @@ const stalledTab = (extra = {}) => {
   const t2 = ytTab({ now: now + 60 * 1000, storage: { enabled: true }, session: t.session, els });
   t2.load("youtube_skip.js"); t2.sb.__now += 9000; t2.run();
   const m = t2.messages.find((x) => x.type === "ytBypass");
-  ok("Playback ID, second strike within 3 min of the reload → bypass (full window) + reload", !!m && m.reason === undefined && t2.sb.__reloads === 1);
+  ok("Playback ID, second strike within 3 min of the reload → bypass (full window, reason: playback) + reload", !!m && m.reason === "playback" && t2.sb.__reloads === 1);
   const t3 = ytTab({ now: now + 30 * 60 * 1000, storage: { enabled: true }, session: Object.assign({}, t.session), els });
   t3.load("youtube_skip.js"); t3.sb.__now += 9000; t3.run();
   ok("Playback ID 30 min after an old strike: a new incident → one reload again, no bypass", t3.sb.__reloads === 1 && t3.messages.length === 0);
@@ -889,6 +893,89 @@ const stalledTab = (extra = {}) => {
     /const YT_BYPASS_STALL_MS = 30 \* 60 \* 1000/.test(bg) && /msg\.reason === "stall" \? YT_BYPASS_STALL_MS : YT_BYPASS_MS/.test(h));
   ok("service worker: a shorter bypass never replaces a longer running one, and the alarm follows the stored end",
     /Math\.max\(/.test(h) && /alarms\.create\("yt-bypass-expire", \{ when: until \}\)/.test(h));
+}
+
+
+// ---------- 6.5.1: дневникът — какво се е случило с клипа (за „Engine health“), без адрес и без id ----------
+const kinds = (t) => t.events.map((e) => e.k);
+const onlyKindAndNumber = (t) => t.events.every((e) => Object.keys(e).every((k) => ["type", "k", "n"].includes(k)));
+{
+  // засядане, етап 1 → „reload-stall“; етап 2 → bypass (го пише SW) — от страницата нищо повече
+  const now = 40 * HOUR;
+  const { t, v } = stalledTab();
+  t.load("youtube_skip.js"); tick(t, v, 27);
+  ok("log: stall stage 1 → one 'reload-stall' event", kinds(t).join() === "reload-stall" && t.sb.__reloads === 1);
+  const s2 = stalledTab({ session: { tbab_yt_noflags: "1", tbab_yt_stage1_at: String(now - 60 * 1000) } });
+  s2.t.load("youtube_skip.js"); tick(s2.t, s2.v, 27);
+  ok("log: stall stage 2 → no page event (the service worker logs the bypass with its reason)", s2.t.events.length === 0 && s2.t.messages.length === 1);
+}
+{
+  // Playback ID: стабилна грешка → „error“ веднъж; първият удар → „reload-error“
+  const els = { ".ytp-error": { textContent: "An error occurred. Please try again later. (Playback ID: AbC123)" } };
+  const t = ytTab({ now: 20 * HOUR, storage: { enabled: true }, els });
+  t.load("youtube_skip.js"); t.sb.__now += 9000; t.run(); t.sb.__now += 3000; t.run();
+  ok("log: a stable Playback ID error → 'error' once, then 'reload-error'", kinds(t).join() === "error,reload-error");
+  ok("log: the error text (it holds the Playback ID) never leaves the page", !JSON.stringify(t.events).includes("AbC123") && onlyKindAndNumber(t));
+}
+{
+  // диалогът → „enforce“ веднъж на страница, колкото и пъти да се види
+  const t = ytTab({ now: 20 * HOUR, storage: { enabled: true }, els: { "ytd-enforcement-message-view-model": enforcement, "tp-yt-iron-overlay-backdrop": [] } });
+  t.load("youtube_skip.js"); t.run(); t.run();
+  ok("log: the enforcement dialog → 'enforce' once per page", kinds(t).join() === "enforce");
+}
+{
+  // повторен опит на youtube_main → „retry“; таванът на часовника важи и за дневника
+  const { t, v } = stalledTab();
+  t.load("youtube_skip.js");
+  for (let k = 0; k < 30; k++) { tick(t, v, 1); t.retried(); t.retried(); }
+  ok(`log: retries logged only when they restart the clock (${t.events.filter((e) => e.k === "retry").length}, at most 20)`, t.events.filter((e) => e.k === "retry").length === 20);
+}
+{
+  // реклама: заглушена, после свършва → „ad“ с секундите
+  const v = Object.assign(video(), { paused: false });
+  let cls = "ad-showing";
+  const t = ytTab({ now: 20 * HOUR, storage: { enabled: true }, els: { "video.html5-main-video, video": v } });
+  t.sb.document.querySelector = (sel) => (sel === ".html5-video-player" ? player(cls) : sel.startsWith("video") ? v : null);
+  t.load("youtube_skip.js");
+  t.sb.__now += 14000; t.run();
+  cls = "playing-mode"; t.run();
+  const e = t.events.find((x) => x.k === "ad");
+  ok("log: an ad that got through → 'ad' with its length in seconds (14)", !!e && e.n === 14);
+  // по време на bypass рекламата не се пипа, но се записва отделно
+  cls = "ad-showing";
+  const t2 = ytTab({ now: 20 * HOUR, storage: { enabled: true, ytBypassUntil: 21 * HOUR }, els: {} });
+  t2.sb.document.querySelector = (sel) => (sel === ".html5-video-player" ? player(cls) : sel.startsWith("video") ? v : null);
+  t2.load("youtube_skip.js");
+  v.muted = false; t2.sb.__now += 9000; t2.run();
+  ok("log: during a bypass the ad is left alone (not muted)", v.muted === false);
+  cls = "playing-mode"; t2.run();
+  const b = t2.events.find((x) => x.k === "ad-bypass");
+  ok("log: …and logged as 'ad-bypass' with its length (9)", !!b && b.n === 9 && !t2.events.some((x) => x.k === "ad"));
+}
+{
+  // бавен старт: ≥ 3 s до първия кадър → „slow“ веднъж на клип; под 3 s и скрит таб — нищо
+  const { t, v } = stalledTab();
+  t.load("youtube_skip.js"); tick(t, v, 6); v.currentTime = 0.5; tick(t, v, 1); v.currentTime = 1.5; tick(t, v, 3);
+  const e = t.events.filter((x) => x.k === "slow");
+  ok(`log: a slow start → one 'slow' event with the seconds (${e.map((x) => x.n)})`, e.length === 1 && e[0].n >= 6 && e[0].n <= 8);
+  const q = stalledTab();
+  q.t.load("youtube_skip.js"); tick(q.t, q.v, 1); q.v.currentTime = 0.5; tick(q.t, q.v, 2);
+  ok("log: a start under 3 s → nothing", !q.t.events.some((x) => x.k === "slow"));
+  const h = stalledTab();
+  h.t.sb.document.visibilityState = "hidden";
+  h.t.load("youtube_skip.js"); tick(h.t, h.v, 10); h.t.sb.document.visibilityState = "visible"; tick(h.t, h.v, 1); h.v.currentTime = 0.5; tick(h.t, h.v, 1);
+  ok("log: time in a hidden tab is not waiting (opened in the background, shown later) → nothing", !h.t.events.some((x) => x.k === "slow"));
+  const p = stalledTab();
+  p.v.paused = true;
+  p.t.load("youtube_skip.js"); tick(p.t, p.v, 10); p.v.paused = false; tick(p.t, p.v, 1); p.v.currentTime = 0.5; tick(p.t, p.v, 1);
+  ok("log: a paused clip (autoplay off) is not a slow start → nothing", !p.t.events.some((x) => x.k === "slow"));
+  ok("log: page events carry only a kind and a number — never the address", onlyKindAndNumber(t) && !JSON.stringify(t.events).includes("watch"));
+}
+{
+  // поройът от една страница се реже и в самия скрипт (SW има свой бюджет)
+  const src = readFileSync(join(ROOT, "youtube_skip.js"), "utf8");
+  ok("youtube_skip: the event sender is capped per page and never throws (old context after an update)",
+    /const MAX_PAGE_EVENTS = \d+/.test(src) && /function logEvent\([\s\S]*?try \{[\s\S]*?sendMessage/.test(src));
 }
 
 done();

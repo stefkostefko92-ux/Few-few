@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Prie kiekvieno Google, Bing ir DuckDuckGo rezultato rodo, kiek sekimo elementų ta svetainė įkelia vidutiniame puslapyje (WhoTracks.me duomenys). Veikia šiame įrenginyje; niekas nesiunčiama."
+  },
+  "ytBypassTitle": {
+    "message": "Reklamos „YouTube“ leidžiamos iki $1"
+  },
+  "ytBypassText": {
+    "message": "Įjungus blokavimą vaizdo įrašas nepasileido, todėl kurį laiką „YouTube“ rodomos reklamos. Blokavimas grįš savaime."
+  },
+  "ytBypassRetry": {
+    "message": "Bandyti dar kartą dabar"
+  },
+  "opt_ytlog": {
+    "message": "„YouTube“ įvykiai"
+  },
+  "opt_ytlog_desc": {
+    "message": "Kas pastaruoju metu nutiko „YouTube“ atkūrimui (paskutiniai 50 įvykių), saugoma tik šiame įrenginyje: jokių adresų, jokių vaizdo įrašų pavadinimų. Jei įrašai nustoja krautis, nukopijuokite juos į savo žinutę mums."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopijuoti"
+  },
+  "opt_ytlog_empty": {
+    "message": "Kol kas nieko."
   }
 }

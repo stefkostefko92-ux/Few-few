@@ -93,6 +93,9 @@ popup/ · options/       UI (popup + настройки; карти „Филт�
                         (receiptOf — веднъж на месец, данните „около“) са същият лист; **най-много една карта на отваряне,
                         отзивът с предимство** (showCard), а reviewDue НЕ гледа признаците (иначе е филтър по мнение) —
                         гейт в tests/cards.test.mjs. „Сподели“ копира чистия адрес на листинга само за CWS инсталация.
+                        **YouTube bypass (6.5.1):** на раздел с YouTube, докато рекламите там са разрешени (`getStats.ytBypass`),
+                        същият лист казва докога + „Try again now“ (`ytBypassEnd` → SW, презарежда раздела); идва след отзива,
+                        но SW не иска отзив на такъв раздел (`reviewAsk` гледа `ytHere`). Никога вграден ред — 595 px от 600.
 blocked/                страницата вместо опасен сайт: динамично redirect правило (regexSubstitution →
                         chrome.runtime.getURL — затова е WAR БЕЗ use_dynamic_url), приоритет 2 (под разрешен сайт,
                         пауза и YouTube bypass). „Продължи“ само през SW (`proceedDangerous`: http(s), хост от URLhaus)
@@ -293,6 +296,16 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   `youtube.noShapes` / `youtube.noSsapJump` (булеви). **Изключение от „никога googlevideo“:** само фалшивата заявка с
   `expire` в миналото — динамично правило 69998 от днешната дата (`fakeGvRule`, опреснява се на 12 ч), НИКОГА фиксиран
   регекс (този на uBO хваща истински заявки от януари 2027); RE2 има 2 KB лимит — `tests/ytrules.test.mjs`.
+- **Дневник на YouTube (6.5.1).** `storage.local.ytLog` — последните 50 `{t, k, n?, r?}`: вид от затворен списък
+  (`YT_PAGE_EVENTS` от страницата през `ytEvent`; `bypass`/`bypass-end` пише само SW), число (секунди/минути), причина от
+  `YT_BYPASS_REASONS`. **Никога адрес, заглавие, id на клип или текстът на грешката** (носи Playback ID). `ytEvent` — само
+  YouTube рамка, бюджет 30/10 s в SW + `MAX_PAGE_EVENTS` в youtube_skip; записите през една опашка (`ytLogChain`). Не е в
+  `EXPORT_KEYS`; „Reset statistics“ го трие; изброен в PRIVACY.md и server/privacy.html. Показва го options/ytlog.js.
+  `ytBypass` винаги носи `reason` (stall | playback | enforcement); пази се `ytBypassReason` — тази, която е определила края.
+  Всяка промяна на bypass-а (`ytBypass`, `endYtBypass`, `reconcileYtBypass`) — през `ytState` (една опашка): засечени
+  „Try again now“ и нов bypass иначе разминават storage и правило 70000. `endYtBypass("expired")` при `until` в бъдещето
+  само превъоръжава алармата.
+  Гейт: tests/yt_bypass.test.mjs + събитията в tests/youtube.test.mjs.
 - **Невидимост (5.7).** Всяка кука (youtube_main, twitch_main, `cloak` в engine.js) маха своите `chrome-extension://`
   редове от `e.stack` при хвърляне — `Function.prototype.toString.call({})` трябва да хвърля като родния. **Никакви
   обвивки на `appendChild`/`insertBefore`/`append`/`prepend`** в YouTube: под всеки вмъкнат елемент стоеше наш кадър;
@@ -336,7 +349,7 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   сканират целия документ при всяка промяна: само добавените поддървета, промени само на
   текст не струват нищо, една `querySelectorAll` на списък, не на селектор.
 - **Content script ≠ страница на разширението:** SW приема от content script само
-  `smartHit`, `getCosmetic`, `saveCustomSelector`, `ytBypass`, `cookieRejected`; всичко
+  `smartHit`, `getCosmetic`, `saveCustomSelector`, `ytBypass`, `ytEvent`, `cookieRejected`, `searchTrackers`; всичко
   друго (вкл. `undoHidden`, `importForeign`, `setAllow` с `minutes`, `siteBlock`, `proceedDangerous`) — само от
   popup/options/report/welcome/blocked
   (`sender.url` на разширението).

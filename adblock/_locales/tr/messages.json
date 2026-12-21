@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google, Bing ve DuckDuckGo sonuçlarının her birinin yanında, o sitenin ortalama bir sayfada kaç izleyici yüklediğini gösterir (WhoTracks.me verileri). Bu cihazda çalışır; hiçbir şey gönderilmez."
+  },
+  "ytBypassTitle": {
+    "message": "YouTube’da reklamlara $1 saatine kadar izin verildi"
+  },
+  "ytBypassText": {
+    "message": "Engelleme açıkken bir video oynatılmadı, bu yüzden bir süre YouTube’da reklamlar oynatılacak. Engelleme kendiliğinden geri gelir."
+  },
+  "ytBypassRetry": {
+    "message": "Şimdi yeniden dene"
+  },
+  "opt_ytlog": {
+    "message": "YouTube olayları"
+  },
+  "opt_ytlog_desc": {
+    "message": "Son zamanlarda YouTube oynatmasında olanlar (son 50 olay), yalnızca bu cihazda tutulur: adres yok, video başlığı yok. Klipler yüklenmez olursa bunları bize yazdığınız mesaja kopyalayın."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopyala"
+  },
+  "opt_ytlog_empty": {
+    "message": "Henüz bir şey yok."
   }
 }

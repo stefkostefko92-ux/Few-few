@@ -925,5 +925,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Zeigt neben jedem Ergebnis bei Google, Bing und DuckDuckGo, wie viele Tracker diese Website auf einer durchschnittlichen Seite lädt (Daten von WhoTracks.me). Funktioniert auf diesem Gerät; es wird nichts gesendet."
+  },
+  "ytBypassTitle": {
+    "message": "Werbung auf YouTube erlaubt bis $1"
+  },
+  "ytBypassText": {
+    "message": "Ein Video ließ sich bei aktiver Blockierung nicht abspielen, daher läuft auf YouTube eine Weile Werbung. Die Blockierung kommt von selbst zurück."
+  },
+  "ytBypassRetry": {
+    "message": "Jetzt erneut versuchen"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-Ereignisse"
+  },
+  "opt_ytlog_desc": {
+    "message": "Was zuletzt bei der Wiedergabe auf YouTube passiert ist (die letzten 50 Ereignisse), nur auf diesem Gerät gespeichert: keine Adressen, keine Videotitel. Wenn Videos nicht mehr laden, kopiere sie in deine Nachricht an uns."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopieren"
+  },
+  "opt_ytlog_empty": {
+    "message": "Noch nichts."
   }
 }

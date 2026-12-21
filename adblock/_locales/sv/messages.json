@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Visar vid varje resultat i Google, Bing och DuckDuckGo hur många spårare webbplatsen läser in på en genomsnittlig sida (data från WhoTracks.me). Det fungerar på den här enheten; inget skickas."
+  },
+  "ytBypassTitle": {
+    "message": "Annonser tillåtna på YouTube till $1"
+  },
+  "ytBypassText": {
+    "message": "En video ville inte spelas upp med blockering på, så det visas annonser på YouTube en stund. Blockeringen kommer tillbaka av sig själv."
+  },
+  "ytBypassRetry": {
+    "message": "Försök igen nu"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-händelser"
+  },
+  "opt_ytlog_desc": {
+    "message": "Vad som har hänt med uppspelning på YouTube på sistone (de senaste 50 händelserna), sparat bara på den här enheten: inga adresser, inga videotitlar. Om klipp slutar laddas, kopiera dem till ditt meddelande till oss."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopiera"
+  },
+  "opt_ytlog_empty": {
+    "message": "Inget ännu."
   }
 }

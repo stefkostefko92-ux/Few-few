@@ -83,6 +83,16 @@ const YT_BYPASS_MS = 6 * 60 * 60 * 1000; // 6h
 // network looks the same — so it lasts 30 min, not 6 h. The enforcement dialog and a repeated Playback ID error
 // keep the full window.
 const YT_BYPASS_STALL_MS = 30 * 60 * 1000;
+// 6.5.1: why the bypass runs (shown in the popup) — the reason that set its end time
+const YT_BYPASS_REASONS = new Set(["stall", "playback", "enforcement"]);
+// 6.5.1: the YouTube log (Settings → Engine health) — the last YT_LOG_MAX things that happened to playback, on this
+// device only. An entry is {t, k, n?, r?}: a time, a kind from a closed list, a number (seconds or minutes) and a
+// reason from a closed list. Never an address, a title or a video id: it answers "why did the clip not start",
+// nothing about what was watched. youtube_skip may send only YT_PAGE_EVENTS; "bypass"/"bypass-end" are ours.
+const YT_LOG_MAX = 50;
+const YT_PAGE_EVENTS = new Set(["retry", "slow", "reload-stall", "reload-error", "enforce", "error", "ad", "ad-bypass"]);
+const YT_EVENT_BUDGET = 30; // page events per YT_EVENT_WINDOW_MS, all YouTube frames together
+const YT_EVENT_WINDOW_MS = 10 * 1000;
 
 // Ed25519 подпис на filters.json (data-only канала). Публичният ключ е вграден;
 // приватният живее само на сървъра (deploy-ът подписва при качване). Ако .sig
@@ -617,7 +627,7 @@ chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === "config-update") { fetchLiveConfig(); syncFakeGvRule(); }
   if (a.name === "scriptlets-retry") { syncPageScripts(); syncScriptlets(); } // 6.1: the page scripts too
   if (a.name === "subs-refresh") { refreshAllSubscriptions(); syncRemoteLists(undefined, true); }
-  if (a.name === "yt-bypass-expire") chrome.storage.local.remove("ytBypassUntil").then(() => setYtBypassRule(false)).then(() => syncScriptlets());
+  if (a.name === "yt-bypass-expire") endYtBypass("expired").catch(() => {});
 });
 
 chrome.contextMenus?.onClicked.addListener((info, tab) => {
@@ -1206,16 +1216,74 @@ async function syncFakeGvRuleNow(on) {
 // storage survive restarts/updates but alarms do not, so both onStartup AND
 // onInstalled must call this — otherwise an in-flight bypass can outlive its
 // window until the next browser restart.
-async function reconcileYtBypass() {
-  const { ytBypassUntil } = await chrome.storage.local.get("ytBypassUntil");
-  if (ytBypassUntil && ytBypassUntil > Date.now()) {
-    await setYtBypassRule(true);
-    chrome.alarms.create("yt-bypass-expire", { when: ytBypassUntil });
-  } else {
-    if (ytBypassUntil) await chrome.storage.local.remove("ytBypassUntil");
+function reconcileYtBypass() {
+  return ytState(async () => {
+    const { ytBypassUntil } = await chrome.storage.local.get("ytBypassUntil");
+    if (ytBypassUntil && ytBypassUntil > Date.now()) {
+      await setYtBypassRule(true);
+      chrome.alarms.create("yt-bypass-expire", { when: ytBypassUntil });
+    } else {
+      if (ytBypassUntil) {
+        await chrome.storage.local.remove(["ytBypassUntil", "ytBypassReason"]);
+        ytLogAdd("bypass-end", undefined, "expired"); // the alarm was lost (browser closed): it ended all the same
+      }
+      await setYtBypassRule(false);
+    }
+    await syncScriptlets();
+  });
+}
+
+// 6.5.1: every change of the bypass state (start/extend, end, reconcile) runs one at a time. Each is a few awaited
+// steps (storage, the allow-all rule, the alarm); "Try again now" crossing a new bypass request used to leave
+// storage saying "on" with the rule removed, or the other way round, until the next restart.
+let ytStateChain = Promise.resolve();
+function ytState(fn) {
+  const p = ytStateChain.then(fn);
+  ytStateChain = p.catch(() => {});
+  return p;
+}
+
+// Ends the YouTube bypass now: the alarm ran out ("expired") or the user pressed "Try again now" in the popup
+// ("user"). Returns whether a bypass was running; only then is the end logged. A late alarm for a bypass that was
+// extended meanwhile ends nothing — it is armed again for the new end.
+function endYtBypass(why) {
+  return ytState(async () => {
+    const { ytBypassUntil } = await chrome.storage.local.get("ytBypassUntil");
+    const until = Number(ytBypassUntil) || 0;
+    if (why === "expired" && until > Date.now()) {
+      chrome.alarms.create("yt-bypass-expire", { when: until });
+      return false;
+    }
+    await chrome.storage.local.remove(["ytBypassUntil", "ytBypassReason"]);
+    try { await chrome.alarms.clear("yt-bypass-expire"); } catch {}
     await setYtBypassRule(false);
-  }
-  await syncScriptlets();
+    await syncScriptlets();
+    if (until > 0) await ytLogAdd("bypass-end", undefined, why);
+    return until > 0;
+  });
+}
+
+// One write at a time (read-modify-write of one key): two frames reporting at once must not drop an entry.
+let ytLogChain = Promise.resolve();
+function ytLogAdd(k, n, r) {
+  const e = { t: Date.now(), k };
+  if (typeof n === "number" && Number.isFinite(n)) e.n = Math.max(0, Math.min(36000, Math.round(n)));
+  if (r) e.r = r;
+  ytLogChain = ytLogChain.then(async () => {
+    const { ytLog } = await chrome.storage.local.get("ytLog");
+    const log = Array.isArray(ytLog) ? ytLog : [];
+    log.push(e);
+    await chrome.storage.local.set({ ytLog: log.slice(-YT_LOG_MAX) });
+  }).catch(() => {});
+  return ytLogChain;
+}
+// In memory only: a sleeping service worker starts with a fresh budget, which is fine — the log is capped anyway.
+let ytEventTimes = [];
+function ytEventAllowed(now) {
+  ytEventTimes = ytEventTimes.filter((t) => now - t < YT_EVENT_WINDOW_MS);
+  if (ytEventTimes.length >= YT_EVENT_BUDGET) return false;
+  ytEventTimes.push(now);
+  return true;
 }
 
 // ---- Live filter update (remote DATA, never code) ----
@@ -2142,7 +2210,7 @@ function savedStats(bytes, count) {
 // subscriptions, filters, import, logs of other tabs, …) only from our own
 // extension pages (popup / options): Chrome's threat model treats content-script
 // messages as untrusted — a compromised renderer of any site can send them.
-const CONTENT_MESSAGES = new Set(["smartHit", "getCosmetic", "saveCustomSelector", "ytBypass", "cookieRejected", "searchTrackers"]);
+const CONTENT_MESSAGES = new Set(["smartHit", "getCosmetic", "saveCustomSelector", "ytBypass", "ytEvent", "cookieRejected", "searchTrackers"]);
 const EXT_ORIGIN = chrome.runtime.getURL("");
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -2319,7 +2387,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     case "getStats":
       chrome.storage.local.get(
-        ["enabled", "blockedTotal", "savedBytes", "smartBlocked", "allowlist", "features", "theme", "sync", "pausedUntil", "autoUpdate", "liveConfig", "liveUpdated", "noCosmetics", "cookieRejections", "reviewAsk", "review", "installedAt", "daily", "customHidden", "allowUntil", "siteBlocks", "helpCard", "receipt", "pauseLog", "mode", "siteModes"],
+        ["enabled", "blockedTotal", "savedBytes", "smartBlocked", "allowlist", "features", "theme", "sync", "pausedUntil", "autoUpdate", "liveConfig", "liveUpdated", "noCosmetics", "cookieRejections", "reviewAsk", "review", "installedAt", "daily", "customHidden", "allowUntil", "siteBlocks", "helpCard", "receipt", "pauseLog", "mode", "siteModes", "ytBypassUntil"],
         async (data) => {
           let host = null;
           let allowed = false;
@@ -2348,7 +2416,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const storeUrl = reviewUrl(chrome.runtime.getManifest());
           const reviewOn = data.reviewAsk !== false;
           const onSite = /^https?:\/\//i.test(msg.tabUrl || "");
-          const reviewAsk = !!storeUrl && onSite && data.enabled !== false && !((data.pausedUntil || 0) > now) && !allowed && reviewDue(data, now);
+          // 6.5.1: nor on a YouTube tab while ads are allowed there (the bypass) — the popup says why instead
+          const ytHere = !!host && /(^|\.)youtube(-nocookie)?\.com$/.test(host) && Number(data.ytBypassUntil) > now;
+          const reviewAsk = !!storeUrl && onSite && data.enabled !== false && !((data.pausedUntil || 0) > now) && !allowed && !ytHere && reviewDue(data, now);
           const rec = receiptOf(data, now);
           // pause times older than 7 days go when they are read, not only at the next pause
           if (Array.isArray(data.pauseLog) && recentPauses(data.pauseLog, now).length !== data.pauseLog.length) {
@@ -2387,6 +2457,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             receipt: { ask: rec.due, blocked: rec.blocked, cookies: rec.cookies, mb: rec.mb },
             // „Сподели“ — чистият адрес на листинга (без параметри), само при инсталация от Chrome Web Store
             shareUrl: storeUrl ? STORE_LISTING_URL : null,
+            // 6.5.1: on a YouTube tab the popup says that ads are allowed there, until when and why ("Try again now")
+            ytBypass: ytHere ? { until: Number(data.ytBypassUntil) } : null,
           });
         }
       );
@@ -2426,18 +2498,45 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const ytHost = hostFromUrl(sender.url || "");
       const isYt = !!ytHost && /(^|\.)youtube(-nocookie)?\.com$/.test(ytHost);
       if (!isYt) { sendResponse({ ok: false, reason: "not youtube" }); return false; }
-      chrome.storage.local.get("ytBypassUntil", ({ ytBypassUntil }) => {
+      const reason = YT_BYPASS_REASONS.has(msg.reason) ? msg.reason : "enforcement";
+      ytState(async () => {
+        const { ytBypassUntil, ytBypassReason } = await chrome.storage.local.get(["ytBypassUntil", "ytBypassReason"]);
+        const prev = Number(ytBypassUntil) || 0;
         // a shorter (stall) request never cuts a longer bypass that is already running
-        const until = Math.max(Number(ytBypassUntil) || 0, Date.now() + (msg.reason === "stall" ? YT_BYPASS_STALL_MS : YT_BYPASS_MS));
-        chrome.storage.local.set({ ytBypassUntil: until }, async () => {
-          await setYtBypassRule(true);
-          await syncScriptlets(); // nothing of ours in YouTube pages during the bypass
-          chrome.alarms.create("yt-bypass-expire", { when: until });
-          sendResponse({ ok: true });
-        });
-      });
+        const until = Math.max(prev, Date.now() + (msg.reason === "stall" ? YT_BYPASS_STALL_MS : YT_BYPASS_MS));
+        // the reason kept is the one that set the end time, not the latest request
+        const why = until > prev || !YT_BYPASS_REASONS.has(ytBypassReason) ? reason : ytBypassReason;
+        await chrome.storage.local.set({ ytBypassUntil: until, ytBypassReason: why });
+        await setYtBypassRule(true);
+        await syncScriptlets(); // nothing of ours in YouTube pages during the bypass
+        chrome.alarms.create("yt-bypass-expire", { when: until });
+        ytLogAdd("bypass", (until - Date.now()) / 60000, reason);
+      }).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
       return true;
     }
+
+    case "ytEvent": {
+      // 6.5.1: youtube_skip reports what happened to playback, for the local log. Same frame check as ytBypass;
+      // only a kind from the closed list and a number; at most YT_EVENT_BUDGET per window — another site's
+      // renderer cannot write here, and a YouTube page cannot push the real entries out faster than that.
+      const ytHost = hostFromUrl(sender.url || "");
+      const accepted = !!ytHost && /(^|\.)youtube(-nocookie)?\.com$/.test(ytHost) && YT_PAGE_EVENTS.has(msg.k) && ytEventAllowed(Date.now());
+      if (accepted) ytLogAdd(msg.k, typeof msg.n === "number" ? msg.n : undefined);
+      sendResponse({ ok: accepted });
+      return false;
+    }
+
+    case "ytBypassEnd":
+      // "Try again now" (popup): blocking is back on YouTube at once; the popup reloads its YouTube tab
+      endYtBypass("user").then((was) => sendResponse({ ok: true, was }), () => sendResponse({ ok: false }));
+      return true;
+
+    case "getYtLog":
+      chrome.storage.local.get(["ytLog", "ytBypassUntil", "ytBypassReason"], ({ ytLog, ytBypassUntil, ytBypassReason }) => {
+        const until = Number(ytBypassUntil) > Date.now() ? Number(ytBypassUntil) : 0;
+        sendResponse({ log: Array.isArray(ytLog) ? ytLog : [], until, reason: until && YT_BYPASS_REASONS.has(ytBypassReason) ? ytBypassReason : "" });
+      });
+      return true;
 
     case "setAutoUpdate":
       policyNow().then((policy) => {
@@ -2612,7 +2711,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     case "resetStats":
       chrome.storage.local.set(
-        { blockedTotal: 0, savedBytes: 0, smartBlocked: 0, smartLog: [], daily: {}, pauseLog: [], who: {} },
+        { blockedTotal: 0, savedBytes: 0, smartBlocked: 0, smartLog: [], daily: {}, pauseLog: [], who: {}, ytLog: [] },
         () => sendResponse({ ok: true })
       );
       return true;

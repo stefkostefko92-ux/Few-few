@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Pored svakog rezultata na Google, Bing i DuckDuckGo prikazuje koliko tragača taj sajt učitava na prosječnoj stranici (podaci WhoTracks.me). Radi na ovom uređaju; ništa se ne šalje."
+  },
+  "ytBypassTitle": {
+    "message": "Reklame na YouTubeu dozvoljene do $1"
+  },
+  "ytBypassText": {
+    "message": "Video se nije htio pokrenuti dok je blokiranje bilo uključeno, pa se na YouTubeu neko vrijeme prikazuju reklame. Blokiranje se vraća samo."
+  },
+  "ytBypassRetry": {
+    "message": "Pokušaj ponovo sada"
+  },
+  "opt_ytlog": {
+    "message": "YouTube događaji"
+  },
+  "opt_ytlog_desc": {
+    "message": "Šta se nedavno dešavalo s reprodukcijom na YouTubeu (posljednjih 50 događaja), čuva se samo na ovom uređaju: bez adresa, bez naslova videozapisa. Ako se klipovi prestanu učitavati, kopirajte ih u svoju poruku nama."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopiraj"
+  },
+  "opt_ytlog_empty": {
+    "message": "Još ništa."
   }
 }

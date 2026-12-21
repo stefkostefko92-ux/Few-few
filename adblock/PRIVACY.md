@@ -1,6 +1,6 @@
 # Privacy Policy, Supreme AdBlock
 
-_Last updated: 25 October 2026 · applies to the Supreme AdBlock browser extension and to adblock.carbonstealth.eu_
+_Last updated: 21 December 2026 · applies to the Supreme AdBlock browser extension and to adblock.carbonstealth.eu_
 
 <!-- Keep in sync with server/privacy.html (the Privacy Policy URL in the Chrome Web Store). -->
 
@@ -37,6 +37,7 @@ servers, under your account, not ours. Turn sync off and they stay local only.
 - A short log (last 50 entries) of sites where Smart Detection hid an ad-sized frame, shown in Settings so you can see why
 - The latest downloaded filter data, and the regional lists you downloaded from their authors (see below)
 - Whether review reminders are on *(sync)*; and, on this device only, when the extension was installed and whether the popup already asked you for a Chrome Web Store review (how many times, when, and whether you chose “Don't ask again”) — so it asks at most twice
+- On this device only, for **YouTube events** in Settings (since 6.5.1): the last 50 things that happened to YouTube playback — when, what kind (for example a clip that took long to start, an ad that got through, ads allowed on YouTube for a while and why) and a number of seconds or minutes; no address, no video title, no video id. While ads are allowed on YouTube, also until when and why. It is never sent: you can copy it yourself into a message to us, and “Reset statistics” deletes it
 - On this device only: the times of your recent pauses (no sites, at most ten; times older than 7 days are deleted, and all of them once the “Sites breaking?” tips were shown or turned off), and whether the popup already showed you those tips or this month's summary — so each appears only when it should
 
 The popup's “Connections on this page” list (the other sites a page loaded something from) is read from that page when you open it, from the browser's own record of what the page loaded; it is not stored and never sent anywhere. The popup's "Blocked on this page" view is built on the spot from which of our

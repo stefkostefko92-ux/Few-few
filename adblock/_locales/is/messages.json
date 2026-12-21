@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Sýnir við hverja niðurstöðu í Google, Bing og DuckDuckGo hve marga rekjara vefsvæðið hleður á meðalsíðu (gögn frá WhoTracks.me). Virkar á þessu tæki; ekkert er sent."
+  },
+  "ytBypassTitle": {
+    "message": "Auglýsingar leyfðar á YouTube til $1"
+  },
+  "ytBypassText": {
+    "message": "Myndband vildi ekki spilast með lokun á, svo auglýsingar spilast á YouTube um stund. Lokunin kemur sjálfkrafa aftur."
+  },
+  "ytBypassRetry": {
+    "message": "Reyna aftur núna"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-atburðir"
+  },
+  "opt_ytlog_desc": {
+    "message": "Hvað gerðist nýlega við spilun á YouTube (síðustu 50 atburðir), aðeins geymt á þessu tæki: engin vistföng, engir titlar myndbanda. Ef myndskeið hætta að hlaðast skaltu afrita þetta í skilaboðin til okkar."
+  },
+  "opt_ytlog_copy": {
+    "message": "Afrita"
+  },
+  "opt_ytlog_empty": {
+    "message": "Ekkert enn."
   }
 }

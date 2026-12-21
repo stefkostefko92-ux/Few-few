@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Mostra al costat de cada resultat de Google, Bing i DuckDuckGo quants rastrejadors carrega aquest lloc en una pàgina mitjana (dades de WhoTracks.me). Funciona en aquest dispositiu; no s’envia res."
+  },
+  "ytBypassTitle": {
+    "message": "Anuncis permesos a YouTube fins a les $1"
+  },
+  "ytBypassText": {
+    "message": "Un vídeo no es reproduïa amb el bloqueig activat, així que durant una estona es mostren anuncis a YouTube. El bloqueig torna tot sol."
+  },
+  "ytBypassRetry": {
+    "message": "Torna-ho a provar ara"
+  },
+  "opt_ytlog": {
+    "message": "Esdeveniments de YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Què ha passat darrerament amb la reproducció de YouTube (els últims 50 esdeveniments), desat només en aquest dispositiu: sense adreces ni títols de vídeos. Si els vídeos deixen de carregar, copia’ls al teu missatge per a nosaltres."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copia"
+  },
+  "opt_ytlog_empty": {
+    "message": "Encara no hi ha res."
   }
 }

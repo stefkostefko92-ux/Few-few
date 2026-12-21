@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google, Bing, DuckDuckGo의 각 검색 결과 옆에 해당 사이트가 평균적인 페이지에서 불러오는 추적기 수를 표시합니다(WhoTracks.me 데이터). 이 기기에서만 작동하며 아무것도 전송하지 않습니다."
+  },
+  "ytBypassTitle": {
+    "message": "$1까지 YouTube 광고 허용"
+  },
+  "ytBypassText": {
+    "message": "차단이 켜진 상태에서 동영상이 재생되지 않아 잠시 YouTube에서 광고가 재생됩니다. 차단은 자동으로 돌아옵니다."
+  },
+  "ytBypassRetry": {
+    "message": "지금 다시 시도"
+  },
+  "opt_ytlog": {
+    "message": "YouTube 이벤트"
+  },
+  "opt_ytlog_desc": {
+    "message": "최근 YouTube 재생에 일어난 일(최근 50개 이벤트)로, 이 기기에만 저장됩니다. 주소나 동영상 제목은 없습니다. 동영상이 로드되지 않으면 저희에게 보내는 메시지에 복사해 주세요."
+  },
+  "opt_ytlog_copy": {
+    "message": "복사"
+  },
+  "opt_ytlog_empty": {
+    "message": "아직 없습니다."
   }
 }

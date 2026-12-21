@@ -59,6 +59,19 @@
     } catch {}
   }
 
+  // 6.5.1: what happened to playback goes to the local log (Settings → Engine health): a kind and a number,
+  // never the address or the error text (it holds the Playback ID). At most MAX_PAGE_EVENTS per page (the service
+  // worker has its own budget); an old content script after an extension update has no runtime — never throw.
+  const MAX_PAGE_EVENTS = 40;
+  let pageEvents = 0;
+  function logEvent(k, n) {
+    if (pageEvents >= MAX_PAGE_EVENTS) return;
+    pageEvents++;
+    try {
+      chrome.runtime.sendMessage(typeof n === "number" ? { type: "ytEvent", k, n } : { type: "ytEvent", k }, () => void chrome.runtime.lastError);
+    } catch {}
+  }
+
   const SKIP_DEFAULT = [
     ".ytp-ad-skip-button",
     ".ytp-ad-skip-button-modern",
@@ -107,6 +120,7 @@
   // a few seconds cost nothing on a dead player, a false positive costs 6h of ads.
   const ERROR_STABLE_MS = 8000;
   let errSeenAt = 0;
+  let errLogged = false; // the stable error went to the log (once per page)
   function playbackIdError() {
     if (bgBypass) return null;
     try {
@@ -114,7 +128,9 @@
       if (!el || !/playback id/i.test(el.textContent || "")) { errSeenAt = 0; return null; }
       const now = Date.now();
       if (!errSeenAt) { errSeenAt = now; return null; }
-      return now - errSeenAt >= ERROR_STABLE_MS ? el : null;
+      if (now - errSeenAt < ERROR_STABLE_MS) return null;
+      if (!errLogged) { errLogged = true; logEvent("error"); }
+      return el;
     } catch {}
     return null;
   }
@@ -137,7 +153,9 @@
     } catch { return false; } // cannot persist the guard → never reload (loop risk)
     bypassReloaded = true;
     try {
-      chrome.runtime.sendMessage(stall ? { type: "ytBypass", reason } : { type: "ytBypass" }, (res) => {
+      // 6.5.1: every request says why ("stall" | "playback" | "enforcement") — the service worker keeps a stall
+      // bypass short and the popup names the reason
+      chrome.runtime.sendMessage({ type: "ytBypass", reason }, (res) => {
         // Reload only once the service worker confirmed the allow-all rule is
         // in place; otherwise the reload would land on a page that is still
         // blocked (a pointless reload).
@@ -167,11 +185,12 @@
       } catch { return false; } // cannot remember the stage → never reload (loop risk)
       try { console.warn(stall ? "Supreme AdBlock: YouTube clip did not start for 25s — reloading without request flags" : "Supreme AdBlock: YouTube playback error (Playback ID) — reloading once"); } catch {}
       stage1Reloaded = true;
+      logEvent(stall ? "reload-stall" : "reload-error");
       try { location.reload(); } catch {}
       return true;
     }
     try { console.warn(stall ? "Supreme AdBlock: YouTube clip still did not start — reloading as a clean client (bypass, 30 min)" : "Supreme AdBlock: YouTube playback error again — reloading as a clean client (bypass)"); } catch {}
-    return tryBypass(now, stall ? "stall" : undefined);
+    return tryBypass(now, stall ? "stall" : "playback");
   }
 
   // ---- Stall watchdog -------------------------------------------------------
@@ -209,6 +228,7 @@
       if (retryResets >= 20 || now - retryResetAt < 1000) return;
       retryResets++; retryResetAt = now;
       stallSince = 0; errSeenAt = 0;
+      logEvent("retry");
     }, true);
   } catch {}
   function isLive(video, player) {
@@ -242,6 +262,33 @@
     twoStrikes(now, true);
   }
 
+  // 6.5.1: a clip that took SLOW_START_S or more to show its first frame goes to the log as "slow" with the
+  // seconds, once per clip (address without the hash). Only time while a play was asked for counts: not a paused
+  // clip (autoplay off), not a hidden tab (opened in the background). Watch, embed, Shorts and live pages only.
+  const SLOW_START_S = 3;
+  let slowKey = "", slowSince = 0, slowDone = false, slowLastT = -1;
+  function slowWatch(video) {
+    let key = "";
+    try { key = String(location.href || "").split("#")[0]; } catch {}
+    const now = Date.now();
+    if (key !== slowKey) { slowKey = key; slowSince = now; slowLastT = -1; slowDone = !/\/(watch|embed\/|shorts\/|live\/)/.test(key); }
+    if (slowDone || !video) return;
+    let hidden = false;
+    try { hidden = document.visibilityState === "hidden"; } catch {}
+    const t = Number(video.currentTime) || 0;
+    if (hidden || video.paused !== false) { slowSince = now; slowLastT = t; return; }
+    const moved = slowLastT >= 0 && t !== slowLastT;
+    slowLastT = t;
+    if (!moved) return;
+    slowDone = true;
+    const s = Math.round((now - slowSince) / 1000);
+    if (s >= SLOW_START_S) logEvent("slow", s);
+  }
+
+  let adStartedAt = 0;  // the muted ad began (log: "ad" with its seconds)
+  let bypassAdAt = 0;   // an ad shown during a bypass began — left alone, logged as "ad-bypass"
+  let enforceLogged = false;
+
   function run() {
     if (!enabled) return;
 
@@ -251,11 +298,16 @@
     // playbackRate 16) — that manipulation is exactly what YouTube detects and
     // would re-trip enforcement. Let ads play; the native "Skip" button below is
     // still clicked (user-equivalent, undetectable). See background.js bypass.
-    const showing = !bgBypass && !!player?.classList.contains("ad-showing");
+    const adUi = !!player?.classList.contains("ad-showing");
+    const showing = !bgBypass && adUi;
+    if (bgBypass && adUi) { if (!bypassAdAt) bypassAdAt = Date.now(); }
+    else if (bypassAdAt) { logEvent("ad-bypass", Math.round((Date.now() - bypassAdAt) / 1000)); bypassAdAt = 0; }
+    slowWatch(video);
 
     if (showing && video) {
       if (!adActive) {
         adActive = true;
+        adStartedAt = Date.now();
         prevMuted = video.muted;
         prevRate = video.playbackRate;
       }
@@ -272,6 +324,7 @@
       } catch {}
     } else if (adActive && video) {
       adActive = false;
+      logEvent("ad", Math.round((Date.now() - adStartedAt) / 1000));
       try {
         if (video.playbackRate !== (prevRate || 1)) video.playbackRate = prevRate || 1;
         video.muted = prevMuted;
@@ -323,10 +376,11 @@
     // ID and no dialog at all. Deleted/private videos say "Video unavailable"
     // without a Playback ID, so that text is the discriminator.
     const dialog = matchAny(ENFORCE);
+    if (dialog && !enforceLogged) { enforceLogged = true; logEvent("enforce"); }
     const enf = dialog || playbackIdError();
     if (enf) {
       // the dialog says it outright → bypass; a bare Playback ID error may be transient → one reload first (6.2.3)
-      if (dialog ? tryBypass(Date.now()) : twoStrikes(Date.now(), false)) return;
+      if (dialog ? tryBypass(Date.now(), "enforcement") : twoStrikes(Date.now(), false)) return;
 
       // Already reloaded for this (or a very recent) strike: don't reload again.
       // Don't touch the dialog/player (that leaves a dead player); only clear a

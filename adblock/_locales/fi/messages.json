@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Näyttää jokaisen Google-, Bing- ja DuckDuckGo-tuloksen vieressä, montako seurainta sivusto lataa keskimääräisellä sivulla (WhoTracks.me-tiedot). Toimii tällä laitteella; mitään ei lähetetä."
+  },
+  "ytBypassTitle": {
+    "message": "Mainokset sallittu YouTubessa klo $1 asti"
+  },
+  "ytBypassText": {
+    "message": "Video ei toistunut eston ollessa päällä, joten YouTubessa näytetään mainoksia hetken. Esto palaa itsestään."
+  },
+  "ytBypassRetry": {
+    "message": "Yritä nyt uudelleen"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-tapahtumat"
+  },
+  "opt_ytlog_desc": {
+    "message": "Mitä YouTuben toistolle on viime aikoina tapahtunut (viimeiset 50 tapahtumaa), tallennettu vain tälle laitteelle: ei osoitteita eikä videoiden nimiä. Jos videot lakkaavat latautumasta, kopioi ne viestiisi meille."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopioi"
+  },
+  "opt_ytlog_empty": {
+    "message": "Ei vielä mitään."
   }
 }

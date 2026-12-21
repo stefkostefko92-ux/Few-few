@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "在 Google、Bing 和 DuckDuckGo 的每筆搜尋結果旁顯示該網站平均每個頁面載入多少追蹤器（WhoTracks.me 資料）。在此裝置上執行，不會傳送任何內容。"
+  },
+  "ytBypassTitle": {
+    "message": "YouTube 廣告暫時允許，直到 $1"
+  },
+  "ytBypassText": {
+    "message": "開啟封鎖時有影片無法播放，因此 YouTube 會暫時播放廣告。封鎖會自動恢復。"
+  },
+  "ytBypassRetry": {
+    "message": "立即重試"
+  },
+  "opt_ytlog": {
+    "message": "YouTube 事件"
+  },
+  "opt_ytlog_desc": {
+    "message": "最近 YouTube 播放發生的情況（最近 50 筆），只儲存在此裝置上：不含網址，也不含影片標題。如果影片無法載入，請將其複製到寄給我們的訊息中。"
+  },
+  "opt_ytlog_copy": {
+    "message": "複製"
+  },
+  "opt_ytlog_empty": {
+    "message": "尚無紀錄。"
   }
 }

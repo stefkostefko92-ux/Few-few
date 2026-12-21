@@ -923,5 +923,26 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google, Bing eta DuckDuckGo-ko emaitza bakoitzaren ondoan erakusten du webgune horrek batez beste zenbat jarraipen-elementu kargatzen dituen orri bakoitzean (WhoTracks.me-ren datuak). Gailu honetan funtzionatzen du; ez da ezer bidaltzen."
+  },
+  "ytBypassTitle": {
+    "message": "Iragarkiak baimenduta YouTube-n $1 arte"
+  },
+  "ytBypassText": {
+    "message": "Bideo bat ez zen erreproduzitzen blokeoa aktibatuta zegoela, eta horregatik iragarkiak erakusten dira YouTube-n denbora batez. Blokeoa berez itzultzen da."
+  },
+  "ytBypassRetry": {
+    "message": "Saiatu berriro orain"
+  },
+  "opt_ytlog": {
+    "message": "YouTube gertaerak"
+  },
+  "opt_ytlog_desc": {
+    "message": "Azkenaldian YouTube-ko erreprodukzioarekin gertatutakoa (azken 50 gertaerak), gailu honetan bakarrik gordeta: helbiderik eta bideo-izenbururik gabe. Bideoak kargatzeari uzten badiote, kopiatu itzazu guri bidaltzen diguzun mezuan."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopiatu"
+  },
+  "opt_ytlog_empty": {
+    "message": "Ezer ez oraindik."
   }
 }
