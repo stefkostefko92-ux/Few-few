@@ -1348,3 +1348,4 @@
 {"t":"handoff","ts":"2026-12-21T11:12:54.575Z","id":"r6b41073b","from":"hromadjiyata","to":"човек","status":"има бележки","run":"9ccc0f53"}
 {"t":"start","ts":"2026-12-21T21:31:57.073Z","id":"r352ea028","flow":"авто","lead":"hromadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-21T21:31:57.073Z","id":"r352ea028","from":"hromadjiyata","to":"kodadjiyata","status":"има бележки","run":"994cd062"}
+{"t":"handoff","ts":"2026-12-21T21:46:38.804Z","id":"r352ea028","from":"vps-adjiyata","to":"оркестратор","status":"блокер","run":"49f6e8c6"}
