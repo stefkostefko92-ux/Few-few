@@ -226,8 +226,7 @@ function should3D(){
 // Service descriptions per language
 
 // ═══════════════════════════════════════════════════════════════
-// SEO / GEO / AEO — Nuclear-level optimization
-// Injects meta tags, JSON-LD, Open Graph, GeoMeta into document.head
+// Глобални стилове и JSON-LD в document.head; meta таговете са в index.html
 // ═══════════════════════════════════════════════════════════════
 function SEOInjector() {
   // layout effect: the responsive CSS below must be in place BEFORE the first paint,
@@ -236,62 +235,7 @@ function SEOInjector() {
     // Title comes from the static index.html <head> (Italian, keyword-rich) —
     // overriding it here with an English string would undo the SEO title.
 
-    // ── Meta tags ──
-    var metas = [
-      { name: "description", content: "Carbon Stealth VCC is a digital solutions agency based in Bobov Dol, Bulgaria. Web development, game development, FiveM scripting, embedded systems, IoT, PLC programming, and industrial automation. React, Node.js, Three.js, Docker, PostgreSQL." },
-      { name: "keywords", content: "digital agency, web development, Bulgaria, Bobov Dol, React, Node.js, FiveM, game development, embedded systems, PLC, Modbus, IoT, Three.js, WebGL, Docker, carbon fiber, e-commerce" },
-      { name: "author", content: "Carbon Stealth VCC" },
-      { name: "robots", content: "index, follow, max-snippet:-1, max-image-preview:large" },
-      { name: "googlebot", content: "index, follow" },
-      { name: "language", content: "en" },
-      { name: "revisit-after", content: "3 days" },
-      { name: "rating", content: "general" },
-      { name: "theme-color", content: "#00e5ff" },
-      // GEO Meta
-      { name: "geo.region", content: "BG-KY" },
-      { name: "geo.placename", content: "Bobov Dol" },
-      { name: "geo.position", content: "42.3482;23.0017" },
-      { name: "ICBM", content: "42.3482, 23.0017" },
-      // Open Graph
-      { property: "og:title", content: "Carbon Stealth VCC | Digital Solutions Agency" },
-      { property: "og:description", content: "We build what others won't touch. Web development, game dev, FiveM, IoT, embedded systems. Based in Bulgaria." },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://carbonstealth.eu" },
-      { property: "og:site_name", content: "Carbon Stealth VCC" },
-      { property: "og:locale", content: "en_US" },
-      { property: "og:locale:alternate", content: "it_IT" },
-      { property: "og:locale:alternate", content: "bg_BG" },
-      { property: "og:image", content: "https://carbonstealth.eu/og-image.png" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "Carbon Stealth VCC Logo" },
-      
-      // Twitter
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Carbon Stealth VCC | Digital Solutions Agency" },
-      { name: "twitter:description", content: "Web development, game dev, IoT, embedded systems. Based in Bulgaria." },
-      // Dublin Core
-      { name: "DC.title", content: "Carbon Stealth VCC — Digital Solutions Agency" },
-      { name: "DC.creator", content: "Carbon Stealth VCC" },
-      { name: "DC.subject", content: "web development, software, ERP, SEO, game development, IoT" },
-      { name: "DC.description", content: "Digital agency in Bobov Dol, Bulgaria. Web, software, ERP, games, IoT, SEO/GEO/AEO." },
-      { name: "DC.publisher", content: "Carbon Stealth VCC" },
-      { name: "DC.language", content: "it" },
-      { name: "DC.coverage", content: "Europe" },
-      { name: "DC.rights", content: "Copyright 2025-2026 Carbon Stealth VCC" },
-    ];
-
-    metas.forEach(function(m) {
-      // The static index.html head is the source of truth — only add tags it
-      // doesn't already have, so we never end up with two conflicting
-      // descriptions / og:image / robots values after hydration.
-      var sel = m.name ? 'meta[name="' + m.name + '"]' : 'meta[property="' + m.property + '"]';
-      if (document.head.querySelector(sel)) return;
-      var el = document.createElement("meta");
-      Object.keys(m).forEach(function(k) { el.setAttribute(k, m[k]); });
-      document.head.appendChild(el);
-    });
-
+    // Meta таговете (title, description, og:, twitter:, geo.) са само в index.html — един източник.
 
     // ── Apple cursor ──
     var cursorStyle = document.createElement("style");
@@ -775,8 +719,9 @@ function ASCIISculpture() {
 // Display heading. Was a 5-layer cyan "echo/glow" (gratuitous decoration).
 // Reduced to a single confident neo-grotesque heading — restraint as the flex.
 function isChrome(st){return !!(st&&st.WebkitBackgroundClip==="text")}
+// Заглавие на секция: H2 (видът идва изцяло от style, полетата са нулирани глобално)
 function EchoText(props) {
-  return <div className={isChrome(props.style)?"cs-chrome":undefined} style={Object.assign({
+  return <h2 className={isChrome(props.style)?"cs-chrome":undefined} style={Object.assign({
     position: "relative",
     color: props.color || INK,
     fontFamily: DISP,
@@ -784,7 +729,7 @@ function EchoText(props) {
     fontSize: props.fontSize || "clamp(2rem,5vw,4rem)",
     lineHeight: props.lineHeight || 0.95,
     letterSpacing: props.letterSpacing || "-.035em",
-  }, props.style)}>{props.children}</div>;
+  }, props.style)}>{props.children}</h2>;
 }
 
 // ═══════════════════════════════════════════════════
@@ -1047,7 +992,7 @@ function GenerativeCanvas() {
 // the main character, no decorative motion.
 function ProximityText(props) {
   return (
-    <div className={isChrome(props.style)?"cs-chrome":undefined} style={Object.assign({color:INK},props.style,{fontFamily:DISP})}>{props.text||""}</div>
+    <h2 className={isChrome(props.style)?"cs-chrome":undefined} style={Object.assign({color:INK},props.style,{fontFamily:DISP})}>{props.text||""}</h2>
   );
 }
 
@@ -1058,7 +1003,7 @@ function ProximityText(props) {
 // cosplay) — demoted: the scan-reveal on its section already performs the one
 // "resolves into spec" motion, so the text itself stays legible.
 function ScrollDecode(props) {
-  return <div className={isChrome(props.style)?"cs-chrome":undefined} style={Object.assign({color:INK},props.style,{fontFamily:DISP})}>{props.text||""}</div>;
+  return <h2 className={isChrome(props.style)?"cs-chrome":undefined} style={Object.assign({color:INK},props.style,{fontFamily:DISP})}>{props.text||""}</h2>;
 }
 
 // ═══════════════════════════════════════════════════
@@ -2046,7 +1991,7 @@ export default function App(){
             return <a key={d.key} href={d.url[lang]} className="cs-work-card" style={{display:"flex",flexDirection:"column",gap:12,padding:"24px 22px",border:"1px solid rgba("+CR+","+(i<2?".32":".16")+")",background:"rgba("+CR+","+(i<2?".03":".015")+")",textDecoration:"none",color:"inherit",cursor:"none",minWidth:0}}>
               <span style={{fontFamily:MONO,fontSize:8,letterSpacing:".3em",color:C}}>{"0"+(i+1)+" · "+(i<2?t("sol_lead"):d.key==="ai"?t("sol_ai"):t("sol_wide"))}</span>
               <span style={{display:"flex",gap:4}} aria-hidden="true">{d.icons.map(function(ic){return <img key={ic} src={"/brand/svc/"+ic+"-384.webp"+LIVE_Q} width={192} height={159} loading="lazy" decoding="async" alt="" style={{width:76,height:"auto"}}/>})}</span>
-              <span style={{fontFamily:HEAD,fontWeight:700,fontSize:"1.35rem",letterSpacing:"-.02em",lineHeight:1.15,color:INK}}>{d.name[lang]}</span>
+              <h3 style={{fontFamily:HEAD,fontWeight:700,fontSize:"1.35rem",letterSpacing:"-.02em",lineHeight:1.15,color:INK}}>{d.name[lang]}</h3>
               <span style={{fontSize:11,lineHeight:1.85,color:INK2}}>{d.promise[lang]}</span>
               <span style={{fontSize:10,lineHeight:1.8,color:INK2}}><b style={{display:"block",color:C,fontWeight:400,letterSpacing:".25em",fontSize:8}}>{t("sol_svc")}</b>{d.svc[lang]}</span>
               <span style={{fontSize:10,lineHeight:1.8,color:INK2}}><b style={{display:"block",color:C,fontWeight:400,letterSpacing:".25em",fontSize:8}}>{t("sol_proj")}</b>{d.proj[lang]}</span>
@@ -2081,7 +2026,7 @@ export default function App(){
         <div className="cs-sect-grid" style={{display:"grid",gridTemplateColumns:"minmax(0,1.2fr) minmax(0,1fr)",gap:16,alignItems:"stretch"}}>
           <a href={SECT_BASE[lang]+SECT_FIRST.slug+"/"} className="cs-work-card" style={{display:"flex",flexDirection:"column",gap:12,padding:"26px 24px",border:"1px solid rgba("+CR+",.45)",background:"linear-gradient(160deg,rgba("+CR+",.09),rgba("+CR+",.015) 60%)",textDecoration:"none",color:"inherit",cursor:"none",minWidth:0}}>
             <span style={{fontFamily:MONO,fontSize:8,letterSpacing:".3em",color:C}}>{t("sect_first")}</span>
-            <span style={{fontFamily:HEAD,fontWeight:700,fontSize:"1.5rem",letterSpacing:"-.02em",lineHeight:1.15,color:INK}}>{SECT_FIRST.name[lang]}</span>
+            <h3 style={{fontFamily:HEAD,fontWeight:700,fontSize:"1.5rem",letterSpacing:"-.02em",lineHeight:1.15,color:INK}}>{SECT_FIRST.name[lang]}</h3>
             <span style={{fontSize:11,lineHeight:1.85,color:INK2}}>{SECT_FIRST.tag[lang]}</span>
             <span style={{marginTop:"auto",fontFamily:MONO,fontSize:9,letterSpacing:".2em",color:C}}>{"ERP ASCENSORI · RILIEVI IMPIANTI · PANEV ASCENSORI \u2192"}</span>
           </a>
@@ -2447,11 +2392,11 @@ export default function App(){
           <div>
             <div style={{fontSize:9,letterSpacing:".3em",color:C,marginBottom:16,fontWeight:700}}>{t("ft_azienda")}</div>
             {({it:[
-              ["Chi Siamo","about"],["Portfolio","portfolio"],["Prezzi","/prezzi/"],["Blog & Risorse","/blog/"],["Aree Servite","/geo/"],["Carriere","contact"],["Contatti","contact"]
+              ["Chi Siamo","/chi-siamo/"],["Portfolio","/portfolio/"],["Prezzi","/prezzi/"],["Blog & Risorse","/blog/"],["Aree Servite","/geo/"],["Carriere","/carriere/"],["Contatti","contact"]
             ],en:[
-              ["About Us","about"],["Portfolio","portfolio"],["Pricing","/en/pricing/"],["Blog & Resources","/en/blog/"],["Service Areas","/en/geo/"],["Careers","contact"],["Contact","contact"]
+              ["About Us","/en/about/"],["Portfolio","/en/portfolio/"],["Pricing","/en/pricing/"],["Blog & Resources","/en/blog/"],["Service Areas","/en/geo/"],["Careers","/en/careers/"],["Contact","contact"]
             ],bg:[
-              ["\u0417\u0430 \u041D\u0430\u0441","about"],["\u041F\u043E\u0440\u0442\u0444\u043E\u043B\u0438\u043E","portfolio"],["\u0426\u0435\u043D\u0438","/bg/ceni/"],["\u0411\u043B\u043E\u0433 \u0438 \u0420\u0435\u0441\u0443\u0440\u0441\u0438","/bg/blog/"],["\u041E\u0431\u0441\u043B\u0443\u0436\u0432\u0430\u043D\u0438 \u0420\u0430\u0439\u043E\u043D\u0438","/bg/geo/"],["\u041A\u0430\u0440\u0438\u0435\u0440\u0438","contact"],["\u041A\u043E\u043D\u0442\u0430\u043A\u0442\u0438","contact"]
+              ["\u0417\u0430 \u041D\u0430\u0441","/bg/za-nas/"],["\u041F\u043E\u0440\u0442\u0444\u043E\u043B\u0438\u043E","/bg/portfolio/"],["\u0426\u0435\u043D\u0438","/bg/ceni/"],["\u0411\u043B\u043E\u0433 \u0438 \u0420\u0435\u0441\u0443\u0440\u0441\u0438","/bg/blog/"],["\u041E\u0431\u0441\u043B\u0443\u0436\u0432\u0430\u043D\u0438 \u0420\u0430\u0439\u043E\u043D\u0438","/bg/geo/"],["\u041A\u0430\u0440\u0438\u0435\u0440\u0438","/bg/kariera/"],["\u041A\u043E\u043D\u0442\u0430\u043A\u0442\u0438","contact"]
             ]}[lang]||[]).map(function(s){
               return s[1].charAt(0)==="/"
                 ? <a key={s[0]} href={s[1]} style={{display:"block",fontSize:10,color:"#ccc",lineHeight:2.2,cursor:"none",textDecoration:"none"}}>{s[0]}</a>
@@ -2471,6 +2416,9 @@ export default function App(){
             ]}[lang]||[]).map(function(s){
               return <a key={s[0]} href={s[1]} style={{display:"block",fontSize:10,color:"#ccc",lineHeight:2.2,cursor:"none",textDecoration:"none"}}>{s[0]}</a>;
             })}
+            <div style={{marginTop:12,fontSize:10,lineHeight:2.2}}>
+              {[["Italiano","/","it"],["English","/en/","en"],["Български","/bg/","bg"]].map(function(l,i){return <React.Fragment key={l[2]}>{i?" · ":""}<a href={l[1]} hrefLang={l[2]} lang={l[2]} style={{color:"#ccc",textDecoration:"none",cursor:"none",fontFamily:l[2]==="bg"&&lang!=="bg"?"ui-monospace,Menlo,Consolas,monospace":"inherit" /* една дума не бива да тегли кирилски шрифт */}}>{l[0]}</a></React.Fragment>})}
+            </div>
             <div style={{marginTop:16,display:"flex",flexWrap:"wrap",gap:"6px 12px",whiteSpace:"nowrap"}}>
               <span style={{fontSize:8,color:"#ccc",letterSpacing:".15em"}}>SSL {lang==="it"?"PROTETTO":lang==="bg"?"\u0417\u0410\u0429\u0418\u0422\u0415\u041D":"SECURED"}</span>
               <a href="/status/" style={{fontSize:8,color:C,letterSpacing:".15em",textDecoration:"none",cursor:"none"}}>{"\u25CF"} {lang==="it"?"STATO LIVE":lang==="bg"?"\u0421\u0422\u0410\u0422\u0423\u0421 \u041D\u0410 \u0416\u0418\u0412\u041E":"LIVE STATUS"} {"\u2192"}</a>
@@ -2484,10 +2432,10 @@ export default function App(){
             <div style={{fontSize:9,letterSpacing:".3em",color:C,marginBottom:12,fontWeight:700}}>{lang==="it"?"AREE SERVITE":lang==="bg"?"ОБСЛУЖВАНИ РАЙОНИ":"SERVICE AREAS"}</div>
             <div style={{display:"flex",flexWrap:"wrap",gap:"4px 14px"}}>
               {(lang==="bg"
-                ? [["София","/bg/geo/sofia/"],["Пловдив","/bg/geo/plovdiv/"],["Варна","/bg/geo/varna/"],["Бургас","/bg/geo/burgas/"],["Русе","/bg/geo/ruse/"],["Милано","/bg/geo/milano/"],["Рим","/bg/geo/roma/"]]
+                ? [["Кюстендил","/bg/geo/kyustendil/"],["Дупница","/bg/geo/dupnitsa/"],["Милано","/bg/geo/milano/"]]
                 : lang==="en"
-                ? [["Milan","/en/geo/milano/"],["Rome","/en/geo/roma/"],["Turin","/en/geo/torino/"],["Florence","/en/geo/firenze/"],["Sofia","/en/geo/sofia/"],["Plovdiv","/en/geo/plovdiv/"],["Varna","/en/geo/varna/"]]
-                : [["Milano","/geo/milano/"],["Roma","/geo/roma/"],["Torino","/geo/torino/"],["Firenze","/geo/firenze/"],["Napoli","/geo/napoli/"],["Bologna","/geo/bologna/"],["Sofia","/geo/sofia/"]]
+                ? [["Milan","/en/geo/milano/"],["Kyustendil","/en/geo/kyustendil/"],["Dupnitsa","/en/geo/dupnitsa/"]]
+                : [["Milano","/geo/milano/"],["Kyustendil","/geo/kyustendil/"],["Dupnitsa","/geo/dupnitsa/"]]
               ).map(function(c){return <a key={c[0]} href={c[1]} style={{fontSize:10,color:"#ccc",textDecoration:"none",cursor:"none"}}>{c[0]}</a>})}
               <a href={lang==="it"?"/geo/":lang==="en"?"/en/geo/":"/bg/geo/"} style={{fontSize:10,color:C,textDecoration:"none",cursor:"none"}}>{lang==="it"?"tutte →":lang==="bg"?"всички →":"all →"}</a>
             </div>
@@ -2508,10 +2456,10 @@ export default function App(){
             <div style={{fontSize:9,letterSpacing:".3em",color:C,marginBottom:12,fontWeight:700}}>{lang==="it"?"GUIDE & RISORSE":lang==="bg"?"ГИДОВЕ & РЕСУРСИ":"GUIDES & RESOURCES"}</div>
             <div style={{display:"flex",flexDirection:"column",gap:6}}>
               {(lang==="bg"
-                ? [["Кейс студии","/bg/keys-studii/"],["Речник (какво е…)","/bg/rechnik/"],["Сравнения (X срещу Y)","/bg/sravneniya/"],["Решения по бранш","/bg/branshove/"],["Локални услуги","/bg/uslugi-lokalni/"],["Безплатни инструменти","/bg/instrumenti/"]]
+                ? [["Кейс студии","/bg/keys-studii/"],["Речник (какво е…)","/bg/rechnik/"],["Сравнения (X срещу Y)","/bg/sravneniya/"],["Решения по бранш","/bg/branshove/"],["Локални услуги","/bg/uslugi-lokalni/"],["Калкулатор за цена на сайт","/bg/instrumenti/kalkulator-oferta/"],["Безплатни инструменти","/bg/instrumenti/"]]
                 : lang==="en"
-                ? [["Case studies","/en/case-studies/"],["Glossary (what is…)","/en/glossary/"],["Comparisons (X vs Y)","/en/comparisons/"],["Solutions by industry","/en/industries/"],["Local services","/en/local-services/"],["Free tools","/en/tools/"]]
-                : [["Case study","/case-study/"],["Glossario (cos'è…)","/glossario/"],["Confronti (X vs Y)","/confronti/"],["Soluzioni per settore","/settori/"],["Servizi locali","/servizi-locali/"],["Strumenti gratis","/strumenti/"]]
+                ? [["Case studies","/en/case-studies/"],["Glossary (what is…)","/en/glossary/"],["Comparisons (X vs Y)","/en/comparisons/"],["Solutions by industry","/en/industries/"],["Local services","/en/local-services/"],["Website cost calculator","/en/tools/quote-calculator/"],["Free tools","/en/tools/"]]
+                : [["Case study","/case-study/"],["Glossario (cos'è…)","/glossario/"],["Confronti (X vs Y)","/confronti/"],["Soluzioni per settore","/settori/"],["Servizi locali","/servizi-locali/"],["Preventivo sito web online","/strumenti/preventivo/"],["Strumenti gratis","/strumenti/"]]
               ).map(function(g){return <a key={g[1]} href={g[1]} style={{fontSize:10,color:"#ccc",textDecoration:"none",cursor:"none",lineHeight:1.6}}>→ {g[0]}</a>})}
             </div>
           </div>
