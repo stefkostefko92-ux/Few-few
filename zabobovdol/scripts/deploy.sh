@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Почти автоматичен деплой: строи и вдига стека, изчаква базата и я зарежда
-# САМО при първо пускане (за да не презапише редакциите от админ панела).
+# САМО при първо пускане (за да не презапише редакциите от админ панела). При
+# следващите деплои добавя само новото съдържание (npm run db:content).
 # Употреба:   ./scripts/deploy.sh           (нормално)
 #             ./scripts/deploy.sh --seed    (принудително презареждане на данните)
 set -euo pipefail
@@ -187,7 +188,10 @@ for i in $(seq 1 40); do
   # Готово = СХЕМАТА е приложена (таблицата User съществува), не само „базата отговаря“:
   # входният скрипт на app пуска миграциите след старта на контейнера и при нова база
   # SELECT 1 минаваше преди тях → сийдът падаше с „table User does not exist“.
-  if $DC exec -T app node -e "const{PrismaClient}=require('@prisma/client');new PrismaClient().user.count().then(()=>process.exit(0)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
+  # При ЗАРЕДЕНА база таблицата User я има и по средата на миграциите, затова чакаме и
+  # самото приложение: то тръгва чак след тях (docker-entrypoint.sh).
+  if $DC exec -T app node -e "const{PrismaClient}=require('@prisma/client');new PrismaClient().user.count().then(()=>process.exit(0)).catch(()=>process.exit(1))" >/dev/null 2>&1 \
+     && $DC exec -T app node -e "fetch('http://localhost:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
     ready=1; break
   fi
   sleep 3
@@ -217,8 +221,17 @@ if [ "$FORCE_SEED" = "1" ] || [ "$USERS" = "0" ]; then
   $DC exec -T app npm run db:seed:all
   ok "Данните са заредени."
 else
-  bold "3/3 Базата вече е заредена ($USERS потребителя) — пропускам сийда."
-  warn "За принудително презареждане: ./scripts/deploy.sh --seed"
+  bold "3/3 Базата вече е заредена ($USERS потребителя) — без пълен сийд, добавям само новото съдържание…"
+  # Нови уроци и поправки на остарели текстове (prisma/seed-ai.ts --once, fix-outdated-texts.ts):
+  # само създава липсващото и сменя точно стария текст — редакциите от админ панела остават.
+  # Провал тук НЕ е провал на деплоя: сайтът вече работи, връщане назад би било по-лошо.
+  if $DC exec -T app npm run -s db:content; then
+    ok "Съдържанието е обновено."
+  else
+    warn "Новото съдържание НЕ се добави — сайтът работи, но нови уроци може да липсват."
+    warn "  Пуснете ръчно:  $DC exec app npm run db:content"
+  fi
+  warn "За принудително презареждане на всичко: ./scripts/deploy.sh --seed"
 fi
 
 # Хигиена на диска: старите образи от предишни билдове се трупат при всеки деплой.

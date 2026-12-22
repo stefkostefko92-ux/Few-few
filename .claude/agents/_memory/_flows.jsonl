@@ -1373,3 +1373,7 @@
 {"t":"start","ts":"2026-12-22T10:14:36.181Z","id":"rf3752ac8","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-22T10:14:36.182Z","id":"rf3752ac8","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"1b012ee3"}
 {"t":"handoff","ts":"2026-12-22T10:14:52.980Z","id":"rf3752ac8","from":"pravniyat-razbirach","to":"човек","status":"има бележки","run":"cd1cb0f3"}
+{"t":"start","ts":"2026-12-22T11:09:56.004Z","id":"r51c5b1c8","flow":"авто","lead":"vps-adjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-22T11:09:56.005Z","id":"r51c5b1c8","from":"vps-adjiyata","to":"kodadjiyata","status":"има бележки","run":"a6a2de4d"}
+{"t":"start","ts":"2026-12-22T11:10:16.933Z","id":"r93b2d9ae","flow":"авто","lead":"vps-adjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-22T11:10:16.934Z","id":"r93b2d9ae","from":"vps-adjiyata","to":"човек","status":"има бележки","run":"a6a2de4d"}
