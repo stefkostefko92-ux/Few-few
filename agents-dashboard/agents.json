@@ -5489,7 +5489,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 339
+        "lessons": 341
       },
       "evolution": [
         {
@@ -6043,9 +6043,20 @@
           "date": "2026-12-22",
           "event": "v36.5 — учене",
           "detail": "Научи: В SupremeDiscordBot bot/src/i18n/fr.js регистърът е по раздели - form.* и ticket.* са н…"
+        },
+        {
+          "version": "36.7.0",
+          "date": "2026-12-22",
+          "event": "v36.7 — учене",
+          "detail": "Научи: Блокирането на потребител в Supreme Bot може да е безсрочно (blacklistedUntil е null), … (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-22",
+          "type": "learning",
+          "summary": "Научи: „Блокирането на потребител в Supreme Bot може да е безсрочно (blacklistedUntil е null), …\" (+1 още)"
+        },
         {
           "date": "2026-12-22",
           "type": "learning",
