@@ -26,10 +26,12 @@
 
 import { gameEraseSteps } from "./game/privacy.js";
 import { prisma } from "./prisma.js";
+import { clearExpiredBlocks } from "./blacklist.js";
 import { writeAudit } from "./auditLog.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { sealTranscript, RETENTION_MARKER_PREFIX } from "./transcriptAtRest.js";
 import { openTicket } from "./textAtRest.js";
+import { TRANSCRIPT_INCLUDE } from "./transcriptInclude.js";
 import { lockTranscripts, withTranscriptLock, TX_TIMEOUT_MS } from "./transcriptLock.js";
 import { notifyBot, reconcileWhitelabel } from "../services/botNotifier.js";
 
@@ -91,9 +93,21 @@ export async function rewriteTranscriptUnlessCleared(tx, ticketId, html) {
   return r.count;
 }
 
-/** Тикетите, чиито транскрипти носят следи от този човек. */
+/**
+ * Транскриптът на тикет, който не успя да се направи наново, се маха: стар HTML с името или отговорите на
+ * изтрития човек е по-лош от липсващ — за затворен тикет се прави пак при първо отваряне, вече без него.
+ */
+async function dropTranscript(ticketId) {
+  const r = await prisma.ticket.updateMany({
+    where: { id: ticketId, archiveHtml: { not: null }, NOT: { archiveHtml: { startsWith: RETENTION_MARKER_PREFIX } } },
+    data: { archiveHtml: null },
+  });
+  return r.count;
+}
+
+/** Тикетите, чиито транскрипти носят следи от този човек. Броячите влизат в одита на изтриването. */
 async function regenerateTranscriptsFor(uid) {
-  let done = 0;
+  const out = { transcriptsRegenerated: 0, transcriptsCleared: 0, transcriptsFailed: 0 };
   try {
     const authored = await prisma.ticketMessage.findMany({ where: { authorId: uid }, select: { ticketId: true }, distinct: ["ticketId"] });
     const created = await prisma.ticket.findMany({ where: { creatorId: uid, archiveHtml: { not: null } }, select: { id: true } });
@@ -102,16 +116,18 @@ async function regenerateTranscriptsFor(uid) {
     const assigned = await prisma.ticket.findMany({ where: { assigneeId: uid, archiveHtml: { not: null } }, select: { id: true } });
     // 3.18.4: и затворилия („Closed by“) — същата причина.
     const closed = await prisma.ticket.findMany({ where: { closedById: uid, archiveHtml: { not: null } }, select: { id: true } });
-    const ids = [...new Set([...authored.map((m) => m.ticketId), ...created.map((t) => t.id), ...assigned.map((t) => t.id), ...closed.map((t) => t.id)])];
+    // 3.19.0 (Д6): транскриптът носи и отговорите на кандидатурата — тикетът може да е отворен от друг.
+    const applied = await prisma.ticket.findMany({ where: { application: { userId: uid }, archiveHtml: { not: null } }, select: { id: true } });
+    const ids = [...new Set([...authored.map((m) => m.ticketId), ...created.map((t) => t.id), ...assigned.map((t) => t.id), ...closed.map((t) => t.id), ...applied.map((t) => t.id)])];
     for (const id of ids) {
       // Под общата заключалка (lib/transcriptLock.js), тикет по тикет: път, който е прочел
       // стария текст, не може да го запише върху регенерирания. Провал на един тикет не
       // спира останалите.
       try {
-        done += await withTranscriptLock(async (tx) => {
+        out.transcriptsRegenerated += await withTranscriptLock(async (tx) => {
           const full = await tx.ticket.findUnique({
             where: { id },
-            include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, closedBy: true, server: { select: { name: true, customBotName: true } } },
+            include: TRANSCRIPT_INCLUDE,
           });
           if (!full || !full.archiveHtml) return 0;
           if (String(full.archiveHtml).startsWith(RETENTION_MARKER_PREFIX)) return 0; // вече изчистен от ретенцията
@@ -120,10 +136,14 @@ async function regenerateTranscriptsFor(uid) {
         });
       } catch (err) {
         console.error(`[dsr] транскриптът на тикет ${id} не е регенериран: ${err?.code || err?.name || "error"}`);
+        try { out.transcriptsCleared += await dropTranscript(id); } catch { out.transcriptsFailed += 1; }
       }
     }
-  } catch { /* броим каквото е минало; одитът носи числото */ }
-  return done;
+  } catch (err) {
+    console.error(`[dsr] списъкът с транскрипти не се прочете: ${err?.code || err?.name || "error"}`);
+    out.transcriptsFailed += 1;
+  }
+  return out;
 }
 
 /**
@@ -210,10 +230,14 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
     };
 
     if (user) {
+      // 3.19.0 (Д18.3): и вътрешната бележка на екипа за човека. Действащото блокиране остава с причината
+      // си: още е нужно за целта, за която е събрано (чл. 17(1)(a) ОРЗД не важи), а възражение (чл. 21(1))
+      // решава екипът; изтеклото се маха цялото.
       await c("user", () => tx.user.update({
         where: { id: uid },
-        data: { username: tag, discriminator: "0", avatar: null, email: null, mfaSecret: null, mfaEnabledAt: null, mfaBackupCodes: null, mfaLastUsedStep: null },
+        data: { username: tag, discriminator: "0", avatar: null, email: null, adminNote: null, mfaSecret: null, mfaEnabledAt: null, mfaBackupCodes: null, mfaLastUsedStep: null },
       }));
+      await c("expiredBlock", () => clearExpiredBlocks(tx, uid));
       await c("sessions", () => tx.session.deleteMany({ where: { userId: uid } }));
       // 3.18.1 (K2/R1): и бисквитните сесии за таблото (connect-pg-simple, `sess->>'userId'`) — иначе
       // човекът оставаше влязъл на другите си устройства до 7 дни, а текстът казва „deletes your sessions“.
@@ -280,6 +304,12 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
         where: { userId: uid },
         data: { answers: { [ERASED]: true }, reviewNote: null },
       }));
+      // 3.19.0 (Д4): коментарът към оценката е негов текст, а причината за затваряне е свободен текст за
+      // него. Самата оценка (1–5) остава — число без текст, част от статистиката на сървъра.
+      await c("ticketFreeText", () => tx.ticket.updateMany({
+        where: { creatorId: uid, OR: [{ feedbackComment: { not: null } }, { closeReason: { not: null } }] },
+        data: { feedbackComment: null, closeReason: null },
+      }));
     }
   }, { timeout: TX_TIMEOUT_MS });
   } catch (err) {
@@ -312,7 +342,7 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
   // променя. Регенерираме ги от вече анонимизираните съобщения за всеки
   // тикет, в който човекът е писал, който е отворил или на който е бил назначен. Извън транзакцията:
   // много редове, а провал тук не бива да връща анонимизацията назад.
-  counts.transcriptsRegenerated = await regenerateTranscriptsFor(uid);
+  Object.assign(counts, await regenerateTranscriptsFor(uid));
 
   await writeAudit({
     actorId: requestedBy || null,

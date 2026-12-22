@@ -111,7 +111,7 @@ describe("А1/А2 — решението оцветява и изключва", 
   });
   it("таблото (APPLICATION_REVIEWED) също оцветява съобщението", async () => {
     const msg = discordMessage();
-    const client = { channels: { cache: new Map([["rc", { guildId: GUILD, messages: { fetch: vi.fn(async () => msg) } }]]), fetch: vi.fn() } };
+    const client = { guilds: { cache: new Map([[GUILD, { channels: { cache: new Map([["rc", { guildId: GUILD, messages: { fetch: vi.fn(async () => msg) } }]]), fetch: vi.fn() } }]]) } };
     await handleApplicationReviewed(client, { serverId: GUILD, applicationId: "app1", action: "deny", reviewMessageId: "m1", reviewChannelId: "rc", reviewerTag: "mod" });
     expect(msg.edit).toHaveBeenCalledWith(expect.objectContaining({ embeds: [expect.objectContaining({ color: DANGER })] }));
   });
@@ -199,7 +199,7 @@ describe("А12 — решението влиза в същия embed, без о�
   });
   it("таблото: решението влиза в embed-а, отговор под съобщението няма", async () => {
     const msg = discordMessage();
-    const client = { channels: { cache: new Map([["rc", { guildId: GUILD, messages: { fetch: vi.fn(async () => msg) } }]]), fetch: vi.fn() } };
+    const client = { guilds: { cache: new Map([[GUILD, { channels: { cache: new Map([["rc", { guildId: GUILD, messages: { fetch: vi.fn(async () => msg) } }]]), fetch: vi.fn() } }]]) } };
     await handleApplicationReviewed(client, { serverId: GUILD, applicationId: "app1", action: "deny", reviewMessageId: "m1", reviewChannelId: "rc", reviewerTag: "boss", note: "Липсва опит" });
     const e = msg.edit.mock.calls[0][0].embeds[0];
     expect(e.color).toBe(DANGER);
@@ -272,7 +272,7 @@ describe("А13 — лимитите на Discord и след решението"
 describe("А14 — таблото пипа съобщението само в същия сървър", () => {
   it("канал от чужд сървър → нищо", async () => {
     const msg = discordMessage();
-    const client = { channels: { cache: new Map([["rc", { guildId: "999999999999999999", messages: { fetch: vi.fn(async () => msg) } }]]), fetch: vi.fn() } };
+    const client = { guilds: { cache: new Map([[GUILD, { channels: { cache: new Map([["rc", { guildId: "999999999999999999", messages: { fetch: vi.fn(async () => msg) } }]]), fetch: vi.fn() } }]]) } };
     await handleApplicationReviewed(client, { serverId: GUILD, applicationId: "app1", action: "approve", reviewMessageId: "m1", reviewChannelId: "rc", reviewerTag: "x" });
     expect(msg.edit).not.toHaveBeenCalled();
   });
@@ -545,7 +545,7 @@ describe("А10 — късен отговор на бота не носи вто�
     expect(ledger.size()).toBeLessThanOrEqual(2);
     expect(ledger.seen("c", 1)).toBe(true);
   });
-  it("маршрутът пита паметта ПРЕДИ канала и записва СЛЕД успешното пращане", () => {
+  it("маршрутът пита паметта ПРЕДИ канала; провалено пращане не остава отбелязано", () => {
     const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.js"), "utf-8");
     const start = src.indexOf('app.post("/internal/application-reminder"');
     const r = src.slice(start, src.indexOf("\napp.", start + 10));
@@ -553,7 +553,8 @@ describe("А10 — късен отговор на бота не носи вто�
     const seen = r.indexOf("reminderLedger.seen(applicationId, reminder)");
     expect(seen, "няма проверка за вече пратено").toBeGreaterThan(0);
     expect(seen).toBeLessThan(r.indexOf("guildChannel("));
-    const mark = r.indexOf("reminderLedger.mark(applicationId, reminder)");
-    expect(mark).toBeGreaterThan(r.indexOf("await channel.send(payload)"));
+    // 3.19.0: отбелязва се преди пращането (питане, докато то още тече, не тагва втори път), а провалът
+    // маха отбелязването — поведението е в whitelabelScope319.test.js, Д17.4.
+    expect(r.indexOf("reminderLedger.unmark(applicationId, reminder)")).toBeGreaterThan(r.indexOf("} catch (err) {"));
   });
 });

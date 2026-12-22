@@ -20,7 +20,7 @@
 - **Redis е само кеш** — без AOF и без RDB, стартира като потребител `redis`.
 
 Пълният ред и откатът — `docs/AGENCY_REMOVAL_SPEC.md` („Ред на деплоя“, „Откат“); текстът на
-известието — `docs/NOTICE_3.18.0.md`. Условията за деплой са 1.0 (магазинът), 1.1 (гейт без клиенти)
+известието — `docs/NOTICE_3.18.0.md`. Условията за деплой са 1.1 (гейт без клиенти)
 и 1.7 (логът на хост проксито) — без чакане на известия (решение на собственика, 17.12.2026).
 
 Всички команди се пускат **на сървъра**. Блоковете са за копиране без промени — няма места за
@@ -31,9 +31,10 @@
 **Решение на собственика (17.12.2026):** действащи клиенти няма, затова деплоят е днес, **без чакане
 на известия**; отворените въпроси са решени, както агентите предложиха в ревюто.
 
-**1.0. Условие — Discord магазинът работи** (остава; затова деплоят е без
-`SMOKE_ALLOW_BILLING_UNCONFIGURED`). Провери на живия сайт — очаквано `"provider":"discord"` и
-`"configured":true` (`backend/src/lib/billing.js`, `billingConfig`):
+**1.0. Discord магазинът — не е условие** (уточнено на 22.12.2026: собственикът още няма магазин). Командата за
+деплой носи `SMOKE_ALLOW_BILLING_UNCONFIGURED=1`: проверката за магазина става бележка, всичко друго остава
+гейт. Когато магазинът е готов, живият сайт показва `"provider":"discord"` и `"configured":true`
+(`backend/src/lib/billing.js`, `billingConfig`) и променливата вече не е нужна:
 
 ```bash
 curl -fsS http://127.0.0.1:8080/api/billing/config; echo
@@ -217,11 +218,10 @@ sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && sudo sy
 ref, пазачът спира преди свалянето; смяната е съзнателна с `ALLOW_REF_SWITCH=1`.
 
 ```bash
-sudo PROJECTS="SupremeDiscordBot" bash /opt/few-few/current/deploy/fetch-deploy.sh
+sudo SMOKE_ALLOW_BILLING_UNCONFIGURED=1 PROJECTS="SupremeDiscordBot" bash /opt/few-few/current/deploy/fetch-deploy.sh
 ```
 
-Без `SMOKE_ALLOW_BILLING_UNCONFIGURED=1`: условието на този релийз е работещ магазин (раздел 1), значи
-smoke трябва да го види конфигуриран.
+`SMOKE_ALLOW_BILLING_UNCONFIGURED=1` е нужен, докато магазинът в Discord не е настроен (раздел 1.0).
 
 Какво става по ред (`deploy/autodeploy.sh` → `deploy_supreme`, после `SupremeDiscordBot/deploy.sh`):
 

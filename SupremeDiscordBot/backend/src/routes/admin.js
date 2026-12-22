@@ -4,7 +4,7 @@ import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
 import { openAuditMetadata } from "../lib/auditLog.js";
 import { guildIconUrl } from "../lib/discordCdn.js";
-import { planConfig, effectivePremiumWhere, grantActive } from "../lib/premium.js";
+import { planConfig, effectivePremiumWhere, grantActive, accessEndPatch } from "../lib/premium.js";
 import { requireAuth, loadUser, requireSuperUser, requireMainOwner } from "../middleware/auth.js";
 import { requireMfa, requireFreshMfa } from "../middleware/mfa.js";
 import { adminIpAllowlist } from "../middleware/adminIpAllowlist.js";
@@ -349,7 +349,8 @@ router.patch("/users/:userId/blacklist", requireMainOwner, stepUp, async (req, r
         actorId: req.user.id,
         action: blacklisted ? "USER_BLACKLISTED" : "USER_UNBLACKLISTED",
         targetId: req.params.userId,
-        metadata: blacklisted ? { reason: reason || null, until: until || null, sessionsRevoked } : {},
+        // Самата причина е лични данни и живее в User, докато блокирането важи; одитът се пази 2 години (Д18.3).
+        metadata: blacklisted ? { hasReason: Boolean(reason), until: until || null, sessionsRevoked } : {},
       },
     });
 
@@ -828,6 +829,8 @@ router.patch("/servers/:serverId/premium", requireSuperUser, stepUp, async (req,
           // край на период. Без това „revoked“ сървър пазеше gracePlan tier.
           accessUntil: null,
           gracePlan: null,
+          // Достъпът свършва сега, правото да изнесе данните си — не (3.19.0, Д13).
+          ...accessEndPatch(server),
         }),
         ...(clearGrant && { grantPlan: null, grantUntil: null, grantReason: null, grantRef: null }),
       },
@@ -940,6 +943,7 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
           // И гратисът пада: ръчният revoke е окончателен.
           accessUntil: null,
           gracePlan: null,
+          ...accessEndPatch(server), // 3.19.0, Д13
         },
       });
     }

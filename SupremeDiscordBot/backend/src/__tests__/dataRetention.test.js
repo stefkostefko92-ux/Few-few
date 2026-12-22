@@ -107,7 +107,7 @@ vi.mock("../lib/prisma.js", () => ({
 // предмет на проверката по-долу. Мок с `() => ({})` криеше факта, че гардът за
 // плащащите по друг път изобщо липсва в заявката.
 
-const ACTIVE_PAID = ["active", "past_due", "trialing", "unpaid", "incomplete"];
+const ACTIVE_PAID = ["active", "past_due", "trialing"];
 
 function filterServers(where) {
   // ВНИМАНИЕ: това е ГРУБА имитация само за да върне кандидати. Тя НЕ доказва
@@ -119,11 +119,12 @@ function filterServers(where) {
   const botRemoved = and?.find?.((c) => c.botRemovedAt)?.botRemovedAt;
   if (!botRemoved) return [];
   const cutoff = botRemoved.lt;
+  // Списъкът с платени статуси се чете от самата заявка — копие тук би скрило разминаване.
+  const paid = and.find((c) => c.OR?.some((o) => o.stripeStatus?.notIn)).OR.find((o) => o.stripeStatus?.notIn).stripeStatus.notIn;
   return db.servers
     .filter((s) => s.botRemovedAt && s.botRemovedAt < cutoff)
-    .filter((s) => !ACTIVE_PAID.includes(s.stripeStatus))
-    .filter((s) => !s.purged)
-    .map((s) => ({ id: s.id }));
+    .filter((s) => !paid.includes(s.stripeStatus))
+    .map((s) => ({ id: s.id, botRemovedAt: s.botRemovedAt, auditLogs: s.purgedAt ? [{ createdAt: s.purgedAt }] : [] }));
 }
 
 // KB2: ботът се вика само през помощника (никаква мрежа в теста).
@@ -190,7 +191,7 @@ describe("retention 3б — изчистване на сървъри без бо
   it("PR1: изпразва списъка с хора за round-robin (roundRobinStaffIds)", async () => {
     db.servers.push({ id: "s1", botRemovedAt: old, stripeStatus: null });
     await runRetentionJob();
-    expect(db.serverUpdates).toContainEqual({ id: "s1", data: { roundRobinStaffIds: [] } });
+    expect(db.serverUpdates).toContainEqual({ id: "s1", data: expect.objectContaining({ roundRobinStaffIds: [] }) });
   });
 
   it("оставя следа SERVER_DATA_PURGED (дедуп + доказателство)", async () => {
@@ -206,6 +207,20 @@ describe("retention 3б — изчистване на сървъри без бо
       await runRetentionJob();
       expect(db.deleted, `статус ${status}`).toHaveLength(0);
     }
+  });
+
+  it.each(["unpaid", "incomplete", "canceled"])("Д14.1 (3.19.0): „%s“ не е платен — данните се чистят", async (stripeStatus) => {
+    db.servers.push({ id: "s1", botRemovedAt: old, stripeStatus });
+    await runRetentionJob();
+    expect(db.auditCreated).toContainEqual({ serverId: "s1", action: "SERVER_DATA_PURGED" });
+  });
+
+  it("Д14.2 (3.19.0): изчистен след последното махане → не се пипа пак; върнал се и пак махнат → чисти се", async () => {
+    db.servers.push({ id: "s-done", botRemovedAt: old, purgedAt: new Date(old.getTime() + 30 * 86_400_000) });
+    db.servers.push({ id: "s-again", botRemovedAt: old, purgedAt: new Date(old.getTime() - 86_400_000) });
+    await runRetentionJob();
+    expect(db.deleted.some((d) => d.serverId === "s-done")).toBe(false);
+    expect(db.deleted.some((d) => d.serverId === "s-again")).toBe(true);
   });
 
   it("НЕ пипа наскоро махнат бот (30-дневният гратис за повторна покана)", async () => {
@@ -261,10 +276,6 @@ describe("формата на заявката за кандидати", () => {
     expect(flat).not.toContain("agency");
   });
 
-  it("не пипа вече изчистените (маркерът е дедуп ключ)", async () => {
-    await runRetentionJob();
-    expect(JSON.stringify(db.lastWhere)).toContain("SERVER_DATA_PURGED");
-  });
 });
 
 describe("таблици БЕЗ външен ключ към Server (одит 07.08.2026)", () => {

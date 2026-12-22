@@ -119,7 +119,7 @@ describe("маршрутът /internal/ticket-channel-delete", () => {
 
   it("съществува и минава през white-label клиента, после главния", () => {
     expect(src).toContain('app.post("/internal/ticket-channel-delete"');
-    expect(route).toMatch(/getClientForGuild\([^)]*\),\s*client\]/);
+    expect(route).toMatch(/deleteTicketChannel\(clientsFor\(serverId, client\)/); // редът: whitelabelScope319.test.js
     expect(route).toContain("deleteTicketChannel(");
   });
 

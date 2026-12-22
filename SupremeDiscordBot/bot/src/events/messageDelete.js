@@ -4,7 +4,7 @@
 // когато трие ДРУГ потребител (модератор); самоизтриване няма actor.
 // Partials.Message: изтрит стар пост извън кеша идва без автор/съдържание.
 
-import { logServerEvent, fetchAuditActor, isEventCategoryEnabled, AuditLogEvent } from "../utils/serverEventLog.js";
+import { logServerEvent, fetchAuditActor, isEventCategoryEnabled, yieldToOtherBot, AuditLogEvent } from "../utils/serverEventLog.js";
 import api, { markTicketMessage } from "../utils/api.js";
 import { ticketChannelState } from "../utils/ticketChannel.js";
 
@@ -54,9 +54,11 @@ export default {
 
       const attachmentCount = message.attachments?.size || 0;
 
+      if (message.partial) await yieldToOtherBot(message.client, guild);
       await logServerEvent(message.client, guild, {
         category: "messages",
         action: "message_delete",
+        dedupe: `message_delete:${message.id}`,
         targetId: message.author?.id || null,
         targetTag: tagOf(message.author),
         actorId: actor?.executorId || null,

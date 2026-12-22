@@ -89,6 +89,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { href: "/dezhurna-apteka", label: "Дежурна аптека", description: "Коя аптека и лекар работят сега" },
   { href: "/pomoshti", label: "Пенсии и помощи", description: "Пенсии, помощ за отопление, ТЕЛК и документи" },
   { href: "/danaci-srokove", label: "Данъци и срокове", description: "Кога и как да платите местните данъци и такси" },
+  { href: "/ai", label: "Изкуствен интелект", description: "12 кратки урока: как да се пазите и с какво помага" },
   { href: "/evroto", label: "Еврото", description: "Всичко за еврото — въпроси и отговори" },
   { href: "/biznes", label: "Местен бизнес", description: "Каталог на търговци и занаятчии" },
   { href: "/sabitiya", label: "Събития", description: "Какво се случва в града" },
@@ -146,7 +147,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { title: SECTION.money, items: MONEY_NAV },
   {
     title: SECTION.daily,
-    items: pick("/transport", "/prekysvaniya", "/grafik-smetosabirane", "/novini", "/sabitiya", "/imen-den"),
+    items: pick("/transport", "/prekysvaniya", "/grafik-smetosabirane", "/novini", "/sabitiya", "/imen-den", "/ai"),
   },
   { title: SECTION.signals, items: pick("/signali", "/smetishta", "/prozrachnost") },
   { title: SECTION.community, items: pick("/obyavi", "/biznes", "/zov-za-pomosht", "/dobrovolci", "/pomeni") },
@@ -177,6 +178,7 @@ export const FOOTER_GROUPS: NavGroup[] = [
       "/transport",
       "/prekysvaniya",
       "/evroto",
+      "/ai",
     ),
   },
   {
@@ -207,6 +209,7 @@ export const FOOTER_GROUPS: NavGroup[] = [
       { href: "/pechat/plakat", label: "Плакат за разпечатване" },
       { href: "/pechat/sedmitsa", label: "Седмицата за печат" },
       { href: "/pechat/avtobus", label: "Автобусно разписание за печат" },
+      { href: "/pechat/ai", label: "Памятка за изкуствения интелект" },
     ],
   },
 ];

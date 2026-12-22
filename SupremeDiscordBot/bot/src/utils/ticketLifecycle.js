@@ -16,6 +16,7 @@ import { BRAND, DANGER } from "./colors.js";
 import { logTicketEvent } from "./ticketLog.js";
 import { invalidateTicketChannel } from "./ticketCaches.js";
 import { interpolate } from "./variables.js";
+import { channelFor, guildFor } from "../services/guildScope.js";
 
 export const CLOSE_REASON_MAX = 1000;
 
@@ -162,9 +163,7 @@ async function hideClosedThread(client, guild, thread, ticket, panel) {
 /** Резолвира канала В РАМКИТЕ на сървъра (никога чужд guild). */
 async function resolveTicketChannel(client, guildId, channelId, given) {
   if (given) return given;
-  if (!channelId) return null;
-  const ch = client.channels.cache.get(channelId) || await client.channels.fetch(channelId).catch(() => null);
-  return ch && ch.guildId === guildId ? ch : null;
+  return channelFor(guildId, channelId, client);
 }
 
 /**
@@ -357,10 +356,11 @@ export async function closeTicket(client, {
   }
 
   invalidateTicketChannel(data.channelId);
-  const guild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-  if (!guild) return { ok: true, ticket: data, warnings: ["guild"] };
+  // Д12 (3.19.0): затваря онзи наш бот, който може да работи в канала — бранд ботът или главният.
   const ch = await resolveTicketChannel(client, guildId, data.channelId, channel);
-  const { warnings } = await finalizeTicketClose(client, {
+  const guild = ch?.guild || await guildFor(guildId, client);
+  if (!guild) return { ok: true, ticket: data, warnings: ["guild"] };
+  const { warnings } = await finalizeTicketClose(guild.client || client, {
     guild, channel: ch, ticket: data, panel: data.panel || null,
     closedById, reason: data.closeReason ?? reason,
     transcriptUrl: data.fullArchiveUrl, transcriptChannelId: data.transcriptChannelId, lang,
@@ -375,10 +375,10 @@ export async function closeTicket(client, {
 export async function finalizeClosedTicketById(client, { ticketId, serverId, closedById = null, reason = null, fullArchiveUrl = null }) {
   const { data: ticket } = await api.get(`/bot/ticket/${ticketId}`);
   if (!ticket || ticket.serverId !== serverId) return { ok: false, code: "NOT_FOUND" };
-  const guild = client.guilds.cache.get(serverId) || await client.guilds.fetch(serverId).catch(() => null);
-  if (!guild) return { ok: false, code: "NO_GUILD" };
   const channel = await resolveTicketChannel(client, serverId, ticket.channelId, null);
-  const { warnings } = await finalizeTicketClose(client, {
+  const guild = channel?.guild || await guildFor(serverId, client);
+  if (!guild) return { ok: false, code: "NO_GUILD" };
+  const { warnings } = await finalizeTicketClose(guild.client || client, {
     guild, channel, ticket, panel: ticket.panel || null,
     closedById, reason: reason ?? ticket.closeReason,
     transcriptUrl: fullArchiveUrl, transcriptChannelId: ticket.panel?.transcriptChannelId || null,

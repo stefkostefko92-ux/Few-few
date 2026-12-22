@@ -7,6 +7,7 @@ import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "disc
 import api from "./api.js";
 import { BRAND, SUCCESS, WARNING, MUTED, INFO } from "./colors.js";
 import { t, resolveLangForGuild } from "../i18n/index.js";
+import { channelFor, ownMessage } from "../services/guildScope.js";
 
 export const QUEST_EDIT_COOLDOWN_MS = 60 * 1000;
 const questEditAt = new Map(); // questId → last edit ms
@@ -159,10 +160,7 @@ export function questEmbed(quest, lang, { rewards = null, chest = null, cancelle
 }
 
 async function questChannel(client, serverId, channelId) {
-  if (!channelId) return null;
-  const guild = client.guilds.cache.get(serverId) || await client.guilds.fetch(serverId).catch(() => null);
-  if (!guild) return null;
-  const ch = guild.channels.cache.get(channelId) || await guild.channels.fetch(channelId).catch(() => null);
+  const ch = await channelFor(serverId, channelId, client);
   return ch?.isTextBased?.() ? ch : null;
 }
 
@@ -202,11 +200,9 @@ export async function handleQuestEvent(client, { event, serverId, quest, quests,
 
 async function editQuestMessage(client, serverId, quest, lang, embed = null) {
   if (!quest.messageId) return false;
-  const ch = await questChannel(client, serverId, quest.channelId);
-  if (!ch) return false;
-  const msg = await ch.messages.fetch(quest.messageId).catch(() => null);
-  if (!msg) return false;
-  await msg.edit({ embeds: [embed || questEmbed(quest, lang)] }).catch(() => null);
+  const own = await ownMessage(serverId, quest.channelId, quest.messageId, client).catch(() => null);
+  if (!own) return false;
+  await own.msg.edit({ embeds: [embed || questEmbed(quest, lang)] }).catch(() => null);
   return true;
 }
 
@@ -236,10 +232,10 @@ export async function postTrivia(client, serverId, round) {
 /** Затваряне от бота: показва отговора (победител или изтекло) и маха бутоните. */
 export async function closeTriviaMessage(client, serverId, round, { winnerId = null, lang = null } = {}) {
   lang = lang || await resolveLangForGuild(serverId).catch(() => "en");
-  const ch = await questChannel(client, serverId, round.channelId);
-  if (!ch || !round.messageId) return false;
-  const msg = await ch.messages.fetch(round.messageId).catch(() => null);
-  if (!msg) return false;
+  if (!round.messageId) return false;
+  const own = await ownMessage(serverId, round.channelId, round.messageId, client).catch(() => null);
+  if (!own) return false;
+  const { channel: ch, msg } = own;
   const answer = round.options?.[round.answer] ?? "?";
   const embed = EmbedBuilder.from(msg.embeds[0]).setColor(winnerId ? SUCCESS : MUTED)
     .setFooter({ text: winnerId ? t("game.trivia.winnerFooter", lang, { answer }) : t("game.trivia.noWinnerFooter", lang, { answer }) });

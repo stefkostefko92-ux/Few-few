@@ -9,6 +9,7 @@ import { openTicket } from "../lib/textAtRest.js";
 import { prisma } from "../lib/prisma.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { withTranscriptLock, isTranscriptBusy } from "../lib/transcriptLock.js";
+import { TRANSCRIPT_INCLUDE } from "../lib/transcriptInclude.js";
 import { archiveTokenMatches, tokenizedArchiveUrl } from "../lib/archiveToken.js";
 import { check, recordFailure, recordSuccess } from "../lib/bruteForce.js";
 
@@ -78,14 +79,7 @@ router.get("/ticket/:ticketId", async (req, res, next) => {
         html = await withTranscriptLock(async (tx) => {
           const full = await tx.ticket.findUnique({
             where: { id: req.params.ticketId },
-            include: {
-              messages: { orderBy: { createdAt: "asc" } },
-              creator: true,
-              assignee: true,
-              closedBy: true,
-              // Виж tickets.js — транскриптът се брандира според white-label бота.
-              server: { select: { name: true, customBotName: true } },
-            },
+            include: TRANSCRIPT_INCLUDE,
           });
           if (!full) return null;
           // К2.4 — съобщенията при покой са запечатани; генераторът получава открит текст.

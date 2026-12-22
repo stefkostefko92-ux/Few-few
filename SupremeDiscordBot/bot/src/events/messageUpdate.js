@@ -4,7 +4,7 @@
 // пост извън кеша идва partial — тогава старото съдържание е неизвестно).
 // Закача се и на white-label клиентите (clientManager.loadEventModules).
 
-import { logServerEvent, isEventCategoryEnabled } from "../utils/serverEventLog.js";
+import { logServerEvent, isEventCategoryEnabled, yieldToOtherBot } from "../utils/serverEventLog.js";
 import { markTicketMessage } from "../utils/api.js";
 import { ticketChannelState } from "../utils/ticketChannel.js";
 
@@ -61,9 +61,11 @@ export default {
       // съдържанието е същото → не е редакция, не логваме шум.
       if (before !== null && before === after) return;
 
+      if (before === null) await yieldToOtherBot(newMessage.client, guild);
       await logServerEvent(newMessage.client, guild, {
         category: "messages",
         action: "message_edit",
+        dedupe: `message_edit:${newMessage.id}`,
         targetId: newMessage.author?.id || null,
         targetTag: tagOf(newMessage.author),
         channelId: newMessage.channelId,

@@ -19,6 +19,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import { useToast } from "../contexts/ToastContext";
 import { SystemTab, SecurityTab, BillingTab, FleetTab, ComplianceTab, SeasonTab, LoadError, fitLen } from "./AdminOpsTabs";
 import { ConfirmModal, Pager } from "./adminShared";
+import { dateTime } from "../utils/timeAgo";
 import { GameAdminTab, SupportTab } from "./AdminManageTabs";
 import { Activity, ShieldCheck, CreditCard, Bot, FileCheck } from "../components/icons";
 
@@ -347,7 +348,7 @@ function RevenueTab() {
           (ever-trialed vs. premium now), not cohort-based.
         </p>
         <p className="text-cs-dim">
-          Generated {d.generatedAt ? new Date(d.generatedAt).toLocaleString() : "—"} · authoritative figures live in the
+          Generated {d.generatedAt ? dateTime(d.generatedAt) : "—"} · authoritative figures live in the
           Stripe Dashboard.
         </p>
       </div>
@@ -585,7 +586,7 @@ function UserDetailModal({ userId, onClose }) {
                 <div className="font-bold text-cs-text text-lg">{user.username}</div>
                 <div className="font-mono text-xs text-cs-dim">{user.id}</div>
                 <div className="font-mono text-[11px] text-cs-dim mt-1">
-                  Joined: {new Date(user.createdAt).toLocaleString()}
+                  Joined: {dateTime(user.createdAt)}
                 </div>
               </div>
             </div>
@@ -616,8 +617,8 @@ function UserDetailModal({ userId, onClose }) {
                     <div className="space-y-2">
                       <p className="text-sm text-cs-muted">
                         {banActive ? <span className="text-danger">Blacklisted</span> : <span>Ban expired</span>}
-                        {user.blacklistedAt && <> since {new Date(user.blacklistedAt).toLocaleString()}</>}
-                        {user.blacklistedUntil ? <> · until {new Date(user.blacklistedUntil).toLocaleString()}</> : <> · no end date</>}
+                        {user.blacklistedAt && <> since {dateTime(user.blacklistedAt)}</>}
+                        {user.blacklistedUntil ? <> · until {dateTime(user.blacklistedUntil)}</> : <> · no end date</>}
                         {user.blacklistReason && <><br />Reason: {user.blacklistReason}</>}
                       </p>
                       <button className="cs-btn-secondary cs-btn-sm" onClick={() => setBlacklist.mutate({ blacklisted: false })} disabled={setBlacklist.isPending}>
@@ -1058,7 +1059,7 @@ function PaymentsTab() {
               Array.from({ length: 8 }).map((_, i) => <tr key={i}><td colSpan={7}><div className="h-8 bg-cs-panel/50 animate-pulse"/></td></tr>)
             ) : payments.map((p) => (
               <tr key={p.id}>
-                <td className="text-xs text-cs-muted">{new Date(p.createdAt).toLocaleString()}</td>
+                <td className="text-xs text-cs-muted">{dateTime(p.createdAt)}</td>
                 <td className="font-mono text-[11px] text-cs-dim">{p.serverId}</td>
                 <td className="font-display font-bold">{(p.amount / 100).toFixed(2)} <span className="text-xs text-cs-dim">{p.currency}</span></td>
                 <td>
@@ -1159,7 +1160,7 @@ function AuditTab() {
               Array.from({ length: 12 }).map((_, i) => <tr key={i}><td colSpan={5}><div className="h-6 bg-cs-panel/50 animate-pulse"/></td></tr>)
             ) : logs.map((log) => (
               <tr key={log.id}>
-                <td className="text-xs tabular-nums text-cs-dim whitespace-nowrap">{new Date(log.createdAt).toLocaleString()}</td>
+                <td className="text-xs tabular-nums text-cs-dim whitespace-nowrap">{dateTime(log.createdAt)}</td>
                 <td className="text-xs">{log.actor?.username || log.actorTag || <span className="text-cs-dim italic">—</span>}</td>
                 <td><span className="text-xs text-cs-cyan">{log.action}</span></td>
                 <td className="font-mono text-[11px] text-cs-dim">{log.targetId || "—"}</td>

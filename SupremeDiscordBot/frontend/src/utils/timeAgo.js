@@ -20,3 +20,7 @@ export function timeAgo(date, lang = "en", now = Date.now()) {
   }
   return rtf.format(0, "minute");
 }
+
+/** Дата и час по езика на браузъра; „AM/PM“ и „ч.“ не се откъсват от часа (виж dateTime319.test.js). */
+export const dateTime = (date, locale) =>
+  new Date(date).toLocaleString(locale).replace(/(:\d{2})\s(\S+)$/, "$1\u00a0$2");

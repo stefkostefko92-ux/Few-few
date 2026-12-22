@@ -164,7 +164,7 @@ describe("Ф3 — редакция на въпросите пази иденти
     expect(await prisma.formQuestion.findUnique({ where: { id: q2.id } })).toBeNull();
   });
 
-  it("кандидатура отпреди редакцията: отговорът на сменения въпрос е под новия текст", async () => {
+  it("кандидатура отпреди редакцията: отговорът е под въпроса, на който е даден (3.19.0, Д5)", async () => {
     const form = await createForm();
     const id = await submit(form, ANSWERS);
     const [q1, , q3] = form.questions;
@@ -172,7 +172,8 @@ describe("Ф3 — редакция на въпросите пази иденти
       questions: [{ id: q1.id, label: "Как се казваш в играта?", type: "SHORT_TEXT" }, { id: q3.id, label: q3.label, type: q3.type }],
     });
     const tr = await approveAndGetTranscript(id);
-    expect(tr).toMatch(/\*\*Как се казваш в играта\?\*\*\nИван/);
+    expect(tr).toMatch(/\*\*Как се казваш\?\*\*\nИван/);
+    expect(tr).not.toContain("Как се казваш в играта?");
     expect(tr).toContain("Обичам RP");
     // Отговорът на махнатия въпрос не изчезва (Ф6).
     expect(tr).toContain("24");

@@ -139,7 +139,8 @@ export async function dmUser(userId, embed, opts) {
     return null;
   }
   if (!expected || expected !== userId) return { ok: false, reason: "dm_recipient_mismatch" };
-  return notifyBot("DM_USER", { userId, embed, purpose });
+  // serverId: сървър само с бранд бот няма общ сървър с главния → ботът опитва и през бранд бота.
+  return notifyBot("DM_USER", { userId, embed, purpose, ...(serverId && { serverId }) });
 }
 
 /**

@@ -36,3 +36,15 @@ export async function localOnly(page, report) {
 }
 
 export const CHROMIUM_ARGS = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+
+// Runs in the page before its own scripts: a photo's pixels as base64. As an array of numbers a
+// 2240 x 1260 photo is a message of some 40 MB, too much for the page's connection to Playwright.
+export function pixelsToBase64() {
+  window.panevBase64 = (pixels) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(',') + 1));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(new Blob([pixels]));
+    });
+}

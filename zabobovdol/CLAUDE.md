@@ -88,6 +88,16 @@ print/, public/      print assets and static files
   `.xmas-*` в `globals.css` (без SVG; 3D топките са растер от `scripts/brand/gen-festive.js`). Снегът не
   тръгва при `prefers-reduced-motion`; „Без движение“ в лентата за четене (клас `still`, WCAG 2.2.2);
   при висок контраст и печат украсата я няма. Тестове: `season.test.ts`.
+- **Раздел „Изкуствен интелект“ (`/ai`)**: 12 урока = ръководства от темата „Изкуствен интелект (AI)“.
+  Текст: `prisma/seed-ai-data.ts` → `npm run db:seed:ai` (създава само липсващите; `--overwrite` е за
+  разработка). **Деплоят го пуска сам**: `scripts/deploy.sh` → `npm run db:content` (= уроците с `--once`, с
+  белег `content_ai_lessons` в SiteSetting — кои уроци са добавяни: новите влизат, изтритите не се връщат, +
+  `db:fix:texts`). Ново
+  съдържание за заварена база се закача там — не като отделна ръчна команда. Редът и групите: `src/lib/ai-guides.ts`. Ред „> …“ в текста е готово изречение, „>> …“ под него — примерен отговор, а
+  „**Кажете в аптеката:**“ над него — на кого се казва (`splitPrompts` → `PromptList`). Файлове в `prisma/`
+  не внасят от `src/` (в продукционния образ го няма). Всяко твърдение за Gemini/ChatGPT/BgGPT се
+  преглежда на 3 месеца; `reviewedAt` слага човек от админа, след проба на истински телефон. Памятка: `/pechat/ai`.
+  Тестове: `ai-guides.test.ts`, `deploy-content.test.ts`.
 - **React #418 patch:** `npm run build`/`dev` first run `scripts/patch-react-replay.mjs`
   (React 19.3 hydration-replay fix inserted into Next's bundled react-dom; fails the build
   if the spot is missing). Remove it once Next ships React ≥ 19.3.

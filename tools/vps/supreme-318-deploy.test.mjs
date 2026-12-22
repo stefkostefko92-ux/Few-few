@@ -347,7 +347,9 @@ test("RELEASE (17.12): без чакане на известия; v67 в миг�
   assert.match(blocks, /http:\/\/127\.0\.0\.1:8080\/api\/health/, "проверка на health след деплоя");
   assert.match(blocks, /curl -fsS http:\/\/127\.0\.0\.1:8080\/api\/billing\/config/);
   assert.match(blocks, /DISCORD_CLIENT_ID\|DISCORD_SKU_PREMIUM\|DISCORD_SKU_WHITELABEL/, "имената от missingDiscordBillingConfig");
-  assert.match(md, /Без `SMOKE_ALLOW_BILLING_UNCONFIGURED=1`/);
+  // Решение на собственика (22.12.2026, „без шоп сме все още“): магазинът не е условие, флагът е в командата.
+  assert.match(blocks, /sudo SMOKE_ALLOW_BILLING_UNCONFIGURED=1 PROJECTS="SupremeDiscordBot" bash \/opt\/few-few\/current\/deploy\/fetch-deploy\.sh/);
+  assert.doesNotMatch(md, /Без `SMOKE_ALLOW_BILLING_UNCONFIGURED=1`/);
   assert.doesNotMatch(md, /nginx\.conf` не се пипа/, "VP5 вече е в контейнерния nginx.conf");
   assert.match(md, /set_real_ip_from/);
 });

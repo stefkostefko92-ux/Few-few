@@ -2,15 +2,17 @@
 // 3.18.0, К1 (docs/AGENCY_REMOVAL_SPEC.md) — метла за белия токен.
 //
 // ЗАЩО: EULA 8.4/8.6 обещава, че съхраненото копие на токена на белия бот се унищожава до 30 дни след
-// края на правото на White-label или след махане на бота. Нищо не го правеше — шифрованият токен
+// края на правото на White-label. Нищо не го правеше — шифрованият токен
 // живееше безсрочно. Задачата върви нощем (scheduler.js, '50 3 * * *', след дунинга).
 //
 // Часовникът е `servers.customBotIdleSince`:
-//   • първо виждане БЕЗ право (или с махнат бот) → idleSince = botRemovedAt ?? now (по-ранният остава);
+//   • първо виждане БЕЗ право → idleSince = now (по-ранен запис остава);
 //   • правото се върне преди срока → idleSince = null, токенът остава;
 //   • idleSince <= now − срока → унищожаваме токен, име, аватар, пауза и часовник, пишем одит
 //     (без токен и шифротекст) и казваме на бота да спре белия клиент.
-// „Без право“ = !getServerTier(id).hasWhiteLabel || botRemovedAt != null. Спрян бот С право не е „без право“.
+// „Без право“ = !getServerTier(id).hasWhiteLabel. Нито спрян бот, нито махнат от сървъра бот е „без право“:
+// докато клиентът плаща, токенът му остава (решение на собственика, 22.12.2026 — 3.19.0, Д14.3).
+// Сървър без план и без бот се чисти изцяло, заедно с токена, от jobs/dataRetention.js.
 // Грешка от getServerTier → редът не се пипа (fail-safe: не унищожаваме по предположение), брои се в errors.
 
 import { prisma } from "../lib/prisma.js";
@@ -47,7 +49,7 @@ export async function runWhitelabelTokenSweep({ now = new Date() } = {}) {
         ...(last !== null && { id: { gt: last } }),
         OR: [{ customBotToken: { not: null } }, { customBotName: { not: null } }, { customBotAvatar: { not: null } }],
       },
-      select: { id: true, botRemovedAt: true, customBotIdleSince: true },
+      select: { id: true, customBotIdleSince: true },
       orderBy: { id: "asc" },
       take: PAGE,
     });
@@ -68,13 +70,11 @@ export async function runWhitelabelTokenSweep({ now = new Date() } = {}) {
   return result;
 }
 
-const withoutRight = (tier, row) => !tier.hasWhiteLabel || row.botRemovedAt != null;
-
 async function sweepOne(row, { now, cutoff, result }) {
   const tier = await getServerTier(row.id); // грешка → хвърля, редът не се пипа
   let idleSince = row.customBotIdleSince ?? null;
 
-  if (!withoutRight(tier, row)) {
+  if (tier.hasWhiteLabel) {
     if (idleSince) {
       // Правото се върна преди срока: часовникът спира, токенът остава.
       const r = await prisma.server.updateMany({
@@ -87,7 +87,7 @@ async function sweepOne(row, { now, cutoff, result }) {
   }
 
   if (!idleSince) {
-    idleSince = row.botRemovedAt ?? now;
+    idleSince = now;
     const r = await prisma.server.updateMany({
       where: { id: row.id, customBotIdleSince: null },
       data: { customBotIdleSince: idleSince },
@@ -99,7 +99,7 @@ async function sweepOne(row, { now, cutoff, result }) {
 
   // Покупка в последния момент: пак getServerTier точно преди записа.
   const fresh = await getServerTier(row.id);
-  if (!withoutRight(fresh, row)) return;
+  if (fresh.hasWhiteLabel) return;
 
   // Условен запис: ако междувременно часовникът е нулиран, не улучва и нищо не се пише.
   const del = await prisma.server.updateMany({
