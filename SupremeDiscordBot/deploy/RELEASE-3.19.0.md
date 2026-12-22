@@ -17,12 +17,12 @@
 Само от `main`:
 
 ```bash
-sudo SMOKE_ALLOW_BILLING_UNCONFIGURED=1 PROJECTS="SupremeDiscordBot" bash /opt/few-few/current/deploy/fetch-deploy.sh
+sudo PROJECTS="SupremeDiscordBot" bash /opt/few-few/current/deploy/fetch-deploy.sh
 ```
 
-`SMOKE_ALLOW_BILLING_UNCONFIGURED=1` е нужен, докато магазинът в Discord не е настроен
-(`docs/DISCORD_MONETIZATION.md` §3): проверката за магазина става бележка, всичко друго остава гейт. Скриптът сам
-прави шифрован дъмп на базата преди миграцията.
+Същото става и от vpsdash: „Деплой от GitHub“ → `main` → `SupremeDiscordBot`. Флаг за магазина не е нужен: докато
+няма нито едно SKU, проверката само отбелязва, че магазинът не е отворен. Половин магазин (едно от двете SKU,
+`docs/DISCORD_MONETIZATION.md` §3) пак спира деплоя. Скриптът сам прави шифрован дъмп на базата преди миграцията.
 
 ## 2. Проверка
 
