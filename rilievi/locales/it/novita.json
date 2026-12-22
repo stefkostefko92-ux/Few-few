@@ -25,6 +25,11 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-22-versione-8-2": {
+        "area": "Documenti",
+        "titolo": "Versione 8.2: i documenti in PDF con il testo intero",
+        "testo": "Nei PDF della scheda presa impianto, del verbale, del rapporto di intervento, del buono di lavoro e del preventivo i testi lunghi sono ora scritti per intero: prima, oltre una certa lunghezza, il PDF li tagliava con i puntini. Quando serve, il documento continua su un'altra pagina. Vale anche per i documenti già firmati: il contenuto firmato era completo, basta scaricare di nuovo il PDF. Inoltre, se un modulo torna indietro per un errore, le note lunghe con molte righe non perdono più la parte finale."
+      },
       "2026-12-20-versione-8-1": {
         "area": "Calcolo argano",
         "titolo": "Versione 8.1: la nota sull'angolo di avvolgimento",

@@ -2,18 +2,36 @@ import PDFDocument from 'pdfkit';
 import type { ViewHelpers } from '../http/view.js';
 import type { Translator } from '../i18n.js';
 import { firmaSalvata } from '../interventi/firma.js';
-import { dotted, drawFirma, INK, MUTED, unaRiga } from '../interventi/pdf-parti.js';
+import {
+  altezzaFirme,
+  dotted,
+  drawFirme,
+  INK,
+  MUTED,
+  nomeAzienda,
+  unaRiga,
+} from '../interventi/pdf-parti.js';
 import { fontsOf } from '../interventi/pdf.js';
 import { improntaLeggibile } from '../interventi/sigillo.js';
 import { OPZIONI_PDFA } from '../legale/pdfa.js';
-import { FONDO, FS, M, Pagina, tabella, W } from './pdf-pagina.js';
+import {
+  ALTEZZA_GRUPPO,
+  FONDO,
+  FS,
+  inizioTabella,
+  M,
+  Pagina,
+  tabella,
+  W,
+  type Colonna,
+} from './pdf-pagina.js';
 import type { PresaFull } from './service.js';
-import { foglioPresa, type GruppoFoglio } from './vista.js';
+import { foglioPresa, type GruppoFoglio, type SezioneFoglio } from './vista.js';
 
 /**
  * PDF-ът на „Scheda presa impianto“ (собственикът, 20 декември 2026): A4, PDF/A-2b, DejaVu Sans вграден. Горе
  * логото на фирмата (без лого — името), вдясно заглавието, денят и матрикулата; после разделите в реда на
- * списъка — САМО попълненото (празният раздел не излиза): двойките в две колони, бележките на цял ред,
+ * списъка — САМО попълненото (празният раздел не излиза), с целия си текст — нищо не се съкращава: двойките в две колони, бележките на цял ред,
  * редовете за контрол като таблица „Controllo — Esito — Note“, регистърът на аномалиите. Накрая декларацията на
  * техника, двата подписа с пръст и празните места за подпис на ръка (отговорният техник на фирмата и
  * референтът/портиерът — с ден), под тях — кога е потвърден и отпечатъкът. Долу на всяка страница —
@@ -54,12 +72,7 @@ function testata(
 ): void {
   const { t, fmt } = options;
   if (options.logo) doc.image(options.logo, M, M, { fit: [170, 44] });
-  else
-    doc
-      .font('Sans-Bold')
-      .fontSize(13)
-      .fillColor(INK)
-      .text(unaRiga(doc, row.azienda.name, 220), M, M + 4, { lineBreak: false });
+  else nomeAzienda(doc, row.azienda.name, M, M + 4, 220, 44);
   const destra = { width: 280, align: 'right' } as const;
   const xd = M + W - 280;
   doc.font('Sans-Bold').fontSize(14).fillColor(INK).text(t('prese.titolo'), xd, M, destra);
@@ -73,21 +86,33 @@ function testata(
     .font('Sans')
     .fontSize(9)
     .fillColor(MUTED)
-    .text(unaRiga(doc, sotto, 280), xd, doc.y + 2, { ...destra, lineBreak: false });
+    .text(sotto, xd, doc.y + 2, destra);
   p.y = Math.max(M + 48, doc.y + 6);
   p.linea(p.y, INK, 1.4);
   p.y += 2;
 }
 
-function gruppo(p: Pagina, g: GruppoFoglio, t: Translator): void {
-  if (g.titolo) p.gruppo(g.titolo);
+/** Парче от групата: рисуването му и колко място иска началото му (заглавието над него не остава само). */
+interface Blocco {
+  inizio: number;
+  disegna: () => void;
+}
+
+function blocchiDi(p: Pagina, g: GruppoFoglio, t: Translator): Blocco[] {
+  const blocchi: Blocco[] = [];
   const brevi = g.voci.filter((v) => !v.lungo);
-  if (brevi.length) p.coppie(brevi);
-  for (const v of g.voci.filter((x) => x.lungo)) p.nota(v.etichetta, v.valore);
+  if (brevi.length)
+    blocchi.push({ inizio: p.altezzaCoppia(brevi.slice(0, 2)), disegna: () => p.coppie(brevi) });
+  for (const v of g.voci.filter((x) => x.lungo))
+    blocchi.push({ inizio: p.altezzaNota(v), disegna: () => p.nota(v) });
+  const tavola = (colonne: readonly Colonna[], righe: string[][]) =>
+    blocchi.push({
+      inizio: inizioTabella(p, colonne, righe),
+      disegna: () => tabella(p, colonne, righe),
+    });
   if (g.controlli.length) {
     const presenza = g.scala === 'presenza';
-    tabella(
-      p,
+    tavola(
       [
         { titolo: t(presenza ? 'prese.colonna.allegato' : 'prese.colonna.controllo'), w: W * 0.42 },
         {
@@ -102,8 +127,7 @@ function gruppo(p: Pagina, g: GruppoFoglio, t: Translator): void {
   }
   if (g.anomalie && g.anomalie.length) {
     const a = (k: string) => t(`prese.anomalia.${k}`);
-    tabella(
-      p,
+    tavola(
       [
         { titolo: t('prese.colonna.n'), w: W * 0.05 },
         { titolo: a('zona'), w: W * 0.17 },
@@ -120,25 +144,30 @@ function gruppo(p: Pagina, g: GruppoFoglio, t: Translator): void {
         r.azione ?? '',
         r.termine ?? '',
       ]),
-      4,
     );
   }
+  return blocchi;
+}
+
+function sezione(p: Pagina, s: SezioneFoglio, t: Translator): void {
+  s.gruppi.forEach((g, i) => {
+    const blocchi = blocchiDi(p, g, t);
+    const inizio = blocchi[0]?.inizio ?? 0;
+    if (i === 0) p.sezione(s.titolo, (g.titolo ? ALTEZZA_GRUPPO : 0) + inizio);
+    if (g.titolo) p.gruppo(g.titolo, inizio);
+    for (const b of blocchi) b.disegna();
+  });
 }
 
 /** Подписите: двата с пръст и под тях двете места за подпис на ръка, с ден — всичко на една страница. */
 function firme(doc: PDFKit.PDFDocument, p: Pagina, row: PresaFull, t: Translator): void {
-  p.spazio(196);
-  p.y += 10;
   const colW = (W - 30) / 2;
   const digitali = [
     [t('prese.firma.tecnico'), row.firmaTecnicoNome, firmaSalvata(row.firmaTecnico)],
     [t('prese.firma.cliente'), row.firmaClienteNome, firmaSalvata(row.firmaCliente)],
   ] as const;
-  let end = p.y;
-  digitali.forEach(([label, nome, firma], i) => {
-    end = Math.max(end, drawFirma(doc, label, nome, firma, M + i * (colW + 30), p.y, colW));
-  });
-  p.y = end + 14;
+  p.spazio(132 + altezzaFirme(doc, digitali, colW));
+  p.y = drawFirme(doc, digitali, M, p.y + 10, colW, 30) + 14;
   doc
     .font('Sans-Bold')
     .fontSize(FS - 0.5)
@@ -176,11 +205,7 @@ function disegna(doc: PDFKit.PDFDocument, row: PresaFull, options: PresaPdfOptio
   const { t, fmt } = options;
   const p = new Pagina(doc);
   testata(doc, p, row, options);
-  for (const sezione of foglioPresa(row, t, fmt)) {
-    if (!sezione.gruppi.length) continue;
-    p.sezione(sezione.titolo);
-    for (const g of sezione.gruppi) gruppo(p, g, t);
-  }
+  for (const s of foglioPresa(row, t, fmt)) sezione(p, s, t);
   p.y += 6;
   p.paragrafo(t('prese.dichiarazione'), 7.5);
   firme(doc, p, row, t);

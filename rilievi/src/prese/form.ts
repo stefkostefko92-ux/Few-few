@@ -7,6 +7,7 @@ import {
   type FieldErrorCode,
   type FieldErrors,
   type FormValues,
+  rimostrato,
 } from '../schede/field-parsers.js';
 import { dayFromDate } from '../time.js';
 import {
@@ -242,7 +243,7 @@ export function formValuesFromPresa(row: {
 /** Пратеното от формата за повторно показване при грешка: само низове (и списъци за отметките), само имената на формата. */
 export function formValuesDalBody(body: unknown): FormValues {
   const raw = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-  const text = (value: unknown): string => (typeof value === 'string' ? value.slice(0, 2000) : '');
+  const text = (value: unknown): string => rimostrato(value, 2000);
   const out: FormValues = {};
   for (const key of ['azienda', 'scheda']) out[key] = text(raw[key]);
   for (const campo of CAMPI) {
