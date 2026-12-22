@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { freshLessons } from "../../../prisma/seed-ai-core";
 
 // 22.12.2026: разделът /ai излезе на живо БЕЗ уроците — кодът се деплойна, а
 // съдържанието чакаше отделна ръчна команда. Тук се пуска истинският
@@ -44,8 +45,11 @@ test("деплой върху заредена база сам добавя но
   assert.equal(r.status, 0, r.out);
   assert.match(r.calls, /exec -T app npm run -s db:content/);
   assert.doesNotMatch(r.calls, /db:seed:all/, "пълният сийд презаписва редакциите от админ панела");
-  // Съдържанието се добавя след вдигането на приложението (миграциите са минали).
-  assert.ok(r.calls.indexOf("up -d --build") < r.calls.indexOf("db:content"));
+  // Съдържанието се добавя, след като САМОТО приложение отговори: entrypoint-ът го
+  // тръгва чак след миграциите, а заявка към старата таблица User минава и по средата им.
+  const up = r.calls.indexOf("up -d --build");
+  const health = r.calls.indexOf("/api/health");
+  assert.ok(up >= 0 && up < health && health < r.calls.indexOf("db:content"), r.calls);
 });
 
 test("провал при добавянето на съдържание не сваля сайта, а казва какво да се направи", () => {
@@ -66,8 +70,28 @@ test("db:content: уроците еднократно + поправките н�
   const { scripts } = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as { scripts: Record<string, string> };
   assert.match(scripts["db:content"] ?? "", /seed-ai\.ts --once/);
   assert.match(scripts["db:content"] ?? "", /fix-outdated-texts\.ts/);
-  // Белегът пази изтрит от админа урок да не се върне при следващия деплой.
+  // Белегът (вече добавените slug-ове) пази изтрит урок да не се върне при следващия деплой.
   const seed = readFileSync(join(process.cwd(), "prisma", "seed-ai.ts"), "utf8");
   assert.match(seed, /siteSetting\.findUnique/);
   assert.match(seed, /siteSetting\.upsert/);
+});
+
+test("белегът помни кои уроци са добавяни: нов урок влиза, изтрит не се връща", () => {
+  const twelve = Array.from({ length: 12 }, (_, i) => ({ slug: `ai-${i + 1}` }));
+  // Първи деплой — всички.
+  const first = freshLessons(twelve, null);
+  assert.equal(first.fresh.length, 12);
+  // Следващ деплой — нищо, дори админът да е изтрил урок от базата.
+  assert.deepEqual(freshLessons(twelve, first.mark).fresh, []);
+  // 13-ият урок след месец — само той.
+  const later = freshLessons([...twelve, { slug: "ai-13" }], first.mark);
+  assert.deepEqual(later.fresh.map((l) => l.slug), ["ai-13"]);
+  assert.ok(later.mark.split(",").includes("ai-1") && later.mark.split(",").includes("ai-13"));
+  // Урок, махнат от списъка в кода, не изчезва от белега.
+  assert.ok(freshLessons([{ slug: "ai-13" }], later.mark).mark.split(",").includes("ai-1"));
+});
+
+test("билдът в Docker опитва втори път — Google Fonts понякога връща адреси, на които Next пада", () => {
+  const docker = readFileSync(join(process.cwd(), "Dockerfile"), "utf8");
+  assert.match(docker, /RUN npm run build \|\| \([^)]*npm run build\)/);
 });

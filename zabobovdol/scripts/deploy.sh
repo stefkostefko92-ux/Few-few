@@ -188,7 +188,10 @@ for i in $(seq 1 40); do
   # Готово = СХЕМАТА е приложена (таблицата User съществува), не само „базата отговаря“:
   # входният скрипт на app пуска миграциите след старта на контейнера и при нова база
   # SELECT 1 минаваше преди тях → сийдът падаше с „table User does not exist“.
-  if $DC exec -T app node -e "const{PrismaClient}=require('@prisma/client');new PrismaClient().user.count().then(()=>process.exit(0)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
+  # При ЗАРЕДЕНА база таблицата User я има и по средата на миграциите, затова чакаме и
+  # самото приложение: то тръгва чак след тях (docker-entrypoint.sh).
+  if $DC exec -T app node -e "const{PrismaClient}=require('@prisma/client');new PrismaClient().user.count().then(()=>process.exit(0)).catch(()=>process.exit(1))" >/dev/null 2>&1 \
+     && $DC exec -T app node -e "fetch('http://localhost:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
     ready=1; break
   fi
   sleep 3
