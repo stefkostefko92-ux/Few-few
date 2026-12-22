@@ -3,7 +3,7 @@
 export default {
   catalogPage: {
     kicker: 'Catalogo tecnico & commerciale',
-    title: 'Catalogo 2027 — sfoglia e scarica',
+    title: 'Catalogo staffe per ascensori 2027 in PDF',
     lead: '72 pagine con le viste 3D delle staffe, i disegni di montaggio quotati in millimetri, legenda dei codici, quadro comparativo, listino completo e il riepilogo di tutta la gamma. Consultalo direttamente qui o scaricalo in PDF.',
     edition: 'Edizione 2027',
     pages: '72 pagine',
@@ -25,7 +25,7 @@ export default {
   },
   contactsPage: {
     kicker: 'Contatti & ordini',
-    title: 'Ordina via email o richiedi un preventivo',
+    title: 'Ordina le staffe per ascensori via email o chiedi un preventivo',
     lead: 'Operatività esclusivamente B2B con partita IVA. Rispondiamo nei giorni lavorativi, dal lunedì al venerdì.',
     orderEmailTitle: 'Ordine via email',
     orderEmailBody: 'Il canale d’ordine è l’email: indica codici, quantità e — dove prevista — la mano DX/SX. Ricevi conferma d’ordine con totale e tempi di consegna.',

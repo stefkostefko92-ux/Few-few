@@ -3,7 +3,7 @@
 export default {
   hero: {
     kicker: 'Brackets & accessories for lifts and goods lifts',
-    title: 'Patented lift brackets for landing doors and counterweight guide rails',
+    title: 'Patented lift and elevator brackets for landing doors and counterweight guide rails',
     lead: 'A perforated, hinged and slotted system for the adjustable fixing of counterweight guide rails and landing doors — designed to adapt to irregular, out-of-plumb masonry and walls with rebar.',
     chips: ['Made in Italy', 'Galvanised steel'],
     ctaProducts: 'See products & prices',
@@ -128,6 +128,10 @@ export default {
   faq: {
     title: 'FAQ — orders, prices, shipping',
     items: [
+      {
+        q: 'What are lift brackets for?',
+        a: 'They are the metal supports that fix the landing door components and the counterweight guide rails to the wall of the lift shaft. Panev brackets are adjusted on site, so the sill and the rails stay straight even when the wall is not.',
+      },
       {
         q: 'How do I place an order?',
         a: 'By email to info@panevascensori.it: state the code, the quantity and — where applicable — the DX (right) or SX (left) hand. The “Order by email” button and the order list pre-fill the message for you. We reply with an order confirmation, total and delivery times.',

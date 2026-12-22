@@ -3,7 +3,7 @@
 export default {
   catalogPage: {
     kicker: 'Technical & commercial catalogue',
-    title: 'Catalogue 2027 — browse and download',
+    title: 'Lift bracket catalogue 2027 in PDF',
     lead: '72 pages with 3D views of the brackets, installation drawings dimensioned in millimetres, code legend, comparison chart, the complete price list and an overview of the whole range. Browse it right here or download the PDF.',
     edition: '2027 edition',
     pages: '72 pages',
@@ -25,7 +25,7 @@ export default {
   },
   contactsPage: {
     kicker: 'Contacts & orders',
-    title: 'Order by email or request a quote',
+    title: 'Order lift brackets by email or request a quote',
     lead: 'B2B only, VAT number required. We reply on working days, Monday to Friday.',
     orderEmailTitle: 'Ordering by email',
     orderEmailBody: 'Email is the ordering channel: state codes, quantities and — where applicable — the DX/SX hand. You receive an order confirmation with total and delivery times.',

@@ -24,7 +24,6 @@ test('двусмислен B-код (две серии с тази ширина)
 
 test('страница на Wix под /en/ с италиански адрес → английската страница по смисъл', () => {
   assert.equal(legacyTarget('/en/lavora-con-noi'), '/en/contacts');
-  assert.equal(legacyTarget('/en/chi-siamo/'), '/en/');
   assert.equal(legacyTarget('/lavora-con-noi'), '/contatti');
   assert.equal(legacyTarget('/bg/lavora-con-noi'), '/bg/kontakti');
   assert.equal(legacyTarget('/category/staffe'), '/prodotti');
@@ -47,6 +46,14 @@ test('старата страница за патента: /brevetto вече е
   assert.equal(legacyTarget('/en/brevetto', SERIES), '/en/patent');
   assert.equal(legacyTarget('/bg/brevetto', SERIES), '/bg/patent');
   assert.equal(legacyTarget('/en/patent', SERIES), null);
+});
+
+test('старата „Chi siamo“ (още е в индекса): /chi-siamo е истинска страница, на другите езици води към нея', () => {
+  assert.equal(legacyTarget('/chi-siamo', SERIES), null);
+  assert.equal(legacyTarget('/chi-siamo/', SERIES), null);
+  assert.equal(legacyTarget('/en/chi-siamo/', SERIES), '/en/about');
+  assert.equal(legacyTarget('/bg/chi-siamo', SERIES), '/bg/za-nas');
+  assert.equal(legacyTarget('/en/about', SERIES), null);
 });
 
 test('всяка цел е реална страница на сайта (иначе 301 води в 404)', () => {

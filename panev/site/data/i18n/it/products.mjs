@@ -3,8 +3,8 @@
 export default {
   products: {
     kicker: 'Prodotti & listino',
-    title: 'Tutti i codici a catalogo',
-    lead: 'Prezzi netti unitari in euro, IVA esclusa, aggiornamento listino 2027. Le voci “a preventivo” sono quotate su commessa. Sconti per volumi e forniture continuative su richiesta.',
+    title: 'Listino prezzi staffe per ascensori 2027',
+    lead: 'Tutti i codici del catalogo con i prezzi netti unitari in euro, IVA esclusa, aggiornamento listino 2027. Le voci “a preventivo” sono quotate su commessa. Sconti per volumi e forniture continuative su richiesta.',
     chooseTitle: 'Scegliere il sistema giusto',
     chooseLead: 'Individua la famiglia di staffe più adatta partendo dal componente da fissare e dalle condizioni del vano corsa.',
     chooseHead: ['Applicazione', 'Famiglia consigliata', 'Spessore', 'Caratteristica'],

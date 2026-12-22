@@ -48,7 +48,7 @@ export function hreflangLinks(locales, pageKey) {
 export function crumbName(t, pageKey) {
   const named = { home: t.nav.home, products: t.nav.products, catalog: t.nav.catalog, contacts: t.nav.contacts,
     viewer3d: t.nav.viewer3d, privacy: t.meta.privacy.title.split('—')[0].trim(), terms: t.termsPage.title };
-  return named[pageKey] ?? (t.families[pageKey] ?? t.guides[pageKey] ?? t.videos[pageKey]).crumb;
+  return named[pageKey] ?? (t.families[pageKey] ?? t.guides[pageKey] ?? t.videos[pageKey] ?? t.info[pageKey]).crumb;
 }
 
 
@@ -70,10 +70,12 @@ export function head(t, locales, pageKey, {
   <meta name="author" content="${esc(COMPANY.name)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="theme-color" content="#162862">
+  <meta name="geo.region" content="IT-MI">
+  <meta name="geo.placename" content="Vittuone">
   <link rel="canonical" href="${canonical}">
 ${hreflangLinks(locales, pageKey)}
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="${esc(COMPANY.name)}">
+  <meta property="og:site_name" content="${esc(COMPANY.brand)}">
   <meta property="og:locale" content="${t.ogLocale}">
 ${locales.filter((lt) => lt.lang !== t.lang).map((lt) => `  <meta property="og:locale:alternate" content="${lt.ogLocale}">`).join('\n')}
   <meta property="og:title" content="${esc(m.title)}">
@@ -166,11 +168,12 @@ export function footer(t, locales, pageKey) {
   const f = t.footer;
   const year = 2026;
   // Към страниците по семейства (по една за всяко търсене), монтажа върху неравни зидарии, инструкциите за монтаж
-  // във видео, листата и каталога.
+  // във видео, речника, листата и каталога.
   const prodLinks = ['famDoors', 'famGuides', 'famSg', 'famSpecial']
     .map((key, i) => `<li><a href="${pagePath(t, key)}">${esc(f.productLinks[i])}</a></li>`).join('')
     + `<li><a href="${pagePath(t, 'walls')}">${esc(t.guides.walls.crumb)}</a></li>`
     + `<li><a href="${pagePath(t, 'howto')}">${esc(t.videos.howto.crumb)}</a></li>`
+    + `<li><a href="${pagePath(t, 'glossary')}">${esc(t.info.glossary.crumb)}</a></li>`
     + `<li><a href="${pagePath(t, 'products')}">${esc(t.nav.products)}</a></li>`;
 
   return `</main>
@@ -192,6 +195,7 @@ ${orderDrawer(t)}
     <div>
       <h2>${esc(f.companyTitle)}</h2>
       <ul>
+        <li><a href="${pagePath(t, 'about')}">${esc(t.info.about.crumb)}</a></li>
         <li>${esc(COMPANY.name)}</li>
         <li>${esc(COMPANY.legalSeat)}</li>
         <li>${esc(t.contactsPage.rows.operative)}: ${esc(COMPANY.operativeSeat)}</li>

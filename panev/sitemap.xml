@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://panevascensori.it/</loc>
     <xhtml:link rel="alternate" hreflang="it" href="https://panevascensori.it/"/>
@@ -9,6 +11,22 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/"/>
     <lastmod>2026-12-22</lastmod>
     <priority>1.0</priority>
+    <image:image><image:loc>https://panevascensori.it/img/regola/porta-04.webp?v=a3aa3c322a</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-160_sg-80-150-poster-960.jpg?v=f3ca85f8f0</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-porte-960.jpg?v=9b6b360be5</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-170-2_b-37-320-960.jpg?v=9301821316</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/vano-finito-960.jpg?v=a3bda29abc</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/produzione-960.jpg?v=d6e764adbb</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-regolazione-960.jpg?v=e5b0042152</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-supporto-960.jpg?v=129347ab26</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-170-7_b-45-320-960.jpg?v=eaa2ee4a11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-320-sx-960.jpg?v=08f7702c34</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-200_sg-80-190-960.jpg?v=9bad482a95</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-220-960.jpg?v=d41b436915</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-180_sg-80-170-960.jpg?v=e1f226b79d</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-220_sg-80-220-960.jpg?v=5bbbc93519</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sg-80-190-960.jpg?v=1e96714a43</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/en/</loc>
@@ -18,6 +36,22 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/"/>
     <lastmod>2026-12-22</lastmod>
     <priority>1.0</priority>
+    <image:image><image:loc>https://panevascensori.it/img/regola/porta-04.webp?v=a3aa3c322a</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-160_sg-80-150-poster-960.jpg?v=f3ca85f8f0</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-porte-960.jpg?v=9b6b360be5</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-170-2_b-37-320-960.jpg?v=9301821316</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/vano-finito-960.jpg?v=a3bda29abc</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/produzione-960.jpg?v=d6e764adbb</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-regolazione-960.jpg?v=e5b0042152</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-supporto-960.jpg?v=129347ab26</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-170-7_b-45-320-960.jpg?v=eaa2ee4a11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-320-sx-960.jpg?v=08f7702c34</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-200_sg-80-190-960.jpg?v=9bad482a95</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-220-960.jpg?v=d41b436915</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-180_sg-80-170-960.jpg?v=e1f226b79d</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-220_sg-80-220-960.jpg?v=5bbbc93519</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sg-80-190-960.jpg?v=1e96714a43</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/bg/</loc>
@@ -27,6 +61,22 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/"/>
     <lastmod>2026-12-22</lastmod>
     <priority>1.0</priority>
+    <image:image><image:loc>https://panevascensori.it/img/regola/porta-04.webp?v=a3aa3c322a</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-160_sg-80-150-poster-960.jpg?v=f3ca85f8f0</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-porte-960.jpg?v=9b6b360be5</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-170-2_b-37-320-960.jpg?v=9301821316</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/vano-finito-960.jpg?v=a3bda29abc</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/produzione-960.jpg?v=d6e764adbb</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-regolazione-960.jpg?v=e5b0042152</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-supporto-960.jpg?v=129347ab26</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-170-7_b-45-320-960.jpg?v=eaa2ee4a11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-320-sx-960.jpg?v=08f7702c34</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-200_sg-80-190-960.jpg?v=9bad482a95</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-220-960.jpg?v=d41b436915</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-180_sg-80-170-960.jpg?v=e1f226b79d</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-220_sg-80-220-960.jpg?v=5bbbc93519</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sg-80-190-960.jpg?v=1e96714a43</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/prodotti</loc>
@@ -34,8 +84,30 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/products"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/produkti"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/prodotti"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-320-960.jpg?v=e8cf8cf9bb</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-170-7_b-45-320-960.jpg?v=eaa2ee4a11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-175-2_b-45-320-960.jpg?v=3566a436f0</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-150-7_b-37-320-960.jpg?v=600d15ff05</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-170-2_b-37-320-960.jpg?v=9301821316</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-160_sg-80-150-960.jpg?v=2c60be3744</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-180_sg-80-170-960.jpg?v=e1f226b79d</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-200_sg-80-190-960.jpg?v=25d598cd39</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-160_sg-80-150-960.jpg?v=a737058fb9</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-180_sg-80-170-960.jpg?v=4a6dd69381</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-200_sg-80-190-960.jpg?v=fb62652e13</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-160_sg-80-150-960.jpg?v=4342d7c277</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-180_sg-80-170-960.jpg?v=467c12bf0b</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-200_sg-80-190-960.jpg?v=9bad482a95</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-50-200_sg-50-190-960.jpg?v=31341f98cf</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-60-200_sg-60-190-960.jpg?v=7fa4888be4</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-200_sg-80-190-960.jpg?v=c7c9f7c7d9</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-90-200_sg-80-190-960.jpg?v=58bac1ae11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-50-220_sg-50-220-960.jpg?v=ecc90bd4ee</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-60-220_sg-60-220-960.jpg?v=30b781f972</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-220_sg-80-220-960.jpg?v=5bbbc93519</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-90-220_sg-80-220-960.jpg?v=7b644e90f3</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/en/products</loc>
@@ -43,8 +115,30 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/products"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/produkti"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/prodotti"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-320-960.jpg?v=e8cf8cf9bb</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-170-7_b-45-320-960.jpg?v=eaa2ee4a11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-175-2_b-45-320-960.jpg?v=3566a436f0</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-150-7_b-37-320-960.jpg?v=600d15ff05</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-170-2_b-37-320-960.jpg?v=9301821316</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-160_sg-80-150-960.jpg?v=2c60be3744</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-180_sg-80-170-960.jpg?v=e1f226b79d</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-200_sg-80-190-960.jpg?v=25d598cd39</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-160_sg-80-150-960.jpg?v=a737058fb9</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-180_sg-80-170-960.jpg?v=4a6dd69381</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-200_sg-80-190-960.jpg?v=fb62652e13</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-160_sg-80-150-960.jpg?v=4342d7c277</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-180_sg-80-170-960.jpg?v=467c12bf0b</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-200_sg-80-190-960.jpg?v=9bad482a95</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-50-200_sg-50-190-960.jpg?v=31341f98cf</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-60-200_sg-60-190-960.jpg?v=7fa4888be4</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-200_sg-80-190-960.jpg?v=c7c9f7c7d9</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-90-200_sg-80-190-960.jpg?v=58bac1ae11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-50-220_sg-50-220-960.jpg?v=ecc90bd4ee</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-60-220_sg-60-220-960.jpg?v=30b781f972</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-220_sg-80-220-960.jpg?v=5bbbc93519</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-90-220_sg-80-220-960.jpg?v=7b644e90f3</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/bg/produkti</loc>
@@ -52,8 +146,30 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/products"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/produkti"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/prodotti"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-320-960.jpg?v=e8cf8cf9bb</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-170-7_b-45-320-960.jpg?v=eaa2ee4a11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-175-2_b-45-320-960.jpg?v=3566a436f0</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-150-7_b-37-320-960.jpg?v=600d15ff05</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-170-2_b-37-320-960.jpg?v=9301821316</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-160_sg-80-150-960.jpg?v=2c60be3744</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-180_sg-80-170-960.jpg?v=e1f226b79d</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-200_sg-80-190-960.jpg?v=25d598cd39</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-160_sg-80-150-960.jpg?v=a737058fb9</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-180_sg-80-170-960.jpg?v=4a6dd69381</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-200_sg-80-190-960.jpg?v=fb62652e13</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-160_sg-80-150-960.jpg?v=4342d7c277</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-180_sg-80-170-960.jpg?v=467c12bf0b</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-200_sg-80-190-960.jpg?v=9bad482a95</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-50-200_sg-50-190-960.jpg?v=31341f98cf</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-60-200_sg-60-190-960.jpg?v=7fa4888be4</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-200_sg-80-190-960.jpg?v=c7c9f7c7d9</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-90-200_sg-80-190-960.jpg?v=58bac1ae11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-50-220_sg-50-220-960.jpg?v=ecc90bd4ee</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-60-220_sg-60-220-960.jpg?v=30b781f972</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-220_sg-80-220-960.jpg?v=5bbbc93519</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-90-220_sg-80-220-960.jpg?v=7b644e90f3</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/catalogo</loc>
@@ -61,8 +177,17 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/catalogue"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/katalog"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/catalogo"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-01.webp?v=ba91934dd0</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-05.webp?v=5fb600d81d</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-08.webp?v=c043b8089e</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-10.webp?v=b63d86b08f</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-14.webp?v=b0661cc364</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-20.webp?v=a82f0a76ec</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-40.webp?v=26de93c760</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-63.webp?v=92d0f4e7bc</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-65.webp?v=f5158f6c57</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/en/catalogue</loc>
@@ -70,8 +195,17 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/catalogue"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/katalog"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/catalogo"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-01.webp?v=ba91934dd0</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-05.webp?v=5fb600d81d</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-08.webp?v=c043b8089e</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-10.webp?v=b63d86b08f</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-14.webp?v=b0661cc364</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-20.webp?v=a82f0a76ec</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-40.webp?v=26de93c760</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-63.webp?v=92d0f4e7bc</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-65.webp?v=f5158f6c57</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/bg/katalog</loc>
@@ -79,8 +213,17 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/catalogue"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/katalog"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/catalogo"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-01.webp?v=ba91934dd0</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-05.webp?v=5fb600d81d</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-08.webp?v=c043b8089e</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-10.webp?v=b63d86b08f</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-14.webp?v=b0661cc364</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-20.webp?v=a82f0a76ec</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-40.webp?v=26de93c760</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-63.webp?v=92d0f4e7bc</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/catalogo/pagina-65.webp?v=f5158f6c57</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/contatti</loc>
@@ -88,7 +231,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/contacts"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/kontakti"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/contatti"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -97,7 +240,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/contacts"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/kontakti"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/contatti"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -106,7 +249,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/contacts"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/kontakti"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/contatti"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -115,7 +258,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/privacy"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/poveritelnost"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/privacy"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
@@ -124,7 +267,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/privacy"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/poveritelnost"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/privacy"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
@@ -133,7 +276,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/privacy"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/poveritelnost"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/privacy"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
@@ -142,7 +285,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/terms"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/usloviya"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/condizioni"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
@@ -151,7 +294,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/terms"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/usloviya"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/condizioni"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
@@ -160,7 +303,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/terms"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/usloviya"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/condizioni"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
@@ -169,8 +312,19 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/landing-door-brackets"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-etazhni-vrati"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-porte-di-piano"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/regola/porta-04.webp?v=a3aa3c322a</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-320-960.jpg?v=e8cf8cf9bb</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-170-7_b-45-320-960.jpg?v=eaa2ee4a11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-175-2_b-45-320-960.jpg?v=3566a436f0</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-150-7_b-37-320-960.jpg?v=600d15ff05</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-170-2_b-37-320-960.jpg?v=9301821316</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-porte-960.jpg?v=9b6b360be5</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-pulita-960.jpg?v=6bb2787622</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-regolazione-960.jpg?v=e5b0042152</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-staffe-960.jpg?v=c656c79370</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-soglia-960.jpg?v=3c89fad7ca</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/en/landing-door-brackets</loc>
@@ -178,8 +332,19 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/landing-door-brackets"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-etazhni-vrati"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-porte-di-piano"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/regola/porta-04.webp?v=a3aa3c322a</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-320-960.jpg?v=e8cf8cf9bb</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-170-7_b-45-320-960.jpg?v=eaa2ee4a11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-175-2_b-45-320-960.jpg?v=3566a436f0</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-150-7_b-37-320-960.jpg?v=600d15ff05</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-170-2_b-37-320-960.jpg?v=9301821316</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-porte-960.jpg?v=9b6b360be5</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-pulita-960.jpg?v=6bb2787622</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-regolazione-960.jpg?v=e5b0042152</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-staffe-960.jpg?v=c656c79370</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-soglia-960.jpg?v=3c89fad7ca</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/bg/planki-etazhni-vrati</loc>
@@ -187,8 +352,19 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/landing-door-brackets"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-etazhni-vrati"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-porte-di-piano"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/regola/porta-04.webp?v=a3aa3c322a</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-320-960.jpg?v=e8cf8cf9bb</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-170-7_b-45-320-960.jpg?v=eaa2ee4a11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-45-175-2_b-45-320-960.jpg?v=3566a436f0</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-150-7_b-37-320-960.jpg?v=600d15ff05</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-37-170-2_b-37-320-960.jpg?v=9301821316</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-porte-960.jpg?v=9b6b360be5</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-pulita-960.jpg?v=6bb2787622</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-regolazione-960.jpg?v=e5b0042152</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-staffe-960.jpg?v=c656c79370</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-soglia-960.jpg?v=3c89fad7ca</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/supporti-guide-contrappeso</loc>
@@ -196,8 +372,31 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/counterweight-guide-rail-supports"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/opori-vodachi-protivotezhest"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/supporti-guide-contrappeso"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/regola/guida-05.webp?v=8c76d3970f</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-160_sg-80-150-960.jpg?v=2c60be3744</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-180_sg-80-170-960.jpg?v=e1f226b79d</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-200_sg-80-190-960.jpg?v=25d598cd39</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-160_sg-80-150-960.jpg?v=a737058fb9</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-180_sg-80-170-960.jpg?v=4a6dd69381</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-200_sg-80-190-960.jpg?v=fb62652e13</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-160_sg-80-150-960.jpg?v=4342d7c277</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-180_sg-80-170-960.jpg?v=467c12bf0b</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-200_sg-80-190-960.jpg?v=9bad482a95</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-50-200_sg-50-190-960.jpg?v=31341f98cf</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-60-200_sg-60-190-960.jpg?v=7fa4888be4</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-200_sg-80-190-960.jpg?v=c7c9f7c7d9</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-90-200_sg-80-190-960.jpg?v=58bac1ae11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-50-220_sg-50-220-960.jpg?v=ecc90bd4ee</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-60-220_sg-60-220-960.jpg?v=30b781f972</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-220_sg-80-220-960.jpg?v=5bbbc93519</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-90-220_sg-80-220-960.jpg?v=7b644e90f3</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-supporto-960.jpg?v=129347ab26</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-giunzione-960.jpg?v=df3dd93746</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/vano-finito-960.jpg?v=a3bda29abc</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-vano-960.jpg?v=5388413cca</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/en/counterweight-guide-rail-supports</loc>
@@ -205,8 +404,31 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/counterweight-guide-rail-supports"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/opori-vodachi-protivotezhest"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/supporti-guide-contrappeso"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/regola/guida-05.webp?v=8c76d3970f</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-160_sg-80-150-960.jpg?v=2c60be3744</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-180_sg-80-170-960.jpg?v=e1f226b79d</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-200_sg-80-190-960.jpg?v=25d598cd39</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-160_sg-80-150-960.jpg?v=a737058fb9</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-180_sg-80-170-960.jpg?v=4a6dd69381</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-200_sg-80-190-960.jpg?v=fb62652e13</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-160_sg-80-150-960.jpg?v=4342d7c277</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-180_sg-80-170-960.jpg?v=467c12bf0b</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-200_sg-80-190-960.jpg?v=9bad482a95</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-50-200_sg-50-190-960.jpg?v=31341f98cf</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-60-200_sg-60-190-960.jpg?v=7fa4888be4</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-200_sg-80-190-960.jpg?v=c7c9f7c7d9</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-90-200_sg-80-190-960.jpg?v=58bac1ae11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-50-220_sg-50-220-960.jpg?v=ecc90bd4ee</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-60-220_sg-60-220-960.jpg?v=30b781f972</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-220_sg-80-220-960.jpg?v=5bbbc93519</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-90-220_sg-80-220-960.jpg?v=7b644e90f3</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-supporto-960.jpg?v=129347ab26</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-giunzione-960.jpg?v=df3dd93746</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/vano-finito-960.jpg?v=a3bda29abc</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-vano-960.jpg?v=5388413cca</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/bg/opori-vodachi-protivotezhest</loc>
@@ -214,8 +436,31 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/counterweight-guide-rail-supports"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/opori-vodachi-protivotezhest"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/supporti-guide-contrappeso"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/regola/guida-05.webp?v=8c76d3970f</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-160_sg-80-150-960.jpg?v=2c60be3744</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-180_sg-80-170-960.jpg?v=e1f226b79d</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/su-220-200_sg-80-190-960.jpg?v=25d598cd39</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-160_sg-80-150-960.jpg?v=a737058fb9</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-180_sg-80-170-960.jpg?v=4a6dd69381</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-150-200_sg-80-190-960.jpg?v=fb62652e13</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-160_sg-80-150-960.jpg?v=4342d7c277</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-180_sg-80-170-960.jpg?v=467c12bf0b</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sd-220-200_sg-80-190-960.jpg?v=9bad482a95</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-50-200_sg-50-190-960.jpg?v=31341f98cf</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-60-200_sg-60-190-960.jpg?v=7fa4888be4</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-200_sg-80-190-960.jpg?v=c7c9f7c7d9</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-90-200_sg-80-190-960.jpg?v=58bac1ae11</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-50-220_sg-50-220-960.jpg?v=ecc90bd4ee</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-60-220_sg-60-220-960.jpg?v=30b781f972</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-80-220_sg-80-220-960.jpg?v=5bbbc93519</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sc-90-220_sg-80-220-960.jpg?v=7b644e90f3</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-supporto-960.jpg?v=129347ab26</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-giunzione-960.jpg?v=df3dd93746</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/vano-finito-960.jpg?v=a3bda29abc</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-vano-960.jpg?v=5388413cca</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/staffe-guida-sg</loc>
@@ -223,8 +468,12 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/sg-guide-brackets"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-sg"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-guida-sg"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sg-80-190-960.jpg?v=1e96714a43</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-giunzione-960.jpg?v=df3dd93746</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/vano-finito-960.jpg?v=a3bda29abc</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/en/sg-guide-brackets</loc>
@@ -232,8 +481,12 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/sg-guide-brackets"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-sg"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-guida-sg"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sg-80-190-960.jpg?v=1e96714a43</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-giunzione-960.jpg?v=df3dd93746</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/vano-finito-960.jpg?v=a3bda29abc</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/bg/planki-sg</loc>
@@ -241,8 +494,12 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/sg-guide-brackets"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-sg"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-guida-sg"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/3d/sg-80-190-960.jpg?v=1e96714a43</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/guida-giunzione-960.jpg?v=df3dd93746</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/vano-finito-960.jpg?v=a3bda29abc</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/staffe-su-misura</loc>
@@ -250,8 +507,9 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/custom-brackets"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-po-poruchka"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-su-misura"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/3d/braccio-160-190-960.jpg?v=92e4cf4079</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/en/custom-brackets</loc>
@@ -259,8 +517,9 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/custom-brackets"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-po-poruchka"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-su-misura"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/3d/braccio-160-190-960.jpg?v=92e4cf4079</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/bg/planki-po-poruchka</loc>
@@ -268,8 +527,9 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/custom-brackets"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-po-poruchka"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-su-misura"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
+    <image:image><image:loc>https://panevascensori.it/img/3d/braccio-160-190-960.jpg?v=92e4cf4079</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/brevetto</loc>
@@ -277,8 +537,9 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/patent"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/patent"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/brevetto"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-320-960.jpg?v=e8cf8cf9bb</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/en/patent</loc>
@@ -286,8 +547,9 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/patent"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/patent"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/brevetto"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-320-960.jpg?v=e8cf8cf9bb</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/bg/patent</loc>
@@ -295,8 +557,9 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/patent"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/patent"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/brevetto"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/3d/a-65-170-7_b-65-320-960.jpg?v=e8cf8cf9bb</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/staffe-murature-irregolari</loc>
@@ -304,8 +567,12 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/brackets-for-uneven-walls"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-za-neravni-steni"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-murature-irregolari"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/regola/porta-04.webp?v=a3aa3c322a</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-staffe-960.jpg?v=c656c79370</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-soglia-960.jpg?v=3c89fad7ca</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-regolazione-960.jpg?v=e5b0042152</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/en/brackets-for-uneven-walls</loc>
@@ -313,8 +580,12 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/brackets-for-uneven-walls"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-za-neravni-steni"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-murature-irregolari"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/regola/porta-04.webp?v=a3aa3c322a</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-staffe-960.jpg?v=c656c79370</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-soglia-960.jpg?v=3c89fad7ca</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-regolazione-960.jpg?v=e5b0042152</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/bg/planki-za-neravni-steni</loc>
@@ -322,8 +593,12 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/brackets-for-uneven-walls"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-za-neravni-steni"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-murature-irregolari"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/regola/porta-04.webp?v=a3aa3c322a</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-staffe-960.jpg?v=c656c79370</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-soglia-960.jpg?v=3c89fad7ca</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-regolazione-960.jpg?v=e5b0042152</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/istruzioni-montaggio</loc>
@@ -331,8 +606,10 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/installation-instructions"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/instruktsii-za-montazh"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/istruzioni-montaggio"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-porte-960.jpg?v=9b6b360be5</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/en/installation-instructions</loc>
@@ -340,8 +617,10 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/installation-instructions"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/instruktsii-za-montazh"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/istruzioni-montaggio"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-porte-960.jpg?v=9b6b360be5</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/bg/instruktsii-za-montazh</loc>
@@ -349,8 +628,10 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/installation-instructions"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/instruktsii-za-montazh"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/istruzioni-montaggio"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-porte-960.jpg?v=9b6b360be5</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
   </url>
   <url>
     <loc>https://panevascensori.it/montaggio-staffe-porte-di-piano</loc>
@@ -358,8 +639,17 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/landing-door-bracket-installation"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/montazh-planki-etazhni-vrati"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/montaggio-staffe-porte-di-piano"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-porte-960.jpg?v=9b6b360be5</image:loc></image:image>
+    <video:video>
+      <video:thumbnail_loc>https://panevascensori.it/img/video/montaggio-porte-1280.jpg</video:thumbnail_loc>
+      <video:title>Montaggio di staffe e soglia della porta di piano: video in 11 passi</video:title>
+      <video:description>Le staffe per porte di piano si montano in 11 passi: si assemblano piastra A e staffa B, si posizionano in base alla distanza dalla soglia di cabina (25–32 mm), si fissano con i tasselli, si mette in bolla la soglia, si serra tutto e si tagliano le piastre A a filo soglia. Il video mostra A 45 175 2 + B 45 320, nelle versioni SX e DX.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/0odeUp0MThM</video:player_loc>
+      <video:duration>133</video:duration>
+      <video:publication_date>2026-11-25</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://panevascensori.it/en/landing-door-bracket-installation</loc>
@@ -367,8 +657,17 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/landing-door-bracket-installation"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/montazh-planki-etazhni-vrati"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/montaggio-staffe-porte-di-piano"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-porte-960.jpg?v=9b6b360be5</image:loc></image:image>
+    <video:video>
+      <video:thumbnail_loc>https://panevascensori.it/img/video/montaggio-porte-1280.jpg</video:thumbnail_loc>
+      <video:title>Landing door bracket and sill installation: video in 11 steps</video:title>
+      <video:description>Landing door brackets are installed in 11 steps: assemble plate A and bracket B, position them according to the distance from the car sill (25–32 mm), fix them with anchors, level the sill, tighten everything and trim the A plates flush with the sill. The video shows A 45 175 2 + B 45 320, in left-hand (SX) and right-hand (DX) versions.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/0odeUp0MThM</video:player_loc>
+      <video:duration>133</video:duration>
+      <video:publication_date>2026-11-25</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://panevascensori.it/bg/montazh-planki-etazhni-vrati</loc>
@@ -376,8 +675,17 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/landing-door-bracket-installation"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/montazh-planki-etazhni-vrati"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/montaggio-staffe-porte-di-piano"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-porte-960.jpg?v=9b6b360be5</image:loc></image:image>
+    <video:video>
+      <video:thumbnail_loc>https://panevascensori.it/img/video/montaggio-porte-1280.jpg</video:thumbnail_loc>
+      <video:title>Монтаж на планки за етажни врати: видео в 11 стъпки</video:title>
+      <video:description>Планките за етажни врати се монтират в 11 стъпки: сглобяват се пластината A и планката B, нагласят се според разстоянието до прага на кабината (25–32 mm), закрепват се с анкери, прагът се нивелира, всичко се затяга и пластините A се изрязват наравно с прага. Видеото показва A 45 175 2 + B 45 320, в лявото и дясното изпълнение (SX и DX).</video:description>
+      <video:player_loc>https://www.youtube.com/embed/0odeUp0MThM</video:player_loc>
+      <video:duration>133</video:duration>
+      <video:publication_date>2026-11-25</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://panevascensori.it/montaggio-guide-contrappeso</loc>
@@ -385,8 +693,17 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/counterweight-guide-bracket-installation"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/montazh-vodachi-protivotezhest"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/montaggio-guide-contrappeso"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
+    <video:video>
+      <video:thumbnail_loc>https://panevascensori.it/img/video/montaggio-guide-1280.jpg</video:thumbnail_loc>
+      <video:title>Montaggio guide ascensore: il contrappeso con SU e SG, video in 9 passi</video:title>
+      <video:description>Il supporto SU 220 160 con la staffa SG 80 150 si monta in 9 passi: fili a piombo, tracciatura, foratura, supporto SU fissato con due tasselli M10, staffa SG con serraggio leggero, guida a piombo a 5 mm dal filo, SG portata al piede della guida, graffe N1, verifica e serraggio. Versioni SX e DX, corsa di estensione 45–155 mm.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/qJVC75MQlM0</video:player_loc>
+      <video:duration>105</video:duration>
+      <video:publication_date>2026-11-26</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://panevascensori.it/en/counterweight-guide-bracket-installation</loc>
@@ -394,8 +711,17 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/counterweight-guide-bracket-installation"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/montazh-vodachi-protivotezhest"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/montaggio-guide-contrappeso"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
+    <video:video>
+      <video:thumbnail_loc>https://panevascensori.it/img/video/montaggio-guide-1280.jpg</video:thumbnail_loc>
+      <video:title>Elevator guide rail installation: the counterweight with SU and SG, video in 9 steps</video:title>
+      <video:description>The SU 220 160 support with the SG 80 150 bracket is installed in 9 steps: plumb lines, marking, drilling, SU support fixed with two M10 anchors, SG bracket lightly tightened, rail plumbed 5 mm from the line, SG moved up to the rail foot, N1 clips, check and final tightening. SX and DX versions, extension range 45–155 mm.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/qJVC75MQlM0</video:player_loc>
+      <video:duration>105</video:duration>
+      <video:publication_date>2026-11-26</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://panevascensori.it/bg/montazh-vodachi-protivotezhest</loc>
@@ -403,7 +729,79 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/counterweight-guide-bracket-installation"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/montazh-vodachi-protivotezhest"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/montaggio-guide-contrappeso"/>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-22</lastmod>
+    <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/video/montaggio-guide-960.jpg?v=823cdb2941</image:loc></image:image>
+    <video:video>
+      <video:thumbnail_loc>https://panevascensori.it/img/video/montaggio-guide-1280.jpg</video:thumbnail_loc>
+      <video:title>Монтаж на водачите на противотежестта с SU и SG: видео в 9 стъпки</video:title>
+      <video:description>Опората SU 220 160 с планката SG 80 150 се монтира в 9 стъпки: отвеси, отбелязване, пробиване, опората SU с два анкера M10, планката SG с леко затягане, водачът в отвес на 5 mm от линията, SG до петата на водача, притискачи N1, проверка и затягане. Изпълнения SX и DX (ляво и дясно), диапазон на удължаване 45–155 mm.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/qJVC75MQlM0</video:player_loc>
+      <video:duration>105</video:duration>
+      <video:publication_date>2026-11-26</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://panevascensori.it/chi-siamo</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://panevascensori.it/chi-siamo"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/about"/>
+    <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/za-nas"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/chi-siamo"/>
+    <lastmod>2026-12-22</lastmod>
+    <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/produzione-960.jpg?v=d6e764adbb</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-regolazione-960.jpg?v=e5b0042152</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-pulita-960.jpg?v=6bb2787622</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://panevascensori.it/en/about</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://panevascensori.it/chi-siamo"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/about"/>
+    <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/za-nas"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/chi-siamo"/>
+    <lastmod>2026-12-22</lastmod>
+    <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/produzione-960.jpg?v=d6e764adbb</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-regolazione-960.jpg?v=e5b0042152</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-pulita-960.jpg?v=6bb2787622</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://panevascensori.it/bg/za-nas</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://panevascensori.it/chi-siamo"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/about"/>
+    <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/za-nas"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/chi-siamo"/>
+    <lastmod>2026-12-22</lastmod>
+    <priority>0.8</priority>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/produzione-960.jpg?v=d6e764adbb</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-regolazione-960.jpg?v=e5b0042152</image:loc></image:image>
+    <image:image><image:loc>https://panevascensori.it/img/cantiere/porta-pulita-960.jpg?v=6bb2787622</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://panevascensori.it/glossario-ascensore</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://panevascensori.it/glossario-ascensore"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/lift-glossary"/>
+    <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/rechnik-asansyor"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/glossario-ascensore"/>
+    <lastmod>2026-12-22</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://panevascensori.it/en/lift-glossary</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://panevascensori.it/glossario-ascensore"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/lift-glossary"/>
+    <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/rechnik-asansyor"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/glossario-ascensore"/>
+    <lastmod>2026-12-22</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://panevascensori.it/bg/rechnik-asansyor</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://panevascensori.it/glossario-ascensore"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/lift-glossary"/>
+    <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/rechnik-asansyor"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/glossario-ascensore"/>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -412,7 +810,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/brackets-3d"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-3d"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-3d"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -421,7 +819,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/brackets-3d"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-3d"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-3d"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -430,7 +828,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://panevascensori.it/en/brackets-3d"/>
     <xhtml:link rel="alternate" hreflang="bg" href="https://panevascensori.it/bg/planki-3d"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://panevascensori.it/staffe-3d"/>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>

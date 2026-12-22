@@ -8,6 +8,7 @@ import legal from './bg/legal.mjs';
 import families from './bg/families.mjs';
 import guides from './bg/guides.mjs';
 import videos from './bg/videos.mjs';
+import info from './bg/info.mjs';
 
 // Страниците по семейства добавят свои адреси и мета към общите (families.mjs).
 export default {
@@ -15,6 +16,7 @@ export default {
   families: families.families,
   guides: guides.guides,
   videos: videos.videos,
-  slugs: { ...common.slugs, ...families.familySlugs, ...guides.guideSlugs, ...videos.videoSlugs },
-  meta: { ...common.meta, ...families.familyMeta, ...guides.guideMeta, ...videos.videoMeta },
+  info: info.info,
+  slugs: { ...common.slugs, ...families.familySlugs, ...guides.guideSlugs, ...videos.videoSlugs, ...info.infoSlugs },
+  meta: { ...common.meta, ...families.familyMeta, ...guides.guideMeta, ...videos.videoMeta, ...info.infoMeta },
 };

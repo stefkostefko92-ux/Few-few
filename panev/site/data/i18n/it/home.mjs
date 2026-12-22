@@ -129,6 +129,10 @@ export default {
     title: 'FAQ — ordini, prezzi, spedizione',
     items: [
       {
+        q: 'A che cosa servono le staffe per ascensori?',
+        a: 'Sono i supporti metallici che fissano alla parete del vano ascensore i componenti della porta di piano e le guide del contrappeso. Le staffe Panev si regolano in opera, così soglia e guide restano dritte anche quando il muro è storto.',
+      },
+      {
         q: 'Come si ordina?',
         a: 'Via email a info@panevascensori.it: indica codice, quantità e — dove prevista — la mano DX o SX. Il pulsante “Ordina via email” e la lista d’ordine precompilano il messaggio. Rispondiamo con conferma d’ordine, totale e tempi di consegna.',
       },

@@ -1,7 +1,7 @@
 // Каталог, контакти и правните страници. Всяка функция връща HTML за <main>.
 
 import { esc, pagePath, ORIGIN } from './layout.mjs';
-import { COMPANY, CATALOG_PDF } from '../data/products.mjs';
+import { COMPANY, CATALOG_PDF, CATALOG_DATE } from '../data/products.mjs';
 import { versioned } from './asset.mjs';
 
 // ── Каталог ──────────────────────────────────────────────────
@@ -63,7 +63,7 @@ export function catalogLd(t) {
     url: `${ORIGIN}${CATALOG_PDF}`,
     encodingFormat: 'application/pdf',
     inLanguage: t.htmlLang,
-    datePublished: '2026-01-01',
+    datePublished: CATALOG_DATE,
     publisher: { '@id': `${ORIGIN}/#organization` },
   }];
 }
@@ -100,10 +100,11 @@ export function contactsPage(t, locales) {
         <div class="spec-row"><dt>${esc(c.rows.email)}</dt><dd><a href="mailto:${COMPANY.email}">${esc(COMPANY.email)}</a></dd></div>
         <div class="spec-row"><dt>${esc(c.rows.web)}</dt><dd>${esc(COMPANY.site)}</dd></div>
         <div class="spec-row"><dt>${esc(c.rows.legal)}</dt><dd>${esc(COMPANY.legalSeat)}</dd></div>
-        <div class="spec-row"><dt>${esc(c.rows.operative)}</dt><dd>${esc(COMPANY.operativeSeat)}</dd></div>
+        <div class="spec-row"><dt>${esc(c.rows.operative)}</dt><dd>${esc(COMPANY.operativeSeat)} · <a href="${esc(COMPANY.operativeMap)}" target="_blank" rel="noopener">${esc(t.info.about.map)}</a></dd></div>
         <div class="spec-row"><dt>${esc(c.rows.vat)}</dt><dd>${esc(COMPANY.vat)}</dd></div>
         <div class="spec-row"><dt>REA</dt><dd>${esc(COMPANY.rea)} · ${esc(COMPANY.registry)}</dd></div>
       </dl>
+      <p class="sec-more"><a href="${pagePath(t, 'about')}">${esc(t.info.about.crumb)}</a></p>
 
       <h2 class="mt">${esc(c.shippingTitle)}</h2>
       <ul class="checklist">${ship}</ul>
@@ -134,14 +135,8 @@ export function contactsPage(t, locales) {
 </section>`;
 }
 
-export function contactsLd(t) {
-  return [{
-    '@type': 'ContactPage',
-    url: `${ORIGIN}${pagePath(t, 'contacts')}`,
-    name: t.meta.contacts.title,
-    inLanguage: t.htmlLang,
-  }];
-}
+// WebPage-ът на контактите е и ContactPage, а основното съдържание е Organization.
+export const contactsWebpage = () => ({ '@type': ['WebPage', 'ContactPage'], mainEntity: { '@id': `${ORIGIN}/#organization` } });
 
 // ── Правни страници ──────────────────────────────────────────
 function legalBody(title, updated, intro, sections) {

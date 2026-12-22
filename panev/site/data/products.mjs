@@ -3,12 +3,14 @@
 
 export const COMPANY = {
   name: 'Panev Ascensori SAS',
+  brand: 'Panev Ascensori', // името, с което ни търсят (WebSite.name и og:site_name)
   email: 'info@panevascensori.it',
   phone: '+39 379 296 9699',
   phoneHref: '+393792969699',
   site: 'panevascensori.it',
   legalSeat: 'Via Madonna del Salvatore 6, 20010 Vittuone (MI)',
   operativeSeat: 'Via Milano 7, Cornaredo (MI)',
+  operativeMap: 'https://www.openstreetmap.org/search?query=Via%20Milano%207%2C%20Cornaredo',
   vat: 'IT09346970966',
   rea: 'MI - 2084376',
   registry: 'Registro Imprese di Milano Monza Brianza Lodi',
@@ -18,6 +20,7 @@ export const PATENT = { number: '202023000002112' };
 
 export const CATALOG_PDF = '/docs/catalogo-staffe-panev-2026.pdf';
 export const CATALOG_EDITION = '2027';
+export const CATALOG_DATE = '2026-11-24'; // денят на изданието 2027 (DigitalDocument.datePublished)
 export const CATALOG_PAGES = 72;
 // Докога важат цените от листа 2027 (Offer.priceValidUntil в JSON-LD): смени я с новия ценоразпис.
 export const CATALOG_VALID_UNTIL = '2027-12-31';

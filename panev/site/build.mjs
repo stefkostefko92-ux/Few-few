@@ -10,16 +10,18 @@ import { fileURLToPath } from 'node:url';
 import it from './data/i18n/it.mjs';
 import en from './data/i18n/en.mjs';
 import bg from './data/i18n/bg.mjs';
-import { page, pagePath, ORIGIN } from './templates/layout.mjs';
+import { page, ORIGIN } from './templates/layout.mjs';
 import { homePage, homeLd } from './templates/home.mjs';
 import { productsPage, productsLd } from './templates/products.mjs';
 import {
-  catalogPage, catalogLd, contactsPage, contactsLd, privacyPage, termsPage,
+  catalogPage, catalogLd, contactsPage, contactsWebpage, privacyPage, termsPage,
 } from './templates/pages.mjs';
 import { viewerPage } from './templates/viewer.mjs';
 import { familyPage, familyLd, FAMILY_KEYS } from './templates/families.mjs';
 import { patentPage, patentLd, wallsPage, wallsLd, GUIDE_KEYS, GUIDE_PARENTS } from './templates/guides.mjs';
 import { hubPage, hubLd, videoPage, videoLd, videoWebpage, ogPath, VIDEO_KEYS, VIDEO_PAGE_KEYS, VIDEO_PARENTS } from './templates/videos.mjs';
+import { aboutPage, aboutWebpage, glossaryPage, glossaryLd, glossaryWebpage, INFO_KEYS } from './templates/info.mjs';
+import { sitemapXml } from './templates/sitemap.mjs';
 import { CATALOG_PDF } from './data/products.mjs';
 import { logoPicture } from './templates/asset.mjs';
 
@@ -41,7 +43,7 @@ const PAGES = [
   { key: 'home',     body: (t) => homePage(t, locales), ld: (t) => homeLd(t), css: [VISTA_CSS, REGOLA_CSS, VIDEO_CSS] },
   { key: 'products', body: (t) => productsPage(t, locales), ld: (t) => productsLd(t), css: [VISTA_CSS, LISTINO_CSS] },
   { key: 'catalog',  body: (t) => catalogPage(t, locales),  ld: (t) => catalogLd(t) },
-  { key: 'contacts', body: (t) => contactsPage(t, locales), ld: (t) => contactsLd(t) },
+  { key: 'contacts', body: (t) => contactsPage(t, locales), webpage: () => contactsWebpage() },
   { key: 'privacy',  body: (t) => privacyPage(t) },
   { key: 'terms',    body: (t) => termsPage(t) },
   // Страниците по семейства: под листата в пътеката (parents).
@@ -54,6 +56,9 @@ const PAGES = [
   { key: 'howto', body: (t) => hubPage(t), ld: (t) => hubLd(t), css: [VIDEO_CSS], parents: VIDEO_PARENTS.howto },
   ...VIDEO_KEYS.map((key) => ({ key, active: 'howto', body: (t) => videoPage(t, key), ld: (t) => videoLd(t, key), webpage: (t) => videoWebpage(t, key),
     og: ogPath(key), css: [VIDEO_CSS], parents: VIDEO_PARENTS[key] })),
+  // Фирмата и речникът (templates/info.mjs): линковете към тях са във футъра.
+  { key: 'about', body: (t) => aboutPage(t), webpage: () => aboutWebpage(), css: [REGOLA_CSS] },
+  { key: 'glossary', body: (t) => glossaryPage(t), ld: (t) => glossaryLd(t), webpage: (t) => glossaryWebpage(t) },
 ];
 
 let written = 0;
@@ -112,7 +117,7 @@ const notFound = `<!DOCTYPE html>
 `;
 writeFileSync(join(ROOT, '404.html'), notFound);
 
-// ── sitemap.xml с hreflang алтернативи ───────────────────────
+// ── sitemap.xml: hreflang, снимки и видео (templates/sitemap.mjs) ──
 // lastmod е денят, в който страницата наистина се е сменила: хешът на HTML-а (без реда с версиите на
 // стиловете, които се менят с всеки CSS) се пази в site/data/lastmod.json; нов хеш → днешна дата.
 // Иначе всеки билд маркира всичко като ново и търсачките спират да вярват на lastmod.
@@ -126,38 +131,20 @@ function lastmod(url, file) {
   stamps[url] = seen[url]?.hash === hash ? seen[url] : { hash, date: today };
   return stamps[url].date;
 }
+const fileOf = (t, key) => join(t.base.replace(/^\//, ''), t.slugs[key]);
 const prioOf = (key) => key === 'home' ? '1.0'
   : ['products', 'catalog', ...FAMILY_KEYS].includes(key) ? '0.9'
-  : ['contacts', 'viewer3d', ...GUIDE_KEYS, ...VIDEO_PAGE_KEYS].includes(key) ? '0.8' : '0.3';
-const urls = [...PAGES, { key: 'viewer3d' }].map((def) => locales.map((t) => {
-  const loc = `${ORIGIN}${pagePath(t, def.key)}`;
-  const alts = locales.map((lt) =>
-    `    <xhtml:link rel="alternate" hreflang="${lt.htmlLang}" href="${ORIGIN}${pagePath(lt, def.key)}"/>`
-  ).join('\n');
-  const xdef = `    <xhtml:link rel="alternate" hreflang="x-default" href="${ORIGIN}${pagePath(it, def.key)}"/>`;
-  return `  <url>
-    <loc>${loc}</loc>
-${alts}
-${xdef}
-    <lastmod>${lastmod(loc, join(t.base.replace(/^\//, ''), t.slugs[def.key]))}</lastmod>
-    <priority>${prioOf(def.key)}</priority>
-  </url>`;
-}).join('\n')).join('\n');
+  : ['contacts', 'viewer3d', ...GUIDE_KEYS, ...VIDEO_PAGE_KEYS, ...INFO_KEYS].includes(key) ? '0.8' : '0.3';
 // Каталогът PDF (адресът е раздаден като реклама: точно този, без ?v=).
 const pdfUrl = `${ORIGIN}${CATALOG_PDF}`;
-const pdfEntry = `  <url>
-    <loc>${pdfUrl}</loc>
-    <lastmod>${lastmod(pdfUrl, CATALOG_PDF.replace(/^\//, ''))}</lastmod>
-    <priority>0.7</priority>
-  </url>`;
+const sitemap = sitemapXml(locales, {
+  keys: [...PAGES.map((def) => def.key), 'viewer3d'],
+  priority: prioOf,
+  read: (t, key) => readFileSync(join(ROOT, fileOf(t, key)), 'utf8'),
+  lastmod: (url, t, key) => lastmod(url, fileOf(t, key)),
+  pdf: { url: pdfUrl, date: lastmod(pdfUrl, CATALOG_PDF.replace(/^\//, '')) },
+});
 writeFileSync(LASTMOD, `${JSON.stringify(stamps, null, 1)}\n`);
-
-writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${urls}
-${pdfEntry}
-</urlset>
-`);
+writeFileSync(join(ROOT, 'sitemap.xml'), sitemap);
 
 console.log(`[build-site] ${written} страници + sitemap.xml → OK`);

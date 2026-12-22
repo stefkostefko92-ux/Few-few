@@ -3,8 +3,8 @@
 export default {
   products: {
     kicker: 'Products & price list',
-    title: 'Every code in the catalogue',
-    lead: 'Net unit prices in euro, excl. VAT, 2027 price list. Items marked “on request” are quoted per job. Volume and recurring-supply discounts on request.',
+    title: 'Lift bracket price list 2027',
+    lead: 'Every code in the catalogue with its net unit price in euro, excl. VAT, 2027 price list. Items marked “on request” are quoted per job. Volume and recurring-supply discounts on request.',
     chooseTitle: 'Choosing the right system',
     chooseLead: 'Find the best bracket family starting from the component to be fixed and the shaft conditions.',
     chooseHead: ['Application', 'Recommended family', 'Thickness', 'Key feature'],
