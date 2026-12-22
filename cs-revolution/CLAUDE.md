@@ -78,11 +78,13 @@ npm install
 npx vite build                     # public/ + src/ → dist/
 node scripts/prerender-home.cjs    # AFTER every build: the homepage's rendered content into dist/index.html (#cs-prerender) for crawlers without JS; hidden for JS visitors (.cs-js), so LCP/CLS don't change
 python3 scripts/generate-*.py      # regenerate a static content cluster
+python3 scripts/generate-blog-revised.py # the 5 oldest articles, rewritten 2026-12-22 (overrides generate-blog.py for them + their hub cards); run right after the generators
 python3 scripts/inject-widgets.py  # re-inject WA float + a11y + SW after regenerating
 python3 scripts/rebrand-static.py  # nav/footer tweaks (logo size, pricing link, footer link style)
 python3 scripts/solutions-nav.py   # one menu on every page (HOME · SOLUZIONI ▾ · SETTORI · CASI STUDIO · PREZZI · CHI SIAMO · CONTATTI), "part of" line on service pages, Solutions block on /en/ and /bg/
-python3 scripts/seo-footer-links.py # "Risorse" row in every static footer (hubs are otherwise orphans)
+python3 scripts/seo-footer-links.py # "Risorse" row in every static footer (hubs, the quote calculator, the site test); the row is rebuilt from LINKS on every run
 python3 scripts/seo-keywords.py    # <meta keywords> on every page that lacks one (≥5, "Carbon Stealth")
+python3 scripts/seo-titles.py      # title/description/H1/keywords of the pages that sell — SOURCE OF TRUTH, phrase map and evidence in docs/KEYWORDS.md; prices from src/pricing.json
 python3 scripts/adsense-inject.py  # consent bar + AdSense (`/js/cs-ads.js`) ONLY on blog and glossary pages; removes it everywhere else
 python3 scripts/stats-inject.py    # cookie-free counter (`/js/cs-stats.js`) on every page
 python3 scripts/it-accents.py      # Italian accents (perché, più, già…) on IT pages + generators, never inside URLs
@@ -90,7 +92,7 @@ python3 scripts/work-images.py     # real project screenshots (public/work/*.web
 python3 scripts/seo-index-policy.py # only cities with a real client/office stay indexed; the rest noindex,follow + out of the sitemaps (doorway policy)
 python3 scripts/geo-cases.py       # real projects on the indexed city pages (Milano = Panev Ascensori, Dupnitsa, Kyustendil)
 python3 scripts/service-depth.py   # web-development page: real sites + packages from src/pricing.json; FAQ schema = visible FAQ
-python3 scripts/related-posts.py   # "Leggi anche / Read next / Прочети още": 3 closest posts (same language) under every blog post
+python3 scripts/related-posts.py   # "Leggi anche / Read next / Прочети още": 3 closest posts (same language) under every blog post; GUIDES = the way back, guides under service and solution pages
 python3 scripts/hreflang-xdefault.py # x-default → the EN version (Europe outside IT/BG gets English, not Italian)
 python3 scripts/static-theme.py    # shared Carbon/Chrome theme, mobile nav toggle, legal footer — run LAST
 python3 scripts/self-host-fonts.py # every Google Fonts link → /fonts/fonts.css (self-hosted woff2; GDPR) — after the theme
@@ -101,6 +103,8 @@ exact replacement in the generator **and** in the pages: a full re-run touches h
 City pages: do NOT add more indexed "<service> <city>" pages — a city is indexable only with a real,
 verifiable project or office there (`KEEP_CITIES` in `seo-index-policy.py`, content in `geo-cases.py`). Never put
 content in `<noscript>`: it is invisible to people and mostly to Google (30 pages used to).
+Homepage: section titles are `<h2>` (`EchoText`, `ProximityText`, `ScrollDecode` in `App.jsx`), the only `<h1>` is the hero; title and
+description live only in `index.html`. `/servizi/`, `/en/services/`, `/bg/uslugi/` have no page: nginx 301 → the solutions hubs.
 Static generators use Python `.format()` — never inject brace-heavy JS into their
 templates; post-process the OUTPUT (that's what `inject-widgets.py` is for).
 

@@ -19,7 +19,7 @@ FT={
 }
 LOC={'it':'it_IT','en':'en_US','bg':'bg_BG'}
 
-def page(lang, slug_map, title, desc, schema, body, region="BG-14"):
+def page(lang, slug_map, title, desc, schema, body, region="BG-10"):
     slug=slug_map[lang]
     canon=BASE+slug
     alts="".join(f'<link rel="alternate" hreflang="{l}" href="{BASE}{slug_map[l]}"/>' for l in ('it','en','bg'))
