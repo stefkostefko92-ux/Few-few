@@ -28,14 +28,21 @@ export function displayPhone(phone?: string): string {
   return p ? formatPhoneBg(p) : "";
 }
 
+// „гр. Дупница“, „гр.Дупница“, „град Сапарева баня“, „гр. Бобов дол“.
+const CITY_RX = /(?:^|[\s,(])(?:гр\.\s*|(?:гр|град)\s+)(\p{Lu}\p{L}+(?:\s+(?:дол|баня|\p{Lu}\p{L}+))?)/u;
+const NEARBY = ["Кюстендил", "Дупница", "София", "Перник", "Благоевград", "Рила", "Сапарева баня", "Радомир", "Невестино"];
+
 /**
  * Населеното място по адреса, иначе по името. null = национална линия без
  * адрес (112, БДЖ) — тогава в схемата не слагаме адрес, вместо да измисляме.
  */
 export function localityOf(r: DirectoryRecord): { city: string; home: boolean } | null {
   const address = r.address?.trim() ?? "";
-  const m = /(?:^|[\s,(])(?:гр|град)\.?\s+(\p{Lu}\p{L}+(?:\s+(?:дол|\p{Lu}\p{L}+))?)/u.exec(address);
+  const m = CITY_RX.exec(address);
   if (m) return { city: m[1], home: m[1] === HOME };
+  // Без „гр.“: само познат град наблизо като отделна част от адреса — не „ул. Софийска“.
+  const known = address.split(",").map((x) => x.trim()).find((x) => NEARBY.includes(x));
+  if (known) return { city: known, home: false };
   if (address.includes(HOME) || r.name.includes(HOME) || isTaxi(r.name)) return { city: HOME, home: true };
   // Адрес без град — справочникът е местен.
   return address ? { city: HOME, home: true } : null;
@@ -106,7 +113,8 @@ export function openingHoursLd(raw?: string): OpeningHoursLd[] | null {
 const SERVICE_BY_NAME: [RegExp, string][] = [
   [/аптека/i, "Pharmacy"],
   [/зъболекар|стоматолог/i, "Dentist"],
-  [/здравна каса|рзок|рзи/i, "GovernmentOffice"],
+  // Без \b — той не работи с кирилица; „Тързийска“ не е РЗИ.
+  [/здравна каса|(?:^|[^\p{L}])(?:рзок|рзи)(?!\p{L})/iu, "GovernmentOffice"],
   [/полиция|мвр/i, "PoliceStation"],
   [/детска градина|^дг\s/i, "Preschool"],
   [/читалище|^нч\s|библиотека/i, "Library"],

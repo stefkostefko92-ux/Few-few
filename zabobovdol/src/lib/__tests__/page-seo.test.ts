@@ -44,7 +44,8 @@ function read(p: string) {
   };
   // Някои страници държат списъка до buildMetadata(…), не вътре в него.
   const kwBlock = /keywords:\s*\[([^\]]*)\]/.exec(at < 0 ? "" : s.slice(start, start + 3000))?.[1] ?? /const KEYWORDS[^=]*=\s*\[([^\]]*)\]/.exec(s)?.[1] ?? "";
-  const hero = s.slice(s.indexOf("<PageHero"));
+  // Само самият таг (до трохите) — иначе минава и заглавие на следващ компонент.
+  const hero = /<PageHero\b([\s\S]*?)\bcrumbs=/.exec(s)?.[1] ?? "";
   return {
     title: field("title"),
     description: field("description"),

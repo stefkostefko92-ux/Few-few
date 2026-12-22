@@ -49,6 +49,16 @@ test("населеното място идва от адреса — НОИ Кю
   assert.equal(localityOf({ ...noi, name: "НОИ — Офис Дупница", address: "ул. „Св. Иван Рилски“ № 1, гр. Дупница" })?.city, "Дупница");
   assert.equal(localityOf(notary)?.city, "Бобов дол");
   assert.equal(localityOf(taxi)?.city, "Бобов дол");
+  // Както го пишат хората в админа и в /biznes/nova: слято, без „гр.“, град от две думи.
+  const city = (address: string) => localityOf({ name: "Фирма", address })?.city;
+  assert.equal(city("гр.Кюстендил, ул. X 1"), "Кюстендил");
+  assert.equal(city("гр.Дупница"), "Дупница");
+  assert.equal(city("Кюстендил, ул. Демокрация 1"), "Кюстендил");
+  assert.equal(city("ул. Витоша 5, София"), "София");
+  assert.equal(city("град Сапарева баня, ул. Германея 1"), "Сапарева баня");
+  assert.equal(city("ул. „Димитър Благоев“ 1, Бобов дол"), "Бобов дол");
+  assert.equal(city("ул. „Стубело“ 33"), "Бобов дол", "адрес без град — справочникът е местен");
+  assert.equal(city("ул. „Софийска“ 3"), "Бобов дол", "улица, която само прилича на град");
   // Национална линия без адрес (112, БДЖ) — няма местен адрес.
   assert.equal(localityOf({ name: "Спешни случаи 112", address: "", description: "" }), null);
 
@@ -85,6 +95,8 @@ test("типът в схемата отговаря на мястото", () => 
   assert.equal(s("EDUCATION", "ДГ „Дружба“"), "Preschool");
   assert.equal(s("EDUCATION", "НЧ „Просвета-1903“ — Бобов дол"), "Library");
   assert.equal(s("EDUCATION", "СУ „Христо Ботев“"), "School");
+  assert.equal(s("OTHER", "Тързийска работилница"), "LocalBusiness", "„рзи“ вътре в дума не е РЗИ");
+  assert.equal(s("HEALTH", "РЗИ — Кюстендил"), "GovernmentOffice");
   assert.equal(s("TRANSPORT", "Буров Такси"), "LocalBusiness");
   assert.equal(s("ADMIN", "Община Бобов дол"), "GovernmentOffice");
   assert.equal(s("ADMIN", "EasyPay — плащане на сметки и данъци (в брой)"), "FinancialService");
@@ -124,10 +136,16 @@ test("WebPage носи датата на последната редакция �
   assert.ok(!("dateModified" in webPageLd({ name: "х", path: "/x" })));
 });
 
-test("чернова е само запис без телефон с текста за попълване или „(пример)“", () => {
+test("чернова е само празен запис с текста за попълване или „(пример)“", () => {
   const note = "Стоматологични услуги. Чернова. Попълнете липсващите данни (телефон, адрес, работно време) и сложете отметка „Публикувано“.";
   assert.ok(isDraftRecord({ name: "Зъболекар", description: note, phone: "" }));
   assert.ok(isDraftRecord({ name: "Спешна медицинска помощ (пример)", description: "Денонощна.", phone: "000 000 000" }));
   assert.ok(!isDraftRecord({ name: "Зъболекар", description: note, phone: "0702 12345" }), "попълнен запис не се скрива");
+  // Попълнен без главния телефон — пак е на човек (адрес, работно време, втори телефон, имейл).
+  for (const filled of [{ address: "ул. „27-ми октомври“ 5" }, { hours: "Пон–Пет 08:00–17:00" }, { phone2: "0888 123 456" }, { email: "poshta@example.bg" }]) {
+    assert.ok(!isDraftRecord({ name: "Български пощи", description: note, phone: "", ...filled }), JSON.stringify(filled));
+  }
+  // Примерният запис има измислен адрес — той не го прави истински.
+  assert.ok(isDraftRecord({ name: "Община Бобов дол (пример)", description: "Информация.", phone: "", address: "пл. „27-ми октомври“ (пример)" }));
   assert.ok(!isDraftRecord({ name: "Аптека — Бобов дол", description: "Аптека.", phone: "" }));
 });
