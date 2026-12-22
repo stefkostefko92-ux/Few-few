@@ -778,10 +778,10 @@ const MAP: Record<string, Illustration[]> = {
     { src: "/kak-da/ai-vaprosi-lekar.webp", alt: "Пет въпроса към лекаря за високо кръвно и предупреждение при болка в гърдите да се звъни на 112" },
   ],
   "ai-snimay-i-pitay": [
-    { src: "/kak-da/ai-snimay-i-pitay.webp", alt: "Снимка на лалета и отговор как се поливат, с предупреждение никога да не се пита така за гъби и хапчета" },
+    { src: "/kak-da/ai-snimay-i-pitay.webp", alt: "Снимка на лалета и отговор как се поливат, с предупреждение никога да не се пита така за гъби и лекарства" },
   ],
   "ai-stara-snimka": [
-    { src: "/kak-da/ai-stara-snimka.webp", alt: "Стара снимка на селска къща преди и след изчистване на драскотините" },
+    { src: "/kak-da/ai-stara-snimka.webp", alt: "Нагласен пример: снимка на селска къща с драскотини и същата снимка чиста" },
   ],
   "ai-retsepta-gradina-patuvane": [
     { src: "/kak-da/ai-retsepta.webp", alt: "Рецепта за картофи със сирене и яйца, предложена от AI помощник" },

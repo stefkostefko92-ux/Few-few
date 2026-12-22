@@ -1,36 +1,40 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { PromptGroup } from "@/lib/ai-guides";
 
 // „Готови изречения“ в уроците за AI: едър текст за казване на глас и бутон
 // „Копирайте“ за тези, които пишат. Без JavaScript текстът си остава четим и
 // може да се маркира; на хартия бутоните ги няма.
 export function PromptList({
-  prompts,
-  label,
+  groups,
   headingId = "gotovi-izrecheniya",
   className = "",
 }: {
-  prompts: string[];
-  /** На кого се казва: „Кажете в аптеката“. */
-  label?: string;
+  /** Всяка група — на кого се казва („Кажете в аптеката“) и изреченията. */
+  groups: PromptGroup[];
   headingId?: string;
   className?: string;
 }) {
-  if (prompts.length === 0) return null;
+  const total = groups.reduce((n, g) => n + g.prompts.length, 0);
+  if (total === 0) return null;
   return (
     <section aria-labelledby={headingId} className={className}>
       <h2 id={headingId} className="text-2xl font-bold text-slate-900">
-        {prompts.length === 1 ? "Готово изречение" : "Готови изречения"}
+        {total === 1 ? "Готово изречение" : "Готови изречения"}
       </h2>
-      <p className="mt-1 text-base text-slate-600">
-        {label ? `${label}:` : "Кажете го на глас или го копирайте:"}
-      </p>
-      <ul role="list" className="mt-4 space-y-3">
-        {prompts.map((p) => (
-          <PromptItem key={p} text={p} />
-        ))}
-      </ul>
+      {groups.map((g, i) => (
+        <div key={i} className={i > 0 ? "mt-6" : "mt-1"}>
+          <p className="text-base text-slate-600">
+            {g.label ? `${g.label}:` : "Кажете го на глас или го копирайте:"}
+          </p>
+          <ul role="list" className="mt-3 space-y-3">
+            {g.prompts.map((p) => (
+              <PromptItem key={p} text={p} />
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }

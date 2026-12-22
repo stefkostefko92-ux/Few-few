@@ -121,7 +121,7 @@ S["ai-vaprosi-lekar"] = talk(
 S["ai-snimay-i-pitay"] = talk(
   [`<div style="align-self:flex-end">${photo("messaging/flowers.jpg", { w: 220, h: 156, radius: 18 })}</div>`, you("Как се казва това цвете и колко често се полива?"),
     ai("Това са <b>лалета</b>. Във ваза сменяйте водата на два дни. В саксия поливайте, когато пръстта отгоре изсъхне.")],
-  {}, note("Никога не питайте така за гъби и за хапчета без опаковка!", "left:50%;top:490px;width:330px;transform:translateX(-50%)"));
+  {}, note("Никога не питайте така за гъби и за лекарства!", "left:50%;top:490px;width:330px;transform:translateX(-50%)"));
 
 // ───────── 11. Стара снимка (преди/след) ─────────
 const scratches = `<div style="position:absolute;inset:0;background:
@@ -135,7 +135,8 @@ S["ai-stara-snimka"] = scene(`<div style="display:flex;flex-direction:column;ali
   ${ms("arrow_downward", { size: 40, color: "#475569" })}
   ${frame("След", photo("more/village.jpg", { w: 340, h: 204, style: "filter:sepia(.35) contrast(1.04)" }))}
   <div style="position:static;background:#c62828;color:#fff;border-radius:14px;padding:12px 18px;font-size:17px;font-weight:600;line-height:1.35;text-align:center">Пазете оригинала — AI понякога измисля това, което липсва</div>
-  <div style="font-size:12px;color:#64748b">Примерна обработка · Снимка: Justine.toms, Wikimedia Commons (CC0)</div></div>`, { pad: 28 });
+  <div style="font-size:16px;color:#334155;text-align:center">Нагласен пример, не е истински резултат от AI</div>
+  <div style="font-size:12px;color:#64748b">Снимка: Justine.toms, Wikimedia Commons (CC0)</div></div>`, { pad: 28 });
 
 // ───────── 12. Рецепта ─────────
 S["ai-retsepta"] = talk(

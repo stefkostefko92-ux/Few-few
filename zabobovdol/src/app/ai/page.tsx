@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { ArticleActions, EmptyState, PageHero, SectionHeader, StepList } from "@/components/ui";
 import { ExternalLink, Lock, Search, Stethoscope, type LucideIcon } from "@/components/icons";
 import { JsonLd } from "@/components/JsonLd";
+import { AiAssistedNote } from "@/components/AiAssistedNote";
 import { PrintSourceLine } from "@/components/PrintSourceLine";
 import { buildMetadata, itemListLd, webPageLd } from "@/lib/seo";
 import { plainText } from "@/lib/markdown";
@@ -36,7 +37,7 @@ const RULES: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: Lock,
     title: "Без лични данни",
-    text: "Никога ЕГН, пароли, ПИН, номер на карта или снимка на лична карта.",
+    text: "Никога ЕГН, пароли, ПИН, номер на карта, лична карта или епикриза.",
   },
   {
     icon: Search,
@@ -80,7 +81,7 @@ const HELPERS: { name: string; say: string; maker: string; text: string; href: s
 ];
 
 const FOR_FAMILY = [
-  "Инсталирайте Gemini или ChatGPT от Google Play или App Store и влезте с профила на човека.",
+  "Инсталирайте Gemini или ChatGPT от Google Play или App Store. Нека човекът сам въведе паролата си.",
   "Сложете иконата на първия екран, до Viber.",
   "Задайте заедно първия въпрос на глас — нещо, което наистина му трябва днес.",
   "Уговорете семейната тайна дума срещу подправени гласове.",
@@ -107,7 +108,7 @@ const SOURCES: { label: string; href: string }[] = [
 async function getLessons() {
   const rows = await prisma.faq.findMany({
     where: { published: true, category: AI_TOPIC },
-    select: { id: true, slug: true, question: true, answer: true, seoDescription: true },
+    select: { id: true, slug: true, question: true, answer: true, seoDescription: true, reviewedAt: true },
     orderBy: [{ order: "asc" }, { slug: "asc" }],
   });
   return rows.map((r) => ({
@@ -115,6 +116,7 @@ async function getLessons() {
     slug: r.slug,
     question: r.question,
     snippet: plainText(r.seoDescription?.trim() || r.answer, 170),
+    reviewed: r.reviewedAt !== null,
   }));
 }
 
@@ -218,7 +220,7 @@ export default async function AiPage() {
             ))}
           </ul>
           <p className="mt-3 text-base text-slate-600">
-            По официалните им страници към {CHECKED} Никой не ни плаща за тази препоръка.
+            По официалните им страници към {CHECKED} Сайтът не е свързан с тези компании.
           </p>
         </section>
 
@@ -261,6 +263,7 @@ export default async function AiPage() {
             shareText="Кратки уроци за възрастни хора: как да се пазим от фалшиви видеа и с какво помага AI. Изпратете ги на мама и татко."
             sharePath="/ai"
           />
+          {lessons.some((l) => !l.reviewed) && <AiAssistedNote className="mt-6" />}
           <PrintSourceLine path="/ai" />
         </div>
       </div>

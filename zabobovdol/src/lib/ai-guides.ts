@@ -67,34 +67,38 @@ export function orderLessons<T extends { slug: string }>(items: readonly T[]): (
 // говори — вади се от текста заедно с тях и стои под заглавието на блока.
 const PROMPT_LABEL = /^\*\*([^*]{1,60}):\*\*$/;
 
+export type PromptGroup = { label: string; prompts: string[] };
+
 /**
  * „Готовите изречения“ в урок са цитатите в Markdown (редове с „> “). Вадят се
  * от текста, за да се покажат едро, с бутон „Копирайте“. Така редакторът ги
- * сменя от админ панела без ново поле в базата.
+ * сменя от админ панела без ново поле в базата. Всеки блок цитати е отделна
+ * група със своя етикет — урок може да има изречение за аптеката и друго за лекаря.
  */
-export function splitPrompts(markdown: string): { body: string; label: string; prompts: string[] } {
-  const prompts: string[] = [];
-  let label = "";
+export function splitPrompts(markdown: string): { body: string; groups: PromptGroup[] } {
+  const groups: PromptGroup[] = [];
   const kept: string[] = [];
+  let open = false; // още сме в същия блок цитати (празни редове не го прекъсват)
   for (const raw of markdown.replace(/\r\n/g, "\n").split("\n")) {
     const m = /^>\s?(.*)$/.exec(raw.trimEnd());
     if (!m) {
+      if (raw.trim()) open = false;
       kept.push(raw.trimEnd());
       continue;
     }
-    // Етикетът над първия цитат от блока.
-    while (kept.length && !kept[kept.length - 1].trim()) kept.pop();
-    const tag = kept.length ? PROMPT_LABEL.exec(kept[kept.length - 1].trim()) : null;
-    if (tag) {
-      kept.pop();
-      label ||= tag[1];
+    if (!open) {
+      while (kept.length && !kept[kept.length - 1].trim()) kept.pop();
+      const tag = kept.length ? PROMPT_LABEL.exec(kept[kept.length - 1].trim()) : null;
+      if (tag) kept.pop();
+      kept.push("");
+      groups.push({ label: tag?.[1] ?? "", prompts: [] });
+      open = true;
     }
-    kept.push("");
     const text = m[1].trim();
     const quoted = /^„([^„“]*)“$/.exec(text);
     const clean = (quoted ? quoted[1] : text).trim();
-    if (clean) prompts.push(clean);
+    if (clean) groups[groups.length - 1].prompts.push(clean);
   }
   const body = kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-  return { body, label, prompts };
+  return { body, groups: groups.filter((g) => g.prompts.length > 0) };
 }

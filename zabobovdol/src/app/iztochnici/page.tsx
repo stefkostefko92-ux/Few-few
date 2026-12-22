@@ -27,7 +27,7 @@ export const metadata: Metadata = buildMetadata({
   ],
 });
 
-const LAST_CHANGE_ISO = "2026-11-27";
+const LAST_CHANGE_ISO = "2026-12-22";
 
 const TOC = {
   karti: "Карти",

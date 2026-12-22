@@ -83,16 +83,23 @@ const CONCEPTS: string[][] = [
   ["сигнал", "оплакване", "жалба", "нередност", "проблем в квартала"],
   ["пожар", "пожарна", "горя", "запали се"],
   ["полиция", "кражба", "обир", "престъпление", "рп"],
-  // Хората го пишат както го чуват.
-  ["ai", "ии", "изкуствен интелект", "chatgpt", "чатджипити", "чат джипити", "чат джи пи ти", "gemini", "джемини", "bggpt", "чатбот"],
+  // Имената на помощниците са отделно от темата: „джемини“ търси Gemini, не всеки урок.
+  // Без дума, която започва с „чат“ — иначе „групов чат“ води до AI (виж CHATGPT_RX).
+  ["изкуствен интелект", "ai", "ии"],
+  ["gemini", "джемини"],
 ];
 
+// „ChatGPT“, както го пишат хората: чат джипити, чат джи пи ти, чат гпт. Свежда се до
+// името ПРЕДИ разделянето на думи — иначе „джипити“ се чете като „джипи“ (лекар).
+const CHATGPT_RX = /чат[\s-]*(?:джи[\s-]*пи[\s-]*ти|гпт|gpt)/g;
+
 // Влиза ли думата в понятие? Сравнява с членуване/стемване — равенство, или
-// едната дума започва с другата (напр. „доктора" ↔ „доктор").
+// едната дума започва с другата (напр. „доктора" ↔ „доктор"). Дума от две букви („ai“, „ии“) — само
+// при равенство: „airbnb“ не е изкуствен интелект.
 function tokenInConcept(token: string, group: string[]): boolean {
   return group.some((w) => {
     if (w.includes(" ")) return false; // изразите се търсят по цялата заявка
-    return w === token || w.startsWith(token) || token.startsWith(w);
+    return w === token || w.startsWith(token) || (w.length > 2 && token.startsWith(w));
   });
 }
 
@@ -148,8 +155,8 @@ export function classifyIntent(query: string): QueryIntent {
 // Думите за намерение (телефон/номер/контакт) се махат от съвпадението.
 // Експортирана за тестове.
 export function buildTermGroups(query: string): string[][] {
-  const lcq = query.toLowerCase();
-  const all = tokenize(query);
+  const lcq = query.toLowerCase().replace(CHATGPT_RX, "chatgpt");
+  const all = tokenize(lcq);
   // Махаме контактните думи, освен ако така не остане нищо за търсене.
   const stripped = all.filter((t) => !isContactWord(t));
   const tokens = stripped.length ? stripped : all;

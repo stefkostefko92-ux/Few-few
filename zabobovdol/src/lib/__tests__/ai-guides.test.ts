@@ -6,7 +6,7 @@ import { AI_GROUPS, AI_LESSON_SLUGS, AI_TOPIC, isAiTopic, orderLessons, splitPro
 import { AI_GUIDES } from "../../../prisma/seed-ai-data";
 import { categorySlug, parseTags, splitLead, topicPageFor, topicSectionOf } from "@/lib/howto";
 import { getIllustrations } from "@/lib/howto-illustrations";
-import { buildTermGroups } from "@/lib/search";
+import { buildTermGroups, rankIndex } from "@/lib/search";
 
 // Разделът „Изкуствен интелект (AI)“ (22.12.2026): 12 кратки урока за
 // възрастни хора. Тестът пази това, което прави урока полезен и безопасен —
@@ -50,8 +50,9 @@ test("всеки урок е кратък и по една мярка: накр�
 
 test("всеки урок дава готово изречение за казване или преписване", () => {
   for (const g of AI_GUIDES) {
-    const { prompts, body, label } = splitPrompts(g.answer);
-    assert.ok(label, `${g.slug}: над изречението не пише на кого се казва`);
+    const { groups, body } = splitPrompts(g.answer);
+    const prompts = groups.flatMap((x) => x.prompts);
+    for (const x of groups) assert.ok(x.label, `${g.slug}: над изречението не пише на кого се казва`);
     assert.ok(prompts.length >= 1, `${g.slug}: няма готово изречение (ред с „> “)`);
     for (const p of prompts) {
       assert.ok(p.length >= 12 && p.length <= 330, `${g.slug}: изречението е ${p.length} знака`);
@@ -68,7 +69,16 @@ test("предупрежденията стоят в самите уроци, н
     assert.ok(text("ai-kakvo-ne-se-pishe").includes(w), `„Какво не се пише“: липсва „${w}“`);
   }
   assert.match(text("ai-proveri-otgovora"), /телефон/i);
-  assert.match(text("ai-obyasni-pismo"), /ЕГН/);
+  // Прегледът на Правния разбирач (22.12.2026): името се закрива, здравните документи не се качват,
+  // изключената история не значи „не се пази“, лекарства не се разчитат по снимка.
+  assert.match(text("ai-obyasni-pismo"), /Закрийте с лист хартия името, ЕГН/);
+  assert.match(text("ai-obyasni-pismo"), /Не е за:\*\* епикризи/);
+  assert.match(text("ai-kakvo-ne-se-pishe"), /епикризи/);
+  assert.match(text("ai-kakvo-ne-se-pishe"), /около два месеца/);
+  assert.doesNotMatch(text("ai-kakvo-ne-se-pishe"), /без риск/);
+  assert.match(text("ai-falshivi-videa-lekari"), /Вече сте спрели лекарство/);
+  assert.match(text("ai-snimay-i-pitay"), /нито кутия, нито листовка/);
+  assert.match(text("ai-snimay-i-pitay"), /112/);
   assert.match(text("ai-izmama-li-e"), /112/);
   assert.match(text("ai-semeyna-duma"), /112/);
   assert.match(text("ai-vaprosi-za-lekarya"), /112/);
@@ -114,12 +124,16 @@ test("скриптовете в prisma/ не внасят нищо от src/ —
 
 test("splitPrompts: изважда цитатите, маха „кавичките“ отвън и празните редове", () => {
   const r = splitPrompts("Увод.\n\n**Кажете така:**\n\n> „Обясни ми това писмо.“\n> Какво да отговоря?\n\nКрай.");
-  assert.deepEqual(r.prompts, ["Обясни ми това писмо.", "Какво да отговоря?"]);
+  assert.deepEqual(r.groups, [{ label: "Кажете така", prompts: ["Обясни ми това писмо.", "Какво да отговоря?"] }]);
   assert.equal(r.body, "Увод.\n\nКрай.");
-  assert.equal(r.label, "Кажете така");
-  assert.deepEqual(splitPrompts("Без цитат."), { body: "Без цитат.", label: "", prompts: [] });
+  assert.deepEqual(splitPrompts("Без цитат."), { body: "Без цитат.", groups: [] });
+  // Два адресата в един урок — всеки със своя етикет (не всичко „в аптеката“).
+  assert.deepEqual(splitPrompts("**Кажете в аптеката:**\n\n> Имате ли го?\n\n**Кажете на лекаря:**\n\n> Да го пия ли?\n\n> А с храна?").groups, [
+    { label: "Кажете в аптеката", prompts: ["Имате ли го?"] },
+    { label: "Кажете на лекаря", prompts: ["Да го пия ли?", "А с храна?"] },
+  ]);
   // Вътрешните кавички остават.
-  assert.deepEqual(splitPrompts("> Какво значи „ТЕЛК“ в това писмо?").prompts, ["Какво значи „ТЕЛК“ в това писмо?"]);
+  assert.deepEqual(splitPrompts("> Какво значи „ТЕЛК“ в това писмо?").groups, [{ label: "", prompts: ["Какво значи „ТЕЛК“ в това писмо?"] }]);
 });
 
 test("orderLessons: реда на страницата, без липсващите в базата, новите — накрая", () => {
@@ -142,9 +156,34 @@ test("темата има своя страница, свой раздел в �
   assert.ok(isAiTopic(AI_TOPIC));
   assert.equal(isAiTopic("Еврото"), false);
   assert.match(categorySlug(AI_TOPIC), /^[a-z0-9-]+$/);
-  // „чат джипити“, „джемини“, „ии“ водят до същото понятие като „изкуствен интелект“.
-  for (const q of ["chatgpt", "чат джипити", "джемини", "изкуствен интелект", "ai"]) {
-    const flat = buildTermGroups(q).flat();
-    assert.ok(flat.includes("изкуствен интелект"), `„${q}“ не води до темата`);
+  assert.ok(buildTermGroups("ии").flat().includes("изкуствен интелект"));
+});
+
+// Търсенето срещу самите уроци + обикновени ръководства, които не бива да губят мястото си.
+const OTHER = [
+  { slug: "app-zaglushi-chat", question: "Как да заглуша известията от шумен чат/група?", answer: "Заглушете групата във Viber.", tags: "чат, група, viber", category: "Приложения" },
+  { slug: "zdr-lichen-lekar", question: "Как да си избера личен лекар (джипи)?", answer: "Попълнете формуляр.", tags: "лекар, джипи", category: "Здраве" },
+];
+const IDX = {
+  faqs: [...AI_GUIDES.map(({ slug, question, answer, tags, category }) => ({ slug, question, answer, tags, category })), ...OTHER],
+  services: [], businesses: [], events: [],
+} as unknown as Parameters<typeof rankIndex>[0];
+const urls = (q: string) => rankIndex(IDX, q).map((r) => r.url.replace("/kak-da/", ""));
+
+test("търсене: както го пишат хората, първо е „Как да започна разговор“", () => {
+  for (const q of ["chatgpt", "ChatGPT", "чат джипити", "чатджипити", "чат джи пи ти", "чат гпт", "чат gpt", "джемини", "gemini", "bggpt"]) {
+    assert.equal(urls(q)[0], "ai-parvi-razgovor", `„${q}“ → ${urls(q).slice(0, 3).join(", ")}`);
   }
+  for (const q of ["ai", "изкуствен интелект", "ии"]) assert.match(urls(q)[0], /^ai-/, q);
+});
+
+test("търсене: темата AI не отвлича чужди думи", () => {
+  assert.equal(urls("чат")[0], "app-zaglushi-chat");
+  assert.equal(urls("групов чат")[0], "app-zaglushi-chat");
+  // „джипи“ е личният лекар, а „чат джипити“ — не: двете понятия не се смесват.
+  const gp = buildTermGroups("джипи").flat();
+  assert.ok(gp.includes("лекар") && !gp.includes("изкуствен интелект") && !gp.includes("gemini"));
+  assert.ok(!buildTermGroups("чат джипити").flat().includes("лекар"));
+  // Думи, които само започват с „ai“ — без резултат, за да влязат в неуспешните търсения.
+  for (const q of ["airbnb", "aircash"]) assert.deepEqual(urls(q), [], q);
 });
