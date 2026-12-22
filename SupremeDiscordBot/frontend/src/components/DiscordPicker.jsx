@@ -21,13 +21,13 @@
 //     функция, с която ботът реално отказва (`roleAssignabilityReason`).
 //   • Запазена стойност за изчезнал канал/роля не се губи мълчаливо.
 //   • Всеки видим низ минава през `t()`.
-import { Component, useMemo, useRef, useState, useEffect, useLayoutEffect } from "react";
-import { createPortal } from "react-dom";
+import { useId, useMemo, useRef, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { AlertTriangle, X, ChevronDown, Search } from "./icons";
 import api from "../api";
 import { useT } from "../contexts/I18nContext";
+import HelpTip from "./HelpTip";
 
 const SNOWFLAKE = /^\d{17,20}$/;
 
@@ -105,7 +105,7 @@ export default function DiscordChannelSelect({ kind = "text", value, onChange, e
 
   return (
     <>
-      {/* `ariaLabel` е за местата БЕЗ външен <label htmlFor> — напр. бързият
+      {/* `ariaLabel` е за местата БЕЗ външен label с htmlFor — напр. бързият
           избор на канал до бутона „Публикувай". Без него axe вдига select-name
           (WCAG 4.1.2 / EAA). Не се слага по подразбиране, за да не изяде
           по-конкретния етикет там, където го има. */}
@@ -126,56 +126,6 @@ export default function DiscordChannelSelect({ kind = "text", value, onChange, e
       {chosen && kind === "category" && chosen.canCreate === false && <Warn>{t("picker.cannotCreate")}</Warn>}
     </>
   );
-}
-
-// ─── Падащият списък извън модала: своя кутия + предпазител ─────────────────
-//
-// Собственикът, 15.12.2026: избор на роля в „Екип и тагване“ → „Something went
-// wrong“, `NotFoundError: Failed to execute 'removeChild' on 'Node'`. Рамките на
-// грешката показват точно кое: React трие портала и вика
-// `document.body.removeChild(списъка)`, а списъкът вече НЕ е дете на <body>.
-// Нашият код не мести този възел никъде, а в чист Chromium със същия билд
-// грешката я няма. Значи го мести нещо в браузъра (разширение, което пипа
-// плаващи елементи или полето с фокус). Резултатът беше срив на целия редактор
-// с всичко попълнено. Чуждото разширение не можем да оправим, затова:
-//   1. Порталът е в НАША кутия (`usePortalHost`), закачена за <body>, докато
-//      полето живее. React вади списъка само от нея, а кутията я маха нашият
-//      `remove()`, който не хвърля, където и да е отишла.
-//   2. Ако все пак преместят самия списък, предпазителят (`DropdownBoundary`)
-//      хваща грешката при триенето. Затваря се само списъкът, без редактора.
-// Доказателство в браузър: scripts/mobile-proof.mjs мести списъка като чуждо
-// разширение и проверява, че страницата оцелява.
-
-/** Празна кутия в <body> за портала, жива колкото полето (не колкото списъка). */
-function usePortalHost() {
-  // Създава се веднъж. Закача се в layout ефект при монтиране, а не при отваряне:
-  // autoFocus на търсачката иска списъкът вече да е в документа.
-  const [host] = useState(() => (typeof document === "undefined" ? null : document.createElement("div")));
-  useLayoutEffect(() => {
-    if (!host) return undefined;
-    host.setAttribute("data-picker-host", "");
-    document.body.appendChild(host);
-    return () => host.remove();
-  }, [host]);
-  return host;
-}
-
-/** Предпазител само за падащия списък: грешка в него не сваля страницата. */
-class DropdownBoundary extends Component {
-  constructor(props) {
-    super(props);
-    this.state = { failed: false };
-  }
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch(error) {
-    console.warn("[DiscordPicker] падащият списък е преместен от външен код; затварям го", error);
-    this.props.onFail?.();
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
 }
 
 // ─── Роли ────────────────────────────────────────────────────────────────────
@@ -202,13 +152,33 @@ function RoleDot({ color }) {
  * @param {boolean} multi          няколко роли (чипове) или една
  * @param {string}  value          CSV от ID-та — СЪЩИЯТ формат, който формите
  *                                 вече държат, за да не пипаме логиката на запис
+ * @param {string}  [labelId]      id на видимия надпис на полето (aria-labelledby).
+ *                                 Полето НЕ стои в label-елемент: виж „Защо не label“ долу
+ * @param {string}  [ariaLabel]    за места без видим надпис
  * @param {boolean} [requireAssignable] маркирай ролите, които ботът не може да
  *                                 РАЗДАДЕ (за „изисква роля" това е без значение)
  * @param {boolean} [requireMentionable] маркирай ролите, които ботът НЕ може да
  *                                 тагне с известие (не са „mentionable“ и ботът
  *                                 няма Mention Everyone) — за полетата „тагни при…“
+ *
+ * Собственикът, 15.12.2026: „When I click on add role it waits 1 second and
+ * automatically closes. Fix once and for all the issue with the roles“ (преди това
+ * 3.9.0: срив `removeChild`). В чист Chromium не се възпроизвежда, значи го прави
+ * нещо в браузъра на човека. Правилото оттук: списъкът се затваря САМО от човека —
+ * бутона, избор при една роля, истински клик извън полето или истински Escape.
+ *   • Без портал. Списъкът е в кутията на полето, под бутона, в потока на страницата.
+ *     Външен код няма какво да „премести“ от <body>, а модалът просто скролва.
+ *   • Без предпазител, който затваря при грешка (3.9.1 превърна срива в затваряне).
+ *   • `isTrusted`: синтетичен mousedown/Escape от разширение не е човекът.
+ *   • Защо не label: кликът върху текста на етикета браузърът препраща към ПЪРВИЯ
+ *     бутон вътре — махаше първата роля или затваряше списъка. Надписът е <span id>,
+ *     полето го сочи с aria-labelledby.
+ *   • Неуспешно фоново обновяване на каталога пази заредения списък; текстовото
+ *     поле е само когато списък изобщо няма.
+ *   • На телефон търсачката не вдига клавиатурата сама (тя свива екрана).
+ * Доказателство в браузър: scripts/mobile-proof.mjs, редакторът на форма.
  */
-export function DiscordRoleSelect({ multi = false, value, onChange, id, requireAssignable = true, requireMentionable = false }) {
+export function DiscordRoleSelect({ multi = false, value, onChange, id, labelId, ariaLabel, requireAssignable = true, requireMentionable = false }) {
   const { t } = useT();
   const { data, isLoading, isError } = useGuildDirectory();
   const [open, setOpen] = useState(false);
@@ -216,19 +186,12 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
   const boxRef = useRef(null);
   const btnRef = useRef(null);
   const listRef = useRef(null);
-  // Последният възел на списъка: React нулира listRef ПРЕДИ да го трие, а след
-  // хваната грешка трябва да махнем възела, където и да са го преместили.
-  const lastListRef = useRef(null);
-  const [pos, setPos] = useState(null);
-  const host = usePortalHost();
-  // Нов ключ = нов предпазител след хваната грешка, за да може списъкът да се отвори пак.
-  const [guardKey, setGuardKey] = useState(0);
-  const onDropdownFail = () => {
-    lastListRef.current?.remove();
-    lastListRef.current = null;
-    setOpen(false);
-    setGuardKey((k) => k + 1);
-  };
+  // Името на бутона = надписът на полето + видимият текст („Поддръжка Добави роля“):
+  // WCAG 2.5.3 иска видимият текст да е в името, иначе гласовото управление не го намира.
+  const textId = useId();
+  const srId = useId();
+  // Мишка/тъчпад → търсачката взима фокуса; пръст → не (клавиатурата свива екрана).
+  const finePointer = typeof window !== "undefined" && !!window.matchMedia?.("(pointer: fine)").matches;
 
   const roles = data?.roles;
   const selected = useMemo(
@@ -236,69 +199,36 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
     [value],
   );
 
-  // Клик извън / Esc затварят списъка — иначе на телефон остава да виси.
-  // Списъкът е в ПОРТАЛ (виж по-долу), значи `boxRef.contains` не го покрива —
-  // проверяват се и двете дървета, иначе клик в самия списък го затваря.
   useEffect(() => {
-    if (!open) return;
-    // composedPath, не само e.target: ако списъкът попадне в shadow DOM (пак
-    // чуждо разширение), e.target на ниво документ е „домакинът“ и кликът в
-    // списъка изглеждаше като клик извън него.
-    const within = (el, e) => !!el && (el.contains(e.target) || (e.composedPath?.() || []).includes(el));
+    if (!open) return undefined;
+    const box = boxRef.current;
+    const inside = (e) => !!box && (box.contains(e.target) || (e.composedPath?.() || []).includes(box));
     const onDoc = (e) => {
-      if (within(boxRef.current, e)) return;
-      if (within(listRef.current, e)) return;
+      if (!e.isTrusted) return;
+      if (inside(e)) return;
       setOpen(false);
     };
     // capture + preventDefault: Escape затваря само списъка. Модалът слуша в
     // bubble фаза и пропуска поет клавиш — иначе затваряше целия редактор.
     const onKey = (e) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || !e.isTrusted) return;
       e.preventDefault();
       e.stopPropagation();
       setOpen(false);
+      if (inside(e)) btnRef.current?.focus();
     };
-    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("mousedown", onDoc, true);
     document.addEventListener("keydown", onKey, true);
-    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey, true); };
-  }, [open]);
-
-  // ─── Позициониране през портал ────────────────────────────────────────────
-  // ЗАЩО: списъкът беше `position: absolute` вътре в реда си. Модалът обаче е
-  // `max-h-[90vh] overflow-y-auto` — отвориш ли полето близо до долния ръб,
-  // списъкът се РЕЖЕ от скрол-контейнера и опциите долу не се виждат без
-  // превъртане. Порталът го изнася в <body> с `position: fixed`, значи никой
-  // прародител не може да го отреже; позицията се смята от реалния правоъгълник
-  // на бутона и се обръща НАГОРЕ, когато мястото под него не стига. Следи
-  // scroll (capture — хваща и скрола ВЪТРЕ в модала) и resize. (08.08.2026)
-  useLayoutEffect(() => {
-    if (!open) return;
-    const place = () => {
-      const r = btnRef.current?.getBoundingClientRect();
-      if (!r) return;
-      const below = window.innerHeight - r.bottom;
-      const above = r.top;
-      const up = below < 240 && above > below;
-      const maxH = Math.max(160, Math.min(288, (up ? above : below) - 12));
-      setPos({
-        left: r.left,
-        width: r.width,
-        top: up ? undefined : r.bottom + 4,
-        bottom: up ? window.innerHeight - r.top + 4 : undefined,
-        maxH,
-      });
-    };
-    place();
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
+    // Отвореният списък се показва целият: модалът скролва до него, ако трябва.
+    listRef.current?.scrollIntoView?.({ block: "nearest" });
     return () => {
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
+      document.removeEventListener("mousedown", onDoc, true);
+      document.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
 
-  if (isError || (!isLoading && !roles)) {
-    return <ManualId id={id} multi={multi} value={value} onChange={onChange} />;
+  if (!roles && (isError || !isLoading)) {
+    return <ManualId id={id} multi={multi} value={value} onChange={onChange} ariaLabel={ariaLabel} />;
   }
 
   const byId = (rid) => roles?.find((r) => r.id === rid);
@@ -314,7 +244,7 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
   const shown = (roles || []).filter((r) => !needle || r.name.toLowerCase().includes(needle));
 
   return (
-    <div ref={boxRef} className="relative">
+    <div ref={boxRef} className="relative" translate="no">
       {/* Избраното е ВИНАГИ видимо — това е разликата спрямо `<select multiple>`. */}
       <div className="flex flex-wrap items-center gap-1.5 mb-1.5" aria-live="polite">
         {selected.map((rid) => {
@@ -326,7 +256,7 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
               <span className="truncate">{r ? r.name : t("picker.unknownKept", { id: rid })}</span>
               <button type="button" onClick={() => toggle(rid)}
                       aria-label={t("picker.removeRole", { name: r?.name || rid })}
-                      className="p-1 text-cs-muted hover:text-danger">
+                      className="p-1.5 -my-1 text-cs-muted hover:text-danger">
                 <X className="w-3 h-3" aria-hidden="true" />
               </button>
             </span>
@@ -337,33 +267,32 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
         )}
       </div>
 
+      {!labelId && ariaLabel && <span id={srId} className="sr-only">{ariaLabel}</span>}
       <button type="button" id={id} ref={btnRef} onClick={() => setOpen((o) => !o)} disabled={isLoading}
               aria-expanded={open} aria-haspopup="listbox"
+              aria-labelledby={`${labelId || (ariaLabel ? srId : "")} ${textId}`.trim()}
               className="cs-input flex items-center justify-between gap-2 text-left">
-        <span className="text-cs-muted text-sm">
+        <span id={textId} className="text-cs-muted text-sm">
           {t(multi ? "picker.addRole" : "picker.pickRole")}
         </span>
         <ChevronDown className={`w-4 h-4 flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
 
-      <DropdownBoundary key={guardKey} onFail={onDropdownFail}>
-      {open && pos && host && createPortal(
+      {open && (
         <div
-          ref={(n) => { listRef.current = n; if (n) lastListRef.current = n; }}
-          /* z над .cs-overlay (z-50): списъкът трябва да стои над модала, в
-             който живее полето му. fixed + портал = никой overflow не го реже. */
-          data-picker-portal=""
-          style={{ position: "fixed", left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxH, zIndex: 60 }}
-          className="overflow-y-auto cs-dropdown"
+          ref={listRef}
+          data-picker-list=""
+          className="mt-1.5 max-h-72 overflow-y-auto cs-dropdown"
         >
           <div className="sticky top-0 bg-cs-bg border-b border-cs-border p-2">
             <div className="relative">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-cs-dim" aria-hidden="true" />
-              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)}
+              <input autoFocus={finePointer} value={q} onChange={(e) => setQ(e.target.value)}
+                     aria-label={t("picker.searchRole")}
                      className="cs-input !py-2 pl-8 text-sm" placeholder={t("picker.searchRole")} />
             </div>
           </div>
-          <ul role="listbox" aria-multiselectable={multi}>
+          <ul role="listbox" aria-multiselectable={multi} aria-labelledby={labelId || undefined}>
             {shown.length === 0 && <li className="px-3 py-3 text-xs text-cs-dim">{t("picker.noMatch")}</li>}
             {shown.map((r) => {
               const on = selected.includes(r.id);
@@ -382,10 +311,8 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
               );
             })}
           </ul>
-        </div>,
-        host,
+        </div>
       )}
-      </DropdownBoundary>
 
       {/* Обобщено предупреждение под полето — избраното вече е направено, но
           човекът трябва да види ЗАЩО няма да сработи, преди да натисне „Запази". */}
@@ -395,6 +322,22 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
       {selected.some((rid) => silent(byId(rid))) && (
         <Warn>{t("picker.someUnmentionable")}</Warn>
       )}
+    </div>
+  );
+}
+
+/**
+ * Поле с роли и видим надпис. НЕ е label-елемент: кликът върху текста на етикета браузърът
+ * препраща към първия бутон вътре (махаше първата роля). Надписът е <span id>, а
+ * изборът го сочи с aria-labelledby. `children` — подсказка/бележка под полето.
+ */
+export function RoleField({ label, help, className = "block", children, ...props }) {
+  const labelId = useId();
+  return (
+    <div className={className}>
+      <span id={labelId} className="cs-label">{label}{help && <HelpTip k={help} />}</span>
+      <DiscordRoleSelect {...props} labelId={labelId} />
+      {children}
     </div>
   );
 }

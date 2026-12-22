@@ -50,7 +50,7 @@ describe("дефиниция", () => {
   });
 });
 
-function fakeInteraction(sub, { click } = {}) {
+function fakeInteraction(sub, { click, clicker } = {}) {
   const i = {
     id: "int1",
     guildId: "g1",
@@ -61,7 +61,7 @@ function fakeInteraction(sub, { click } = {}) {
     fetchReply: vi.fn(async () => ({
       awaitMessageComponent: vi.fn(async ({ filter }) => {
         if (!click) throw new Error("timeout");
-        const btn = { user: i.user, customId: click(i), update: vi.fn(async (b) => b), deferUpdate: vi.fn(async () => {}) };
+        const btn = { user: clicker || i.user, customId: click(i), update: vi.fn(async (b) => b), deferUpdate: vi.fn(async () => {}) };
         if (!filter(btn)) throw new Error("filtered");
         return btn;
       }),
@@ -81,8 +81,58 @@ describe("изпълнение", () => {
     expect(JSON.stringify(body)).toContain("info@carbonstealth.eu");
   });
 
+  // Финално ревю на 3.17.0: KD1 (Дискорджията) — броенето чете споменаването в канала за
+  // броене, затова „текстът никога не се чете“ беше невярно. PR9 (Правния) — таблото трие
+  // само профила (identity); двата бутона са в /privacy delete; пълното копие е експортът.
+  it("info казва истината: обикновените съобщения не се четат, споменаването в канала за броене — да", async () => {
+    apiGet.mockResolvedValue({ data: { registered: false, counts: {} } });
+    const i = fakeInteraction("info");
+    await privacy.execute(i);
+    const text = JSON.stringify(i.editReply.mock.calls[0][0]);
+    expect(text).not.toMatch(/Message text is never read/);
+    expect(text).toMatch(/Ordinary messages are never read for the game/);
+    expect(text).toMatch(/mentions the bot in the counting channel/);
+  });
+
+  it("info не приписва двата бутона на таблото и сочи експорта за пълно копие", async () => {
+    apiGet.mockResolvedValue({ data: { registered: true, counts: {} } });
+    const i = fakeInteraction("info");
+    await privacy.execute(i);
+    const text = JSON.stringify(i.editReply.mock.calls[0][0]);
+    expect(text).not.toMatch(/dashboard \(Privacy settings\)\. It offers two buttons/);
+    expect(text).toMatch(/`\/privacy delete` here offers two buttons/);
+    expect(text).toMatch(/identity only/);
+    expect(text).toMatch(/Export your data/);
+  });
+
+  // LG1 (финално ревю на 3.17.0, Правния): списъкът за разпределяне по ред се трие при
+  // /privacy delete — затова info го показва и го назовава в описанието.
+  it("info показва в колко списъка за разпределяне по ред е човекът", async () => {
+    apiGet.mockResolvedValue({ data: { registered: true, counts: { roundRobinLists: 2 } } });
+    const i = fakeInteraction("info");
+    await privacy.execute(i);
+    const embed = i.editReply.mock.calls[0][0].embeds[0].toJSON();
+    const field = embed.fields.find((f) => /round-robin/i.test(f.name));
+    expect(field?.value).toBe("2");
+    expect(embed.description).toMatch(/round-robin/i);
+    expect(embed.description.length).toBeLessThanOrEqual(4096);
+    expect(embed.fields.length).toBeLessThanOrEqual(25);
+  });
+
   it("delete без потвърждение (timeout) не трие", async () => {
     const i = fakeInteraction("delete");
+    await privacy.execute(i);
+    expect(apiPost).not.toHaveBeenCalled();
+    expect(JSON.stringify(i.editReply.mock.calls.at(-1)[0])).toContain("nothing was deleted");
+  });
+
+  // 3.17.1 (Изпитателят, izpitatelya-4): бутонът носи id-то на собственика в customId, затова
+  // филтърът по потребител е единствената защита. Чужд клик върху същия бутон не трие нищо.
+  it("delete: чужд потребител, натиснал „Yes, delete“ на собственика, не трие нищо", async () => {
+    const i = fakeInteraction("delete", {
+      click: (x) => `privacy:erase:${x.user.id}:${x.id}`,
+      clicker: { id: "999999999999999999" },
+    });
     await privacy.execute(i);
     expect(apiPost).not.toHaveBeenCalled();
     expect(JSON.stringify(i.editReply.mock.calls.at(-1)[0])).toContain("nothing was deleted");
@@ -96,7 +146,7 @@ describe("изпълнение", () => {
     apiPost.mockResolvedValue({ data: { ok: true, registered: false, counts: { messageTags: 3, roleSnapshots: 1, verificationAttempts: 0, memberships: 2 } } });
     i = fakeInteraction("delete", { click: (x) => `privacy:erase:${x.user.id}:${x.id}` });
     await privacy.execute(i);
-    expect(apiPost).toHaveBeenCalledWith("/bot/dsr/erase", { userId: "123456789012345678", guildId: "g1" });
+    expect(apiPost).toHaveBeenCalledWith("/bot/dsr/erase", { userId: "123456789012345678", guildId: "g1", scope: "identity" });
     expect(JSON.stringify(i.editReply.mock.calls.at(-1)[0])).toContain("✅ Done");
   });
 
@@ -119,6 +169,41 @@ describe("изпълнение", () => {
     i.user.id = "666666666666666666";
     await privacy.execute(i);
     expect(JSON.stringify(i.editReply.mock.calls.at(-1)[0])).toContain("just processed");
+  });
+
+  // 3.18.0 · LG5 (финално ревю, Правния): изтриването унищожава белия бот на притежаваните
+  // сървъри (dsr.js, К16.2) — таблото го казва, ботът мълчеше преди необратимото действие.
+  // KD: платежните записи — дословно изречението от политиката (поне 7 години, Agency → Stripe).
+  it("delete: предупреждението казва, че белият бот на притежаваните сървъри спира, и как се пазят платежните записи", async () => {
+    const i = fakeInteraction("delete"); // без клик → нищо не се трие; гледаме само предупреждението
+    i.user.id = "111111111111111110"; // свеж човек — 123… вече е в охлаждане от теста по-горе
+    await privacy.execute(i);
+    const desc = i.editReply.mock.calls[0][0].embeds[0].toJSON().description;
+    expect(desc).toContain("For servers you own, it also erases the custom bot token, name and avatar — the white-label bot stops.");
+    expect(desc).toContain("Billing records are not deleted automatically: we keep them for at least 7 years, as accounting law requires. For former Agency plans, the invoices are kept in our Stripe account, not in Supreme's database.");
+    expect(desc).not.toMatch(/Payment records are kept as the law requires/);
+    expect(desc.length).toBeLessThanOrEqual(4096);
+    expect(apiPost).not.toHaveBeenCalled();
+  });
+
+  it("delete: отговорът показва колко бели бота са изтрити (counts.ownedCustomBots от backend-а)", async () => {
+    apiPost.mockResolvedValue({ data: { ok: true, registered: true, scope: "identity", counts: { messageTags: 0, ownedCustomBots: 2 } } });
+    const i = fakeInteraction("delete", { click: (x) => `privacy:erase:${x.user.id}:${x.id}` });
+    i.user.id = "888888888888888888"; // друг човек — охлаждането е по потребител
+    await privacy.execute(i);
+    const reply = i.editReply.mock.calls.at(-1)[0];
+    expect(reply.content).toMatch(/custom bots: 2\b/);
+    expect(reply.content.length).toBeLessThanOrEqual(2000);
+  });
+
+  it("delete: без поле ownedCustomBots (стар backend) пише 0, не „undefined“", async () => {
+    apiPost.mockResolvedValue({ data: { ok: true, registered: false, counts: {} } });
+    const i = fakeInteraction("delete", { click: (x) => `privacy:erase:${x.user.id}:${x.id}` });
+    i.user.id = "999999999999999990";
+    await privacy.execute(i);
+    const reply = i.editReply.mock.calls.at(-1)[0];
+    expect(reply.content).toMatch(/custom bots: 0\b/);
+    expect(reply.content).not.toMatch(/undefined/);
   });
 
   it("активен абонамент → обяснение, не грешка", async () => {

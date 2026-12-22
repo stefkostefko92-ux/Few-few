@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the trilingual CASE STUDIES section (it/en/bg).
 
-Hub + 4 case-study pages x 3 languages, written natively per language, plus a
+Hub + 5 case-study pages x 3 languages, written natively per language, plus a
 dedicated sitemap. Self-contained static HTML, no build step. Uses only the
 true project facts below (scope + technology) — no invented metrics, clients or
 revenue numbers.
@@ -14,7 +14,7 @@ Outputs:
 
 Run from repo root: python3 scripts/generate-casestudies.py
 """
-import os, html, json
+import os, html, json, re
 
 BASE = "https://carbonstealth.eu"
 DATE = "2026-07-17"
@@ -37,7 +37,7 @@ L = {
    ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>Tutti i diritti riservati &middot; <a href="/privacy/">Privacy</a> &middot; <a href="/cookie/">Cookie</a> &middot; <a href="/termini/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/prezzi/">Prezzi</a> &middot; <a href="/portfolio/">Portfolio</a> &middot; <a href="/settori/">Settori</a> &middot; <a href="/geo/">Città</a> &middot; <a href="/servizi-locali/">Servizi locali</a> &middot; <a href="/blog/">Blog</a> &middot; <a href="/glossario/">Glossario</a> &middot; <a href="/confronti/">Confronti</a> &middot; <a href="/case-study/">Case study</a> &middot; <a href="/strumenti/">Strumenti</a></p></div>',
    home="/", contact="/contatti/", cta="RICHIEDI UN PREVENTIVO GRATUITO",
    faq_h2="Domande frequenti", tag="// CASE STUDY", hub_tag="// CASE STUDIES",
-   live_label="Visita il progetto live"),
+   live_label="Visita il progetto live", login_label="Pagina di accesso"),
  "en": dict(
    prefix="/en", og="og/og-casestudy-en.png", locale="en_US",
    base="/en/case-studies/", section_name="Case Studies",
@@ -45,7 +45,7 @@ L = {
    ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>All rights reserved &middot; <a href="/en/privacy/">Privacy</a> &middot; <a href="/en/cookie/">Cookie</a> &middot; <a href="/en/terms/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/en/pricing/">Pricing</a> &middot; <a href="/en/portfolio/">Portfolio</a> &middot; <a href="/en/industries/">Industries</a> &middot; <a href="/en/geo/">Cities</a> &middot; <a href="/en/local-services/">Local services</a> &middot; <a href="/en/blog/">Blog</a> &middot; <a href="/en/glossary/">Glossary</a> &middot; <a href="/en/comparisons/">Comparisons</a> &middot; <a href="/en/case-studies/">Case studies</a> &middot; <a href="/en/tools/">Tools</a></p></div>',
    home="/en/", contact="/en/contact/", cta="REQUEST A FREE QUOTE",
    faq_h2="Frequently asked questions", tag="// CASE STUDY", hub_tag="// CASE STUDIES",
-   live_label="Visit the live project"),
+   live_label="Visit the live project", login_label="Sign-in page"),
  "bg": dict(
    prefix="/bg", og="og/og-casestudy-bg.png", locale="bg_BG",
    base="/bg/keys-studii/", section_name="Кейс студии",
@@ -53,7 +53,7 @@ L = {
    ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>Всички права запазени &middot; <a href="/bg/privacy/">Privacy</a> &middot; <a href="/bg/cookie/">Cookie</a> &middot; <a href="/bg/usloviya/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/bg/ceni/">Цени</a> &middot; <a href="/bg/portfolio/">Портфолио</a> &middot; <a href="/bg/branshove/">Браншове</a> &middot; <a href="/bg/geo/">Градове</a> &middot; <a href="/bg/uslugi-lokalni/">Услуги по градове</a> &middot; <a href="/bg/blog/">Блог</a> &middot; <a href="/bg/rechnik/">Речник</a> &middot; <a href="/bg/sravneniya/">Сравнения</a> &middot; <a href="/bg/keys-studii/">Кейс стъдита</a> &middot; <a href="/bg/instrumenti/">Инструменти</a></p></div>',
    home="/bg/", contact="/bg/kontakti/", cta="ЗАЯВИ БЕЗПЛАТНА ОФЕРТА",
    faq_h2="Често задавани въпроси", tag="// КЕЙС СТУДИЯ", hub_tag="// КЕЙС СТУДИИ",
-   live_label="Разгледай проекта на живо"),
+   live_label="Разгледай проекта на живо", login_label="Страница за вход"),
 }
 
 # ── Projects (true facts only; native prose per language) ────────
@@ -368,27 +368,124 @@ dict(slug="treti-mart", name="Treti Mart", section="Marketplace & E-commerce",
     ("Можете ли да изградите маркетплейс или платформа с плащания?", "Да. Изграждаме маркетплейси и платформи с много потребители изцяло — от бекенд логиката до интеграцията на онлайн плащания. Разкажете ни идеята си."),
    ]),
  )),
+# ════════════════════════════════════════════════════════════════
+# 5 · CHATCHAT — AI техническа поддръжка. Фактите са от chatchat/ (README, src/safety/gate.ts, src/config.ts:
+#     EU_REGION). Без име на производител или клиент и без числа за точност: продуктът сам ги обявява за
+#     „изисква експертна оценка“.
+# ════════════════════════════════════════════════════════════════
+dict(slug="chatchat", name="ChatChat", section="Artificial Intelligence", date="2026-12-21",
+     live="https://chatchat.carbonstealth.eu", login=True,
+     tech=["Claude", "Node.js", "TypeScript", "PostgreSQL", "pgvector"],
+ lang=dict(
+  it=dict(
+   title="ChatChat — Supporto Tecnico con AI | Carbon Stealth",
+   desc="Case study: AI per il supporto tecnico sui quadri di manovra degli ascensori. Risposte solo dai manuali, con la fonte, e un filtro di sicurezza prima del tecnico.",
+   card="AI per il supporto tecnico sui quadri di manovra: risposte solo dai manuali, con la fonte e un filtro di sicurezza.",
+   body="""<h2>Panoramica</h2>
+<p><strong>ChatChat</strong> è una piattaforma di supporto tecnico per i quadri di manovra degli ascensori. Il tecnico descrive il guasto — codice di errore, fase, sintomi — e riceve una diagnosi costruita solo sui documenti caricati, con il riferimento alla pagina da cui arriva ogni passo. È un nostro prodotto, dall'analisi al codice: l'accesso è riservato, per questo il link porta alla pagina di login.</p>
+<h2>La sfida</h2>
+<p>Un modello linguistico risponde sempre, anche quando non sa. Davanti a un quadro di manovra questo non è accettabile: un passo inventato può costare una giornata di lavoro o mettere in pericolo una persona. In più la risposta giusta dipende dal modello del quadro, dalla revisione dell'hardware e dalla versione del firmware: la procedura corretta per una versione può essere sbagliata per la successiva.</p>
+<h2>La soluzione</h2>
+<ul>
+<li><strong>Prima si cerca, poi si risponde.</strong> La domanda passa da una ricerca sui codici di errore, sul testo e sul significato, limitata ai documenti validi per quel quadro.</li>
+<li><strong>Senza fonti, il modello non viene chiamato.</strong> Se la ricerca non trova nulla, il modello non viene nemmeno chiamato: il tecnico legge "non determinato", vede quali dati mancano e può aprire un ticket.</li>
+<li><strong>Claude propone, un filtro decide.</strong> Dopo il modello c'è un controllo fatto di regole fisse, progettato per eliminare i passi senza una fonte verificabile e quelli che toccano la sicurezza senza una procedura approvata, anche se l'AI li ha proposti.</li>
+<li><strong>La responsabilità resta alle persone.</strong> I documenti entrano come bozze e li pubblica un responsabile. Un caso risolto può diventare una proposta di nuova conoscenza, mai una modifica automatica.</li>
+</ul>
+<h2>Sicurezza e dati</h2>
+<p>Claude viene usato tramite Google Vertex AI, e la configurazione accetta solo regioni dell'Unione europea. Ogni azienda vede solo i propri dati, con una separazione imposta anche dal database. I file sono cifrati e passano dall'antivirus prima di essere accettati; dai log vengono tolti i dati personali prima che arrivino al modello.</p>
+<h2>Stack tecnologico</h2>
+<ul class="stack"><li>Claude (Vertex AI, UE)</li><li>Node.js</li><li>TypeScript</li><li>PostgreSQL</li><li>pgvector</li><li>Redis</li></ul>
+<h2>Il risultato</h2>
+<p>La piattaforma è online e funziona in italiano e in inglese, dal computer e dal telefono. Il codice è coperto da oltre 600 test automatici; una parte prova di proposito a far passare istruzioni pericolose attraverso il filtro. Non pubblichiamo percentuali di risposte corrette: quel numero va misurato da un tecnico esperto sui documenti di ciascuna azienda.</p>
+<h2>Cosa possiamo fare per te</h2>
+<p>Lo stesso schema — ricerca nei vostri documenti, risposta con la fonte, regole fisse prima dell'utente — vale per manuali, procedure interne, garanzie e assistenza clienti. Come lavoriamo con l'AI è spiegato in <a href="/soluzioni/intelligenza-artificiale/">Intelligenza artificiale e sicurezza informatica</a>; gli altri sistemi per il settore sono in <a href="/settori/ascensori/">software per aziende ascensoristiche</a>.</p>""",
+   faqs=[
+    ("L'AI può inventare una risposta?", "Il modello può sbagliare, per questo non decide da solo. Se la ricerca non trova documenti adatti il modello non viene chiamato, e un controllo a regole fisse elimina i passi senza una fonte verificabile. Il tecnico vede sempre da quale documento arriva la risposta."),
+    ("I nostri documenti escono dall'Unione europea?", "In questo progetto no: Claude viene usato tramite Google Vertex AI e la configurazione accetta solo regioni dell'UE."),
+    ("Funziona anche fuori dal settore ascensori?", "Sì, lo schema è lo stesso ovunque ci siano manuali e procedure. Cambiano i documenti, le regole di sicurezza e i ruoli."),
+    ("Quanto costa un sistema simile?", "Dipende dalla quantità di documenti, dai ruoli e dalle integrazioni. Il preventivo è gratuito."),
+   ]),
+  en=dict(
+   title="ChatChat — AI Technical Support | Carbon Stealth",
+   desc="Case study: AI technical support for lift control panels. Answers only from the manuals, with the source shown, and a safety filter before the technician.",
+   card="AI technical support for lift control panels: answers only from the manuals, with sources and a safety filter.",
+   body="""<h2>Overview</h2>
+<p><strong>ChatChat</strong> is a technical support platform for lift control panels. The technician describes the fault — error code, phase, symptoms — and gets a diagnosis built only from the uploaded documents, with a reference to the page each step comes from. It is our own product, from analysis to code: access is restricted, so the link opens the sign-in page.</p>
+<h2>The challenge</h2>
+<p>A language model always answers, even when it does not know. In front of a lift control panel that is not acceptable: an invented step can cost a day of work or put someone in danger. The right answer also depends on the panel model, the hardware revision and the firmware version: the correct procedure for one version can be wrong for the next.</p>
+<h2>The solution</h2>
+<ul>
+<li><strong>Search first, answer second.</strong> The question goes through a search by error code, by text and by meaning, limited to the documents valid for that panel.</li>
+<li><strong>No sources, no call to the model.</strong> If the search finds nothing, the model is not even called: the technician reads "not determined", sees which data is missing and can open a ticket.</li>
+<li><strong>Claude proposes, a filter decides.</strong> After the model comes a check made of fixed rules, designed to remove steps without a verifiable source and safety-related steps without an approved procedure, even if the AI proposed them.</li>
+<li><strong>People stay responsible.</strong> Documents enter as drafts and a person in charge publishes them. A solved case can become a proposal for new knowledge, never an automatic change.</li>
+</ul>
+<h2>Security and data</h2>
+<p>Claude is used through Google Vertex AI, and the configuration accepts European Union regions only. Each company sees only its own data, with a separation the database enforces as well. Files are encrypted and go through an antivirus before they are accepted; personal data is removed from logs before they reach the model.</p>
+<h2>Tech stack</h2>
+<ul class="stack"><li>Claude (Vertex AI, EU)</li><li>Node.js</li><li>TypeScript</li><li>PostgreSQL</li><li>pgvector</li><li>Redis</li></ul>
+<h2>The result</h2>
+<p>The platform is online and works in Italian and English, on a computer and on a phone. The code is covered by more than 600 automated tests; some of them deliberately try to get dangerous instructions past the filter. We publish no percentage of correct answers: that number has to be measured by an experienced technician on each company's own documents.</p>
+<h2>What we can do for you</h2>
+<p>The same pattern — search in your documents, an answer with its source, fixed rules before the user — works for manuals, internal procedures, warranties and customer support. How we work with AI is explained in <a href="/en/solutions/artificial-intelligence/">Artificial intelligence and cybersecurity</a>; our other systems for the sector are in <a href="/en/industries/ascensori/">software for lift companies</a>.</p>""",
+   faqs=[
+    ("Can the AI invent an answer?", "The model can be wrong, which is why it does not decide on its own. If the search finds no suitable documents the model is not called, and a check with fixed rules removes steps without a verifiable source. The technician always sees which document the answer comes from."),
+    ("Do our documents leave the European Union?", "In this project they do not: Claude is used through Google Vertex AI and the configuration accepts EU regions only."),
+    ("Does it work outside the lift sector?", "Yes, the pattern is the same wherever there are manuals and procedures. The documents, the safety rules and the roles change."),
+    ("How much does a system like this cost?", "It depends on the amount of documents, the roles and the integrations. The quote is free."),
+   ]),
+  bg=dict(
+   title="ChatChat — Техническа поддръжка с AI | Carbon Stealth",
+   desc="Кейс студия: AI техническа поддръжка за табла за управление на асансьори. Отговори само от ръководствата, с източник, и филтър за безопасност преди техника.",
+   card="AI техническа поддръжка за асансьорни табла: отговори само от ръководствата, с източник и филтър за безопасност.",
+   body="""<h2>Общ преглед</h2>
+<p><strong>ChatChat</strong> е платформа за техническа поддръжка на табла за управление на асансьори. Техникът описва повредата — код за грешка, фаза, симптоми — и получава диагноза само от качените документи, с препратка към страницата, от която идва всяка стъпка. Продуктът е наш, от анализа до кода: достъпът е ограничен, затова връзката води до страницата за вход.</p>
+<h2>Предизвикателството</h2>
+<p>Езиковият модел винаги отговаря, дори когато не знае. Пред асансьорно табло това е недопустимо: измислена стъпка може да струва цял работен ден или да изложи човек на опасност. Освен това верният отговор зависи от модела на таблото, ревизията на хардуера и версията на фърмуера: правилната процедура за една версия може да е грешна за следващата.</p>
+<h2>Решението</h2>
+<ul>
+<li><strong>Първо търсене, после отговор.</strong> Въпросът минава през търсене по код за грешка, по текст и по смисъл, само в документите, които важат за това табло.</li>
+<li><strong>Без източник моделът не се вика.</strong> Ако търсенето не намери нищо: техникът вижда „не е определено“, вижда какви данни липсват и може да отвори тикет.</li>
+<li><strong>Claude предлага, филтър решава.</strong> След модела има проверка с твърди правила: направена е да маха стъпките без проверим източник и тези по безопасността без одобрена процедура, дори изкуственият интелект да ги е предложил.</li>
+<li><strong>Отговорността остава у хората.</strong> Документите влизат като чернови и ги публикува отговорник. Решен случай може да стане предложение за ново знание, никога автоматична промяна.</li>
+</ul>
+<h2>Сигурност и данни</h2>
+<p>Claude се ползва през Google Vertex AI, а настройката приема само региони в Европейския съюз. Всяка фирма вижда само своите данни, като разделянето се налага и от самата база. Файловете са криптирани и минават през антивирусна проверка, преди да бъдат приети; личните данни се махат от логовете, преди те да стигнат до модела.</p>
+<h2>Технологичен стек</h2>
+<ul class="stack"><li>Claude (Vertex AI, ЕС)</li><li>Node.js</li><li>TypeScript</li><li>PostgreSQL</li><li>pgvector</li><li>Redis</li></ul>
+<h2>Резултатът</h2>
+<p>Платформата е онлайн и работи на италиански и английски, на компютър и на телефон. Кодът е покрит с над 600 автоматични теста; част от тях нарочно се опитват да прокарат опасни указания през филтъра. Не обявяваме процент верни отговори: това число трябва да се измери от опитен техник върху документите на всяка фирма.</p>
+<h2>Какво можем да направим за вас</h2>
+<p>Същата схема — търсене във вашите документи, отговор с източник, твърди правила преди потребителя — работи за ръководства, вътрешни процедури, гаранции и обслужване на клиенти. Как работим с AI е описано в <a href="/bg/resheniya/izkustven-intelekt/">Изкуствен интелект и киберсигурност</a>; другите ни системи за бранша са в <a href="/bg/branshove/ascensori/">софтуер за асансьорни фирми</a>.</p>""",
+   faqs=[
+    ("Може ли изкуственият интелект да си измисли отговор?", "Моделът може да сгреши, затова не решава сам. Ако търсенето не намери подходящи документи, моделът не се вика, а проверка с твърди правила маха стъпките без проверим източник. Техникът винаги вижда от кой документ идва отговорът."),
+    ("Излизат ли документите ни от Европейския съюз?", "В този проект не: Claude се ползва през Google Vertex AI и настройката приема само региони в ЕС."),
+    ("Работи ли извън асансьорния бранш?", "Да, схемата е същата навсякъде, където има ръководства и процедури. Сменят се документите, правилата за безопасност и ролите."),
+    ("Колко струва подобна система?", "Зависи от обема на документите, ролите и интеграциите. Офертата е безплатна."),
+   ]),
+ )),
 ]
 
 # ── Hub content per language ─────────────────────────────────────
 HUB = {
  "it": dict(
    title="Case Studies — Progetti Reali | Carbon Stealth",
-   desc="Case study: progetti reali di Carbon Stealth. Un MMO per browser, un ERP su misura, un sito scolastico multilingua e un marketplace con pagamenti sicuri.",
+   desc="Case study: progetti reali di Carbon Stealth. Un MMO per browser, un ERP su misura, un sito scolastico, un marketplace e un supporto tecnico con AI.",
    h1="Case Studies",
-   intro="""<p>Questi sono <strong>progetti reali</strong> che abbiamo progettato e costruito da zero. Ogni case study racconta il problema affrontato, la soluzione tecnica adottata e il risultato online — con lo stack completo e un link al progetto live. Dai un MMO real-time a un ERP gestionale, dal sito istituzionale di una scuola a un marketplace con pagamenti sicuri: coprono l'intero spettro di ciò che sappiamo fare.</p>""",
+   intro="""<p>Questi sono <strong>progetti reali</strong> che abbiamo progettato e costruito da zero. Ogni case study racconta il problema affrontato, la soluzione tecnica adottata e il risultato online — con lo stack completo e un link al progetto live. Dai un MMO real-time a un ERP gestionale, dal sito istituzionale di una scuola a un marketplace con pagamenti sicuri, fino a un supporto tecnico con intelligenza artificiale.</p>""",
    cta_p="""<p>Vuoi un progetto come questi? <a href="/contatti/">Raccontaci la tua idea</a> e ti diciamo come possiamo realizzarla.</p>"""),
  "en": dict(
    title="Case Studies — Real Projects | Carbon Stealth",
-   desc="Our case studies: real projects built by Carbon Stealth. A browser MMO, a custom ERP, a multilingual school website and a marketplace with secure payments.",
+   desc="Our case studies: real projects built by Carbon Stealth. A browser MMO, a custom ERP, a school website, a marketplace and AI technical support.",
    h1="Case Studies",
-   intro="""<p>These are <strong>real projects</strong> we designed and built from scratch. Each case study covers the problem we tackled, the technical solution we chose and the live result — with the full stack and a link to the running project. From a real-time MMO to a business ERP, from a school's institutional site to a marketplace with secure payments: they span the full range of what we do.</p>""",
+   intro="""<p>These are <strong>real projects</strong> we designed and built from scratch. Each case study covers the problem we tackled, the technical solution we chose and the live result — with the full stack and a link to the running project. From a real-time MMO to a business ERP, from a school's institutional site to a marketplace with secure payments and technical support with artificial intelligence.</p>""",
    cta_p="""<p>Want a project like these? <a href="/en/contact/">Tell us your idea</a> and we'll show you how we can build it.</p>"""),
  "bg": dict(
    title="Кейс Студии — Реални Проекти | Carbon Stealth",
-   desc="Нашите кейс студии: реални проекти, изградени от Carbon Stealth. Браузър MMO, ERP по поръчка, многоезичен училищен сайт и маркетплейс със сигурни плащания.",
+   desc="Нашите кейс студии: реални проекти, изградени от Carbon Stealth. Браузър MMO, ERP по поръчка, училищен сайт, маркетплейс и техническа поддръжка с AI.",
    h1="Кейс студии",
-   intro="""<p>Това са <strong>реални проекти</strong>, които проектирахме и изградихме от нулата. Всяка кейс студия описва проблема, който решихме, техническото решение, което избрахме, и резултата на живо — с пълния стек и връзка към работещия проект. От real-time MMO до бизнес ERP, от институционален сайт на училище до маркетплейс със сигурни плащания: покриват целия спектър на това, което правим.</p>""",
+   intro="""<p>Това са <strong>реални проекти</strong>, които проектирахме и изградихме от нулата. Всяка кейс студия описва проблема, който решихме, техническото решение, което избрахме, и резултата на живо — с пълния стек и връзка към работещия проект. От real-time MMO до бизнес ERP, от институционален сайт на училище до маркетплейс със сигурни плащания и техническа поддръжка с изкуствен интелект.</p>""",
    cta_p="""<p>Искате проект като тези? <a href="/bg/kontakti/">Разкажете ни идеята си</a> и ще ви покажем как можем да я реализираме.</p>"""),
 }
 
@@ -447,13 +544,16 @@ def publisher_block():
     return {"@type": "Organization", "name": "Carbon Stealth VCC",
             "logo": {"@type": "ImageObject", "url": "https://carbonstealth.eu/logo.png", "width": 1373, "height": 585}}
 
+def iso(project):
+    return project["date"] + "T09:00:00+02:00" if "date" in project else DATE_ISO
+
 def jsonld_page(lang, project, canon, title, desc):
     s = L[lang]
     faqs = project["lang"][lang]["faqs"]
     graph = {"@context": "https://schema.org", "@graph": [
         {"@type": "Article", "@id": f"{canon}#article", "headline": title,
          "description": desc, "image": f"{BASE}/{s['og']}",
-         "datePublished": DATE_ISO, "dateModified": DATE_ISO,
+         "datePublished": iso(project), "dateModified": iso(project),
          "author": author_block(), "publisher": publisher_block(),
          "mainEntityOfPage": {"@type": "WebPage", "@id": canon},
          "articleSection": project["section"], "inLanguage": lang},
@@ -504,7 +604,7 @@ def render_page(lang, project):
         + "\n</head><body>"
         + s["nav"]
         + f'<div class="hero-s"><div class="w"><div class="tag">{s["tag"]}</div><h1>{esc(h1)}</h1>'
-        + f'<a class="live" href="{live}" target="_blank" rel="noopener">{s["live_label"]}: {esc(live.split("//")[1])} &rarr;</a></div></div>'
+        + f'<a class="live" href="{live}" target="_blank" rel="noopener">{s["login_label" if project.get("login") else "live_label"]}: {esc(live.split("//")[1])} &rarr;</a></div></div>'
         + '<div class="w">'
         + c["body"]
         + f'<h2>{s["faq_h2"]}</h2>{faq_html}'
@@ -553,6 +653,11 @@ def dir_for(lang):
     return os.path.join("public", L[lang]["base"].strip("/"))
 
 def write_sitemap():
+    path, old = os.path.join("public", "sitemap-casestudies.xml"), {}
+    if os.path.exists(path):
+        old = dict(re.findall(r"<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>", open(path, encoding="utf-8").read()))
+    new = max([p["date"] for p in PROJECTS if "date" in p] + [DATE])
+    dates = {f"{BASE}{L[l]['base']}{p['slug']}/": p.get("date", DATE) for l in L for p in PROJECTS}
     urls = []
     for lang in ("it", "en", "bg"):
         base = f"{BASE}{L[lang]['base']}"
@@ -562,9 +667,9 @@ def write_sitemap():
     body = ['<?xml version="1.0" encoding="UTF-8"?>',
             '<urlset xmlns="http://www.sitemap.org/schemas/sitemap/0.9">'.replace("sitemap.org", "sitemaps.org")]
     for u in urls:
-        body.append(f"  <url><loc>{u}</loc><lastmod>{DATE}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>")
+        body.append(f"  <url><loc>{u}</loc><lastmod>{max(old.get(u, ''), dates.get(u, new))}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>")
     body.append("</urlset>\n")
-    write(os.path.join("public", "sitemap-casestudies.xml"), "\n".join(body))
+    write(path, "\n".join(body))
     return len(urls)
 
 def main():

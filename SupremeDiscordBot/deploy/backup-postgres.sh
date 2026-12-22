@@ -58,6 +58,19 @@ perm="$(stat -c '%a' "$PASSPHRASE_FILE" 2>/dev/null || echo '?')"
 mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"
 mkdir -p "$BACKUP_DIR"; chmod 700 "$BACKUP_DIR"
 
+# ── Снимки преди деплой и преди restore: задържане RETENTION_DAYS ─────────────
+# (deploy/autodeploy.sh → pre-deploy-*, restore-postgres.sh → pre-restore-*). Тече
+# ПРЕДИ дъмпа и НЕ зависи от успеха му: снимките не са застраховката на дневния
+# бекъп, а провал на дъмпа не е причина да живеят над срока. Важи и за явните
+# *.dump отпреди криптирането. -mmin, не -mtime: -mtime +N пази до N+1 дни.
+for kind in pre-deploy pre-restore; do
+  pre_n="$(find "$BACKUP_DIR" -maxdepth 1 -type f \( -name "$kind-*.dump.gpg" -o -name "$kind-*.dump" \) -mmin +$((RETENTION_DAYS * 1440)) | wc -l)"
+  find "$BACKUP_DIR" -maxdepth 1 -type f \( -name "$kind-*.dump.gpg" -o -name "$kind-*.dump" \) -mmin +$((RETENTION_DAYS * 1440)) -delete
+  log "Снимки $kind (>${RETENTION_DAYS} дни): изтрити $pre_n."
+  # Недовършен .partial от прекъснат деплой/restore (криптиран, но безполезен) — след ден.
+  find "$BACKUP_DIR" -maxdepth 1 -type f -name ".$kind-*.dump.gpg.partial" -mmin +1440 -delete
+done
+
 # ── Как достигаме до базата: compose (основно) или docker exec (резервно) ────
 # Резервният път пази бекъпа жив, ако compose директорията липсва (напр. по време
 # на деплой) — контейнерът има фиксирано име в docker-compose.yml.
@@ -153,9 +166,11 @@ if [ -n "$OFFSITE_CMD" ]; then
 fi
 
 # ── Ротация: чак СЛЕД доказано успешен нов бекъп ─────────────────────────────
-old_n="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg' -mtime +"$RETENTION_DAYS" | wc -l)"
-find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg' -mtime +"$RETENTION_DAYS" -delete
-find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg.sha256' -mtime +"$RETENTION_DAYS" -delete
+# -mmin, не -mtime: -mtime +30 закръгля възрастта надолу до цели дни и пазеше бекъп до ~32 дни.
+RETENTION_MIN=$((RETENTION_DAYS * 1440))
+old_n="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg' -mmin +"$RETENTION_MIN" | wc -l)"
+find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg' -mmin +"$RETENTION_MIN" -delete
+find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg.sha256' -mmin +"$RETENTION_MIN" -delete
 log "Ротация (>${RETENTION_DAYS} дни): изтрити $old_n стари бекъпа."
 
 total="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg' | wc -l)"

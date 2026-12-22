@@ -65,7 +65,7 @@
       <label class="row">
         <div>
           <div class="row-title" data-i18n="opt_sync_across_devices">Sync across devices</div>
-          <div class="row-sub" data-i18n="opt_keep_settings_allowlist_and_filters_in_s">Keep settings, allowlist and filters in sync on every Chrome you're signed into</div>
+          <div class="row-sub" data-i18n="opt_keep_settings_allowlist_and_filters_in_s" data-i18n-browser>Keep settings, allowlist and filters in sync on every browser you're signed into</div>
         </div>
         <label class="switch"><input type="checkbox" id="syncToggle" /><span class="slider"></span></label>
       </label>
@@ -260,6 +260,12 @@
       <p class="row-sub" data-i18n="opt_live_diagnostics_everything_is_computed_">Live diagnostics — everything is computed locally. If something is red, "Update now" or reloading the extension usually fixes it.</p>
       <ul id="healthList" class="list"></ul>
       <button id="healthRefresh" class="btn ghost" data-i18n="opt_refresh">Refresh</button>
+      <!-- 6.5.1: дневникът на YouTube (options/ytlog.js) — последните 50 събития, само на устройството -->
+      <h3 class="sub-h" id="ytLogTitle" data-i18n="opt_ytlog">YouTube events</h3>
+      <p class="row-sub" data-i18n="opt_ytlog_desc">What happened to YouTube playback lately (the last 50 events), kept only on this device: no addresses, no video titles. If clips stop loading, copy them into your message to us.</p>
+      <ul id="ytLogList" class="list scroll-list" tabindex="0" aria-labelledby="ytLogTitle"></ul>
+      <button id="ytLogCopy" class="btn ghost" type="button" data-i18n="opt_ytlog_copy">Copy</button>
+      <span id="ytLogHint" class="saved-hint" role="status"></span>
     </section>
 
     <section class="card">
@@ -297,5 +303,6 @@
   <script src="options.js"></script>
   <script src="managed.js"></script>
   <script src="who.js"></script>
+  <script src="ytlog.js"></script>
 </body>
 </html>

@@ -9,6 +9,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import express from "express";
 import request from "supertest";
+import { randomBytes } from "node:crypto";
 import { createPrismaMock } from "./testUtils/prismaMock.js";
 
 const prismaMock = createPrismaMock();
@@ -28,6 +29,11 @@ vi.mock("../lib/premium.js", async (orig) => ({
   ...(await orig()),
   getServerTier: (...a) => getServerTier(...a),
 }));
+
+// Истински crypto за тестовете на запечатания текст (К2.4): ключът се слага ПРЕДИ динамичния
+// импорт; lib/crypto.js го чете лениво.
+process.env.ENCRYPTION_KEY ||= randomBytes(32).toString("hex");
+const { sealText, sealAnswers } = await import("../lib/textAtRest.js");
 
 const { default: exportRouter } = await import("../routes/export.js");
 
@@ -140,5 +146,51 @@ describe("GET /api/export/:serverId/applications", () => {
     expect(res.status).toBe(200);
     expect(prismaMock.application.findMany.mock.calls[0][0].take).toBe(1000);
     expect(res.text).toContain('"Application ID"');
+  });
+});
+
+// ─── К2.4 (3.18.0): запечатаният текст излиза в CSV ОТКРИТ ────────────────────
+// Истински crypto: Prisma връща запечатани стойности (както ги пази базата). Ако мапърът
+// (openText / openApplication) отпадне, администраторът сваля шифротекст, а нищо друго не пада.
+describe("CSV експорт — запечатан текст при покой", () => {
+  it("тикети: Close Reason е открит, без enc1:", async () => {
+    const t = ticket(1);
+    t.closeReason = sealText("Решен чрез рестарт ТЕСТ-Ж");
+    prismaMock.ticket.findMany.mockResolvedValueOnce([t]);
+
+    const res = await request(app()).get("/api/export/s1/tickets");
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('"Решен чрез рестарт ТЕСТ-Ж"');
+    expect(res.text).not.toMatch(/enc1:/);
+  });
+
+  it("кандидатури: Review Note е открита, без enc1:", async () => {
+    prismaMock.application.findMany.mockResolvedValueOnce([
+      { id: "a1", status: "approved", user: { username: "u" }, form: { name: "f" },
+        reviewNote: sealText("Одобрен след интервю ТЕСТ-Ж"),
+        createdAt: new Date(), updatedAt: new Date(), answers: {} },
+    ]);
+
+    const res = await request(app()).get("/api/export/s1/applications");
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('"Одобрен след интервю ТЕСТ-Ж"');
+    expect(res.text).not.toMatch(/enc1:/);
+  });
+
+  it("кандидатури: Answers (JSON) са открити (JSON обект, не шифротекст)", async () => {
+    prismaMock.application.findMany.mockResolvedValueOnce([
+      { id: "a1", status: "pending", user: { username: "u" }, form: { name: "f" },
+        reviewNote: null, createdAt: new Date(), updatedAt: new Date(),
+        answers: sealAnswers({ q1: "Отговор ТЕСТ-Ж" }) },
+    ]);
+
+    const res = await request(app()).get("/api/export/s1/applications");
+
+    expect(res.status).toBe(200);
+    // JSON.stringify → кавичките в клетката са удвоени от csvRow.
+    expect(res.text).toContain('"{""q1"":""Отговор ТЕСТ-Ж""}"');
+    expect(res.text).not.toMatch(/enc1:/);
   });
 });

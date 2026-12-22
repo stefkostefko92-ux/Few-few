@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (dökkt) eða ljóst"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Halda stillingum, leyfðum vefsvæðum og síum samstilltum í hverjum Chrome-vafra sem þú hefur skráð þig inn í"
+    "message": "Halda stillingum, leyfðum vefsvæðum og síum samstilltum í hverjum $1-vafra sem þú hefur skráð þig inn í"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Fjarlægir myndskeiðsauglýsingar á YouTube. Slökktu á þessu ef myndskeið spilast ekki."
@@ -532,7 +532,7 @@
     "message": "Sótt frá $1 þegar þú kveikir á honum"
   },
   "opt_lists_error": {
-    "message": "Chrome hafnaði þessari samsetningu lista ($1). Slökktu á einhverjum þeirra."
+    "message": "$2 hafnaði þessari samsetningu lista ($1). Slökktu á einhverjum þeirra."
   },
   "opt_badge_recommended": {
     "message": "mælt með fyrir þitt tungumál"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Sýnir við hverja niðurstöðu í Google, Bing og DuckDuckGo hve marga rekjara vefsvæðið hleður á meðalsíðu (gögn frá WhoTracks.me). Virkar á þessu tæki; ekkert er sent."
+  },
+  "ytBypassTitle": {
+    "message": "Auglýsingar leyfðar á YouTube til $1"
+  },
+  "ytBypassText": {
+    "message": "Myndband vildi ekki spilast með lokun á, svo auglýsingar spilast á YouTube um stund. Lokunin kemur sjálfkrafa aftur."
+  },
+  "ytBypassClipTitle": {
+    "message": "Auglýsingar leyfðar í þessu myndbandi til $1"
+  },
+  "ytBypassClipText": {
+    "message": "Það vildi ekki spilast með lokun á. Lokunin er áfram á fyrir öll önnur myndbönd."
+  },
+  "ytBypassRetry": {
+    "message": "Reyna aftur núna"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-atburðir"
+  },
+  "opt_ytlog_desc": {
+    "message": "Hvað gerðist nýlega við spilun á YouTube (síðustu 50 atburðir), aðeins geymt á þessu tæki: engin vistföng, engir titlar myndbanda. Ef myndskeið hætta að hlaðast skaltu afrita þetta í skilaboðin til okkar."
+  },
+  "opt_ytlog_copy": {
+    "message": "Afrita"
+  },
+  "opt_ytlog_empty": {
+    "message": "Ekkert enn."
   }
 }

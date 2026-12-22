@@ -104,6 +104,11 @@ PANEV_HEALTH_URL="${PANEV_HEALTH_URL:-http://127.0.0.1:4102/api/health}"
 # задава тук: той е името на файла `panev/<key>.txt` в архива.
 PANEV_SITE="${PANEV_SITE:-https://panevascensori.it}"
 PANEV_INDEXNOW="${PANEV_INDEXNOW:-1}"
+# nginx дневниците на panev: подпапката, ротацията (panev/deploy/logrotate.conf — 15 дни по
+# informativa) и активният vhost, в който се сверяват пътищата.
+PANEV_NGINX_LOGS="${PANEV_NGINX_LOGS:-/var/log/nginx/panev}"
+PANEV_LOGROTATE="${PANEV_LOGROTATE:-/etc/logrotate.d/panev}"
+PANEV_VHOST="${PANEV_VHOST:-/etc/nginx/sites-enabled/panev.conf}"
 
 # ospedali (Ospedali Trasparenti — systemd модел, като medqr/vizitka, НО без npm
 # ci/build: лек Node сервиз с нула зависимости обслужва предбилднатия статичен сайт
@@ -151,9 +156,12 @@ MASTILKO_HEALTH_URL="${MASTILKO_HEALTH_URL:-http://127.0.0.1:3200/}"
 # на сървъра в SupremeDiscordBot/.env (корен, postgres), SupremeDiscordBot/backend/.env, SupremeDiscordBot/bot/.env
 # и SupremeDiscordBot/frontend/.env (build-time VITE_*); пренасят се при всеки деплой.
 SUPREME_HEALTH_URL="${SUPREME_HEALTH_URL:-http://127.0.0.1:8080/}"
-# Бекъпи на Supreme Bot: pre-deploy снимка (некриптирана, краткоживееща, пазим 5)
+# Бекъпи на Supreme Bot: pre-deploy снимка (криптирана с gpg, най-много 30 дни и 5 броя)
 # + дневният криптиран бекъп от supreme-backup.timer (DPA §5.1). Общ път, mode 700.
 SUPREME_BACKUP_DIR="${SUPREME_BACKUP_DIR:-/var/backups/supreme}"
+# Паролата на дневния бекъп (backup-postgres.sh, PASSPHRASE_FILE) — с нея се криптира и
+# снимката преди деплой, за да се отваря от същия restore-postgres.sh. Mode 600, само на сървъра.
+SUPREME_BACKUP_PASS_FILE="${SUPREME_BACKUP_PASS_FILE:-/root/.supreme-backup-pass}"
 # СТАБИЛЕН дом на четирите .env файла на Supreme, ИЗВЪН releases/ (mode 700/600).
 # ЗАЩО (реален инцидент, 17.09.2026): тайните живееха само в release папката на
 # последния Supreme деплой и се пренасяха САМО от `current`. Но `current` се мести
@@ -702,6 +710,8 @@ deploy_panev() {
   # Системен потребител — самосъздаващ се, идемпотентно.
   id panev >/dev/null 2>&1 || useradd --system --home-dir "$PANEV_DIR" \
     --shell /usr/sbin/nologin panev
+  # Дневниците на nginx не зависят от кода: и при провален `npm ci` или сонда.
+  panev_nginx_logs
 
   # 1) Тайни. Без валиден JWT_SECRET (≥32 знака) приложението УМИРА при старт в
   # продукция (panev/lib/auth.js) — затова при първи деплой генерираме файла.
@@ -854,6 +864,59 @@ panev_ping_indexnow() {
   if [ -f "$SRC/panev/sitemap.xml" ]; then args+=(--sitemap panev/sitemap.xml); fi
   ( cd "$SRC" && node tools/seo/indexnow.mjs "${args[@]}" ) \
     || warn "panev: IndexNow подаването пропадна — не е фатално, минава при следващия деплой (ръчно: panev/DEPLOY.md → „IndexNow“)."
+}
+
+# nginx дневниците на panev: 15 дни, обещани в informativa (раздел „Dati di navigazione“). До
+# 12.2026 изпълнител беше пакетният /etc/logrotate.d/nginx: чужд файл, а с `notifempty` тихият
+# error.log не се върти никога и старите му IP-та остават (правният преглед, M3). Сега срокът е в
+# panev/deploy/logrotate.conf, в подпапка извън глоба на пакета — подробно там. vhost-ът не се
+# пипа при деплой (panev/DEPLOY.md), затова тук само се сверява и се предупреждава.
+# Празните дневници пускат ротацията от първия ден: с тях firstaction-ът чисти всеки ден и
+# старите плоски файлове, още преди vhost-ът да е обновен. Нищо тук не проваля деплоя.
+# Тест: tools/vps/autodeploy-panev-logs.test.mjs.
+panev_nginx_logs() {
+  local conf="$SRC/panev/deploy/logrotate.conf" dir="$PANEV_NGINX_LOGS" f dups
+  # `install -d` като root СЛЕДВА симлинк и сменя собственика на целта (CWE-59).
+  if [ -L "$dir" ]; then
+    warn "panev: $dir е СИМЛИНК — отказвам да пипам правата му; провери ръчно. 15-те дни на дневниците НЕ са гарантирани."
+    return 0
+  fi
+  # Папката е root:adm 0755, като /var/log/nginx от пакета. На www-data е шаблонът на
+  # CVE-2016-1247: при USR1 главният процес (root) отваря дневниците по име и прави chown(),
+  # който следва симлинк, сложен от www-data. logrotate приема 0755 без `su`.
+  if ! install -d -o root -g adm -m 0755 "$dir" 2>/dev/null; then
+    warn "panev: не мога да създам $dir — 15-те дни на дневниците НЕ са гарантирани."
+    return 0
+  fi
+  for f in access.log error.log; do
+    if [ -L "$dir/$f" ]; then
+      warn "panev: $dir/$f е СИМЛИНК — не го пипам; провери ръчно."
+    elif [ ! -e "$dir/$f" ]; then
+      install -o www-data -g adm -m 0640 /dev/null "$dir/$f" 2>/dev/null \
+        || warn "panev: не мога да създам $dir/$f — ротацията тръгва чак когато nginx пише там."
+    fi
+  done
+  if [ ! -f "$conf" ]; then
+    warn "panev: няма deploy/logrotate.conf в архива — 15-те дни на дневниците НЕ са гарантирани."
+    return 0
+  fi
+  if ! install -m 0644 "$conf" "$PANEV_LOGROTATE" 2>/dev/null; then
+    warn "panev: не мога да инсталирам $PANEV_LOGROTATE — 15-те дни на дневниците НЕ са гарантирани."
+    return 0
+  fi
+  # `grep -c`, НЕ `grep -q`: с `-q` grep затваря рано, logrotate получава SIGPIPE (141) и под
+  # `pipefail` условието е лъжливо точно когато има дубъл (виж блока на fivem).
+  if command -v logrotate >/dev/null 2>&1; then
+    dups="$(logrotate -d /etc/logrotate.conf 2>&1 | grep -ci 'duplicate log entry' || true)"
+    if [ "${dups:-0}" -gt 0 ]; then
+      warn "panev: logrotate: два конфига се бият за един дневник (duplicate log entry) — 15-те дни НЕ са гарантирани."
+    fi
+  fi
+  if [ -f "$PANEV_VHOST" ] \
+    && ! { grep -qF "$dir/access.log" "$PANEV_VHOST" && grep -qF "$dir/error.log" "$PANEV_VHOST"; }; then
+    warn "panev: vhost-ът ($PANEV_VHOST) още пише дневниците извън $dir — обнови го (panev/DEPLOY.md → „Дневници на nginx“)."
+  fi
+  return 0
 }
 
 # ── 3b'') ospedali — systemd, БЕЗ npm ci/build (нула зависимости) ─────────────
@@ -1194,19 +1257,39 @@ supreme_rollback_hint() {
   # `current` НЕ се мести. Преди тук стоеше „вторият най-нов release“ (грешен при
   # повторен опит), път без вложената папка на архива и без PROJECTS — командата
   # щеше да върне назад и останалите продукти (одит на VPS-аджията 25.09.2026).
-  local live
+  local live v65=""
   live="$(readlink -f "$CURRENT_LINK" 2>/dev/null || true)"
   warn "Supreme НЯМА автоматичен откат (Compose + вече мигрирана база)."
-  if [ -n "$live" ] && [ -f "$live/deploy/autodeploy.sh" ]; then
+  # 3.18.0 (VP2): v65_agency_removal трие agencies и servers.agencyId. Кодът <3.18.0 ги иска,
+  # затова старият entrypoint пада на проверката на схемата, а SKIP_SCHEMA_CHECK=1 води до P2022
+  # на всяка заявка към сървър. Само четене: 1 = приложена, 0 = не, друго = не може да се провери.
+  if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx supremebot_postgres; then
+    v65="$(docker exec supremebot_postgres sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -tAc \"SELECT count(*) FROM _prisma_migrations WHERE migration_name = '20261221000000_v65_agency_removal' AND finished_at IS NOT NULL\"" 2>/dev/null | tr -d '\r[:space:]' || true)"
+  fi
+  if [ "$v65" != "0" ] && [ "$v65" != "" ]; then
+    warn "след v65 откат на кода към <3.18.0 не се поддържа — само hotfix напред или restore на pre-deploy дъмпа (виж SupremeDiscordBot/deploy/RELEASE-3.18.0.md)"
+    if [ -n "$live" ]; then warn "Работещ release (current): $live"; fi
+  elif [ -n "$live" ] && [ -f "$live/deploy/autodeploy.sh" ]; then
     warn "Работещ release (current): $live"
     warn "Откат на КОДА:  sudo RELEASE_DIR='$live' PROJECTS='SupremeDiscordBot' bash '$live/deploy/autodeploy.sh'"
-    warn "Ако старият код е преди v3.5.0 и базата вече е мигрирана до v50: първо"
-    warn "  SKIP_SCHEMA_CHECK=1 в $SUPREME_ENV_DIR/backend/.env (разликата е само 13 излишни таблици)."
+    if [ "$v65" = "0" ]; then
+      warn "Ако старият код е преди v3.5.0 и базата вече е мигрирана до v50: първо"
+      warn "  SKIP_SCHEMA_CHECK=1 в $SUPREME_ENV_DIR/backend/.env (разликата е само 13 излишни таблици)."
+    else
+      warn "Не можах да проверя дали v65 е приложена (базата не отговаря). Преди откат на кода провери"
+      warn "  _prisma_migrations (втората команда по-долу): има ли 20261221000000_v65_agency_removal с finished_at,"
+      warn "  откат към <3.18.0 не се поддържа — виж SupremeDiscordBot/deploy/RELEASE-3.18.0.md."
+    fi
   else
     warn "Няма работещ release в $CURRENT_LINK — това е първият деплой."
   fi
   warn "ВНИМАНИЕ: миграциите вече са приложени. Ако новата схема е несъвместима"
   warn "със стария код, първо провери 'npx prisma migrate status' в backend контейнера."
+  # VP7: deploy.sh обявява провал след 120 s, без да знае дали миграцията още тече. Преди ВСЯКО
+  # действие по тази подсказка — двете проверки (само четене).
+  warn "Преди всяко действие (само четене) — тече ли още миграция, падна ли:"
+  warn "  docker logs supremebot_backend 2>&1 | grep '\\[entrypoint\\]' | tail"
+  warn "  docker exec supremebot_postgres sh -c 'psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -c \"SELECT migration_name, finished_at, rolled_back_at FROM _prisma_migrations ORDER BY started_at DESC LIMIT 3\"'"
 }
 
 # IndexNow след деплой — правилото на репото (root CLAUDE.md) иска подаване след
@@ -1306,6 +1389,31 @@ supreme_persist_env() {
   chmod 700 "$SUPREME_ENV_DIR"
 }
 
+# Сложи липсващите .env файлове от $SUPREME_ENV_DIR в Supreme папката $1 на release-а —
+# при ВСЕКИ пробег, не само когато се деплойва Supreme (инцидент 17.12.2026): пробег за
+# друг продукт местеше `current` към release без тях, а дневният бекъп
+# (supreme-backup.service), restore-drill, restore-postgres и smoke вървят от
+# /opt/few-few/current/SupremeDiscordBot и падаха на интерполацията на
+# ${POSTGRES_PASSWORD:?}. Само ДОПЪЛВА: съществуващ файл (или symlink) не се пипа;
+# липсваща подпапка не се създава; липсващ shared → тихо нищо. Печата само пътища.
+# Вика се с `|| warn` → под него set -e е изключен, затова всяка стъпка връща сама.
+supreme_env_into_release() {
+  local d="$1" f rc=0
+  [ -d "$d" ] && [ ! -L "$d" ] || return 0
+  [ -d "$SUPREME_ENV_DIR" ] || return 0
+  for f in $SUPREME_ENV_FILES; do
+    [ -f "$SUPREME_ENV_DIR/$f" ] || continue
+    if [ -e "$d/$f" ] || [ -L "$d/$f" ]; then continue; fi
+    [ -d "$(dirname "$d/$f")" ] && [ ! -L "$(dirname "$d/$f")" ] || continue
+    if cp -a "$SUPREME_ENV_DIR/$f" "$d/$f" && chmod 600 "$d/$f"; then
+      ok "Supreme: пренесох SupremeDiscordBot/$f в $d (от $SUPREME_ENV_DIR)"
+    else
+      rm -f "$d/$f" 2>/dev/null || true; rc=1
+    fi
+  done
+  return "$rc"
+}
+
 # v40 — тайната за Redis: генерирай, ако липсва, и изравни REDIS_URL.
 #
 # ЗАЩО: docker-compose.yml вече пуска Redis с `--requirepass` и е нарочно
@@ -1358,35 +1466,82 @@ supreme_ensure_redis_password() {
   done
 }
 
-# Бекъп на базата на Supreme Bot ПРЕДИ миграциите.
+# Бекъп на базата на Supreme Bot ПРЕДИ миграциите — КРИПТИРАН (DPA §5.1: „30-day
+# retention, encrypted at rest“). pg_dump → gpg по тръба, със същите параметри и
+# същата парола като дневния backup-postgres.sh: явен дъмп никога не докосва диска.
 # Връща 0 и когато базата още не съществува (пръв деплой — няма какво да губим);
-# връща 1 само когато базата ВЪРВИ, но дъмпът се проваля → деплоят спира.
+# връща 1, когато базата ВЪРВИ, но снимката не може да се направи или провери
+# (липсва gpg/парола, pg_dump/gpg пада, няма PGDMP) → деплоят спира, файл не остава.
 supreme_pre_deploy_dump() {
   local pg="supremebot_postgres"
   if ! docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$pg"; then
     log "Supreme: няма работеща база (пръв деплой?) — прескачам дъмпа преди миграция."
     return 0
   fi
-  local user db out
+  local pass="$SUPREME_BACKUP_PASS_FILE"
+  if ! command -v gpg >/dev/null 2>&1; then
+    warn "Supreme: липсва gpg — снимката преди миграция трябва да е криптирана; НЕ деплойвам. Поправка: apt-get install -y gnupg"
+    return 1
+  fi
+  if [ ! -f "$pass" ]; then
+    warn "Supreme: липсва файлът с паролата за бекъпите $pass — без криптирана снимка НЕ деплойвам. Поправка (веднъж; запази паролата и извън сървъра):"
+    warn "  umask 077; openssl rand -base64 48 > $pass; chmod 600 $pass"
+    return 1
+  fi
+  if [ ! -s "$pass" ]; then
+    warn "Supreme: файлът с паролата за бекъпите $pass е празен — НЕ деплойвам. Поправка: попълни го със същата парола като дневния бекъп (виж SupremeDiscordBot/deploy/BACKUP.md)."
+    return 1
+  fi
+  local user db out tmp magic plain
   user="$(docker exec "$pg" printenv POSTGRES_USER 2>/dev/null | tr -d '\r' || true)"; user="${user:-bot}"
   db="$(docker exec "$pg" printenv POSTGRES_DB 2>/dev/null | tr -d '\r' || true)";     db="${db:-discordbot}"
   mkdir -p "$SUPREME_BACKUP_DIR"; chmod 700 "$SUPREME_BACKUP_DIR"
-  out="$SUPREME_BACKUP_DIR/pre-deploy-$TS.dump"
-  ( umask 077
-    docker exec "$pg" pg_dump -Fc --no-owner --no-acl -U "$user" "$db" > "$out" ) || {
-    rm -f "$out"
-    warn "Supreme: pg_dump преди миграция се провали — НЕ деплойвам без застраховка."
-    return 1
-  }
-  local size; size="$(stat -c '%s' "$out" 2>/dev/null || echo 0)"
-  if [ "$size" -lt 1024 ]; then
-    rm -f "$out"
-    warn "Supreme: дъмпът преди миграция е само ${size}B — приемам го за провален, спирам деплоя."
+  out="$SUPREME_BACKUP_DIR/pre-deploy-$TS.dump.gpg"
+  tmp="$SUPREME_BACKUP_DIR/.pre-deploy-$TS.dump.gpg.partial"
+  if ! ( umask 077; set -o pipefail
+         docker exec "$pg" pg_dump -Fc --no-owner --no-acl -U "$user" "$db" \
+           | gpg --batch --yes --quiet --pinentry-mode loopback --no-symkey-cache \
+                 --passphrase-file "$pass" \
+                 --symmetric --cipher-algo AES256 --digest-algo SHA256 --compress-algo zlib \
+                 -o "$tmp" ); then
+    rm -f "$tmp"
+    warn "Supreme: pg_dump/gpg преди миграция се провали — НЕ деплойвам без застраховка."
     return 1
   fi
-  ok "Supreme: снимка на базата преди миграция: $out ($(du -h "$out" | awk '{print $1}'))"
-  # Пазим последните 5 pre-deploy снимки (дневните криптирани бекъпи са отделно).
-  ls -1t "$SUPREME_BACKUP_DIR"/pre-deploy-*.dump 2>/dev/null | tail -n +6 | xargs -r rm -f || true
+  # Проверка с обратно декриптиране: паролата отваря файла и вътре е pg_dump custom
+  # формат (магия PGDMP). 2>/dev/null: head затваря тръбата → gpg вика „Broken pipe“.
+  magic="$(gpg --batch --quiet --pinentry-mode loopback --no-symkey-cache --passphrase-file "$pass" \
+             --decrypt "$tmp" 2>/dev/null | head -c 5 || true)"
+  if [ "$magic" != "PGDMP" ]; then
+    rm -f "$tmp"
+    warn "Supreme: снимката преди миграция не се декриптира до pg_dump формат (няма PGDMP) — спирам деплоя. Провери $pass и docker logs $pg."
+    return 1
+  fi
+  plain="$(gpg --batch --quiet --pinentry-mode loopback --no-symkey-cache --passphrase-file "$pass" \
+             --decrypt "$tmp" 2>/dev/null | wc -c)" || plain=0
+  if [ "$plain" -lt 1024 ]; then
+    rm -f "$tmp"
+    warn "Supreme: дъмпът преди миграция е само ${plain}B — приемам го за провален, спирам деплоя."
+    return 1
+  fi
+  mv "$tmp" "$out"; chmod 600 "$out"
+  ok "Supreme: криптирана снимка на базата преди миграция: $out ($(du -h "$out" | awk '{print $1}'))"
+  # Задържане (DPA §5.1) — чак след доказано успешна нова снимка: по-старите от 30 дни
+  # (-mmin, не -mtime: -mtime +30 пази до 31 дни) и най-много 5. Дневният таймер чисти
+  # същото и без деплой (backup-postgres.sh).
+  find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f -name 'pre-deploy-*.dump.gpg' -mmin +$((30 * 24 * 60)) -delete || true
+  ls -1t "$SUPREME_BACKUP_DIR"/pre-deploy-*.dump.gpg 2>/dev/null | tail -n +6 | xargs -r rm -f || true
+  # Явни снимки отпреди криптирането (pre-deploy-*.dump, pre-restore-*.dump): 30-те дни важат и за
+  # тях — по-старите се трият (старият код също ротираше явните pre-deploy сам). По-новите остават
+  # до ръчно триене от човек, след като види, че криптираната снимка я има.
+  find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f \( -name 'pre-deploy-*.dump' -o -name 'pre-restore-*.dump' \) \
+    -mmin +$((30 * 24 * 60)) -delete || true
+  local plain_n
+  plain_n="$(find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f \( -name 'pre-deploy-*.dump' -o -name 'pre-restore-*.dump' \) | wc -l)"
+  if [ "$plain_n" -gt 0 ]; then
+    warn "Supreme: в $SUPREME_BACKUP_DIR има $plain_n некриптирани стари снимки (pre-deploy-*.dump / pre-restore-*.dump, отпреди криптирането) — DPA §5.1 иска криптирани. Новата криптирана е готова; изтрий старите сега:"
+    warn "  rm -f $SUPREME_BACKUP_DIR/pre-deploy-*.dump $SUPREME_BACKUP_DIR/pre-restore-*.dump"
+  fi
   return 0
 }
 
@@ -2438,6 +2593,73 @@ deploy_vpsdashboard() {
 # Caddy сайт-блока (adblock/server/Caddyfile → /etc/caddy/sites/adblock.caddy,
 # import в главния Caddyfile). Валидира преди reload → нула downtime. Идемпотентно:
 # повторно пускане само презаписва файловете и презарежда конфига. Няма тайни.
+
+# IndexNow ключ на adblock (adblock/server/indexnow_key.txt) → www root на ДВА адреса с едно и също
+# съдържание: /<key>.txt — keyLocation, който indexnow_ping подава след деплоя (схемата от
+# спецификацията на IndexNow), и /indexnow-key.txt — адресът, който tools/seo/indexnow.mjs ползва по
+# подразбиране (стандартът на репото). Без втория ръчният пинг подаваше keyLocation с 404 и
+# търсачките отхвърлят такова подаване при проверката на ключа. Ключ извън [A-Za-z0-9-]{8,128}
+# (форматът на IndexNow) не се публикува — името на файла идва от ключа, затова „../“ никога не
+# става път. Слага INKEY за indexnow_ping; празен INKEY = без пинг.
+adblock_indexnow_key() {
+  local f="$1" www="$2" key
+  INKEY=""
+  [ -f "$f" ] || return 0
+  key=$(tr -d '[:space:]' < "$f")
+  if [[ ! "$key" =~ ^[A-Za-z0-9-]{8,128}$ ]]; then
+    warn "adblock: $f не е валиден IndexNow ключ — не го публикувам и пропускам пинга."
+    return 0
+  fi
+  printf '%s' "$key" > "$www/$key.txt"
+  printf '%s' "$key" > "$www/indexnow-key.txt"
+  INKEY="$key"
+}
+
+# Ежедневните филтри: генераторът, таймерът и подписването (deploy/adblock-filters/). Работното копие е в
+# /opt/adblock-filters, не в release: таймерът тича и след като старите release-и се изчистят. Връща 0 само
+# ако точно генерираният файл е публикуван с подпис; иначе deploy_adblock продължава по стария път.
+# Услугата подписва с ключа по подразбиране; друг ключ се задава на ръка в /etc/default/adblock-filters.
+adblock_live_filters() {
+  local a="$SRC/adblock" u="$SRC/deploy/adblock-filters" app="${ADBLOCK_FILTERS_APP:-/opt/adblock-filters}" started=1 timer=1
+  [ -d "$u" ] && [ -f "$a/tools/live_filters.mjs" ] || return 1
+  command -v systemctl >/dev/null && command -v node >/dev/null || { warn "adblock: няма node или systemd на хоста — филтрите не се обновяват всеки ден."; return 1; }
+  rm -rf "$app.new" || return 1
+  mkdir -p "$app.new/tools" "$app.new/lib" "$app.new/scriptlets" "$app.new/server" "$app.new/rules" || return 1
+  cp "$a/manifest.json" "$a/background.js" "$app.new/" || return 1
+  cp "$a/tools/live_filters.mjs" "$app.new/tools/" || return 1
+  cp "$a/lib/abp2dnr.js" "$app.new/lib/" || return 1
+  cp "$a/scriptlets/policy.js" "$app.new/scriptlets/" || return 1
+  cp "$a/server/filters.json" "$app.new/server/" || return 1
+  cp "$a"/rules/*.json "$app.new/rules/" || return 1
+  chown -R root:root "$app.new" || return 1
+  chmod -R u=rwX,go=rX "$app.new" || return 1
+  # спрян на ръка таймер (откатът в deploy/README.md) остава спрян и след следващия деплой
+  if [ -f /etc/systemd/system/adblock-filters.timer ] && ! systemctl is-enabled --quiet adblock-filters.timer; then timer=0; fi
+  install -m 755 "$u/publish.sh" /usr/local/sbin/adblock-filters-publish || return 1
+  install -m 644 "$u/adblock-filters.service" /etc/systemd/system/adblock-filters.service || return 1
+  install -m 644 "$u/adblock-filters.timer" /etc/systemd/system/adblock-filters.timer || return 1
+  if [ ! -f /etc/default/adblock-filters ]; then printf 'ADBLOCK_WWW=%s\n' "$ADBLOCK_WWW" > /etc/default/adblock-filters || return 1; fi
+  rm -rf "$app.old" || return 1
+  if [ -d "$app" ]; then mv "$app" "$app.old" || return 1; fi
+  mv "$app.new" "$app" || return 1
+  rm -rf "$app.old"
+  systemctl daemon-reload || return 1
+  if [ "$timer" = 1 ]; then systemctl enable --now adblock-filters.timer >/dev/null 2>&1 || warn "adblock: adblock-filters.timer не тръгна"
+  else warn "adblock: adblock-filters.timer е спрян на ръка — оставям го спрян; филтрите се обновяват само при деплой."; fi
+  # restart, не start: ако таймерът тъкмо я е пуснал, start само би изчакал пуск със старите ръчни полета.
+  systemctl restart adblock-filters.service || started=0
+  # Истината е публикуваният файл: услугата е failed и когато листите не са се свалили, а ръчните полета са минали.
+  if cmp -s /var/lib/adblock-filters/filters.json "$ADBLOCK_WWW/filters.json" \
+     && node "$app/tools/live_filters.mjs" --check "$ADBLOCK_WWW/filters.json" --sig "$ADBLOCK_WWW/filters.json.sig"; then
+    [ "$started" = 1 ] || warn "adblock: листите не се обновиха — journalctl -u adblock-filters -n 20"
+    return 0
+  fi
+  journalctl -u adblock-filters -n 8 --no-pager 2>/dev/null | sed 's/^/    /' || true
+  return 1
+}
+# Версията във filters.json (0, ако я няма).
+adblock_filters_version() { local v; v="$(sed -n 's/^ *"version": *\([0-9][0-9]*\).*/\1/p' "$1" 2>/dev/null | head -n1 || true)"; echo "${v:-0}"; }
+
 deploy_adblock() {
   local d="$SRC/adblock/server"
   [ -d "$d" ] || { warn "Няма adblock/server/ в архива — пропускам."; return; }
@@ -2492,11 +2714,8 @@ deploy_adblock() {
     mkdir -p "$ADBLOCK_WWW/.well-known"
     rsync -a "$d/.well-known/" "$ADBLOCK_WWW/.well-known/"
   fi
-  # IndexNow ключ: материализираме <key>.txt в www root от indexnow_key.txt.
-  if [ -f "$d/indexnow_key.txt" ]; then
-    INKEY=$(tr -d '[:space:]' < "$d/indexnow_key.txt")
-    [ -n "$INKEY" ] && printf '%s' "$INKEY" > "$ADBLOCK_WWW/$INKEY.txt"
-  fi
+  # IndexNow ключ: двата адреса в www root (adblock_indexnow_key); слага INKEY за indexnow_ping.
+  adblock_indexnow_key "$d/indexnow_key.txt" "$ADBLOCK_WWW"
   chmod 755 "$ADBLOCK_WWW"
   find "$ADBLOCK_WWW" -maxdepth 1 -type f -exec chmod 644 {} +
   # Собственик като другите статични пътища: caddy юзъра ако съществува, иначе root
@@ -2511,7 +2730,16 @@ deploy_adblock() {
   # (disableRequestFlags). Затова: подписваме в staging и публикуваме двойката
   # чак след успешен подпис; без ключ или при провал СТАРАТА (съвпадаща) двойка
   # остава на място. Ключът живее САМО на сървъра (adblock/server/README.md).
-  if [ -f "$d/filters.json" ]; then
+  # Обичайният път е услугата adblock-filters (домейните от листите + ръчните полета от репото, два пъти на ден);
+  # файлът от репото се публикува направо само без нея и никога върху по-нова версия — разширенията помнят
+  # последната видяна и отказват по-стара.
+  local daily=1
+  adblock_live_filters || { daily=0; deploy_failed=1; warn "adblock: ежедневните филтри НЕ работят — публикувам по стария път (само файла от репото)."; }
+  if [ "$daily" = 1 ]; then
+    ok "adblock: filters.json версия $(adblock_filters_version "$ADBLOCK_WWW/filters.json") е публикуван с подпис; обновява се два пъти на ден (adblock-filters.timer)"
+  elif [ "$(adblock_filters_version "$ADBLOCK_WWW/filters.json")" -gt "$(adblock_filters_version "$d/filters.json")" ]; then
+    warn "adblock: публикуваната версия $(adblock_filters_version "$ADBLOCK_WWW/filters.json") остава — файлът от репото е по-стар. Виж: journalctl -u adblock-filters -n 20"
+  elif [ -f "$d/filters.json" ]; then
     local stage; stage="$(mktemp -d)"
     cp "$d/filters.json" "$stage/filters.json"
     if [ -f "$ADBLOCK_SIGNING_KEY" ] \
@@ -3202,6 +3430,12 @@ install_cert_watch() {
   ok "cert-watch: ежедневно самолечение на сертификатите е активно"
 }
 install_cert_watch || warn "cert-watch не се инсталира — сертификатите се подновяват само от certbot.timer"
+
+# ── 3я) Тайните на Supreme във ВСЕКИ release, преди `current` да се премести ──────
+# След цикъла: ако пробегът деплойва Supreme, deploy_supreme вече е пренесъл и проверил
+# файловете (тук нищо не се пипа); ако е за друг продукт — release-ът пак ги получава,
+# защото бекъпът и репетицията на Supreme вървят от `current` (инцидент 17.12.2026).
+supreme_env_into_release "$SRC/SupremeDiscordBot" || warn "Supreme: не пренесох всички .env в $SRC/SupremeDiscordBot — провери ги (бекъпът на Supreme върви от current)."
 
 # ── 4) Маркирай текущия release + почисти старите ─────────────────────────────
 # Само УСПЕШЕН пробег става `current`.

@@ -9,6 +9,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import express from "express";
 import request from "supertest";
 import { createPrismaMock } from "./testUtils/prismaMock.js";
+// К2 (3.18.0): текстът на тикетите се записва запечатан — без ключ записът (правилно) пада.
+process.env.ENCRYPTION_KEY ??= "ab".repeat(32);
 
 const prismaMock = createPrismaMock();
 vi.mock("../lib/prisma.js", () => ({ prisma: prismaMock }));
@@ -18,14 +20,10 @@ vi.mock("../middleware/auth.js", () => ({
 }));
 
 // bot.js pulls in a few unrelated services at module load — stub them so the
-// import doesn't reach for real crypto/AI/round-robin config.
-vi.mock("../lib/crypto.js", () => ({ decrypt: vi.fn() }));
+// import doesn't reach for real crypto/round-robin config.
+// К2: sealText ползва истинския encrypt; decrypt остава мокнат както досега.
+vi.mock("../lib/crypto.js", async (orig) => ({ ...(await orig()), decrypt: vi.fn() }));
 vi.mock("../services/roundRobin.js", () => ({ pickNextAssignee: vi.fn() }));
-vi.mock("../services/aiReply.js", () => ({
-  generateAutoReply: vi.fn(),
-  aiRateLimitOk: vi.fn(),
-  AI_MODEL_NAME: "test-model",
-}));
 
 const botRouter = (await import("../routes/bot.js")).default;
 
@@ -166,7 +164,7 @@ describe("SLA breach scheduler job", () => {
       }),
     });
     // Assignee is set → DM goes to the assignee, not the server owner.
-    expect(dmUserMock).toHaveBeenCalledWith("staff1", expect.objectContaining({ title: expect.stringContaining("SLA breached") }));
+    expect(dmUserMock).toHaveBeenCalledWith("staff1", expect.objectContaining({ title: expect.stringContaining("SLA breached") }), expect.objectContaining({ purpose: "SLA_BREACH" }));
   });
 
   it("falls back to the server owner when the ticket has no assignee", async () => {
@@ -184,7 +182,7 @@ describe("SLA breach scheduler job", () => {
 
     await runBreachJob();
 
-    expect(dmUserMock).toHaveBeenCalledWith("owner1", expect.anything());
+    expect(dmUserMock).toHaveBeenCalledWith("owner1", expect.anything(), expect.objectContaining({ purpose: "SLA_BREACH" }));
   });
 
   it("skips panels without any SLA configured (both fields null)", async () => {

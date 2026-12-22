@@ -11,8 +11,10 @@ import { getServerTier, sanitizeFormForTier } from "../lib/premium.js";
 // маршрутът е резервен, но счупен резерв е по-лош от никакъв. Един източник.
 import { submitApplication } from "../services/applicationSubmit.js";
 import { ensureUserStub } from "../lib/ensureUser.js";
-import { claimApplicationReview, closeApplicationDiscussion, openApplicationDiscussion, requireApplicationReviewer } from "../lib/applicationReview.js";
+import { claimApplicationReview, announceApplicationDecision, openApplicationDiscussion, requireApplicationReviewer } from "../lib/applicationReview.js";
 import { fireApplicationReviewed } from "../lib/webhookEvents.js";
+// К2.4: answers/reviewNote са запечатани при покой — всяко четене минава през мапъра.
+import { openApplication, openTicket } from "../lib/textAtRest.js";
 
 const router = Router();
 
@@ -80,7 +82,7 @@ router.get("/:serverId", requireAuth, loadUser, requireServerAdmin, async (req, 
       prisma.application.count({ where }),
     ]);
 
-    res.json({ applications, total, page: Number(page), limit: Number(limit) });
+    res.json({ applications: applications.map(openApplication), total, page: Number(page), limit: Number(limit) });
   } catch (err) {
     next(err);
   }
@@ -90,16 +92,18 @@ router.get("/:serverId", requireAuth, loadUser, requireServerAdmin, async (req, 
 
 router.get("/:serverId/:appId", requireAuth, loadUser, requireServerAdmin, async (req, res, next) => {
   try {
-    const app = await prisma.application.findFirst({
+    const app = openApplication(await prisma.application.findFirst({
       where: { id: req.params.appId, serverId: req.params.serverId },
       include: {
         form: { include: { questions: { orderBy: { order: "asc" } } } },
         user: true,
         ticket: true,
       },
-    });
+    }));
 
     if (!app) return res.status(404).json({ error: "Application not found" });
+    // Вложеният тикет носи feedbackComment/closeReason — също запечатани.
+    if (app.ticket) app.ticket = openTicket(app.ticket);
 
     // История на кандидата — предишните му кандидатури В ТОЗИ сървър.
     // Ревюващият вижда „този вече е кандидатствал 3 пъти и е отказван два
@@ -108,7 +112,7 @@ router.get("/:serverId/:appId", requireAuth, loadUser, requireServerAdmin, async
     // ВАЖНО (мултинаемност): скоупът е { serverId, userId } — история от ДРУГ
     // сървър не е наша за показване, дори за същия Discord потребител.
     const HISTORY_CAP = 50;
-    const history = await prisma.application.findMany({
+    const history = (await prisma.application.findMany({
       where: {
         serverId: req.params.serverId,
         userId: app.userId,
@@ -123,7 +127,7 @@ router.get("/:serverId/:appId", requireAuth, loadUser, requireServerAdmin, async
       },
       orderBy: { createdAt: "desc" },
       take: HISTORY_CAP,
-    });
+    })).map(openApplication);
 
     // Броячите се смятат от изтеглените редове — при таван 50 на кандидат
     // в един сървър това е пълната картина на практика; `truncated` казва
@@ -154,13 +158,13 @@ router.post("/:serverId/:appId/review", requireAuth, loadUser, requireApplicatio
   }
 
   try {
-    const application = await prisma.application.findFirst({
+    const application = openApplication(await prisma.application.findFirst({
       where: { id: req.params.appId, serverId: req.params.serverId },
       include: {
         form: { include: { questions: { orderBy: { order: "asc" } } } },
         user: true,
       },
-    });
+    }));
 
     if (!application) return res.status(404).json({ error: "Application not found" });
     // Собствената кандидатура решава само човек с Manage Server (червен екип,
@@ -179,7 +183,7 @@ router.post("/:serverId/:appId/review", requireAuth, loadUser, requireApplicatio
     if (!won) return res.status(409).json({ error: "Application already reviewed", code: "ALREADY_REVIEWED" });
     const updated = { ...application, status: statusMap[action], reviewerId: req.user.id, reviewNote: note ?? null };
     delete updated.form; delete updated.user;
-    closeApplicationDiscussion({ applicationId: application.id, serverId: application.serverId, outcome: action }).catch(() => {});
+    announceApplicationDecision({ applicationId: application.id, serverId: application.serverId, outcome: action }).catch(() => {});
     // v50 — XP за одобрена кандидатура (веднъж на кандидатура).
     if (action === "approve") grantXpOnce(application.serverId, application.userId, `app:${application.id}`, XP_REWARDS.APPLICATION_APPROVED).catch(() => {});
 
@@ -258,7 +262,8 @@ router.post("/:serverId/:appId/review", requireAuth, loadUser, requireApplicatio
         serverId: req.params.serverId,
         action: `APPLICATION_${statusMap[action]}`,
         targetId: application.id,
-        metadata: { note },
+        // KB4/RT1/LG3: бележката е запечатана в Application.reviewNote — в одита само флаг.
+        metadata: { hasNote: Boolean(note) },
       },
     });
 
@@ -374,13 +379,13 @@ router.post("/:serverId/bulk-delete", requireAuth, loadUser, requireServerAdmin,
 
 router.post("/:serverId/:appId/discuss", requireAuth, loadUser, requireServerAdmin, async (req, res, next) => {
   try {
-    const app = await prisma.application.findFirst({
+    const app = openApplication(await prisma.application.findFirst({
       where: { id: req.params.appId, serverId: req.params.serverId },
       include: {
         form: { include: { questions: { orderBy: { order: "asc" } } } },
         user: true,
       },
-    });
+    }));
     if (!app) return res.status(404).json({ error: "Application not found" });
 
     const transcript = buildTranscript(app.form.questions, app.answers);

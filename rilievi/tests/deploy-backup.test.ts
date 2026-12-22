@@ -150,3 +150,41 @@ describe('the daily backup', { skip: !toolsHere && 'rsync or curl are not instal
     assert.match(run.stderr, /last-good/);
   });
 });
+
+// The copies made before a migration (deploy.sh, pre-deploy-*.sql.gz) are promised 14 days too (Allegato A, A.11;
+// the measures M.1; the register T5), also between two deploys: the deploy prunes them only when it runs, the next
+// one can be a month away. The daily backup prunes them every day — no rsync or curl needed for this.
+describe('the daily backup and the copies before a migration', () => {
+  it('drops the ones older than 14 days and keeps the recent ones', () => {
+    const s = setup();
+    const backups = join(s.shared, 'backups');
+    mkdirSync(backups, { recursive: true });
+    const now = Date.now();
+    const ages: Record<string, number> = {
+      'pre-deploy-20261101-120000.sql.gz': 20,
+      'pre-deploy-20261116-120000.sql.gz': 15,
+      'pre-deploy-20261203-120000.sql.gz': 13,
+      'pre-deploy-20261215-120000.sql.gz': 1,
+    };
+    for (const [name, days] of Object.entries(ages)) {
+      const file = join(backups, name);
+      writeFileSync(file, 'dump');
+      const at = new Date(now - days * 86_400_000);
+      utimesSync(file, at, at);
+    }
+    // Another file in the folder is not a copy before a migration: it stays, whatever its age.
+    const other = join(backups, 'nota.txt');
+    writeFileSync(other, 'x');
+    utimesSync(other, new Date(now - 40 * 86_400_000), new Date(now - 40 * 86_400_000));
+    const run = backup(s);
+    assert.equal(run.status, 0, run.stderr);
+    const left = readdirSync(backups)
+      .filter((f) => f.startsWith('pre-deploy-'))
+      .sort();
+    assert.deepEqual(left, [
+      'pre-deploy-20261203-120000.sql.gz',
+      'pre-deploy-20261215-120000.sql.gz',
+    ]);
+    assert.ok(existsSync(other));
+  });
+});

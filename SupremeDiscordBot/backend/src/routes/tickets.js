@@ -1,13 +1,14 @@
 // backend/src/routes/tickets.js
 import { Router } from "express";
 import { openTranscript } from "../lib/transcriptAtRest.js";
+import { sealText, openTicket } from "../lib/textAtRest.js";
 import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
 import { notifyBotVerbose, sendTicketReply } from "../services/botNotifier.js";
 import { check, recordFailure, recordSuccess } from "../lib/bruteForce.js";
 import { requirePremium } from "../lib/premium.js";
-import { tokenizedArchiveUrl, archiveTokenMatches } from "../lib/archiveToken.js";
+import { tokenizedArchiveUrl, archiveTokenMatches, archiveTokenFresh, ensureArchiveToken } from "../lib/archiveToken.js";
 import { closeTicketIfOpen, archiveBase } from "../lib/ticketClose.js";
 import { writeAudit } from "../lib/auditLog.js";
 import { normalizeTicketSettings } from "../lib/ticketSettings.js";
@@ -34,7 +35,7 @@ router.get("/archives/:ticketId", async (req, res, next) => {
 
     const ticket = await prisma.ticket.findUnique({
       where: { id: req.params.ticketId },
-      select: { archiveHtml: true, status: true, archiveToken: true },
+      select: { archiveHtml: true, status: true, archiveToken: true, archiveTokenExpiresAt: true },
     });
 
     if (!ticket || !ticket.archiveHtml) {
@@ -74,12 +75,29 @@ router.use(requireAuth, loadUser);
 
 // ─── GET /api/tickets/:serverId ───────────────────────────────────────────────
 
+// 3.18.1, трето ревю (Разбивача R1): филтрите от query частта се проверяват ПРЕДИ Prisma. Невалиден статус
+// или масив (`?status=a&status=b`) стигаше до двигателя → PrismaClientValidationError → 500, а съобщението
+// носи аргументите на заявката (и търсеното име) към лога и Sentry. Сега — 400 с ясно съобщение.
+const LIST_QUERY = z.object({
+  status: z.enum(["OPEN", "CLAIMED", "CLOSED", "ARCHIVED"]).optional(),
+  priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).optional(),
+  // Търсенето се отрязва (не се отказва): до 100 знака стигат за ID или потребителско име. Реже се по
+  // кодови точки — четвърти кръг (RR1): по UTF-16 единици емоджи на позиция 100 оставаше самотен
+  // сурогат и Prisma връщаше 500. NUL не се приема (RR2): Postgres го отхвърля в text (22021) → 500.
+  search: z.string().refine((v) => !v.includes("\u0000") && v.isWellFormed())
+    .transform((v) => Array.from(v).slice(0, 100).join("")).optional(),
+}).passthrough();
+
 router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
-  const { status, priority, search, dateFrom, dateTo } = req.query;
+  const q = LIST_QUERY.safeParse({ ...req.query, ...(req.query.status === "" && { status: undefined }), ...(req.query.priority === "" && { priority: undefined }), ...(req.query.search === "" && { search: undefined }) });
+  if (!q.success) return res.status(400).json({ error: "Invalid filter: status, priority and search must each be a single valid value." });
+  const { status, priority, search } = q.data;
+  const { dateFrom, dateTo } = req.query;
   // Клампваме page/limit — клиентски подаван `limit` беше неограничен `take`
   // (напр. limit=999999 → пълно изсипване + натиск върху базата).
-  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
-  const page = Math.max(1, Number(req.query.page) || 1);
+  // Цели и крайни (четвърти кръг, RR2): page=1e400 даваше skip: Infinity, а дробните — нецели skip/take → 500.
+  const limit = Math.min(100, Math.max(1, Math.trunc(Number(req.query.limit)) || 20));
+  const page = Math.min(10_000, Math.max(1, Math.trunc(Number(req.query.page)) || 1));
 
   try {
     const where = {
@@ -120,9 +138,18 @@ router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
       orderBy: { createdAt: "desc" },
       skip: (Number(page) - 1) * Number(limit),
       take: Number(limit),
+    }).then(async (rows) => {
+      // К5.4: изтеклият токен се подменя, та екипът да получи работещ линк (валидният не се пипа).
+      for (const t of rows) {
+        if (t.archiveToken && !archiveTokenFresh(t)) {
+          t.archiveToken = await ensureArchiveToken(t.id, null);
+        }
+      }
+      return rows;
     }).then((rows) =>
+      // К2.4 — feedbackComment/closeReason при покой са запечатани; списъкът ги връща открити.
       rows.map((t) => ({
-        ...t,
+        ...openTicket(t),
         hasArchive: !!t.archiveHtml || t.status === "CLOSED" || t.status === "ARCHIVED",
         archiveUrl: tokenizedArchiveUrl(t.id, t.archiveToken),
         archiveHtml: undefined, // strip HTML from list response
@@ -204,7 +231,7 @@ router.patch("/:serverId/:ticketId/priority", requireServerAdmin, async (req, re
     await writeAudit({ actorId: req.user.id, serverId: tk.serverId, action: "TICKET_PRIORITY_CHANGED", targetId: tk.id, metadata: { priority, from: tk.priority, via: "dashboard" } });
     // Обявата в канала е като при командата — вторична: провал не връща записа назад.
     if (tk.channelId) botTicketAction({ action: "priority", serverId: tk.serverId, channelId: tk.channelId, priority, actorId: req.user.id }).catch(() => {});
-    res.json(await prisma.ticket.findUnique({ where: { id: tk.id } }));
+    res.json(openTicket(await prisma.ticket.findUnique({ where: { id: tk.id } })));
   } catch (err) { next(err); }
 });
 
@@ -283,6 +310,37 @@ router.post("/:serverId/:ticketId/members", requireServerAdmin, async (req, res,
   } catch (err) { next(err); }
 });
 
+// ─── DELETE /api/tickets/:serverId/:ticketId ─────────────────────────────────
+// Р3.1 (3.17.0): операторът (контролерът на тикетите) трие затворен тикет от СВОЯ
+// сървър — заедно със съобщенията и транскрипта (каскада). Отвореният още има канал в
+// Discord: първо се затваря. Тикет на друг сървър → 404 (не издаваме, че съществува).
+// Одитът пази само номера и кой е отворил тикета — никакво съдържание.
+// RB3 (финално ревю, 16.12.2026): след записа в базата ботът трие и канала в Discord.
+// Без това каналът на затворен тикет оставаше с цялата история. Ботът не успя (няма
+// право, недостъпен) → редът пак е изтрит, а `channelDeleted: false` казва на таблото
+// да предупреди администратора. Каналът се трие САМО след успешно условно триене.
+router.delete("/:serverId/:ticketId", requireServerAdmin, async (req, res, next) => {
+  try {
+    const t = await prisma.ticket.findUnique({
+      where: { id: req.params.ticketId },
+      select: { id: true, serverId: true, number: true, status: true, creatorId: true, channelId: true },
+    });
+    if (!t || t.serverId !== req.params.serverId) return res.status(404).json({ error: "Ticket not found" });
+    if (!["CLOSED", "ARCHIVED"].includes(t.status)) return res.status(409).json({ error: "Close the ticket first", code: "TICKET_OPEN" });
+    // Условно (ревю на Кодаджията, 16.12.2026): ако бутонът в Discord го е отворил наново
+    // между проверката и триенето, нищо не се трие. Съобщенията падат с каскада.
+    const del = await prisma.ticket.deleteMany({ where: { id: t.id, serverId: req.params.serverId, status: { in: ["CLOSED", "ARCHIVED"] } } });
+    if (del.count === 0) return res.status(409).json({ error: "Close the ticket first", code: "TICKET_OPEN" });
+    await writeAudit({ actorId: req.user.id, serverId: t.serverId, action: "TICKET_DELETED", targetId: t.id, metadata: { number: t.number, creatorId: t.creatorId, via: "dashboard" } });
+    let channelDeleted = null;
+    if (t.channelId) {
+      const bot = await notifyBotVerbose("TICKET_CHANNEL_DELETE", { serverId: t.serverId, channelId: t.channelId });
+      channelDeleted = bot?.ok === true;
+    }
+    res.json({ ok: true, channelDeleted });
+  } catch (err) { next(err); }
+});
+
 router.get("/:serverId/:ticketId", requireServerAdmin, async (req, res, next) => {
   try {
     const ticket = await prisma.ticket.findFirst({
@@ -299,7 +357,8 @@ router.get("/:serverId/:ticketId", requireServerAdmin, async (req, res, next) =>
     });
 
     if (!ticket) return res.status(404).json({ error: "Ticket not found" });
-    res.json(ticket);
+    // К2.4 — съобщенията, коментарът, причината и кандидатурата излизат открити (К2.6: неотворимото е null).
+    res.json(openTicket(ticket));
   } catch (err) {
     next(err);
   }
@@ -370,7 +429,7 @@ router.post("/:serverId/:ticketId/claim", requireServerAdmin, requirePremium("ti
         code: existing.status === "CLAIMED" ? "ALREADY_CLAIMED" : "NOT_OPEN",
       });
     }
-    const ticket = await prisma.ticket.findUnique({ where: { id: req.params.ticketId } });
+    const ticket = openTicket(await prisma.ticket.findUnique({ where: { id: req.params.ticketId } }));
 
     const claimResult = await notifyBotVerbose("TICKET_CLAIMED", {
       ticketId: ticket.id,
@@ -403,7 +462,7 @@ router.post("/:serverId/:ticketId/unclaim", requireServerAdmin, async (req, res,
       data: { assigneeId: null, status: "OPEN" },
     });
     if (won.count === 0) return res.status(409).json({ error: "Ticket is not claimed", code: "NOT_CLAIMED" });
-    res.json(await prisma.ticket.findUnique({ where: { id: req.params.ticketId } }));
+    res.json(openTicket(await prisma.ticket.findUnique({ where: { id: req.params.ticketId } })));
   } catch (err) {
     next(err);
   }
@@ -476,7 +535,8 @@ router.post("/:serverId/:ticketId/reply", requireServerAdmin, async (req, res, n
         ticketId: ticket.id,
         authorId: req.user.id,
         authorTag: `${req.user.username} (via dashboard)`,
-        content,
+        // К2.3 — отговорът на екипа се пази запечатан (схемата вече го ограничава до 1500 знака).
+        content: sealText(content),
       },
     });
 
@@ -491,7 +551,7 @@ router.post("/:serverId/:ticketId/reply", requireServerAdmin, async (req, res, n
       })
       .catch((e) => console.warn(`[tickets] activity bump failed for ${ticket.id}: ${e?.message}`));
 
-    res.status(201).json(message);
+    res.status(201).json({ ...message, content });
   } catch (err) {
     next(err);
   }

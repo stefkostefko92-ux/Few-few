@@ -37,6 +37,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Вече си подал този формуляр максималния брой пъти.",
   "form.alreadyActive": "⚠️ Вече имаш активна сесия за този формуляр. Моля, завърши я първо.",
   "form.dmFailed": "❌ Не успях да ти изпратя лично съобщение. Разреши лични съобщения от членове на сървъра и опитай отново.",
+  "form.startFailed": "❌ Формулярът не можа да започне — грешката е при нас, не в личните ти съобщения. Опитай пак след малко.",
   "form.noQuestions": "❌ Този формуляр няма зададени въпроси.",
   "form.cancelled": "❌ Сесията на формуляра е отменена.",
   "form.timeout": "⏰ Времето за формуляра изтече. Моля, започни отначало.",
@@ -61,6 +62,7 @@ export default {
   "verify.error": "❌ Верификацията не успя. Опитай пак по-късно или се свържи с екипа.",
   "verify.accountTooNewHere": "❌ Акаунтът ти трябва да е поне **{{days}} дни стар**, за да се верифицираш тук.",
   "verify.gateBlocked": "❌ Първо трябва да се верифицираш. Посети канала за верификация.",
+  "verify.gateForbidden": "❌ Не можеш да ползваш това — една от ролите ти не е допусната тук.",
   "verify.panelNotFound": "❌ Панелът за верификация не е намерен.",
   "verify.challengeExpired": "⏰ Предизвикателството за верификация изтече. Натисни „Verify“ отново.",
   "verify.modalTitle": "Верификационно предизвикателство",
@@ -71,6 +73,7 @@ export default {
 
 
   "premium.required": "❌ Тази функция изисква Premium.",
+  "premium.grantFreeUntil": "Безплатен White-label до {{date}} — планът Agency приключи.",
 
 
   "welcome.title": "👋 Благодарим, че добави Supreme Bot!",
@@ -117,13 +120,6 @@ export default {
   "setup.summary.noRolesWarn": "⚠️ Няма роли за поддръжка — никой няма да бъде известен за нови билети. Можеш да ги добавиш и после: таблото → Панели → Екип и тагване.",
 
   "cooldown.newTicket": "⏳ Изчакай {{seconds}}с преди да отвориш нов билет по този начин.",
-
-  // AI разкритие (EU AI Act, чл. 50 — взаимодействие със съдържание, генерирано от AI)
-  "ai.disclosure.author": "🤖 Отговор, генериран от AI",
-  "ai.disclosure.title": "Автоматичен AI отговор",
-  "ai.disclosure.fieldName": "⚠️ AI разкритие",
-  "ai.disclosure.body": "Този отговор е генериран от AI езиков модел ({{model}}). Възможно е да съдържа грешки или неточности. Член на екипа ще се свърже с теб скоро за потвърждение.",
-  "ai.disclosure.footer": "Supreme Bot · Автоматичен AI отговор · Powered by Google Gemini",
 
   // База знания (v32) — автоматично предложена статия при нов билет
   "kb.suggest.title": "💡 Това може да помогне: {{title}}",
@@ -312,6 +308,16 @@ export default {
   "game.counting.milestone": "🏆 **{{number}}**! {{user}} взима етапа (+{{xp}} XP).",
   "game.counting.milestoneNoXp": "🏆 **{{number}}**! {{user}} взима етапа.",
   "game.counting.record": "🥇 Нов рекорд на сървъра: **{{number}}**!",
+  "game.counting.ok": "{{emoji}} {{user}} преброи **{{number}}**.",
+  "game.counting.notHere": "🔢 Броенето е в {{channel}}. Пусни /count там или ме спомени с числото.",
+  "game.counting.noChannel": "🔢 Броенето не е настроено в този сървър. Администратор може да избере канал за броене от таблото → Игра.",
+  "game.counting.busy": "⏳ Числото не можа да се преброи сега. Опитай пак след малко.",
+  "welcomer.rules.button": "Прати ми правилата",
+  "welcomer.rules.sent": "📬 Изпратено — провери личните си съобщения.",
+  "welcomer.rules.dmClosed": "🔒 Личните ти съобщения са затворени за този сървър. Разреши лични съобщения от членовете в настройките за поверителност на сървъра и натисни бутона отново.",
+  "welcomer.rules.wait": "📬 Вече е изпратено — провери личните си съобщения. Може да поискаш пак след минута.",
+  "welcomer.rules.off": "Този сървър вече не праща правилата в лично съобщение.",
+  "welcomer.rules.failed": "⚠️ Правилата не можаха да се изпратят сега. Опитай пак след малко.",
   "game.trivia.title": "🧠 Trivia",
   "game.trivia.kbTitle": "🧠 Trivia — познаваш ли сървъра си",
   "game.trivia.body": "{{question}}\n\nПървият верен отговор печели **✨ {{sparks}}** и XP. Затваря се след {{minutes}} мин.",
@@ -467,7 +473,13 @@ export default {
   "tkt.unclaimedTitle": "🔓 Тикетът е освободен",
   "tkt.useButtonForForm": "❌ Този панел изисква формуляр — отвори тикета с бутона на панела.",
   "tkt.userAdded": "✅ {{user}} е добавен към тикета.",
+  "tkt.userAddedTitle": "👤 Добавен човек",
+  "tkt.userAddedBody": "{{user}} е добавен към този тикет.",
+  "tkt.userAddedBodyBy": "{{user}} е добавен към този тикет от {{by}}.",
   "tkt.userRemoved": "✅ {{user}} е премахнат от тикета.",
+  "tkt.userRemovedTitle": "👤 Премахнат човек",
+  "tkt.userRemovedBody": "{{user}} е премахнат от този тикет.",
+  "tkt.userRemovedBodyBy": "{{user}} е премахнат от този тикет от {{by}}.",
   "tkt.viewFullTranscript": "📜 Виж пълния препис",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
   "giveaway.rolesRequired": "❌ За да участваш, са ти нужни тези роли: {{roles}}",
@@ -491,12 +503,21 @@ export default {
   "app.review.approvedBy": "Кандидатурата е одобрена от **{{user}}**",
   "app.review.deniedBy": "Кандидатурата е отказана от **{{user}}**",
   "app.review.reasonLine": "**Причина:** {{note}}",
+  "app.review.tooLongName": "📄 Отговори",
+  "app.review.tooLongValue": "Кандидатурата е твърде дълга, за да се покаже тук. Пълните отговори ({{count}}) са публикувани под това съобщение и в таблото.",
+  "app.review.fullAnswersHeader": "📄 **Пълните отговори** — {{form}} · {{user}}",
+  "app.review.noAnswer": "Без отговор",
   "app.review.done": "✅ Готово!",
   "app.review.alreadyReviewed": "⚠️ Тази кандидатура вече е прегледана.",
   "app.review.selfReview": "❌ Не можеш да решаваш собствената си кандидатура. Помоли човек с правото Manage Server.",
   "app.review.error": "❌ Прегледът не можа да бъде завършен. Опитай пак по-късно.",
   "app.review.logUnpostable": "⚠️ Кандидатура от {{user}} е записана, но съобщението за преглед не можа да бъде публикувано. Провери канала за преглед и правата на бота, после прегледай кандидатурата от таблото.",
   "app.review.logNoChannel": "⚠️ Кандидатура от {{user}} е записана, но формата няма канал за преглед и никой от екипа не е известен. Избери канал за преглед в таблото → Форми, после прегледай кандидатурата оттам.",
-  "app.review.discussionClosedApproved": "🔒 Кандидатурата е одобрена — каналът за обсъждане е затворен.",
-  "app.review.discussionClosedDenied": "🔒 Кандидатурата е отказана — каналът за обсъждане е затворен.",
+  "app.review.discussionDecisionApproved": "✅ Кандидатурата е одобрена. Екипът ще затвори канала, когато разговорът приключи.",
+  "app.review.discussionDecisionDenied": "❌ Кандидатурата е отказана. Екипът ще затвори канала, когато разговорът приключи.",
+  "app.history.title": "🕘 История на кандидатурите",
+  "app.history.summary": "{{total}} кандидатури в тази форма · ✅ {{approved}} одобрени · ❌ {{denied}} отказани · ⏳ {{pending}} чакат",
+  "app.history.thisOne": "тази",
+  "app.history.more": "+{{count}} по-стари — вижте таблото.",
+  "app.reminder.text": "⏰ Кандидатурата на {{user}} за **{{form}}** чака решение от {{hours}} ч (напомняне {{n}}/{{max}}).",
 };

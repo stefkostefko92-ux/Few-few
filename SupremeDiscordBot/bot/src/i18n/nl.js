@@ -39,6 +39,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Je hebt dit formulier al het maximale aantal keren ingediend.",
   "form.alreadyActive": "⚠️ Je hebt al een lopende formuliersessie. Rond die eerst af.",
   "form.dmFailed": "❌ Ik kon je geen DM sturen. Sta DM's van serverleden toe en probeer het opnieuw.",
+  "form.startFailed": "❌ Het formulier kon niet worden gestart — de fout ligt bij ons, niet bij je DM's. Probeer het zo opnieuw.",
   "form.noQuestions": "❌ Voor dit formulier zijn geen vragen ingesteld.",
   "form.cancelled": "❌ Formuliersessie geannuleerd.",
   "form.timeout": "⏰ De formuliersessie is verlopen. Begin opnieuw.",
@@ -63,6 +64,7 @@ export default {
   "verify.error": "❌ Verificatie mislukt. Probeer het later opnieuw of neem contact op met het team.",
   "verify.accountTooNewHere": "❌ Je account moet minstens **{{days}} dagen oud** zijn om hier te verifiëren.",
   "verify.gateBlocked": "❌ Je moet je eerst verifiëren. Ga naar het verificatiekanaal.",
+  "verify.gateForbidden": "❌ Je kunt dit niet gebruiken: een van je rollen is hier niet toegestaan.",
   "verify.panelNotFound": "❌ Verificatiepanel niet gevonden.",
   "verify.challengeExpired": "⏰ De verificatieopdracht is verlopen. Klik opnieuw op Verifiëren.",
   "verify.modalTitle": "Verificatieopdracht",
@@ -73,6 +75,7 @@ export default {
 
 
   "premium.required": "❌ Deze functie vereist Premium.",
+  "premium.grantFreeUntil": "Gratis White-label tot {{date}} — het Agency-abonnement is beëindigd.",
 
 
   "welcome.title": "👋 Bedankt voor het toevoegen van Supreme Bot!",
@@ -119,13 +122,6 @@ export default {
   "setup.summary.noRolesWarn": "⚠️ Geen supportrollen — niemand krijgt een melding van nieuwe tickets. Je kunt ze later toevoegen: dashboard → Panelen → Team & pings.",
 
   "cooldown.newTicket": "⏳ Wacht {{seconds}}s voordat je op deze manier nog een ticket opent.",
-
-  // AI-vermelding (EU AI Act, art. 50 — interactie met door AI gegenereerde inhoud)
-  "ai.disclosure.author": "🤖 Door AI gegenereerd antwoord",
-  "ai.disclosure.title": "Automatisch AI-antwoord",
-  "ai.disclosure.fieldName": "⚠️ AI-vermelding",
-  "ai.disclosure.body": "Dit antwoord is gegenereerd door een AI-taalmodel ({{model}}). Het kan fouten of onnauwkeurigheden bevatten. Een teamlid neemt binnenkort contact op ter bevestiging.",
-  "ai.disclosure.footer": "Supreme Bot · Automatisch AI-antwoord · Powered by Google Gemini",
 
   // Kennisbank (v32) — automatisch voorgesteld artikel bij nieuwe tickets
   "kb.suggest.title": "💡 Dit kan helpen: {{title}}",
@@ -314,6 +310,16 @@ export default {
   "game.counting.milestone": "🏆 **{{number}}**! {{user}} pakt de mijlpaal (+{{xp}} XP).",
   "game.counting.milestoneNoXp": "🏆 **{{number}}**! {{user}} pakt de mijlpaal.",
   "game.counting.record": "🥇 Nieuw serverrecord: **{{number}}**!",
+  "game.counting.ok": "{{emoji}} {{user}} telde **{{number}}**.",
+  "game.counting.notHere": "🔢 Er wordt geteld in {{channel}}. Gebruik daar /count of noem mij met het getal.",
+  "game.counting.noChannel": "🔢 Tellen is niet ingesteld op deze server. Een admin kan een telkanaal kiezen in het dashboard → Spel.",
+  "game.counting.busy": "⏳ Dat getal kon nu niet worden geteld. Probeer het zo meteen opnieuw.",
+  "welcomer.rules.button": "Stuur me de regels",
+  "welcomer.rules.sent": "📬 Verstuurd — kijk in je DM's.",
+  "welcomer.rules.dmClosed": "🔒 Je DM's staan dicht voor deze server. Sta directe berichten van serverleden toe in de privacy-instellingen van deze server en druk dan opnieuw op de knop.",
+  "welcomer.rules.wait": "📬 Al verstuurd — kijk in je DM's. Over een minuut kun je het opnieuw vragen.",
+  "welcomer.rules.off": "Deze server stuurt de regels niet meer via DM.",
+  "welcomer.rules.failed": "⚠️ De regels konden nu niet worden verstuurd. Probeer het zo meteen opnieuw.",
   "game.trivia.title": "🧠 Trivia",
   "game.trivia.kbTitle": "🧠 Trivia — ken je je server?",
   "game.trivia.body": "{{question}}\n\nHet eerste juiste antwoord wint **✨ {{sparks}}** en XP. Sluit over {{minutes}} min.",
@@ -469,7 +475,13 @@ export default {
   "tkt.unclaimedTitle": "🔓 Ticket vrijgegeven",
   "tkt.useButtonForForm": "❌ Dit paneel vereist een formulier — open het ticket met de knop van het paneel.",
   "tkt.userAdded": "✅ {{user}} is aan het ticket toegevoegd.",
+  "tkt.userAddedTitle": "👤 Lid toegevoegd",
+  "tkt.userAddedBody": "{{user}} is aan dit ticket toegevoegd.",
+  "tkt.userAddedBodyBy": "{{user}} is door {{by}} aan dit ticket toegevoegd.",
   "tkt.userRemoved": "✅ {{user}} is uit het ticket verwijderd.",
+  "tkt.userRemovedTitle": "👤 Lid verwijderd",
+  "tkt.userRemovedBody": "{{user}} is uit dit ticket verwijderd.",
+  "tkt.userRemovedBodyBy": "{{user}} is door {{by}} uit dit ticket verwijderd.",
   "tkt.viewFullTranscript": "📜 Volledig transcript bekijken",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
   "giveaway.rolesRequired": "❌ Je hebt deze rollen nodig om mee te doen: {{roles}}",
@@ -493,12 +505,21 @@ export default {
   "app.review.approvedBy": "Sollicitatie goedgekeurd door **{{user}}**",
   "app.review.deniedBy": "Sollicitatie afgewezen door **{{user}}**",
   "app.review.reasonLine": "**Reden:** {{note}}",
+  "app.review.tooLongName": "📄 Antwoorden",
+  "app.review.tooLongValue": "Deze sollicitatie is te lang om hier te tonen. De volledige antwoorden ({{count}}) staan onder dit bericht en in het dashboard.",
+  "app.review.fullAnswersHeader": "📄 **Volledige antwoorden** — {{form}} · {{user}}",
+  "app.review.noAnswer": "Geen antwoord",
   "app.review.done": "✅ Klaar!",
   "app.review.alreadyReviewed": "⚠️ Deze sollicitatie is al beoordeeld.",
   "app.review.selfReview": "❌ Je kunt niet over je eigen sollicitatie beslissen. Vraag iemand met de permissie Manage Server.",
   "app.review.error": "❌ De beoordeling kon niet worden voltooid. Probeer het later opnieuw.",
   "app.review.logUnpostable": "⚠️ Een sollicitatie van {{user}} is opgeslagen, maar het beoordelingsbericht kon niet worden geplaatst. Controleer het beoordelingskanaal en de botrechten en beoordeel de sollicitatie in het dashboard.",
   "app.review.logNoChannel": "⚠️ Een sollicitatie van {{user}} is opgeslagen, maar het formulier heeft geen beoordelingskanaal, dus niemand in het team kreeg een melding. Kies een beoordelingskanaal in het dashboard → Formulieren en beoordeel de sollicitatie daar.",
-  "app.review.discussionClosedApproved": "🔒 De sollicitatie is goedgekeurd — dit discussiekanaal is nu gesloten.",
-  "app.review.discussionClosedDenied": "🔒 De sollicitatie is afgewezen — dit discussiekanaal is nu gesloten.",
+  "app.review.discussionDecisionApproved": "✅ De sollicitatie is goedgekeurd. Het team sluit dit kanaal zodra het gesprek is afgerond.",
+  "app.review.discussionDecisionDenied": "❌ De sollicitatie is afgewezen. Het team sluit dit kanaal zodra het gesprek is afgerond.",
+  "app.history.title": "🕘 Sollicitatiegeschiedenis",
+  "app.history.summary": "{{total}} sollicitatie(s) voor dit formulier · ✅ {{approved}} goedgekeurd · ❌ {{denied}} afgewezen · ⏳ {{pending}} open",
+  "app.history.thisOne": "deze",
+  "app.history.more": "+{{count}} oudere — zie het dashboard.",
+  "app.reminder.text": "⏰ De sollicitatie van {{user}} voor **{{form}}** wacht al {{hours}} u op een beslissing (herinnering {{n}}/{{max}}).",
 };

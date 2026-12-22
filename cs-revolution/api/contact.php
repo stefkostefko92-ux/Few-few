@@ -11,6 +11,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Cache-Control: no-store');
 require_once __DIR__.'/_auth.php';
+require_once __DIR__.'/_retention.php';
 require_once __DIR__.'/_contact.php';   // полета (+ B2B: фирма, държава, тип, бюджет), ред в лога, писмото до нас
 
 $allowed = ['https://carbonstealth.eu','https://www.carbonstealth.eu'];
@@ -226,14 +227,8 @@ $logEntry = cs_contact_log_line($f, date('c'));   // нов формат (10 п�
 $cLog = cs_log_dir().'/contacts_'.date('Y-m').'.log';
 $cNew = !file_exists($cLog);
 @file_put_contents($cLog, $logEntry, FILE_APPEND|LOCK_EX);
-if ($cNew) @chmod($cLog, 0600);   // name/email/phone/message/IP — owner only
-// retention (privacy policy §5): contact logs older than 24 months are deleted
-if ($cNew) {
-    $cut = date('Y-m', strtotime('-24 months'));
-    foreach (glob(cs_log_dir().'/contacts_*.log') ?: [] as $old) {
-        if (preg_match('/contacts_(\d{4}-\d{2})\.log$/', $old, $mm) && $mm[1] < $cut) @unlink($old);
-    }
-}
+if ($cNew) @chmod($cLog, 0600);   // name/email/phone/message — owner only
+cs_retention_daily();             // срокът за пазене (политика, т. 5): api/_retention.php
 
 if ($sent) {
     echo json_encode(['ok'=>true,'message'=>'sent']);

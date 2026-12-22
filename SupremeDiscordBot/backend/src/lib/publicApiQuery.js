@@ -2,6 +2,7 @@
 // А8: валидация на заявките към публичния API — 400, не 500.
 // Преди: `limit=abc` → NaN в `take` (Prisma хвърля → 500), `offset=-1` → 500,
 // непознат `status` → 500 от enum-а, лоша дата → Invalid Date → 500.
+import { openTicket } from "./textAtRest.js";
 
 /** @returns {{ok:true,limit:number,offset:number}|{ok:false,error:string}} */
 export function parsePaging(query, { defaultLimit = 20, maxLimit = 100 } = {}) {
@@ -40,11 +41,15 @@ export function parseExpiresInDays(v) {
  * шифрованият транскрипт при покой (lib/transcriptAtRest.js), а `archiveToken` —
  * тайната зад връзката към него; нито едното е част от публичния договор.
  * Връзката към транскрипта (`archiveUrl`) остава.
+ *
+ * Защита в дълбочина (ревю на 3.18.0): текстът при покой (К2 — feedbackComment, closeReason,
+ * съобщенията, кандидатурата) се отваря ТУК, през `openTicket`, а не от извикващия. Маршрут, който
+ * забрави отварянето, не може да изнесе `enc1:…`. Подавай суровия ред — не `openTicket(ticket)`.
  */
 export function publicTicket(ticket) {
   if (!ticket) return ticket;
   // eslint-disable-next-line no-unused-vars
-  const { archiveHtml, archiveToken, ...rest } = ticket;
+  const { archiveHtml, archiveToken, ...rest } = openTicket(ticket);
   return rest;
 }
 

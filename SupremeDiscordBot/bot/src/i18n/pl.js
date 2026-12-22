@@ -39,6 +39,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Ten formularz został już wysłany maksymalną liczbę razy.",
   "form.alreadyActive": "⚠️ Masz już aktywną sesję formularza. Najpierw ją dokończ.",
   "form.dmFailed": "❌ Nie udało mi się wysłać Ci prywatnej wiadomości. Włącz wiadomości od członków serwera i spróbuj ponownie.",
+  "form.startFailed": "❌ Nie udało się uruchomić formularza — błąd leży po naszej stronie, nie w Twoich prywatnych wiadomościach. Spróbuj ponownie za chwilę.",
   "form.noQuestions": "❌ Ten formularz nie ma skonfigurowanych pytań.",
   "form.cancelled": "❌ Sesja formularza anulowana.",
   "form.timeout": "⏰ Czas sesji formularza minął. Zacznij od nowa.",
@@ -63,6 +64,7 @@ export default {
   "verify.error": "❌ Weryfikacja nie powiodła się. Spróbuj ponownie później lub skontaktuj się z zespołem.",
   "verify.accountTooNewHere": "❌ Twoje konto musi mieć co najmniej **{{days}} dni**, aby zweryfikować się tutaj.",
   "verify.gateBlocked": "❌ Najpierw musisz przejść weryfikację. Wejdź na kanał weryfikacji.",
+  "verify.gateForbidden": "❌ Nie możesz z tego skorzystać — jedna z Twoich ról nie jest tu dozwolona.",
   "verify.panelNotFound": "❌ Nie znaleziono panelu weryfikacji.",
   "verify.challengeExpired": "⏰ Zadanie weryfikacyjne wygasło. Kliknij ponownie Zweryfikuj.",
   "verify.modalTitle": "Zadanie weryfikacyjne",
@@ -73,6 +75,7 @@ export default {
 
 
   "premium.required": "❌ Ta funkcja wymaga Premium.",
+  "premium.grantFreeUntil": "Darmowy White-label do {{date}} — plan Agency został zakończony.",
 
 
   "welcome.title": "👋 Dziękujemy za dodanie Supreme Bota!",
@@ -119,13 +122,6 @@ export default {
   "setup.summary.noRolesWarn": "⚠️ Brak ról wsparcia — nikt nie dostanie powiadomienia o nowych zgłoszeniach. Możesz je dodać później: panel → Panele → Zespół i oznaczenia.",
 
   "cooldown.newTicket": "⏳ Odczekaj {{seconds}}s, zanim otworzysz w ten sposób kolejny ticket.",
-
-  // Informacja o AI (unijny akt o sztucznej inteligencji, art. 50 — interakcja z treścią wygenerowaną przez AI)
-  "ai.disclosure.author": "🤖 Odpowiedź wygenerowana przez AI",
-  "ai.disclosure.title": "Automatyczna odpowiedź AI",
-  "ai.disclosure.fieldName": "⚠️ Informacja o AI",
-  "ai.disclosure.body": "Ta odpowiedź została wygenerowana przez model językowy AI ({{model}}). Może zawierać błędy lub nieścisłości. Członek zespołu wkrótce skontaktuje się z Tobą w celu potwierdzenia.",
-  "ai.disclosure.footer": "Supreme Bot · Automatyczna odpowiedź AI · Powered by Google Gemini",
 
   // Baza wiedzy (v32) — automatycznie sugerowany artykuł przy nowych ticketach
   "kb.suggest.title": "💡 To może pomóc: {{title}}",
@@ -314,6 +310,16 @@ export default {
   "game.counting.milestone": "🏆 **{{number}}**! {{user}} zdobywa kamień milowy (+{{xp}} XP).",
   "game.counting.milestoneNoXp": "🏆 **{{number}}**! {{user}} zdobywa kamień milowy.",
   "game.counting.record": "🥇 Nowy rekord serwera: **{{number}}**!",
+  "game.counting.ok": "{{emoji}} {{user}} liczy dalej: **{{number}}**.",
+  "game.counting.notHere": "🔢 Liczymy na kanale {{channel}}. Użyj tam /count albo oznacz mnie z liczbą.",
+  "game.counting.noChannel": "🔢 Liczenie nie jest skonfigurowane na tym serwerze. Administrator może wybrać kanał do liczenia w panelu → Gra.",
+  "game.counting.busy": "⏳ Nie udało się teraz policzyć tej liczby. Spróbuj ponownie za chwilę.",
+  "welcomer.rules.button": "Wyślij mi zasady",
+  "welcomer.rules.sent": "📬 Wysłano — sprawdź wiadomości prywatne.",
+  "welcomer.rules.dmClosed": "🔒 Masz zamknięte wiadomości prywatne dla tego serwera. Zezwól na wiadomości prywatne od członków w ustawieniach prywatności serwera i naciśnij przycisk ponownie.",
+  "welcomer.rules.wait": "📬 Już wysłano — sprawdź wiadomości prywatne. Możesz poprosić ponownie za minutę.",
+  "welcomer.rules.off": "Ten serwer nie wysyła już zasad w wiadomości prywatnej.",
+  "welcomer.rules.failed": "⚠️ Nie udało się teraz wysłać zasad. Spróbuj ponownie za chwilę.",
   "game.trivia.title": "🧠 Trivia",
   "game.trivia.kbTitle": "🧠 Trivia — czy znasz swój serwer?",
   "game.trivia.body": "{{question}}\n\nPierwsza poprawna odpowiedź wygrywa **✨ {{sparks}}** i XP. Zamknięcie za {{minutes}} min.",
@@ -469,7 +475,13 @@ export default {
   "tkt.unclaimedTitle": "🔓 Zgłoszenie zwolnione",
   "tkt.useButtonForForm": "❌ Ten panel wymaga formularza — otwórz zgłoszenie przyciskiem panelu.",
   "tkt.userAdded": "✅ Dodano {{user}} do zgłoszenia.",
+  "tkt.userAddedTitle": "👤 Dodano członka",
+  "tkt.userAddedBody": "Dodano {{user}} do tego zgłoszenia.",
+  "tkt.userAddedBodyBy": "Dodano {{user}} do tego zgłoszenia — dodał(a) {{by}}.",
   "tkt.userRemoved": "✅ Usunięto {{user}} ze zgłoszenia.",
+  "tkt.userRemovedTitle": "👤 Usunięto członka",
+  "tkt.userRemovedBody": "Usunięto {{user}} z tego zgłoszenia.",
+  "tkt.userRemovedBodyBy": "Usunięto {{user}} z tego zgłoszenia — usunął(-ęła) {{by}}.",
   "tkt.viewFullTranscript": "📜 Zobacz pełną transkrypcję",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
   "giveaway.rolesRequired": "❌ Aby wziąć udział, potrzebujesz tych ról: {{roles}}",
@@ -493,12 +505,21 @@ export default {
   "app.review.approvedBy": "Podanie zatwierdzone przez **{{user}}**",
   "app.review.deniedBy": "Podanie odrzucone przez **{{user}}**",
   "app.review.reasonLine": "**Powód:** {{note}}",
+  "app.review.tooLongName": "📄 Odpowiedzi",
+  "app.review.tooLongValue": "To podanie jest zbyt długie, aby je tu pokazać. Pełne odpowiedzi ({{count}}) są opublikowane pod tą wiadomością i w panelu.",
+  "app.review.fullAnswersHeader": "📄 **Pełne odpowiedzi** — {{form}} · {{user}}",
+  "app.review.noAnswer": "Brak odpowiedzi",
   "app.review.done": "✅ Gotowe!",
   "app.review.alreadyReviewed": "⚠️ To podanie zostało już ocenione.",
   "app.review.selfReview": "❌ Nie możesz rozstrzygać własnego podania. Poproś osobę z uprawnieniem Manage Server.",
   "app.review.error": "❌ Nie udało się zakończyć oceny. Spróbuj ponownie później.",
   "app.review.logUnpostable": "⚠️ Podanie od {{user}} zostało zapisane, ale nie udało się opublikować wiadomości do oceny. Sprawdź kanał oceny i uprawnienia bota, a następnie oceń podanie w panelu.",
   "app.review.logNoChannel": "⚠️ Podanie od {{user}} zostało zapisane, ale formularz nie ma kanału oceny, więc nikt z zespołu nie dostał powiadomienia. Wybierz kanał oceny w panelu → Formularze i oceń podanie tam.",
-  "app.review.discussionClosedApproved": "🔒 Podanie zostało zatwierdzone — ten kanał dyskusji jest już zamknięty.",
-  "app.review.discussionClosedDenied": "🔒 Podanie zostało odrzucone — ten kanał dyskusji jest już zamknięty.",
+  "app.review.discussionDecisionApproved": "✅ Podanie zostało zatwierdzone. Zespół zamknie ten kanał po zakończeniu rozmowy.",
+  "app.review.discussionDecisionDenied": "❌ Podanie zostało odrzucone. Zespół zamknie ten kanał po zakończeniu rozmowy.",
+  "app.history.title": "🕘 Historia podań",
+  "app.history.summary": "Podania do tego formularza: {{total}} · ✅ {{approved}} zatwierdzone · ❌ {{denied}} odrzucone · ⏳ {{pending}} oczekujące",
+  "app.history.thisOne": "to",
+  "app.history.more": "+{{count}} starszych — zobacz panel.",
+  "app.reminder.text": "⏰ Podanie {{user}} do **{{form}}** czeka na decyzję od {{hours}} godz. (przypomnienie {{n}}/{{max}}).",
 };

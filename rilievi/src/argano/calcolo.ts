@@ -1,3 +1,4 @@
+import { calcolaAvvolgimento, type RisultatoAvvolgimento } from './avvolgimento.js';
 import { misuraCompensazione, type DatiArgano } from './dati.js';
 import { funeDi } from './tabelle.js';
 
@@ -8,7 +9,8 @@ import { funeDi } from './tabelle.js';
  * сигурност, D/d; сцеплението по EN 81-1 с C1·C2 в двата случая; специфичният натиск). Особеностите на
  * файла са запазени нарочно, за да излизат същите числа: „a“ е минималното C1 на EN 81-1 (1,10…1,25), взето
  * като забавяне; кабелите се добавят към T'1 в килограми; при полукръгъл канал без подрез и „solo verifica“
- * f = 0. Без база и без вход/изход — тества се срещу стойностите от самия Excel.
+ * f = 0. Ъгълът на обхват от котите (машина горе) — `avvolgimento.ts`; D/d на rinvio — D2 от котите, иначе
+ * огледаното. Без база и без вход/изход — тества се срещу стойностите от самия Excel.
  */
 
 const G = 9.81;
@@ -46,6 +48,9 @@ export interface RisultatoArgano {
     diametroMinimo: number;
     rapportoDiametri: number;
     okDiametri: boolean;
+    /** D/d на отклоняващата шайба; null — без D2. */
+    rapportoRinvio: number | null;
+    okRinvio: boolean;
   };
   compensazione: {
     d: number;
@@ -73,6 +78,8 @@ export interface RisultatoArgano {
     okAlto: boolean;
   };
   pressione: { velocitaFuni: number; carico: number; p: number; pLim: number; ok: boolean };
+  /** Ъгълът от котите; null — написан на ръка. */
+  avvolgimento: RisultatoAvvolgimento | null;
 }
 
 /** „a“ по скоростта (лист „Funi“, H131); при „decelerazione ridotta“ — 0,5. */
@@ -133,6 +140,8 @@ export function calcolaArgano(d: DatiArgano): RisultatoArgano {
   const sicurezza = fune.rottura / caricoFune;
   const sicurezzaMinima = n === 2 ? 16 : 12;
   const rapportoDiametri = d.diametroPuleggia / fune.d;
+  const d2 = d.avvolgimento?.d2 ?? d.diametroRinvio ?? null;
+  const rapportoRinvio = d2 === null ? null : d2 / fune.d;
   const compRapporto = d.compensazione === 'funi' && comp ? d.diametroTenditore / comp.d : null;
 
   // Сцеплението: кабина долу със 125 % товар, кабина горе празна. Имената са тези от листа „Funi“
@@ -196,6 +205,8 @@ export function calcolaArgano(d: DatiArgano): RisultatoArgano {
       diametroMinimo: 40 * fune.d,
       rapportoDiametri,
       okDiametri: rapportoDiametri >= 40,
+      rapportoRinvio,
+      okRinvio: rapportoRinvio === null || rapportoRinvio >= 40,
     },
     compensazione: {
       d: comp?.d ?? 0,
@@ -223,5 +234,8 @@ export function calcolaArgano(d: DatiArgano): RisultatoArgano {
       okAlto: rapportoAlto <= efa,
     },
     pressione: { velocitaFuni, carico, p, pLim, ok: p <= pLim },
+    avvolgimento: d.avvolgimento
+      ? calcolaAvvolgimento({ ...d.avvolgimento, d1: d.diametroPuleggia })
+      : null,
   };
 }

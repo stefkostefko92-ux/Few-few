@@ -37,12 +37,13 @@ let cachedEvents = null;
 const SHARED_INTENTS = [
   GatewayIntentBits.Guilds,
   GatewayIntentBits.GuildMessages,
-  // Привилегирован intent (1<<15): нужен за четене на съдържанието на съобщения
-  // в тикет каналите (логване на диалога + AI auto-reply). Без него content идва
-  // празен. Включва се в Dev Portal на всеки white-label бот; review при 10000+.
+  // Привилегирован intent (1<<15): същите две употреби като главния бот —
+  // транскрипт в тикет каналите и категория „messages“ в лога; броенето не е
+  // употреба от 3.17.0 (виж bot/src/index.js и docs/DISCORD_VERIFICATION.md §3.1). Без него content
+  // идва празен. Включва се в Dev Portal на всеки white-label бот; review при 10 000+.
   GatewayIntentBits.MessageContent,
-  // Привилегирован intent (1<<1): нужен за разрешаване на ролите на члена при
-  // authz/verification и за GuildMember събития. Dev Portal + review при 10000+.
+  // Привилегирован intent (1<<1): GuildMember събитията (приветствие, autorole,
+  // запазени роли, лог „members“) — като главния бот. Dev Portal + review при 10 000+.
   GatewayIntentBits.GuildMembers,
   // Непривилегирован intent (1<<7): Server Event Logging на гласови действия
   // (voiceStateUpdate). Без него white-label ботът не вижда VOICE_STATE_UPDATE.
@@ -406,7 +407,7 @@ export async function bootAllCustomClients(mainClient) {
  * ЗАЩО СЪЩЕСТВУВА (одит 07.08.2026): white-label клиентът се вдигаше при старт
  * (`bootAllCustomClients`) и се сваляше само когато токенът се смени
  * (`WHITELABEL_UPDATE` от servers.js). Но tier може да падне по НАПЪЛНО ДРУГИ
- * пътища, които не пипат токена: махане на сървър от agency seat, отмяна/refund/
+ * пътища, които не пипат токена: смяна на план, изтичане на безплатен грант, отмяна/refund/
  * chargeback на агенцията, дунинг деактивация, изтичане на grace. По всички тях
  * `customBotToken` си остава в базата — сменя се само ЕФЕКТИВНИЯТ план. Резултат:
  * бранд ботът продължаваше да обслужва сървър, който вече не плаща за него, до

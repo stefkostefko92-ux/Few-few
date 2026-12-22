@@ -2,9 +2,11 @@
 // workbook): the button on the scheda, the form (axe; its rows aligned at 360, 768 and 1280 px), the
 // first case of the workbook typed in and saved, the results by section with OK/NO, the PDF. axe on the
 // form and on the results. The rope (argano.js): the card under the choice follows it, the fields typed by
-// hand show only for "Altra fune" and "Altra misura". Then the page in the menu: the number of the lift
-// leads straight to this calculation, and a lift without a scheda gets its own calculation — saved,
-// drawn, deleted.
+// hand show only for "Altra fune" and "Altra misura". The sheet "Dati per RT" and the wrap angle
+// (avvolgimento.js): D1 and D2 follow the survey while untouched, A and the calata give 169,70° live and make
+// the angle read-only, a pulley under 40 × the rope says so, the quotes show only for the machine on top.
+// Then the page in the menu: the number of the lift leads straight to this calculation, and a lift without
+// a scheda gets its own calculation — saved, drawn, deleted.
 import { join } from 'node:path';
 import { aligned, audit, fail } from './helpers.mjs';
 
@@ -49,6 +51,111 @@ async function checkRopeChoice(page, name) {
   if (!(await visible('#f-compAltroMassa'))) fail(`${name}: "Altra misura" shows no fields`);
 }
 
+// The drawing of the quotes (views/argano/_avvolgimento.ejs): painted on the canvas, and the field in focus lights
+// up its measure — the picture changes when A gets the focus and goes back when the focus leaves the form.
+async function checkSchema(page, name) {
+  const canvas = page.locator('.avvolgimento__schema canvas');
+  const url = () => canvas.evaluate((c) => c.toDataURL());
+  // The pixels with ink: the canvas has no background, everything drawn is opaque.
+  const inchiostro = () => {
+    const c = document.querySelector('.avvolgimento__schema canvas');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+    return n;
+  };
+  try {
+    await page.waitForFunction(inchiostro, null, { timeout: 5000 });
+  } catch {
+    return fail(`${name}: the drawing of the quotes is not painted`);
+  }
+  const n = await page.evaluate(inchiostro);
+  if (n < 2000) fail(`${name}: the drawing of the quotes is almost empty (${n} pixels)`);
+  if (!(await page.locator('[data-avv-guida]').isVisible()))
+    fail(`${name}: the line under the drawing does not say that the field lights up its measure`);
+  const prima = await url();
+  await page.focus('#f-avvolgimentoA');
+  const cambiato = (url) =>
+    page.waitForFunction(
+      (vecchio) => document.querySelector('.avvolgimento__schema canvas').toDataURL() !== vecchio,
+      url,
+      { timeout: 5000 },
+    );
+  try {
+    await cambiato(prima);
+  } catch {
+    fail(`${name}: the drawing does not light up A when its field has the focus`);
+  }
+  const acceso = await url();
+  await page.locator('#f-avvolgimentoA').blur();
+  try {
+    await cambiato(acceso);
+  } catch {
+    fail(`${name}: the drawing stays lit after the focus left the form`);
+  }
+}
+
+/** The wrap angle from the quotes, worked out by the server while typed (A 1042, calata 710, D1 520, D2 450). */
+export async function checkAvvolgimento(page, name) {
+  const angolo = page.locator('#f-angoloAvvolgimento');
+  await page.selectOption('#f-macchina', 'basso');
+  if (await page.locator('#f-avvolgimentoA').isVisible())
+    fail(`${name}: the quotes show with the machine room below`);
+  await page.selectOption('#f-macchina', 'alto');
+  await checkSchema(page, name);
+  await page.fill('#f-angoloAvvolgimento', '175');
+  // The new machine follows the survey while nobody wrote in it.
+  await page.fill('#f-diametroPuleggiaRilevato', '520');
+  await page.fill('#f-diametroRinvio', '450');
+  if ((await page.inputValue('#f-diametroPuleggia')) !== '520')
+    fail(`${name}: D1 does not follow the surveyed traction pulley`);
+  if ((await page.inputValue('#f-avvolgimentoD2')) !== '450')
+    fail(`${name}: D2 does not follow the surveyed deflection pulley`);
+  await page.fill('#f-avvolgimentoA', '1042');
+  await page.fill('#f-avvolgimentoCalata', '710');
+  try {
+    await page.waitForFunction(
+      () => document.getElementById('f-angoloAvvolgimento').value === '169,7',
+      null,
+      { timeout: 5000 },
+    );
+  } catch {
+    fail(`${name}: the angle from the quotes is not 169,7 (${await angolo.inputValue()})`);
+  }
+  if (!(await angolo.evaluate((el) => el.readOnly)))
+    fail(`${name}: the computed angle can be typed over`);
+  const righe = await page.textContent('[data-avv-righe]');
+  if (!righe.includes('169,70 °') || !righe.includes('225 mm'))
+    fail(`${name}: the result of the quotes is not shown (${righe})`);
+  // A pulley under 40 × the rope: 13 mm wants 520 mm, the deflection pulley is 450.
+  await page.fill('#f-funiDiametro', '13');
+  try {
+    await page.waitForSelector('[data-avv-avvisi] .avviso-puleggia', { timeout: 5000 });
+  } catch {
+    fail(`${name}: no warning for a deflection pulley under 40 × the rope`);
+  }
+  const avvisi = await page.locator('[data-avv-avvisi] .avviso-puleggia').allTextContents();
+  if (avvisi.length !== 1 || !avvisi[0].includes('D2 = 450 mm'))
+    fail(`${name}: the warnings are ${JSON.stringify(avvisi)}`);
+  await audit(page, `${name} wrap angle`);
+  // Without the quotes the angle is typed by hand again, as it was.
+  await page.fill('#f-avvolgimentoA', '');
+  await page.fill('#f-avvolgimentoCalata', '');
+  try {
+    await page.waitForFunction(
+      () => !document.getElementById('f-angoloAvvolgimento').readOnly,
+      null,
+      {
+        timeout: 5000,
+      },
+    );
+  } catch {
+    fail(`${name}: the angle stays read-only without the quotes`);
+  }
+  if ((await angolo.inputValue()) !== '175') fail(`${name}: the angle typed by hand is lost`);
+  await page.fill('#f-funiDiametro', '');
+}
+
 async function fillCase(page) {
   for (const [key, value] of Object.entries(NUMERI)) await page.fill(`#f-${key}`, value);
   for (const [key, value] of Object.entries(SCELTE)) await page.selectOption(`#f-${key}`, value);
@@ -72,6 +179,7 @@ export async function checkArgano(page, { shots, scheme, sheetUrl, aziendaId }) 
   }
   await page.setViewportSize(viewport);
   await checkRopeChoice(page, name);
+  await checkAvvolgimento(page, name);
   await fillCase(page);
   await page.click('form.form button[type=submit]');
   await page.waitForURL(/\/calcolo-argano#risultati$/);

@@ -1,7 +1,8 @@
 # Supreme Bot — Discord SaaS Platform
 
 Multi-tenant Discord bot management SaaS. Ticket systems, forms, applications,
-AI auto-replies, round-robin assignment, white-label bots, per-server subscriptions sold through Discord Premium Apps.
+knowledge base, round-robin assignment, white-label bots, per-server subscriptions sold through Discord Premium Apps.
+No artificial intelligence: the product sends no content to a model provider (removed in 3.16.0).
 
 **Stack:** Node.js · React 18 · Discord.js v14 · PostgreSQL · Redis · Docker · nginx
 
@@ -97,7 +98,7 @@ The deploy script will:
 |---|---|---|
 | `DATABASE_URL` | ✅ | `postgresql://bot:PASS@postgres:5432/discordbot` — use `postgres` (service name), NOT `localhost` |
 | `SESSION_SECRET` | ✅ | 32+ char random |
-| `ENCRYPTION_KEY` | ✅ | **64 hex chars** — encrypts custom bot tokens in DB |
+| `ENCRYPTION_KEY` | ✅ | **64 hex chars** — AES-256-GCM key for everything sealed at rest: ticket messages (text, original text, attachments), close reasons and feedback, application answers and review notes, transcripts, Discord OAuth tokens, custom bot tokens, 2FA secrets, webhook URLs and secrets, Discord server backups. **Never regenerate on a live server** — a lost key makes that data and every backup of it unreadable. Keep it offline, apart from the backup passphrase (`deploy/BACKUP.md` §1а) |
 | `DISCORD_CLIENT_ID` | ✅ | From discord.com/developers → OAuth2 |
 | `DISCORD_CLIENT_SECRET` | ✅ | From discord.com/developers → OAuth2 |
 | `DISCORD_REDIRECT_URI` | ✅ | `https://yourdomain.com/api/auth/callback` |
@@ -110,13 +111,11 @@ The deploy script will:
 | `DISCORD_SKU_WHITELABEL` | ✅ | Guild subscription SKU id |
 | `STRIPE_SECRET_KEY` | ➖ | Legacy subscribers only (webhook + portal); no new purchases |
 | `STRIPE_WEBHOOK_SECRET` | ➖ | From Stripe Dashboard → Webhooks (legacy) |
-| `GEMINI_API_KEY` | ➖ | Required only for the AI auto-reply feature (Google Gemini Flash) |
-| `AI_REPLY_TRAINING_ATTESTED` | ➖ | Must be `true` for AI replies to run — you attest a paid Gemini tier that does not train on submitted content (Discord Developer Policy §21) |
 | `MFA_ENFORCE_STAFF` | ➖ | Default `true`: staff roles need a TOTP second factor before the admin console |
 | `ADMIN_IP_ALLOWLIST` | ➖ | Optional: comma-separated IPs/CIDRs allowed to reach `/api/admin` (binary match, IPv4/IPv6) |
 | `SECURITY_ALERTS_DM` | ➖ | Default `true`: DM the owner on brute-force blocks, MFA changes, denied admin IPs, full erasures |
 | `VERIFICATION_ATTEMPT_RETENTION_DAYS` | ➖ | Default `90`: verification attempts older than this are deleted nightly |
-| `BOT_TOKEN` | ⚠️ | Same token as `bot/.env` — needed for round-robin role lookups |
+| `BOT_TOKEN` | ⚠️ | Same token as `bot/.env` — needed for round-robin member checks (one member at a time) |
 | `REDIS_URL` | ➖ | `redis://:<REDIS_PASSWORD>@redis:6379` — status page cache health check |
 | `SENTRY_DSN` | ➖ | Error monitoring |
 
@@ -206,12 +205,12 @@ Enable:
   ✓ Message Content Intent
 ```
 
-Bot invite URL (replace `CLIENT_ID`). `permissions=2252160859499664` is the
-least-privilege bitmask for everything except the bait channel (13 permissions, see
+Bot invite URL (replace `CLIENT_ID`). `permissions=2252195219238096` is the
+least-privilege bitmask for everything except the bait channel (15 permissions, see
 `bot/src/utils/permissionCheck.js` `INVITE_PERMISSIONS_INT`) — **never** invite with
 `permissions=8` (Administrator):
 ```
-https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=2252160859499664
+https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=2252195219238096
 ```
 The bait channel (`/bait`) additionally needs **Ban Members** (kick or ban) or **Timeout
 Members** (timeout). They are deliberately not in the invite: grant them to the bot's role by
@@ -305,15 +304,14 @@ docker compose exec bot     npm test
 
 ### Free Tier
 - 1 ticket panel, 2 forms with 5 questions each, 1 verification panel (numbers = `backend/src/lib/premium.js` BASE_LIMITS)
-- HTML transcripts (30-day retention)
+- HTML transcripts (retention chosen by the server: 7, 14 or 30 days; default 30)
 - Core slash commands
-- **Server Season game (v50):** levels/XP from activity events (never message text), `/daily` sparks with streaks, server shop, 5 level roles, 5 shop items, common/uncommon companions (1 slot), 1 weekly server quest, counting channel, weekly trivia
+- **Server Season game (v50):** levels/XP from activity events (never message text), `/daily` sparks with streaks, server shop, 5 level roles, 5 shop items, common/uncommon companions (1 slot), 1 weekly server quest, counting channel (`/count` or mentioning the bot with the number — a plain number is not read), weekly trivia
 
 ### Premium (€4.99/server/month, sold through the Discord store — no trial)
 - 50 panels, 50 forms, 50 questions per form, 10 verification panels (PREMIUM_LIMITS)
-- HTML transcripts (forever) + real PDF export (pdfkit) + CSV export
-- AI auto-replies (Google Gemini Flash)
-- Round-robin ticket assignment
+- HTML transcripts (retention up to 90/180/365 days or forever, chosen by the server) + real PDF export (pdfkit) + CSV export
+- Round-robin ticket assignment (explicit staff list, max 25)
 - White-label bot (custom name, avatar, token — AES-256-GCM encrypted)
 - **Server Season:** 100 level roles, 50 shop items, unlimited companion slots + all rarities incl. seasonal, 3 active quests, daily trivia + knowledge-base questions, `/wyr` and `/tod`
 

@@ -10,6 +10,7 @@ import ConfirmDialog from "../ConfirmDialog";
 import { useT } from "../../contexts/I18nContext";
 import { useToast } from "../../contexts/ToastContext";
 import { mutErr, Empty, ErrorCard } from "./shared";
+import HelpTip from "../HelpTip";
 
 export default function StickyTab() {
   const { t } = useT();
@@ -33,21 +34,21 @@ export default function StickyTab() {
       <form onSubmit={(e) => { e.preventDefault(); saveM.mutate(form); }} className="cs-card space-y-3">
         <h3 className="text-cs-text font-bold">{t("auto.sticky.set")}</h3>
         <label className="block">
-          <span className="cs-label">{t("ui.channel")}</span>
+          <span className="cs-label">{t("ui.channel")}<HelpTip k="help.sticky.channel" /></span>
           <DiscordChannelSelect kind="text" value={form.channelId} onChange={(v) => setForm({ ...form, channelId: v })} />
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block">
-            <span className="cs-label">{t("ui.titleOpt")}</span>
+            <span className="cs-label">{t("ui.titleOpt")}<HelpTip k="help.sticky.title" /></span>
             <input className="cs-input" value={form.embedTitle} onChange={(e) => setForm({ ...form, embedTitle: e.target.value })} />
           </label>
           <label className="block">
-            <span className="cs-label">{t("ui.color")}</span>
+            <span className="cs-label">{t("ui.color")}<HelpTip k="help.sticky.color" /></span>
             <input type="color" className="cs-input h-10" value={form.embedColor} onChange={(e) => setForm({ ...form, embedColor: e.target.value })} />
           </label>
         </div>
         <label className="block">
-          <span className="cs-label">{t("ui.content")}</span>
+          <span className="cs-label">{t("ui.content")}<HelpTip k="help.sticky.content" /></span>
           <textarea required rows={3} className="cs-textarea" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
         </label>
         <button type="submit" className="cs-btn-primary flex items-center gap-2" disabled={saveM.isPending}>

@@ -59,7 +59,9 @@ describe('the orders in the sheet print', () => {
       ...scheda,
       quadroOrdine: false,
       arganoPreventivo: true,
+      // The suspensions to change, the one order form on "2SG" (19 December 2026).
       sospensioni: true,
+      operatoreModulo: 'MODULO_2SG' as const,
       ordineSospensioni: { modulo: SG.id, valori: { automatico: true, ordNo: '77' } },
     };
     assert.deepEqual(riepilogoModuli(tutti), [
@@ -90,7 +92,7 @@ describe('each order chosen for the sheet print on its own', () => {
     arganoPreventivo: true,
     preventivoArgano: { modulo: ARGANI.id, valori: { taglia12: true } },
     sospensioni: true as boolean | null,
-    operatoreModulo: null as 'MODULO_2SG' | 'ALTRO' | null,
+    operatoreModulo: 'MODULO_2SG' as 'MODULO_2SG' | 'ALTRO' | null,
     ordineSospensioni: { modulo: SG.id, valori: { automatico: true } },
     testataInterventi: [],
     fossaInterventi: [],
@@ -128,6 +130,11 @@ describe('each order chosen for the sheet print on its own', () => {
       nomi({ ...tutti, ...op, moduliStampati: ['ordineSospensioni'] }),
       [nomeModulo(SG)],
       'one column, one sheet',
+    );
+    assert.deepEqual(
+      nomi({ ...tutti, operatoreModulo: null, moduliStampati: ['ordineSospensioni'] }),
+      [],
+      'the suspensions alone open no sheet (19 December 2026)',
     );
   });
 

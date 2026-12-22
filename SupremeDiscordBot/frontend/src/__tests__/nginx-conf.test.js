@@ -374,3 +374,37 @@ describe.skipIf(!NGINX)("истински nginx — 404 за непознато,
     expect((await get("/assets/missing-chunk.js")).status).toBe(404);
   });
 });
+
+// VP5 (3.18.0, решение на собственика 17.12.2026): контейнерът стои зад обратния
+// прокси на хоста и docker-proxy, затова $remote_addr е шлюзът на бриджа, а не
+// клиентът. Политиката обещава „IP“ в лога → истинският адрес идва от
+// X-Forwarded-For, но САМО когато връзката е от доверен адрес (иначе всеки би
+// подправил IP-то в лога и в X-Real-IP към backend-а).
+describe("nginx.conf — клиентското IP идва от доверения прокси (VP5)", () => {
+  const compose = readFileSync(join(__dirname, "..", "..", "..", "docker-compose.yml"), "utf8");
+  const trusted = [...live.matchAll(/^\s*set_real_ip_from\s+(\S+);/gm)].map((m) => m[1]);
+
+  it("доверява се на мрежата на Docker и на 127.0.0.1 — и на нищо друго", () => {
+    // Мрежата `supremebot` няма изрична подмрежа (ipam) → Docker я взима от
+    // подразбиращия се пул 172.17–31.x → 172.16.0.0/12. Зададе ли се изрично
+    // `subnet:`, точно тя влиза тук (тестът го изисква).
+    const subnet = compose.match(/^\s*-?\s*subnet:\s*["']?([0-9./]+)/m);
+    const net = subnet ? subnet[1] : "172.16.0.0/12";
+    expect([...trusted].sort()).toEqual([net, "127.0.0.1"].sort());
+  });
+
+  it("никога широк диапазон (0.0.0.0/0, ::/0, unix:) — иначе IP-то се подправя отвън", () => {
+    expect(trusted.some((t) => /^(0\.0\.0\.0\/0|::\/0|::|unix:)$/.test(t))).toBe(false);
+  });
+
+  it("адресът е от X-Forwarded-For, рекурсивно (последният недоверен отдясно)", () => {
+    expect(live).toMatch(/^\s*real_ip_header\s+X-Forwarded-For;/m);
+    expect(live).toMatch(/^\s*real_ip_recursive\s+on;/m);
+  });
+
+  it("форматът на лога остава supreme_noargs — без UA и referrer", () => {
+    const fmt = live.slice(live.indexOf("log_format supreme_noargs"), live.indexOf("server {"));
+    expect(fmt).not.toMatch(/http_user_agent|http_referer|\$request\b|\$args|\$query_string/);
+    expect(fmt).toMatch(/^log_format supreme_noargs '\$remote_addr - \$remote_user \[\$time_local\] "\$request_method \$supreme_log_path \$server_protocol" '\n\s*'\$status \$body_bytes_sent';/m);
+  });
+});

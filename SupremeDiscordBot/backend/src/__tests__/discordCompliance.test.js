@@ -107,13 +107,13 @@ describe("Developer Terms §3(b)/§12(a) — white-label токените", () =
 });
 
 describe("Developer Policy §21 — съдържание от Discord не храни обучение на модели", () => {
-  it("AI отговорите са fail-closed зад AI_REPLY_TRAINING_ATTESTED", () => {
-    const ai = read("backend/src/services/aiReply.js");
-    expect(ai).toContain("AI_REPLY_TRAINING_ATTESTED");
-    const fn = ai.slice(ai.indexOf("export async function generateAutoReply"));
-    // гардът стои ПРЕДИ първото fetch
-    expect(fn.indexOf("aiTrainingAttested()")).toBeLessThan(fn.indexOf("fetch("));
-    expect(read("backend/.env.example")).toContain("AI_REPLY_TRAINING_ATTESTED");
+  // 3.16.0: AI е махнат напълно (решение на собственика). Няма доставчик на модели, към
+  // който да тръгне съдържание; пълният гейт срещу връщане е aiRemoved.test.js.
+  it("няма доставчик на модели — картата го казва, кодът го потвърждава", () => {
+    expect(existsSync(join(ROOT, "backend/src/services/aiReply.js"))).toBe(false);
+    expect(read("backend/.env.example")).not.toMatch(/GEMINI|AI_REPLY/);
+    const row = read("docs/DISCORD_COMPLIANCE.md").split("\n").find((l) => l.startsWith("| 21 |"));
+    expect(row).toMatch(/няма изкуствен интелект/);
   });
 });
 
@@ -152,22 +152,116 @@ describe("docs/DISCORD_VERIFICATION.md е сверен с кода", () => {
   });
 
   it("употребите на Message Content сочат файлове, които съществуват и правят това", () => {
-    expect(read("bot/src/events/messageCreate.js")).toContain("ticketChannelCache");
-    expect(read("backend/src/services/aiReply.js")).toContain("AI_REPLY_TRAINING_ATTESTED");
-    // v50 Server Season: Counting чете съдържание САМО в обявения канал — проверката
-    // на канала стои ПРЕДИ message.content; XP брои събития, не текст.
+    // Транскриптът: и новото съобщение, и редакцията минават през „тикет ли е каналът“ ПРЕДИ
+    // текстът да напусне бота (3.15.2 — редакциите от всеки канал отиваха към бекенда).
+    expect(read("bot/src/events/messageCreate.js")).toContain("resolveTicketId(");
+    // 3.17.0 (Р6): трите състояния „тикет / не / не знам“ — същото определение.
+    const upd = read("bot/src/events/messageUpdate.js");
+    expect(upd.indexOf("ticketChannelState(")).toBeGreaterThan(-1);
+    expect(upd.indexOf("ticketChannelState(")).toBeLessThan(upd.indexOf("markTicketMessage("));
+    expect(read("bot/src/utils/ticketChannel.js")).toContain("ticketChannelCache");
+    // Counting (3.17.0, Р1): съдържанието се чете САМО в обявения канал И само когато
+    // съобщението споменава бота — двете проверки стоят ПРЕДИ message.content; XP брои
+    // събития, не текст. Иначе /count.
     const minigames = read("bot/src/utils/minigames.js");
-    expect(minigames).toContain("parseCount(message.content)");
-    expect(minigames.indexOf("countingChannelId !== message.channelId")).toBeLessThan(minigames.indexOf("parseCount(message.content)"));
+    const readAt = minigames.indexOf("parseMentionCount(message.content");
+    expect(readAt).toBeGreaterThan(-1);
+    expect(minigames.indexOf("countingChannelId !== message.channelId")).toBeLessThan(readAt);
+    expect(minigames.indexOf("!mentionsMe(message)")).toBeLessThan(readAt);
     expect(read("docs/DISCORD_VERIFICATION.md")).toContain("bot/src/utils/minigames.js");
     expect(read("bot/src/utils/game.js")).not.toMatch(/message\.content/);
     for (const f of ["bot/src/events/messageUpdate.js", "bot/src/events/messageDelete.js", "bot/src/events/messageDeleteBulk.js"]) {
       expect(existsSync(join(ROOT, f)), f).toBe(true);
     }
-    // „пълният списък с членове никога не се иска“ — members.fetch само с един id
-    const bot = ["bot/src/index.js", "bot/src/utils/formSession.js", "bot/src/events/messageReactionAdd.js", "bot/src/events/messageReactionRemove.js"].map(read).join("\n");
-    expect(bot).not.toMatch(/members\.fetch\(\s*\)/);
-    expect(bot).not.toMatch(/members\.fetch\(\s*\{/);
+  });
+
+  // 3.15.2: AI първият отговор НЕ е употреба на Message Content — входът му е причината от
+  // 3.16.0: AI вече го няма; документът и коментарът на intent-а не бива да го споменават.
+  it("AI не е деклариран като употреба на Message Content (функцията е махната)", () => {
+    for (const f of ["bot/src/events/messageCreate.js", "bot/src/events/messageUpdate.js"]) {
+      expect(read(f), f).not.toMatch(/auto-?reply|generateAutoReply|\/ai\b/i);
+    }
+    const idx = read("bot/src/index.js");
+    const comment = idx.slice(idx.indexOf("Привилегирован intent (1<<15)"), idx.indexOf("GatewayIntentBits.MessageContent,"));
+    expect(comment.length).toBeGreaterThan(0);
+    expect(comment).not.toMatch(/\bAI\b|LLM/);
+    const doc = read("docs/DISCORD_VERIFICATION.md");
+    const mc = doc.slice(doc.indexOf("### 3.1 Message Content"), doc.indexOf("### 3.2 Server Members"));
+    expect(mc).not.toMatch(/LLM|\bAI\b|artificial intelligence/i);
+    // Политиката казва същото (иначе ревюер, който чете и нея, вижда противоречие).
+    const privacy = read("frontend/src/pages/PrivacyPage.jsx");
+    expect(privacy).not.toMatch(/message content from newly created tickets/i);
+    expect(privacy).not.toMatch(/Gemini|AI auto-repl/i);
+  });
+
+  // Всяко `members.fetch` в бота, не четири избрани файла: гейтът пропускаше утилитите и
+  // документът твърдеше „само по един id“, докато два файла теглеха масово (одит 16.12.2026).
+  it("списъкът с членове се тегли само на двете декларирани места; навсякъде другаде — по един член", () => {
+    const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? (["node_modules", "__tests__"].includes(e.name) ? [] : walk(join(dir, e.name))) : [join(dir, e.name)]);
+    const files = walk("bot/src").filter((f) => f.endsWith(".js"));
+    expect(files.length).toBeGreaterThan(20);
+    const noArg = [], bad = [];
+    // Коментарите не са код: memberCacheWarm.js описва извикването си в коментар.
+    const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+    // Един член = идентификатор, завършващ на id/Id (`user.id`, `userId`, `id`), или
+    // `{ user: <такъв>[, force|cache: …] }`. Всичко друго — масив, променлива със списък, limit,
+    // query, извикване без аргумент — е гейтуейна заявка (opcode 8) и влиза в `bad`.
+    // Хваща и `guild?.members?.fetch?.(…)` (Кодаджията: ticketLifecycle.js го ползва).
+    const ONE_ID = /^[\w$]+(\??\.[\w$]+)*$/;
+    const endsInId = (x) => /(^|\.)id$|Id$/.test(x);
+    for (const f of files) {
+      const src = code(read(f));
+      for (const m of src.matchAll(/members\??\.fetch\??\.?\(\s*([^)]*?)\s*\)/g)) {
+        const arg = m[1];
+        if (arg === "") { noArg.push(`${f}@${m.index}`); continue; }
+        if (arg.startsWith("{")) {
+          const u = arg.match(/^\{\s*user:\s*([\w$.?]+)\s*(,\s*(force|cache):\s*[\w$!.]+\s*)*,?\s*\}$/);
+          if (!u || !ONE_ID.test(u[1]) || !endsInId(u[1])) bad.push(`${f}: ${m[0]}`);
+          continue;
+        }
+        if (!ONE_ID.test(arg) || !endsInId(arg)) bad.push(`${f}: ${m[0]}`);
+      }
+      if (/members\??\.list\??\.?\(|withPresences/.test(src)) bad.push(`${f}: members.list/withPresences`);
+    }
+    expect(bad, "масово теглене на членове извън memberCacheWarm.js").toEqual([]);
+    expect(noArg).toHaveLength(1);
+    expect(noArg[0]).toMatch(/^bot\/src\/utils\/memberCacheWarm\.js@/);
+    // …и само там, където собственикът е включил запазването на роли
+    expect(read("bot/src/utils/memberCacheWarm.js")).toContain("stickyRolesEnabled");
+    expect(read("bot/src/utils/giveawayMembers.js")).not.toMatch(/user:\s*ids|members\.fetch\(\s*\{/);
+
+    // Бекендът също говори с Discord с токена на бота (Дискорджията, 16.12.2026): REST „List Guild
+    // Members“ (GET /guilds/{id}/members) иска GUILD_MEMBERS. От 3.17.0 (Р5) НЯМА такова място:
+    // разпределянето по ред проверява изброените хора по един (Get Guild Member).
+    const backendFiles = walk("backend/src").filter((f) => f.endsWith(".js"));
+    const lists = backendFiles.filter((f) => /guilds\/\$\{[^}]+\}\/members(\?|`|\/search)/.test(code(read(f))));
+    expect(lists).toEqual([]);
+    expect(read("backend/src/services/roundRobin.js")).toMatch(/guilds\/\$\{guildId\}\/members\/\$\{userId\}/);
+
+    // Документът го казва честно: без „никога“ и с двете места.
+    const doc = read("docs/DISCORD_VERIFICATION.md");
+    expect(doc).not.toMatch(/full member list is never requested|only place in the code that requests the member list|list is never requested/i);
+    expect(doc).toContain("bot/src/utils/memberCacheWarm.js");
+    expect(doc).toContain("backend/src/services/roundRobin.js");
+  });
+
+  it("white-label ботовете искат същите привилегировани intents като главния (едно деклариране)", () => {
+    const priv = (src, start) => {
+      const block = src.slice(src.indexOf(start), src.indexOf("];", src.indexOf(start)));
+      return [...block.matchAll(/^\s*GatewayIntentBits\.(\w+)/gm)].map((m) => m[1]).filter((i) => PRIVILEGED.includes(i)).sort();
+    };
+    expect(priv(read("bot/src/services/clientManager.js"), "SHARED_INTENTS = [")).toEqual(intentsInCode().filter((i) => PRIVILEGED.includes(i)).sort());
+  });
+
+  // Собственикът, 16.12.2026: Sentry пази грешките 30 дни — едно число навсякъде.
+  it("ретенцията на Sentry е 30 дни във всички правни текстове", () => {
+    for (const f of ["frontend/src/pages/PrivacyPage.jsx", "legal/ROPA.md", "legal/TIA.md", "docs/DISCORD_VERIFICATION.md"]) {
+      expect(read(f), f).not.toMatch(/90 days \(Sentry|90-дневно съхранение|error[\s>]+monitoring:?[\s>]+90 days/i);
+    }
+    expect(read("frontend/src/pages/PrivacyPage.jsx")).toMatch(/30 days \(Sentry retention\)/);
+    expect(read("legal/ROPA.md")).toMatch(/30 days \(Sentry retention\)/);
+    expect(read("docs/DISCORD_VERIFICATION.md")).toMatch(/error[\s>]+monitoring:?[\s>]+30 days/i);
   });
 
   it("числото на правата в поканата е ЕДНО — код, фронтенд и документ", () => {
@@ -206,5 +300,43 @@ describe("документът е синхронизиран", () => {
     expect(doc).toContain("8563934450327");
     expect(doc).toMatch(/13\.09\.2026/);
     expect(doc).toContain("discordCompliance.test.js");
+  });
+});
+
+describe("3.18.0 — картата следва кода (К11, текст при покой, метла на белия токен)", () => {
+  const doc = () => read("docs/DISCORD_COMPLIANCE.md");
+
+  it("К11: картата сочи двата dmPurposes.js и всяка разрешена цел с получателя ѝ", () => {
+    const d = doc();
+    expect(d).toContain("backend/src/lib/dmPurposes.js");
+    expect(d).toContain("bot/src/utils/dmPurposes.js");
+    expect(d).toContain("К11");
+    const src = read("backend/src/lib/dmPurposes.js");
+    const purposes = [...src.matchAll(/^\s+([A-Z_]+): Object\.freeze\(\{ recipient: "([a-z_]+)" \}\)/gm)];
+    expect(purposes.length).toBeGreaterThanOrEqual(5);
+    for (const [, key, recipient] of purposes) {
+      expect(d, `цел ${key}`).toContain(key);
+      expect(d, `получател ${recipient}`).toContain(recipient);
+    }
+  });
+
+  it("§5(c): текстът на тикетите при покой (lib/textAtRest.js) е в картата", () => {
+    expect(existsSync(join(ROOT, "backend/src/lib/textAtRest.js"))).toBe(true);
+    expect(doc()).toContain("lib/textAtRest.js");
+  });
+
+  it("§3(b): 28-дневната метла на белия токен (jobs/whitelabelToken.js) е в картата", () => {
+    expect(existsSync(join(ROOT, "backend/src/jobs/whitelabelToken.js"))).toBe(true);
+    const d = doc();
+    expect(d).toContain("jobs/whitelabelToken.js");
+    expect(d).toMatch(/28[ -]днев/);
+  });
+
+  it("датата на Developer Policy е една и съща в картата и в монетизацията", () => {
+    for (const f of ["docs/DISCORD_COMPLIANCE.md", "docs/DISCORD_MONETIZATION.md"]) {
+      const d = read(f);
+      expect(d, f).toContain("June 6, 2024");
+      expect(d, f).not.toContain("11.09.2026");
+    }
   });
 });

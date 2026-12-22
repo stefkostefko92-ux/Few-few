@@ -214,7 +214,7 @@
     "message": "Carbon Stealth（深色）或淺色"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "在您登入的每個 Chrome 上同步設定、允許清單和過濾規則"
+    "message": "在您登入的每個 $1 上同步設定、允許清單和過濾規則"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "移除 YouTube 上的影片廣告。如果影片無法播放，請關閉此項。"
@@ -532,7 +532,7 @@
     "message": "開啟後從 $1 下載"
   },
   "opt_lists_error": {
-    "message": "Chrome 拒絕了這個清單組合（$1）。請關閉其中幾個。"
+    "message": "$2 拒絕了這個清單組合（$1）。請關閉其中幾個。"
   },
   "opt_badge_recommended": {
     "message": "推薦用於您的語言"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "在 Google、Bing 和 DuckDuckGo 的每筆搜尋結果旁顯示該網站平均每個頁面載入多少追蹤器（WhoTracks.me 資料）。在此裝置上執行，不會傳送任何內容。"
+  },
+  "ytBypassTitle": {
+    "message": "YouTube 廣告暫時允許，直到 $1"
+  },
+  "ytBypassText": {
+    "message": "開啟封鎖時有影片無法播放，因此 YouTube 會暫時播放廣告。封鎖會自動恢復。"
+  },
+  "ytBypassClipTitle": {
+    "message": "此影片暫時允許廣告，直到 $1"
+  },
+  "ytBypassClipText": {
+    "message": "開啟封鎖時此影片無法播放。其他所有影片仍維持封鎖。"
+  },
+  "ytBypassRetry": {
+    "message": "立即重試"
+  },
+  "opt_ytlog": {
+    "message": "YouTube 事件"
+  },
+  "opt_ytlog_desc": {
+    "message": "最近 YouTube 播放發生的情況（最近 50 筆），只儲存在此裝置上：不含網址，也不含影片標題。如果影片無法載入，請將其複製到寄給我們的訊息中。"
+  },
+  "opt_ytlog_copy": {
+    "message": "複製"
+  },
+  "opt_ytlog_empty": {
+    "message": "尚無紀錄。"
   }
 }

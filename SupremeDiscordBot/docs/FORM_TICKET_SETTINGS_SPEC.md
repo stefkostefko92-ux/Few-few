@@ -17,7 +17,7 @@
 | Затваряне | `closeAskEnabled`, `closeAskMessage` |
 | Лични съобщения | `dmOnOpen`, `dmOnOpenMessage`, `dmOnClose`, `dmOnCloseMessage` |
 | Автоматизация | `inactivityCloseHours`, `slaFirstResponseMinutes`, `slaResolutionMinutes`, `autoCloseOnLeave`, `feedbackEnabled` |
-| Врата за верификация | `requireVerifiedRoleIds`, `verificationDeniedMessage` |
+| Врата за верификация | `requireVerifiedRoleIds`, `blockedRoleIds` (3.12, docs/BLOCKED_ROLES_SPEC.md), `verificationDeniedMessage` |
 
 В панела остават: име, заглавие, описание, цвят, банер, начин на показване, бутоните.
 Броячът на номерата (`ticketCounter`) остава на панела.

@@ -6,17 +6,18 @@ import {
 import api, {
   isBlacklisted, getPanel, createTicket, getTags, useTag, suggestKbArticle, sendKbFeedback,
 } from "../utils/api.js";
-import { buildTicketOpenEmbed, buildStatusEmbed } from "../utils/embed.js";
+import { buildTicketOpenEmbed } from "../utils/embed.js";
 import { runFormSession, submitFormAnswers, validateAnswerAgainstRegex, rejectionText } from "../utils/formSession.js";
 import { effectivePanelForForm } from "../utils/ticketSettings.js";
+import { checkAccessGate, formGateSettings } from "../utils/accessGate.js";
 import { friendlyError } from "../utils/friendlyError.js";
 import { BRAND, SUCCESS, DANGER, WARNING, INFO } from "../utils/colors.js";
 import { priorityField } from "../utils/priority.js";
 import { startSetupWizard, handleSetupComponent } from "../commands/setup.js";
-import { isStaffMember } from "../utils/staffCheck.js";
+import { staffVerdict, STAFF_SLOW } from "../utils/staffCheck.js";
 import { t, resolveLang, resolveLangSync, resolveLangForGuild } from "../i18n/index.js";
 import { roleAssignabilityReason } from "../utils/reactionRoles.js";
-import { loadPanel, capped, TIMED_OUT, PRE_ACK_CAP_MS } from "../utils/panelCache.js";
+import { loadPanel, capped, TIMED_OUT, PRE_ACK_CAP_MS, startBudget, budgetLeft } from "../utils/panelCache.js";
 import { closeTicket, reopenTicketChannel, CLOSE_REASON_MAX } from "../utils/ticketLifecycle.js";
 import { logTicketEvent, parseColor } from "../utils/ticketLog.js";
 import { describeTicketError, limitText, describeActionConflict } from "../utils/ticketErrors.js";
@@ -24,6 +25,8 @@ import { invalidateTicketChannel } from "../utils/ticketCaches.js";
 import { loadVerificationPanelCapped } from "../utils/verificationPanelCache.js";
 import { resetSelectMenu } from "../utils/selectReset.js";
 import { ticketPingPayload } from "../utils/ticketPing.js";
+import { buildTicketWelcomeMessages } from "../utils/ticketWelcome.js";
+import { decidedReviewMessage, historyEmbed, createModalClock } from "../utils/applicationReview.js";
 
 // ─── Blacklist TTL кеш ──────────────────────────────────────────────────────
 // Всяка slash команда проверява blacklist статуса срещу backend-а. Синхронният
@@ -36,7 +39,7 @@ const BLACKLIST_CACHE_TTL = 60 * 1000; // 1 минута
 // Т13: заявката пред първия отговор е с ТАВАН (2 s) — Discord дава 3 s, а axios
 // чака 10. При изтичане пропада „отворено“ (както и при срив на бекенда), а
 // заявката довършва и пълни кеша за следващия път.
-async function isBlacklistedCached(userId) {
+async function isBlacklistedCached(userId, ms = PRE_ACK_CAP_MS) {
   const now = Date.now();
   const cached = blacklistCache.get(userId);
   if (cached && cached.expiresAt > now) return cached.blacklisted;
@@ -45,7 +48,21 @@ async function isBlacklistedCached(userId) {
     return blacklisted;
   });
   lookup.catch(() => {}); // късен отказ след тавана не бива да е unhandled
-  return capped(lookup, PRE_ACK_CAP_MS, false).catch(() => false);
+  return capped(lookup, ms, false).catch(() => false);
+}
+
+// К12.1: панелът се тегли ЗАЕДНО с черния списък (не след него), за да не се
+// събират две изчаквания. `loadPanel` дедуплицира — handlePanelButtonClick взема
+// същото обещание.
+function prefetchPanel(interaction) {
+  try {
+    const id = interaction.customId;
+    if (!id || !interaction.guildId) return;
+    let panelId = null;
+    if (id.startsWith("panel_button:") || id.startsWith("panel_select:")) panelId = id.split(":")[1];
+    else if (id === "panel_select_multi") panelId = String(interaction.values?.[0] || "").split(":")[0];
+    if (panelId) loadPanel(panelId, interaction.guildId).catch(() => {});
+  } catch { /* предварителното теглене е по желание */ }
 }
 
 // Т9: черният списък важи за ВСЕКИ път на отваряне на тикет/кандидатура — не само
@@ -58,7 +75,7 @@ function isOpeningComponent(interaction) {
   return id === "panel_select_multi" || OPENING_PREFIXES.some((p) => id.startsWith(p));
 }
 export async function preflight(interaction) {
-  if (!(await isBlacklistedCached(interaction.user.id))) return true;
+  if (!(await isBlacklistedCached(interaction.user.id, budgetLeft(interaction)))) return true;
   await interaction.reply({
     content: t("error.blacklisted", resolveLangSync(interaction)),
     flags: MessageFlags.Ephemeral,
@@ -76,6 +93,7 @@ export default {
   name: "interactionCreate",
   once: false,
   async execute(interaction) {
+    startBudget(interaction); // К12.1: един бюджет преди първия отговор
     try {
       // ── Slash Commands + Context Menus (Message/User) ──────────────────────
       // v2.9: context menu commands share the exact same command.execute(interaction)
@@ -123,7 +141,10 @@ export default {
       }
 
       // ── Т9: един preflight за всеки път на отваряне (blacklist) ────────────
-      if (isOpeningComponent(interaction) && !(await preflight(interaction))) return;
+      if (isOpeningComponent(interaction)) {
+        prefetchPanel(interaction);
+        if (!(await preflight(interaction))) return;
+      }
 
       // ── Panel Buttons ───────────────────────────────────────────────────────
       if (interaction.isButton() && interaction.customId.startsWith("panel_button:")) {
@@ -195,6 +216,14 @@ export default {
       if ((interaction.isButton() || interaction.isStringSelectMenu()) && interaction.customId.startsWith("game:")) {
         const { handleGameInteraction } = await import("../utils/gameInteractions.js");
         await handleGameInteraction(interaction);
+        return;
+      }
+
+      // ── „Send me the rules“ под приветствието (Р4, 3.17.0) ─────────────────
+      // ЛС само към натисналия — никога непоискано при влизане.
+      if (interaction.isButton() && interaction.customId.startsWith("welcome_rules:")) {
+        const { handleWelcomeRules } = await import("../utils/welcomeRules.js");
+        await handleWelcomeRules(interaction);
         return;
       }
 
@@ -330,7 +359,7 @@ async function handlePanelButtonClick(interaction, panelId, buttonId) {
   // довършваме по СЪЩАТА заявка — без втора.
   const pending = loadPanel(panelId, interaction.guildId);
   pending.catch(() => {});
-  let loaded = await capped(pending.then((p) => ({ panel: p }), (error) => ({ error })), PRE_ACK_CAP_MS, TIMED_OUT);
+  let loaded = await capped(pending.then((p) => ({ panel: p }), (error) => ({ error })), budgetLeft(interaction), TIMED_OUT);
   let deferred = false;
   if (loaded === TIMED_OUT) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => {});
@@ -377,6 +406,8 @@ async function handlePanelButtonClick(interaction, panelId, buttonId) {
 
   if (button.formId && button.form) {
     if (!deferred && isModalEligibleForm(button.form)) {
+      // А18 (3.14.0): кога е отворен модалът — за „Duration“ в съобщението за преглед.
+      modalClock.open(interaction.user.id, button.form.id);
       await interaction.showModal(buildFormModal(button.form, panelId, buttonId));
       return;
     }
@@ -395,6 +426,8 @@ async function handlePanelButtonClick(interaction, panelId, buttonId) {
 // using the DM session above (modals don't support select menus).
 const MODAL_TEXT_TYPES = new Set(["SHORT_TEXT", "PARAGRAPH", "NUMBER"]);
 const MODAL_MAX_QUESTIONS = 5;
+// А18 (3.14.0): кога е отворен модалът на формата (по потребител и форма) — „Duration“.
+const modalClock = createModalClock();
 
 function isModalEligibleForm(form) {
   const questions = form?.questions || [];
@@ -477,6 +510,8 @@ async function handleFormModalSubmit(interaction) {
     userId: interaction.user.id,
     guildId: interaction.guildId,
     channelId: interaction.channelId,
+    // А18: начало = отварянето на модала (няма го след рестарт → без „Duration“).
+    startedAt: modalClock.take(interaction.user.id, formId),
   };
 
   let result;
@@ -548,7 +583,15 @@ export async function handleCreateTicketFromMessageContextMenu(interaction) {
   const quotedMessage = `**${target.author?.tag || "Unknown user"}**: ${target.content || "*[no text content]*"}`;
 
   if (panels.length === 1) {
-    const panel = await getPanel(panels[0].id, { serverId: interaction.guildId }).catch(() => panels[0]);
+    // 3.12 (ревю): без резервен вариант „обобщението“ — то е без бутоните и формите,
+    // т.е. без вратата на формата (fail-open). Грешка → отказ.
+    let panel;
+    try {
+      panel = await getPanel(panels[0].id, { serverId: interaction.guildId });
+    } catch (err) {
+      return interaction.editReply(friendlyError(err, interaction, "Panel not found."));
+    }
+    if (await routeFormOnlyPanel(interaction, panel)) return;
     return createTicketFromPanel(interaction, panel, null, { quotedMessage });
   }
 
@@ -562,14 +605,16 @@ export async function handleCreateTicketFromMessageContextMenu(interaction) {
 // User context menu: "Open ticket for user" — staff-only. Opens a ticket AS
 // the target user (creator identity), noting who actually opened it.
 export async function handleOpenTicketForUserContextMenu(interaction) {
-  if (!(await isStaffMember(interaction))) {
-    return interaction.reply({
-      content: "❌ You need Manage Messages permission (or a support role) to open a ticket for someone else.",
-      flags: MessageFlags.Ephemeral,
-    });
-  }
-
+  // К12.2: ефимерният defer е ПЪРВО (на 0 ms); проверката за екип е под таван и
+  // отговаря през editReply (след defer `reply` хвърля).
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  // DC3: след deferReply имаме 15 минути — без budgetLeft (бавен черен списък не бива да капе проверката
+  // до 0 ms); таванът си остава STAFF_SLOW_MS = 1800.
+  const verdict = await staffVerdict(interaction);
+  if (verdict === STAFF_SLOW) return interaction.editReply(t("tkt.slow", resolveLangSync(interaction)));
+  if (verdict !== true) {
+    return interaction.editReply("❌ You need Manage Messages permission (or a support role) to open a ticket for someone else.");
+  }
 
   let panels;
   try {
@@ -584,7 +629,12 @@ export async function handleOpenTicketForUserContextMenu(interaction) {
   const onBehalfOf = interaction.targetUser;
 
   if (panels.length === 1) {
-    const panel = await getPanel(panels[0].id, { serverId: interaction.guildId }).catch(() => panels[0]);
+    let panel;
+    try {
+      panel = await getPanel(panels[0].id, { serverId: interaction.guildId });
+    } catch (err) {
+      return interaction.editReply(friendlyError(err, interaction, "Panel not found."));
+    }
     return createTicketFromPanel(interaction, panel, null, { onBehalfOf });
   }
 
@@ -619,20 +669,49 @@ async function handleCtxTicketPanelSelect(interaction) {
     return createTicketFromPanel(interaction, panel, null, { onBehalfOf });
   }
 
+  if (await routeFormOnlyPanel(interaction, panel)) return;
   return createTicketFromPanel(interaction, panel, null, { quotedMessage: pending.quotedMessage });
+}
+
+/**
+ * Панел, на който ВСЕКИ бутон е с форма (входове без бутон: /new и контекстното меню).
+ * Тикет без отговорите би заобиколил формата и вратата ѝ — настройките на тикета от
+ * v60 живеят във формата, а вратата на самия панел е празна (ревю на 3.12).
+ * Една форма → вратата на формата + DM сесията, както при бутона; няколко → към бутона.
+ * Викащият вече е отговорил с defer. @returns {Promise<boolean>} true = обработено тук.
+ */
+export async function routeFormOnlyPanel(interaction, panel) {
+  const buttons = panel?.buttons || [];
+  if (!buttons.length || !buttons.every((b) => b.formId && b.form)) return false;
+  const lang = await resolveLang(interaction);
+  const forms = [...new Map(buttons.map((b) => [b.form.id, b.form])).values()];
+  if (forms.length !== 1) {
+    await interaction.editReply(t("tkt.useButtonForForm", lang));
+    return true;
+  }
+  const effective = effectivePanelForForm(panel, forms[0]);
+  const gate = checkVerificationGate(interaction, effective);
+  if (!gate.allowed) {
+    await interaction.editReply({ content: gate.message });
+    return true;
+  }
+  await interaction.editReply(t("form.dmCheck", lang));
+  await runFormSession(interaction, forms[0], effective);
+  return true;
 }
 
 // Message context menu: "Reply with tag" — staff-only. Posts a saved canned
 // response (top 25 by usageCount) into the channel the target message is in.
 export async function handleReplyWithTagContextMenu(interaction) {
-  if (!(await isStaffMember(interaction))) {
-    return interaction.reply({
-      content: "❌ You need Manage Messages permission (or a support role) to use canned responses.",
-      flags: MessageFlags.Ephemeral,
-    });
-  }
-
+  // К12.2: като горното меню — defer пръв, после проверката под таван.
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  // DC3: след deferReply имаме 15 минути — без budgetLeft (бавен черен списък не бива да капе проверката
+  // до 0 ms); таванът си остава STAFF_SLOW_MS = 1800.
+  const verdict = await staffVerdict(interaction);
+  if (verdict === STAFF_SLOW) return interaction.editReply(t("tkt.slow", resolveLangSync(interaction)));
+  if (verdict !== true) {
+    return interaction.editReply("❌ You need Manage Messages permission (or a support role) to use canned responses.");
+  }
 
   let tags;
   try {
@@ -700,7 +779,13 @@ async function handleFormDirectClick(interaction, formId) {
   const form = serverData?.forms?.find((f) => f.id === formId);
   if (!form) return interaction.editReply("❌ Form not found.");
 
-  await interaction.editReply(t("form.dmCheck", await resolveLang(interaction)));
+  // 3.12: вратата на формата важи и за бутона от /form spawn и таблото (досега тук
+  // не се проверяваше нищо — нито задължителните, нито забранените роли).
+  const lang = await resolveLang(interaction);
+  const gate = checkAccessGate({ member: interaction.member, settings: formGateSettings(form), lang });
+  if (!gate.allowed) return interaction.editReply({ content: gate.message });
+
+  await interaction.editReply(t("form.dmCheck", lang));
   await runFormSession(interaction, form, { id: null, name: form.name, supportRoleIds: [], categoryId: null });
 }
 
@@ -872,7 +957,6 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
       panel.id,
       creator.id,
       channel.id,
-      openReason || null,
       panel.formId || null, // v60: тикет от форма — лимитите и настройките са нейни
     );
   } catch (err) {
@@ -947,23 +1031,35 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
 
   const openField = priorityField(ticketResult?.priority);
 
+  // Приветствието и отговорите от формата са ЕДИН embed (собственикът, 15.12.2026: „I want
+  // these two to be in 1 embed in every ticket“). Тук минават и модалът, и формата в лични
+  // съобщения (formSession.js). Дълги отговори продължават в следващ embed/съобщение — без
+  // рязане (виж utils/ticketWelcome.js).
+  const [welcomeFirst, ...welcomeRest] = buildTicketWelcomeMessages({
+    title: `Ticket #${String(ticketNumber ?? "").padStart(padding, "0")}`,
+    welcome: welcomeContent,
+    color: welcomeColor,
+    fields: openField ? [openField] : undefined,
+    footer: { text: `${panel.name} · Ticket ID: ${ticketResult.id.slice(0, 8)}` },
+    timestamp: new Date().toISOString(),
+    answers: formAnswers,
+    answersTitle: t("tkt.formSubmission", guildLang),
+  });
   const welcomeMessage = await channel.send({
     content: ping.content,
     allowedMentions: ping.allowedMentions,
-    embeds: [{
-      title: `Ticket #${String(ticketNumber ?? "").padStart(padding, "0")}`,
-      description: welcomeContent,
-      color: welcomeColor,
-      fields: openField ? [openField] : undefined,
-      footer: { text: `${panel.name} · Ticket ID: ${ticketResult.id.slice(0, 8)}` },
-      timestamp: new Date().toISOString(),
-    }],
+    embeds: welcomeFirst.embeds,
     components: [actionRow],
   });
 
   // Закачване на приветствието: тих провал. От 2026 закачането иска правото
   // PinMessages (не Manage Messages) — добавя се в поканата/проверката от З12.
   welcomeMessage?.pin?.()?.catch?.(() => {});
+
+  // Продължение на отговорите, само ако не са се побрали в първото съобщение.
+  for (const more of welcomeRest) {
+    await channel.send({ embeds: more.embeds, allowedMentions: { parse: [] } }).catch(() => {});
+  }
 
   // ─── On-behalf-of note (User context menu "Open ticket for user") ─────────
   if (onBehalfOf) {
@@ -981,21 +1077,6 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
       embeds: [{
         title: "💬 Quoted Message",
         description: quotedMessage.slice(0, 4096),
-        color: welcomeColor,
-      }],
-    }).catch(() => {});
-  }
-
-  // ─── Form answers (if this panel button opened a form first) ───────────────
-  if (formAnswers && Object.keys(formAnswers).length) {
-    const transcript = Object.entries(formAnswers)
-      .map(([question, answer]) => `**${question}**\n${answer}`)
-      .join("\n\n");
-
-    await channel.send({
-      embeds: [{
-        title: t("tkt.formSubmission", guildLang),
-        description: transcript.slice(0, 4096),
         color: welcomeColor,
       }],
     }).catch(() => {});
@@ -1141,12 +1222,17 @@ function reviewErrorKey(err) {
   return "app.review.error";
 }
 
-export async function handleAppReview(interaction, appId, action) {
-  const lang = await capped(resolveLang(interaction), 800, resolveLangSync(interaction));
+export async function handleAppReview(interaction, appId, rawAction) {
+  // А4 (3.14.0): старите бутони с един клик (`quick_*`, съобщения от 3.13.0) отварят същия модал
+  // като „Approve“/„Deny“ — собственикът махна решението без причина.
+  const action = rawAction === "quick_approve" ? "approve" : rawAction === "quick_deny" ? "deny" : rawAction;
+  // Езикът тръгва веднага, но не се чака тук: А19 — пред модала той и правата вървят паралелно.
+  const langP = capped(resolveLang(interaction), 800, resolveLangSync(interaction));
 
   // ── Open a ticket (discussion канал с кандидата, решението остава PENDING) ──
   if (action === "discuss") {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const lang = await langP;
     if (!(await canReviewApplications(interaction, appId))) {
       return interaction.editReply(t("app.review.noPermission", lang));
     }
@@ -1165,7 +1251,25 @@ export async function handleAppReview(interaction, appId, action) {
     return;
   }
 
-  if (!(await canReviewApplications(interaction, appId))) {
+  // ── 3.13.0 (А6): „History“ — предишните кандидатури на човека, само за ревюъри ─
+  if (action === "history") {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const lang = await langP;
+    if (!(await canReviewApplications(interaction, appId))) {
+      return interaction.editReply(t("app.review.noPermission", lang));
+    }
+    try {
+      const { data } = await api.get(`/bot/application/${appId}/history`, { params: { serverId: interaction.guildId } });
+      return interaction.editReply({ embeds: [historyEmbed(data, { currentId: appId, lang, applicantId: data?.userId || null })] });
+    } catch (err) {
+      return interaction.editReply(t(reviewErrorKey(err), lang)).catch(() => {});
+    }
+  }
+
+  // Модалът трябва да е ПЪРВИЯТ отговор (до 3 s): езикът (≤0,8 s) и правата (≤2 s) — паралелно,
+  // не едно след друго (иначе до ~2,8 s).
+  const [lang, allowed] = await Promise.all([langP, canReviewApplications(interaction, appId)]);
+  if (!allowed) {
     return interaction.reply({ content: t("app.review.noPermission", lang), flags: MessageFlags.Ephemeral });
   }
 
@@ -1196,7 +1300,15 @@ export async function handleAppReviewModalSubmit(interaction, appId, action) {
     return interaction.editReply(t("app.review.noPermission", lang));
   }
   const note = interaction.fields.getTextInputValue("reason")?.trim() || null;
+  return applyReviewDecision(interaction, appId, action, note, lang);
+}
 
+// Решението по ЕДИН път — модалът с причина (3.14.0: „Approve“/„Deny“ и старите `quick_*`).
+// Записът е условен (Т6: вторият ревюър чува „вече е прегледана“); след успех
+// съобщението става зелено/червено, решаващите бутони се изключват (А1/А2), а кой е решил,
+// кога и защо влиза в същия embed (А12) — отделно съобщение под него няма.
+// Викащият вече е отговорил с defer.
+async function applyReviewDecision(interaction, appId, action, note, lang) {
   try {
     await api.post(`/bot/application/${appId}/review`, {
       action,
@@ -1208,28 +1320,11 @@ export async function handleAppReviewModalSubmit(interaction, appId, action) {
       reviewerIsAdmin: !!interaction.member?.permissions?.has("ManageGuild"),
     });
 
-    // Disable all buttons on the review embed. Модалът е отворен от бутон на
-    // съобщение → interaction.message е наличен на ModalSubmitInteraction.
-    // Must use ButtonBuilder.from() — message components are read-only ButtonComponent, not ButtonBuilder
+    // Модалът е от бутон под съобщението → interaction.message е наличен. Текстът на решението
+    // е на езика на сървъра — съобщението го виждат всички ревюъри, не само този.
     if (interaction.message) {
-      const disabledRows = interaction.message.components.map((row) => {
-        const newRow = new ActionRowBuilder();
-        newRow.addComponents(
-          row.components.map((btn) => ButtonBuilder.from(btn).setDisabled(true))
-        );
-        return newRow;
-      });
-
-      await interaction.message.edit({ components: disabledRows }).catch(() => {});
-      await interaction.message.reply({
-        embeds: [buildStatusEmbed(
-          t(action === "approve" ? "app.review.approvedTitle" : "app.review.deniedTitle", lang),
-          t(action === "approve" ? "app.review.approvedBy" : "app.review.deniedBy", lang, { user: interaction.user.username }) +
-            (note ? `\n${t("app.review.reasonLine", lang, { note: note.slice(0, 900) })}` : ""),
-          action === "approve" ? SUCCESS : action === "deny" ? DANGER : INFO,
-          { client: interaction.client }
-        )],
-      }).catch(() => {});
+      const decision = { by: interaction.user.username, note, at: Date.now(), lang: await resolveLangForGuild(interaction.guildId) };
+      await interaction.message.edit(decidedReviewMessage(interaction.message, action, decision)).catch(() => {});
     }
 
     await interaction.editReply(t("app.review.done", lang));
@@ -1272,10 +1367,11 @@ async function answer(interaction, payload) {
 async function handleTicketAction(interaction, action, ticketId) {
   try {
     const syncLang = resolveLangSync(interaction);
-    // Т13: заявката пред първия отговор е с таван 2.5 s (Discord: 3 s).
+    // Т13/К12.1: заявката пред първия отговор е с остатъка от общия бюджет (≤ 2 s;
+    // Discord: 3 s). Минимум 1 ms — axios `timeout: 0` значи „без таван“.
     let ticket;
     try {
-      ({ data: ticket } = await api.get(`/bot/ticket/${ticketId}`, { timeout: 2500 }));
+      ({ data: ticket } = await api.get(`/bot/ticket/${ticketId}`, { timeout: Math.max(1, budgetLeft(interaction)) }));
     } catch (err) {
       const notFound = err?.response?.status === 404;
       return interaction.reply({
@@ -1294,8 +1390,9 @@ async function handleTicketAction(interaction, action, ticketId) {
     // Всяко действие, което променя/чете тикета, изисква права на support
     // екипа. Изключение: създателят на тикета може да затвори СОБСТВЕНИЯ си
     // тикет, но не чужди (reopen/transcript/delete остават само за екипа).
+    // Обсъждане на кандидатура (3.12.1): затваря само екипът на формата — кандидатът не.
     const isStaff = isTicketStaff(interaction, panel);
-    const isCreator = ticket.creatorId && interaction.user.id === ticket.creatorId;
+    const isCreator = !ticket.applicationId && ticket.creatorId && interaction.user.id === ticket.creatorId;
 
     switch (action) {
       case "close":
@@ -1375,6 +1472,7 @@ export async function handleTicketCloseFinalize(interaction, ticket, panel, reas
       ticketId: ticket.id,
       guildId: interaction.guildId,
       closedById: interaction.user.id,
+      closedByName: interaction.user.username,
       reason: safeReason,
       source: "manual",
       channel: interaction.channel,
@@ -1782,24 +1880,11 @@ async function postVerifyLog(interaction, logChannelId, { description, color }) 
   } catch { /* лог каналът е само сигнал */ }
 }
 
-// ─── Panel handler: verification gate (v1.7) ─────────────────────────────────
-// Called from createTicketFromPanel — checks user has required verification roles.
-// Exported so createTicketFromPanel can call it before attempting channel creation.
+// ─── Panel handler: verification gate (v1.7, 3.12 — забранени роли) ──────────
+// Обвивка над utils/accessGate.js с ефективния панел (настройките на формата върху
+// панела). Синхронна: вика се преди всеки defer, в рамките на 3-те секунди.
 export function checkVerificationGate(interaction, panel) {
-  const required = panel.requireVerifiedRoleIds || [];
-  if (!required.length) return { allowed: true };
-
-  const member = interaction.member;
-  const missing = required.filter((r) => !member.roles.cache.has(r));
-  if (missing.length === 0) return { allowed: true };
-
-  return {
-    allowed: false,
-    missing,
-    // Sync-only locale guess (interaction.locale) — this check runs before
-    // any defer, so it must stay synchronous to not eat into the 3s budget.
-    message: panel.verificationDeniedMessage || t("verify.gateBlocked", resolveLangSync(interaction)),
-  };
+  return checkAccessGate({ member: interaction.member, settings: panel, lang: resolveLangSync(interaction) });
 }
 
 // ─── Internal: VERIFICATION_SPAWN / VERIFICATION_UPDATE handlers ─────────────

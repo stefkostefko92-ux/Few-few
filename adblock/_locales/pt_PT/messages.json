@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (escuro) ou claro"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Mantém as definições, a lista de sites permitidos e os filtros sincronizados em todos os Chrome em que tem sessão iniciada"
+    "message": "Mantém as definições, a lista de sites permitidos e os filtros sincronizados em todos os $1 em que tem sessão iniciada"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Remove os anúncios em vídeo no YouTube. Desative se os vídeos não forem reproduzidos."
@@ -532,7 +532,7 @@
     "message": "É transferida de $1 quando a ativar"
   },
   "opt_lists_error": {
-    "message": "O Chrome recusou esta combinação de listas ($1). Desative algumas."
+    "message": "O $2 recusou esta combinação de listas ($1). Desative algumas."
   },
   "opt_badge_recommended": {
     "message": "recomendada para o seu idioma"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Mostra ao lado de cada resultado do Google, Bing e DuckDuckGo quantos rastreadores esse site carrega numa página média (dados do WhoTracks.me). Funciona neste dispositivo; nada é enviado."
+  },
+  "ytBypassTitle": {
+    "message": "Anúncios permitidos no YouTube até às $1"
+  },
+  "ytBypassText": {
+    "message": "Um vídeo não reproduzia com o bloqueio ativado, por isso durante algum tempo aparecem anúncios no YouTube. O bloqueio volta sozinho."
+  },
+  "ytBypassClipTitle": {
+    "message": "Anúncios permitidos neste vídeo até às $1"
+  },
+  "ytBypassClipText": {
+    "message": "Não reproduzia com o bloqueio ativado. O bloqueio continua ativo em todos os outros vídeos."
+  },
+  "ytBypassRetry": {
+    "message": "Tentar novamente agora"
+  },
+  "opt_ytlog": {
+    "message": "Eventos do YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "O que aconteceu à reprodução no YouTube recentemente (os últimos 50 eventos), guardado apenas neste dispositivo: sem endereços nem títulos de vídeos. Se os vídeos deixarem de carregar, copie-os para a sua mensagem para nós."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copiar"
+  },
+  "opt_ytlog_empty": {
+    "message": "Ainda nada."
   }
 }

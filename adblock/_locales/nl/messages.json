@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (donker) of licht"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Houd instellingen, toegestane websites en filters gesynchroniseerd in elke Chrome waarop u bent ingelogd"
+    "message": "Houd instellingen, toegestane websites en filters gesynchroniseerd in elke $1 waarop u bent ingelogd"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Verwijdert videoadvertenties op YouTube. Schakel dit uit als video’s niet afspelen."
@@ -532,7 +532,7 @@
     "message": "Wordt van $1 gedownload wanneer u hem inschakelt"
   },
   "opt_lists_error": {
-    "message": "Chrome heeft deze combinatie van lijsten geweigerd ($1). Schakel er enkele uit."
+    "message": "$2 heeft deze combinatie van lijsten geweigerd ($1). Schakel er enkele uit."
   },
   "opt_badge_recommended": {
     "message": "aanbevolen voor uw taal"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Toont naast elk resultaat in Google, Bing en DuckDuckGo hoeveel trackers die website op een gemiddelde pagina laadt (gegevens van WhoTracks.me). Werkt op dit apparaat; er wordt niets verzonden."
+  },
+  "ytBypassTitle": {
+    "message": "Advertenties op YouTube toegestaan tot $1"
+  },
+  "ytBypassText": {
+    "message": "Een video wilde niet afspelen met blokkeren aan, dus spelen er een tijdje advertenties op YouTube. Het blokkeren komt vanzelf terug."
+  },
+  "ytBypassClipTitle": {
+    "message": "Advertenties bij deze video toegestaan tot $1"
+  },
+  "ytBypassClipText": {
+    "message": "Hij wilde niet afspelen met blokkeren aan. Voor alle andere video’s blijft het blokkeren aan."
+  },
+  "ytBypassRetry": {
+    "message": "Nu opnieuw proberen"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-gebeurtenissen"
+  },
+  "opt_ytlog_desc": {
+    "message": "Wat er de laatste tijd met afspelen op YouTube is gebeurd (de laatste 50 gebeurtenissen), alleen op dit apparaat bewaard: geen adressen, geen videotitels. Laden clips niet meer, kopieer ze dan in je bericht aan ons."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopiëren"
+  },
+  "opt_ytlog_empty": {
+    "message": "Nog niets."
   }
 }

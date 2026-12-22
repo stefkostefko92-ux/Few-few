@@ -44,6 +44,8 @@ export const TICKET_SETTING_DEFAULTS = Object.freeze({
   autoCloseOnLeave: false,
   feedbackEnabled: false,
   requireVerifiedRoleIds: [],
+  // 3.12 — член с КОЯТО И ДА Е от тези роли не може да ползва формата (docs/BLOCKED_ROLES_SPEC.md).
+  blockedRoleIds: [],
   verificationDeniedMessage: null,
   defaultPriority: "NORMAL",
   slaFirstResponseMinutes: null,
@@ -100,6 +102,7 @@ export const ticketSettingsSchema = z.object({
   autoCloseOnLeave:       z.boolean(),
   feedbackEnabled:        z.boolean(),
   requireVerifiedRoleIds: roleList(ROLE_MAX),
+  blockedRoleIds:         roleList(ROLE_MAX),
   verificationDeniedMessage: textOrNull(2000),
   defaultPriority:        z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]),
   slaFirstResponseMinutes: intOrNull(1, 20160),

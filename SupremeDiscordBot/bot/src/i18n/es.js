@@ -39,6 +39,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Ya has enviado este formulario el número máximo de veces.",
   "form.alreadyActive": "⚠️ Ya tienes una sesión de formulario activa. Complétala primero.",
   "form.dmFailed": "❌ No he podido enviarte un MD. Activa los mensajes directos de los miembros del servidor e inténtalo de nuevo.",
+  "form.startFailed": "❌ No se ha podido iniciar el formulario — el fallo es nuestro, no de tus MD. Inténtalo de nuevo en un momento.",
   "form.noQuestions": "❌ Este formulario no tiene preguntas configuradas.",
   "form.cancelled": "❌ Sesión del formulario cancelada.",
   "form.timeout": "⏰ La sesión del formulario ha caducado. Empieza de nuevo.",
@@ -63,6 +64,7 @@ export default {
   "verify.error": "❌ La verificación falló. Inténtalo de nuevo más tarde o contacta con el equipo.",
   "verify.accountTooNewHere": "❌ Tu cuenta debe tener al menos **{{days}} días** para verificarte aquí.",
   "verify.gateBlocked": "❌ Primero tienes que verificarte. Visita el canal de verificación.",
+  "verify.gateForbidden": "❌ No puedes usar esto: uno de tus roles no está permitido aquí.",
   "verify.panelNotFound": "❌ Panel de verificación no encontrado.",
   "verify.challengeExpired": "⏰ El reto de verificación ha caducado. Pulsa Verificar de nuevo.",
   "verify.modalTitle": "Reto de verificación",
@@ -73,6 +75,7 @@ export default {
 
 
   "premium.required": "❌ Esta función requiere Premium.",
+  "premium.grantFreeUntil": "White-label gratis hasta el {{date}}: el plan Agency ha finalizado.",
 
 
   "welcome.title": "👋 ¡Gracias por añadir Supreme Bot!",
@@ -119,13 +122,6 @@ export default {
   "setup.summary.noRolesWarn": "⚠️ No hay roles de soporte: nadie recibirá aviso de los tickets nuevos. Puedes añadirlos después: panel → Paneles → Equipo y menciones.",
 
   "cooldown.newTicket": "⏳ Espera {{seconds}}s antes de abrir otro ticket de esta forma.",
-
-  // Aviso de IA (Reglamento de IA de la UE, art. 50 — interacción con contenido generado por IA)
-  "ai.disclosure.author": "🤖 Respuesta generada por IA",
-  "ai.disclosure.title": "Respuesta automática de IA",
-  "ai.disclosure.fieldName": "⚠️ Aviso de IA",
-  "ai.disclosure.body": "Esta respuesta ha sido generada por un modelo de lenguaje de IA ({{model}}). Puede contener errores o imprecisiones. Un miembro del equipo te escribirá en breve para confirmarla.",
-  "ai.disclosure.footer": "Supreme Bot · Respuesta automática de IA · Powered by Google Gemini",
 
   // Base de conocimiento (v32) — artículo sugerido automáticamente en tickets nuevos
   "kb.suggest.title": "💡 Esto podría ayudar: {{title}}",
@@ -314,6 +310,16 @@ export default {
   "game.counting.milestone": "🏆 ¡**{{number}}**! {{user}} se lleva el hito (+{{xp}} XP).",
   "game.counting.milestoneNoXp": "🏆 ¡**{{number}}**! {{user}} se lleva el hito.",
   "game.counting.record": "🥇 ¡Nuevo récord del servidor: **{{number}}**!",
+  "game.counting.ok": "{{emoji}} {{user}} contó **{{number}}**.",
+  "game.counting.notHere": "🔢 Se cuenta en {{channel}}. Usa /count allí o mencióname con el número.",
+  "game.counting.noChannel": "🔢 El conteo no está configurado en este servidor. Un admin puede elegir un canal de conteo en el panel → Juego.",
+  "game.counting.busy": "⏳ Ese número no se pudo contar ahora. Inténtalo de nuevo en un momento.",
+  "welcomer.rules.button": "Envíame las normas",
+  "welcomer.rules.sent": "📬 Enviado — revisa tus mensajes directos.",
+  "welcomer.rules.dmClosed": "🔒 Tus mensajes directos están cerrados para este servidor. Permite mensajes directos de miembros del servidor en sus ajustes de privacidad y vuelve a pulsar el botón.",
+  "welcomer.rules.wait": "📬 Ya enviado — revisa tus mensajes directos. Puedes pedirlo de nuevo en un minuto.",
+  "welcomer.rules.off": "Este servidor ya no envía las normas por mensaje directo.",
+  "welcomer.rules.failed": "⚠️ No se pudieron enviar las normas ahora. Inténtalo de nuevo en un momento.",
   "game.trivia.title": "🧠 Trivia",
   "game.trivia.kbTitle": "🧠 Trivia: ¿conoces tu servidor?",
   "game.trivia.body": "{{question}}\n\nLa primera respuesta correcta gana **✨ {{sparks}}** y XP. Cierra en {{minutes}} min.",
@@ -469,7 +475,13 @@ export default {
   "tkt.unclaimedTitle": "🔓 Ticket liberado",
   "tkt.useButtonForForm": "❌ Este panel requiere un formulario: abre el ticket con el botón del panel.",
   "tkt.userAdded": "✅ {{user}} ha sido añadido al ticket.",
+  "tkt.userAddedTitle": "👤 Miembro añadido",
+  "tkt.userAddedBody": "{{user}} ha sido añadido a este ticket.",
+  "tkt.userAddedBodyBy": "{{user}} ha sido añadido a este ticket por {{by}}.",
   "tkt.userRemoved": "✅ {{user}} ha sido eliminado del ticket.",
+  "tkt.userRemovedTitle": "👤 Miembro eliminado",
+  "tkt.userRemovedBody": "{{user}} ha sido eliminado de este ticket.",
+  "tkt.userRemovedBodyBy": "{{user}} ha sido eliminado de este ticket por {{by}}.",
   "tkt.viewFullTranscript": "📜 Ver transcripción completa",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
   "giveaway.rolesRequired": "❌ Necesitas estos roles para participar: {{roles}}",
@@ -493,12 +505,21 @@ export default {
   "app.review.approvedBy": "Solicitud aprobada por **{{user}}**",
   "app.review.deniedBy": "Solicitud rechazada por **{{user}}**",
   "app.review.reasonLine": "**Motivo:** {{note}}",
+  "app.review.tooLongName": "📄 Respuestas",
+  "app.review.tooLongValue": "Esta solicitud es demasiado larga para mostrarla aquí. Las respuestas completas ({{count}}) están publicadas debajo de este mensaje y en el panel.",
+  "app.review.fullAnswersHeader": "📄 **Respuestas completas** — {{form}} · {{user}}",
+  "app.review.noAnswer": "Sin respuesta",
   "app.review.done": "✅ ¡Hecho!",
   "app.review.alreadyReviewed": "⚠️ Esta solicitud ya fue revisada.",
   "app.review.selfReview": "❌ No puedes decidir sobre tu propia solicitud. Pídeselo a alguien con el permiso Manage Server.",
   "app.review.error": "❌ No se pudo completar la revisión. Inténtalo de nuevo más tarde.",
   "app.review.logUnpostable": "⚠️ Se guardó una solicitud de {{user}}, pero no se pudo publicar su mensaje de revisión. Revisa el canal de revisión y los permisos del bot, y revísala en el panel.",
   "app.review.logNoChannel": "⚠️ Se guardó una solicitud de {{user}}, pero el formulario no tiene canal de revisión, así que nadie del equipo recibió aviso. Elige un canal de revisión en el panel → Formularios y revisa la solicitud allí.",
-  "app.review.discussionClosedApproved": "🔒 La solicitud fue aprobada — este canal de discusión está cerrado.",
-  "app.review.discussionClosedDenied": "🔒 La solicitud fue rechazada — este canal de discusión está cerrado.",
+  "app.review.discussionDecisionApproved": "✅ La solicitud fue aprobada. El equipo cerrará este canal cuando termine la conversación.",
+  "app.review.discussionDecisionDenied": "❌ La solicitud fue rechazada. El equipo cerrará este canal cuando termine la conversación.",
+  "app.history.title": "🕘 Historial de solicitudes",
+  "app.history.summary": "{{total}} solicitud(es) en este formulario · ✅ {{approved}} aprobadas · ❌ {{denied}} rechazadas · ⏳ {{pending}} pendientes",
+  "app.history.thisOne": "esta",
+  "app.history.more": "+{{count}} anteriores — consulta el panel.",
+  "app.reminder.text": "⏰ La solicitud de {{user}} para **{{form}}** lleva {{hours}} h esperando una decisión (recordatorio {{n}}/{{max}}).",
 };

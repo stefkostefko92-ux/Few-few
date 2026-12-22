@@ -13,6 +13,8 @@
 //  * Има печатен изглед: екипите разпечатват транскрипти за преписки, а тъмна
 //    тема на хартия е кофти шега към тонера.
 
+import { answerRows, ORPHAN_HEADING } from "../lib/appTranscript.js";
+
 // Палитрата е същата като на dashboard-а (frontend/tailwind.config.js cs.*) —
 // една истина за бранда, а не приблизително същото зелено.
 const C = {
@@ -147,6 +149,7 @@ export function generateHtmlTranscript(ticket, opts = {}) {
         ${duration ? metaCard("Duration", duration) : ""}
         ${metaCard("Opened by", ticket.creator?.username || "Unknown")}
         ${metaCard("Handled by", ticket.assignee?.username || "Unassigned")}
+        ${ticket.closedBy?.username ? metaCard("Closed by", ticket.closedBy.username) : ""}
         ${metaCard("Messages", String(messages.length))}
         ${ticket.priority && ticket.priority !== "NORMAL" ? metaCard("Priority", ticket.priority) : ""}
         ${ticket.closeReason ? metaCard("Close reason", ticket.closeReason) : ""}
@@ -236,20 +239,27 @@ function metaCard(label, value) {
 }
 
 function applicationSection(application) {
-  const answers = application.answers || {};
-  const questions = application.form?.questions || [];
+  // 3.18.5 — answerRows: отговорите без текущ въпрос (ID-тата на старите въпроси) не се скриват.
+  const { rows, orphans } = answerRows(application.form?.questions, application.answers);
 
-  const qaHtml = questions.map((q) => {
-    const answer = answers[q.id] || "No answer provided";
+  const qaHtml = rows.map((r) => {
+    const answer = r.answer || "No answer provided";
     return `<div class="qa">
-      <p class="label">${esc(q.label)}</p>
-      <p class="content" style="margin-top:3px;">${esc(String(answer))}</p>
+      <p class="label">${esc(r.label)}</p>
+      <p class="content" style="margin-top:3px;">${esc(answer)}</p>
     </div>`;
   }).join("");
 
+  const orphanHtml = orphans.length
+    ? `<div class="qa">
+      <p class="label">${esc(ORPHAN_HEADING)}</p>
+      <ol class="content" style="margin-top:3px;padding-left:20px;">${orphans.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
+    </div>`
+    : "";
+
   return `<section class="card">
     <h2>Application answers</h2>
-    ${qaHtml || `<p style="color:${C.dim};font-size:14px;">No questions found.</p>`}
+    ${qaHtml || orphanHtml ? qaHtml + orphanHtml : `<p style="color:${C.dim};font-size:14px;">No questions found.</p>`}
   </section>`;
 }
 

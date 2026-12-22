@@ -160,6 +160,7 @@ add_zone(){ # name  directive
 }
 add_zone cs_limit 'limit_req_zone $binary_remote_addr zone=cs_limit:10m rate=20r/s;'
 add_zone cs_api   'limit_req_zone $binary_remote_addr zone=cs_api:10m rate=1r/s;'
+add_zone cs_stats 'limit_req_zone $binary_remote_addr zone=cs_stats:10m rate=2r/s;'
 add_zone cs_conn  'limit_conn_zone $binary_remote_addr zone=cs_conn:10m;'
 
 if [ -n "$ZONES_TO_ADD" ]; then
@@ -227,6 +228,12 @@ if logrotate -d /etc/logrotate.d/carbonstealth >/dev/null 2>&1; then
 else
   c_warn "logrotate конфигурацията не мина проверка"
 fi
+# Политиката за поверителност обещава „около 14 дни“ за дневниците на nginx (IP, браузър, страница).
+ng="$(sed -n '/^[[:space:]]*\(daily\|rotate\)/p' /etc/logrotate.d/nginx 2>/dev/null | tr -s '[:space:]' ' ' || true)"
+case "$ng" in
+  *daily*rotate\ [1-9]\ *|*daily*rotate\ 1[0-4]\ *) c_ok "Дневниците на nginx се пазят до 14 дни (както пише в политиката)" ;;
+  *) c_warn "Провери /etc/logrotate.d/nginx: трябва daily + rotate 14 или по-малко — така пише в политиката за поверителност" ;;
+esac
 
 # ── 7. Verify ─────────────────────────────────────────────────────────────
 step "7/7  ПРОВЕРКА"
@@ -243,6 +250,9 @@ chk "https://$DOMAIN/api/smtp-local.php"    404 "smtp-local.php БЛОКИРАН
 chk "https://$DOMAIN/api/_auth.php"         404 "_auth.php БЛОКИРАН"
 chk "https://$DOMAIN/api/_admin.php"        404 "_admin.php БЛОКИРАН"
 chk "https://$DOMAIN/api/_contact.php"      404 "_contact.php БЛОКИРАН"
+chk "https://$DOMAIN/api/_stats.php"        404 "_stats.php БЛОКИРАН"
+chk "https://$DOMAIN/api/_retention.php"    404 "_retention.php БЛОКИРАН"
+chk "https://$DOMAIN/api/stats.php"         401 "Отчетът за посещенията иска вход"
 chk "https://$DOMAIN/admin/"                200 "Админ панел /admin/"
 if curl -skI --max-time 10 "https://$DOMAIN/admin/" | grep -qi "frame-ancestors 'none'"; then
   c_ok "/admin/ е със собствената строга CSP"

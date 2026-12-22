@@ -14,11 +14,18 @@ import { notifyBot } from "../services/botNotifier.js";
 
 const BATCH = 50;
 
-/** Set от присъстващите userId, или null = не мога да разбера (бот офлайн / непозната команда). */
+/**
+ * Set от userId, които МОГАТ да печелят, или null = не мога да разбера (бот офлайн / непозната команда).
+ * 3.15.2: ботът проверява всеки участник поотделно и връща `{ present, unknown }`. Печелят
+ * потвърдено присъстващите и непроверените (`unknown` — Discord не отговори; fail-open по id,
+ * не за цялата партида). Потвърдено напусналите — никога. Отговор без `unknown` (стар бот) = само `present`.
+ */
 export async function botMembership(serverId, userIds) {
   try {
     const r = await notifyBot("GIVEAWAY_MEMBERS_CHECK", { serverId, userIds });
-    if (r && Array.isArray(r.present)) return new Set(r.present.map(String));
+    if (r && Array.isArray(r.present)) {
+      return new Set([...r.present, ...(Array.isArray(r.unknown) ? r.unknown : [])].map(String));
+    }
   } catch { /* fail-open по-долу */ }
   return null;
 }

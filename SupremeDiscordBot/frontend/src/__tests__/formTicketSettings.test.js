@@ -16,8 +16,8 @@ const A = "111111111111111111";
 const B = "222222222222222222";
 
 describe("К17 — какво отива към API-то от формата", () => {
-  it("29 ключа — същите като в бекенда", () => {
-    expect(TICKET_SETTING_KEYS).toHaveLength(29);
+  it("30 ключа — същите като в бекенда (3.12: + blockedRoleIds)", () => {
+    expect(TICKET_SETTING_KEYS).toHaveLength(30);
   });
 
   it("нова форма: подразбиранията на панела (SUPPORT, двустъпково затваряне, шаблон)", () => {
@@ -86,7 +86,8 @@ describe("споделеният компонент носи секциите", 
 });
 
 describe("К18 — новите текстове на 8-те езика", () => {
-  const KEYS = ["forms.ticket.title", "forms.ticket.hint", "forms.ticket.gateOnlyHint", "forms.ticket.maxPerForm", "forms.ticket.maxPerFormHint", "panels.ticketSettingsMoved"];
+  // 3.11.0: forms.ticket.hint и maxPerFormHint се преместиха в „?“ (help.ticket.settings/maxPerForm).
+  const KEYS = ["forms.ticket.title", "help.ticket.settings", "forms.ticket.gateOnlyHint", "forms.ticket.maxPerForm", "help.ticket.maxPerForm", "panels.ticketSettingsMoved"];
   for (const lang of LANGS) {
     it(lang, async () => {
       const dict = (await import(`../i18n/dashboard/${lang}.js`)).default;

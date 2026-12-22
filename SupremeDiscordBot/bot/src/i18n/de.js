@@ -39,6 +39,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Du hast dieses Formular bereits so oft eingereicht, wie erlaubt ist.",
   "form.alreadyActive": "⚠️ Du hast bereits eine laufende Formular-Sitzung. Bitte schließe sie zuerst ab.",
   "form.dmFailed": "❌ Ich konnte dir keine DM senden. Erlaube DMs von Servermitgliedern und versuch es erneut.",
+  "form.startFailed": "❌ Das Formular konnte nicht gestartet werden — der Fehler liegt bei uns, nicht an deinen DMs. Versuch es gleich noch einmal.",
   "form.noQuestions": "❌ Für dieses Formular sind keine Fragen konfiguriert.",
   "form.cancelled": "❌ Formular-Sitzung abgebrochen.",
   "form.timeout": "⏰ Die Formular-Sitzung ist abgelaufen. Bitte fang von vorne an.",
@@ -63,6 +64,7 @@ export default {
   "verify.error": "❌ Die Verifizierung ist fehlgeschlagen. Versuche es später erneut oder wende dich an das Team.",
   "verify.accountTooNewHere": "❌ Dein Konto muss mindestens **{{days}} Tage alt** sein, um dich hier zu verifizieren.",
   "verify.gateBlocked": "❌ Du musst dich zuerst verifizieren. Besuche den Verifizierungs-Kanal.",
+  "verify.gateForbidden": "❌ Du kannst das nicht nutzen – eine deiner Rollen ist hier nicht zugelassen.",
   "verify.panelNotFound": "❌ Verifizierungs-Panel nicht gefunden.",
   "verify.challengeExpired": "⏰ Die Verifizierungs-Aufgabe ist abgelaufen. Klicke erneut auf Verifizieren.",
   "verify.modalTitle": "Verifizierungs-Aufgabe",
@@ -73,6 +75,7 @@ export default {
 
 
   "premium.required": "❌ Diese Funktion erfordert Premium.",
+  "premium.grantFreeUntil": "Kostenloses White-label bis {{date}} — der Agency-Plan wurde beendet.",
 
 
   "welcome.title": "👋 Danke, dass du Supreme Bot hinzugefügt hast!",
@@ -119,13 +122,6 @@ export default {
   "setup.summary.noRolesWarn": "⚠️ Keine Support-Rollen — niemand wird über neue Tickets benachrichtigt. Du kannst sie später hinzufügen: Dashboard → Panels → Team & Pings.",
 
   "cooldown.newTicket": "⏳ Bitte warte {{seconds}}s, bevor du auf diesem Weg ein weiteres Ticket öffnest.",
-
-  // KI-Hinweis (EU-KI-Verordnung, Art. 50 — Interaktion mit KI-generierten Inhalten)
-  "ai.disclosure.author": "🤖 KI-generierte Antwort",
-  "ai.disclosure.title": "Automatische KI-Antwort",
-  "ai.disclosure.fieldName": "⚠️ KI-Hinweis",
-  "ai.disclosure.body": "Diese Antwort wurde von einem KI-Sprachmodell ({{model}}) generiert. Sie kann Fehler oder Ungenauigkeiten enthalten. Ein menschliches Team-Mitglied meldet sich in Kürze zur Bestätigung.",
-  "ai.disclosure.footer": "Supreme Bot · Automatische KI-Antwort · Powered by Google Gemini",
 
   // Wissensdatenbank (v32) — automatisch vorgeschlagener Artikel bei neuen Tickets
   "kb.suggest.title": "💡 Das könnte helfen: {{title}}",
@@ -314,6 +310,16 @@ export default {
   "game.counting.milestone": "🏆 **{{number}}**! {{user}} holt den Meilenstein (+{{xp}} XP).",
   "game.counting.milestoneNoXp": "🏆 **{{number}}**! {{user}} holt den Meilenstein.",
   "game.counting.record": "🥇 Neuer Serverrekord: **{{number}}**!",
+  "game.counting.ok": "{{emoji}} {{user}} hat **{{number}}** gezählt.",
+  "game.counting.notHere": "🔢 Gezählt wird in {{channel}}. Nutze dort /count oder erwähne mich mit der Zahl.",
+  "game.counting.noChannel": "🔢 Zählen ist auf diesem Server nicht eingerichtet. Ein Admin kann im Dashboard → Spiel einen Zählkanal wählen.",
+  "game.counting.busy": "⏳ Die Zahl konnte gerade nicht gezählt werden. Versuch es gleich noch einmal.",
+  "welcomer.rules.button": "Schick mir die Regeln",
+  "welcomer.rules.sent": "📬 Gesendet — sieh in deinen DMs nach.",
+  "welcomer.rules.dmClosed": "🔒 Deine DMs sind für diesen Server geschlossen. Erlaube Direktnachrichten von Servermitgliedern in den Privatsphäre-Einstellungen dieses Servers und drück den Button noch einmal.",
+  "welcomer.rules.wait": "📬 Schon gesendet — sieh in deinen DMs nach. In einer Minute kannst du es erneut anfordern.",
+  "welcomer.rules.off": "Dieser Server schickt die Regeln nicht mehr per DM.",
+  "welcomer.rules.failed": "⚠️ Die Regeln konnten gerade nicht gesendet werden. Versuch es gleich noch einmal.",
   "game.trivia.title": "🧠 Trivia",
   "game.trivia.kbTitle": "🧠 Trivia — kennst du deinen Server?",
   "game.trivia.body": "{{question}}\n\nDie erste richtige Antwort gewinnt **✨ {{sparks}}** und XP. Schließt in {{minutes}} Min.",
@@ -469,7 +475,13 @@ export default {
   "tkt.unclaimedTitle": "🔓 Ticket freigegeben",
   "tkt.useButtonForForm": "❌ Dieses Panel benötigt ein Formular — öffne das Ticket mit der Schaltfläche des Panels.",
   "tkt.userAdded": "✅ {{user}} wurde zum Ticket hinzugefügt.",
+  "tkt.userAddedTitle": "👤 Mitglied hinzugefügt",
+  "tkt.userAddedBody": "{{user}} wurde zu diesem Ticket hinzugefügt.",
+  "tkt.userAddedBodyBy": "{{user}} wurde von {{by}} zu diesem Ticket hinzugefügt.",
   "tkt.userRemoved": "✅ {{user}} wurde aus dem Ticket entfernt.",
+  "tkt.userRemovedTitle": "👤 Mitglied entfernt",
+  "tkt.userRemovedBody": "{{user}} wurde aus diesem Ticket entfernt.",
+  "tkt.userRemovedBodyBy": "{{user}} wurde von {{by}} aus diesem Ticket entfernt.",
   "tkt.viewFullTranscript": "📜 Vollständiges Protokoll ansehen",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
   "giveaway.rolesRequired": "❌ Zum Mitmachen brauchst du diese Rollen: {{roles}}",
@@ -493,12 +505,21 @@ export default {
   "app.review.approvedBy": "Bewerbung von **{{user}}** angenommen",
   "app.review.deniedBy": "Bewerbung von **{{user}}** abgelehnt",
   "app.review.reasonLine": "**Grund:** {{note}}",
+  "app.review.tooLongName": "📄 Antworten",
+  "app.review.tooLongValue": "Diese Bewerbung ist zu lang, um sie hier anzuzeigen. Die vollständigen Antworten ({{count}}) stehen unter dieser Nachricht und im Dashboard.",
+  "app.review.fullAnswersHeader": "📄 **Vollständige Antworten** — {{form}} · {{user}}",
+  "app.review.noAnswer": "Keine Antwort",
   "app.review.done": "✅ Erledigt!",
   "app.review.alreadyReviewed": "⚠️ Diese Bewerbung wurde bereits geprüft.",
   "app.review.selfReview": "❌ Du kannst nicht über deine eigene Bewerbung entscheiden. Bitte jemanden mit der Berechtigung Manage Server.",
   "app.review.error": "❌ Die Prüfung konnte nicht abgeschlossen werden. Versuche es später erneut.",
   "app.review.logUnpostable": "⚠️ Eine Bewerbung von {{user}} wurde gespeichert, aber die Prüfnachricht konnte nicht gepostet werden. Prüfe den Prüfkanal und die Bot-Rechte und bearbeite die Bewerbung im Dashboard.",
   "app.review.logNoChannel": "⚠️ Eine Bewerbung von {{user}} wurde gespeichert, aber das Formular hat keinen Prüfkanal, daher wurde niemand im Team benachrichtigt. Wähle im Dashboard → Formulare einen Prüfkanal und bearbeite die Bewerbung dort.",
-  "app.review.discussionClosedApproved": "🔒 Die Bewerbung wurde angenommen — dieser Diskussionskanal ist jetzt geschlossen.",
-  "app.review.discussionClosedDenied": "🔒 Die Bewerbung wurde abgelehnt — dieser Diskussionskanal ist jetzt geschlossen.",
+  "app.review.discussionDecisionApproved": "✅ Die Bewerbung wurde angenommen. Das Team schließt diesen Kanal, sobald das Gespräch beendet ist.",
+  "app.review.discussionDecisionDenied": "❌ Die Bewerbung wurde abgelehnt. Das Team schließt diesen Kanal, sobald das Gespräch beendet ist.",
+  "app.history.title": "🕘 Bewerbungsverlauf",
+  "app.history.summary": "{{total}} Bewerbung(en) für dieses Formular · ✅ {{approved}} angenommen · ❌ {{denied}} abgelehnt · ⏳ {{pending}} offen",
+  "app.history.thisOne": "diese",
+  "app.history.more": "+{{count}} ältere — siehe Dashboard.",
+  "app.reminder.text": "⏰ Die Bewerbung von {{user}} für **{{form}}** wartet seit {{hours}} Std. auf eine Entscheidung (Erinnerung {{n}}/{{max}}).",
 };

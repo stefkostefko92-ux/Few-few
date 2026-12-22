@@ -1,4 +1,4 @@
-# Discord App Verification + Privileged Intents — готовите отговори (v3.4)
+# Discord App Verification + Privileged Intents — готовите отговори (v3.18.0)
 
 Един документ за трите формуляра в Developer Portal, които собственикът попълва
 **сам**: App Verification, Privileged Intent review (при 10 000+ потребители и
@@ -8,13 +8,17 @@
 кода се разминат с този документ. Промениш ли intent или право — първо кода,
 после тук, после гейта.
 
-**Източници (сверени 18.09.2026):**
+**Източници (help-center статиите и guide-ът на intent ревюто — сверени на живо 17.12.2026; останалите docs страници — 16.12.2026):**
 - „How Do I Get My App Verified?" — help-center статия 23926564536471 (edited 2024-08-30)
 - „What are Privileged Intents?" — 6207308062871 (2026-06-10); „How do I get Privileged
   Intents for my bot?" — 6205754771351 (2026-06-11); „Changes to Privileged Intent Access
   for Discord Apps" — 40281523410967 (2026-06-11)
 - Guides: `docs.discord.com/developers/gateway/getting-started-with-privileged-intent-review`
   и `…/you-might-not-need-a-privileged-intent`
+- `docs.discord.com/developers/events/gateway` → „Message Content Intent“ (кои съобщения идват
+  със съдържание и без intent-а) и „List of Intents“; `…/events/gateway-events` → „Request Guild
+  Members“ (целият списък иска GUILD_MEMBERS); `…/resources/guild` → „List Guild Members“ (иска
+  intent-а), „Get Guild Member“ и „Search Guild Members“ (без бележка за intent) — 16.12.2026
 - „Premium Apps Onboarding" — 17708927296663 (2024-12-12); „App Directory Inclusion
   Guidelines" — 8852009977879 (2025-10-09); „App Discovery: Content Requirements Policy" —
   9489299950487 (2026-09-09)
@@ -53,110 +57,233 @@ Members**. **Presence НЕ се иска** и не се включва — ня�
 
 ## 2. App description (копирай)
 
-> Supreme Bot is a server management app for Discord communities: a ticket system
-> (private support channels or threads with an HTML transcript for the server
-> owner), application forms, member verification (captcha / account-age gate),
-> reaction roles, autoroles and welcome messages, scheduled messages, an optional
-> server activity log, and an optional automatic AI first reply (labelled as AI)
-> for support tickets. Server administrators configure everything from a web dashboard
-> (Discord OAuth2 login). Premium features are sold only through Discord Premium
-> Apps (monthly guild subscriptions). Operated by Carbon Stealth VCC (Bulgaria, EU);
-> data is hosted in the EU. Privacy Policy: https://supremebot.carbonstealth.eu/privacy —
-> Terms: https://supremebot.carbonstealth.eu/terms — data deletion for any user:
+> Supreme Bot is a server management app for Discord communities. It provides ticket
+> support (private channels or threads, with a transcript for the server's
+> administrators), application forms and review, member verification, reaction roles,
+> autoroles, welcome messages, scheduled and sticky messages, polls and giveaways, an
+> optional server activity log, an optional spam-bot trap channel, server structure
+> backup and restore, a knowledge base and an optional community game (Server
+> Season). Server administrators configure everything from a web dashboard (Discord
+> OAuth2 login). Premium features are sold through Discord Premium Apps; card
+> subscriptions from before that model are honoured until they are cancelled, and no
+> new card subscription is sold. The app uses no artificial intelligence and sends no
+> message content to any model provider. Optional White-label lets a customer run the
+> same software under a Discord application that the customer registers and owns; we
+> act only as their service provider. Operated by Carbon Stealth VCC (Bulgaria, EU);
+> data is hosted in the EU. Privacy Policy: https://supremebot.carbonstealth.eu/privacy
+> — Terms: https://supremebot.carbonstealth.eu/terms — data deletion for any user:
 > `/privacy delete` in Discord.
+
+Код: функциите — `bot/src/commands/`, `bot/src/utils/` (`bait.js`, `game.js`, `reactionRoles.js`),
+`backend/src/routes/`; плащанията — `backend/src/lib/billing.js` (`BILLING_PROVIDER=discord` →
+Stripe checkout връща 410); white-label — `bot/src/services/clientManager.js`. „No new card
+subscription is sold“ е вярно само при `BILLING_PROVIDER=discord` на живо (§8).
 
 ## 3. Privileged Intents — use case per intent (копирай)
 
-Ревюто сравнява декларираното с реалното поведение. Всяка употреба по-долу сочи
-файл; няма употреба, която да не е в кода, и няма код, който да ползва intent-а
-извън изброеното.
+Ревюто сравнява декларираното с реалното поведение. Копира се само текстът в
+цитатите (`>`); редовете „Код:“ под тях са за нас — ревюерът няма достъп до репото.
+Пресверено ред по ред на 16.12.2026 (3.15.2) от двама агенти (Кодаджията — кода,
+Дискорджията — твърденията срещу кода и docs.discord.com); изреченията за данните (шифроване,
+`/privacy delete`, Redis, ЛС, подизпълнители, ретенция) са пренаписани за 3.18.0 на 17.12.2026.
+Текстът за 3.17.0 е пренаписан след
+промените, които махат две употреби: броенето вече не чете обикновени съобщения (Р1), а
+разпределянето по ред не тегли списъка с членове (Р5). Списъкът с членове се тегли само на
+едно място — `bot/src/utils/memberCacheWarm.js`; `backend/src/services/roundRobin.js` вече
+проверява по един човек от изричния списък. Гейтът `discordCompliance.test.js` го пази.
 
 ### 3.1 Message Content (`GatewayIntentBits.MessageContent`, `bot/src/index.js`)
 
-**Which features require it (four, nothing else):**
+**Which features require it (two, nothing else):**
 
 > 1. **Ticket transcripts.** When a member opens a support ticket, the bot creates
->    a private channel or thread. Messages written *inside that ticket channel*
->    are recorded (author id, author tag, text, attachment URLs, message id) so the
->    server owner receives an HTML transcript when the ticket closes — the audit
->    record of the support case. The bot resolves whether a channel is a ticket
->    before reading anything; messages in all other channels are never processed
->    or stored (`bot/src/events/messageCreate.js`, `ticketChannelCache`).
-> 2. **Automatic AI first reply (opt-in, Premium).** If — and only if — the server
->    administrator enables it in the dashboard, the *first* message of a new
->    ticket is sent to an LLM provider and its answer is posted in the ticket
->    automatically, labelled as an AI reply (EU AI Act Art. 50); staff take over
->    after it. The feature is disabled platform-wide unless the operator attests a paid provider
->    tier that does not train on the content (`AI_REPLY_TRAINING_ATTESTED`,
->    `backend/src/services/aiReply.js`) — Developer Policy §21.
-> 3. **Server activity log, "messages" category (opt-in).** When an administrator
->    with Manage Server enables the "messages" category, edits and deletions of
->    messages are forwarded as a summary to a log channel *in the same server*.
->    Content is not stored in our database and never shown in the dashboard
->    (`bot/src/events/messageUpdate.js`, `messageDelete.js`, `messageDeleteBulk.js`).
-> 4. **Counting mini-game channel (opt-in, Server Season).** If an administrator
->    designates one channel as the counting channel in the dashboard, the bot
->    reads messages *in that channel only* to check whether they are the next
->    number in the chain (`bot/src/utils/minigames.js`, `onCounting` — the channel
->    id is compared before `message.content` is touched). Nothing is stored: the
->    backend keeps only the current number, the server record and the id of the
->    last member who counted (`backend/src/lib/game/counting.js`). Everything else
->    in the game (levels, XP) counts message *events* with a cooldown, never text
->    (`bot/src/utils/game.js`).
+>    a private channel or thread. New and edited messages inside that ticket
+>    channel are recorded (author id, author name, text, attachment URLs, message
+>    id) so that the server's administrators get a transcript when the ticket
+>    closes — the record of the support case. The message text and the attachment
+>    URLs are stored encrypted (AES-256-GCM). A shareable transcript link expires
+>    30 days after it is issued; staff get a new link from the dashboard. Edits keep the original text and
+>    deletions are marked, not erased. Before any text leaves the bot, the bot asks
+>    our backend, sending only the channel id, whether the channel is a ticket. In
+>    every other channel the message is ignored and its text is never sent anywhere
+>    or stored.
+> 2. **Server activity log, "messages" category (opt-in, off by default).** The
+>    activity log is disabled by default and the "messages" category is not among
+>    its default categories; only an administrator with Manage Server can turn it
+>    on. When it is on, the text of an edited message (before and after) and of a
+>    deleted message is posted as a summary to a log channel in the same server, so
+>    that the server's moderators can review edits and deletions. Ticket channels,
+>    open or closed, are skipped, because their text belongs to the ticket's own record, and so is
+>    any channel whose status the bot cannot confirm. The text is not stored in our
+>    database and never shown in our dashboard; messages from bots are skipped.
+>
+> **Not a use of this intent:** the counting mini-game (members count with the
+> `/count` command or by mentioning the app with the number, for example
+> "@Supreme Bot 12"; a plain number is not read), form answers collected in DMs,
+> the "open ticket from this message" context-menu command and the bot's own
+> messages fall under Discord's exceptions for interactions, messages that mention
+> the app, DMs, message context-menu commands and messages the app sends. Levels
+> and XP count message events with a cooldown and never read text. No message
+> content is sent to a model provider or used to train models.
+
+Код: 1 — `bot/src/utils/ticketChannel.js` (`ticketChannelState`), `bot/src/events/messageCreate.js`,
+`bot/src/events/messageUpdate.js`, `bot/src/events/messageDelete.js`, `backend/src/routes/bot.js`
+(`/ticket-message/:id`: оригиналът при първа редакция, `deletedAt` при изтриване). 2 —
+`messageUpdate.js`, `messageDelete.js`, `messageDeleteBulk.js` (само броят), `bot/src/utils/serverEventLog.js`
+(каналът е от същия guild, нищо в базата); логът тръгва само при състояние `"none"` — тикет
+канал или неизвестно състояние (грешка от бекенда) не влиза (Р6, 3.17.0); по подразбиране —
+`backend/prisma/schema.prisma` (`eventLogEnabled false`, категории `voice/members/moderation`).
+Броенето — `bot/src/utils/minigames.js` (`!mentionsMe(message)` и каналът се проверяват преди
+`parseMentionCount(message.content`), `bot/src/commands/count.js`, `backend/src/lib/game/counting.js`.
+Автоматичният първи отговор е махнат в 3.16.0 (гейт `backend/src/__tests__/aiRemoved.test.js`).
+Изключения — `bot/src/utils/formSession.js` (ЛС), `interactionCreate.js` (`targetMessage`).
 
 **Why interactions cannot replace it:**
 
-> A ticket is a free-form conversation between a member and staff inside a
-> channel; it is not a command. Slash commands, modals and context menus capture
-> a single explicit input, not an ongoing multi-party exchange, and the transcript
-> must reflect exactly what was said (including edits and deletions). The
-> "mentions the bot" / "replies to the bot" exceptions do not apply: members talk
-> to staff, not to the bot. Prefix commands are not used anywhere — every command
-> is a slash command.
+> 1. A ticket is a free-form conversation between a member and the server's staff
+>    in a channel, not a command. Slash commands, modals and context menus capture
+>    one explicit input, not an ongoing exchange between several people, and the
+>    transcript must reflect what was said, including edits. The "mentions the app"
+>    exception does not help: members talk to staff, not to the bot. Reading the
+>    channel history through the REST API when the ticket closes does not help
+>    either: without the intent Discord returns empty message content there too.
+> 2. The activity log records edits and deletions that members make in the
+>    server's channels. Those messages are not addressed to the bot, and Discord's
+>    own audit log does not contain the text of edited or deleted messages.
+>
+> Where an interaction is enough, we use one: the counting game moved to `/count`
+> and app mentions in version 3.17.0. Prefix commands are not used anywhere: every
+> command is a slash command.
 
 **Data handling:**
 
-> Stored only for ticket channels. Transcripts (`archiveHtml`) are encrypted at
-> rest at application level (AES-256-GCM, `backend/src/lib/transcriptAtRest.js`).
-> Retention: Free-tier tickets are anonymized 30 days after close; Premium
-> retention is controlled by the server operator; all data of a server is purged
-> 30 days after the bot is removed (`backend/src/jobs/dataRetention.js`). Any user
-> can delete their data with `/privacy delete` (no dashboard needed); the
-> transcript is regenerated without them (`backend/src/lib/dsr.js`). Message
-> content is never used to train models, never sold, never shared for advertising.
+> Message text is stored only for ticket channels, as part of the ticket record.
+> The rendered transcript, every ticket message (text, the original text of edits and
+> attachment URLs), the close reason, the feedback comment, application answers and
+> review notes are encrypted at rest at application level (AES-256-GCM). Rows written
+> before version 3.18.0 are sealed by a nightly job. Each server's administrators choose how long closed tickets keep their messages
+> and transcript: 7, 14 or 30 days on the Free tier (30 by default), and also 90,
+> 180 or 365 days or no limit on Premium. After that period the messages and the
+> transcript are deleted; only the ticket number, the opener's id, the status and
+> the rating remain. If a paid plan ends, a longer period falls back to 30 days
+> once the 30-day export window has passed. Administrators can also delete any
+> closed ticket from the dashboard at any time; the bot then also deletes the
+> ticket's channel or thread in Discord (if it cannot, the ticket is still deleted
+> and the dashboard asks the administrator to delete the channel by hand). When the bot is removed from a
+> server, the server's personal data is purged 30 days later. The library keeps
+> recent messages in the bot's memory (its default: up to 200 per channel) for
+> every channel the app can see, whether or not the activity log is on. This cache
+> is never written to disk, and the bot reads message text from it only for the two uses above: the
+> ticket record and the "before" text in the activity log. When a message is
+> deleted, the bot sends our backend only the message id and the server id, so that
+> a reaction-role panel posted on that message can be marked as removed; no text.
+> Activity-log text is only posted to the server's own log channel and is not
+> stored by us. Any user can run `/privacy delete` in Discord
+> (no dashboard needed): the first button anonymises their profile and their author
+> signature on ticket messages, deletes their sessions, role snapshots, verification
+> attempts, memberships and game data, removes them from round-robin staff lists and
+> revokes their API keys, across all servers; for servers they own it also wipes the
+> custom bot token, name and avatar; the transcripts are then rebuilt without their
+> name. A second button also replaces the text of their ticket messages and their
+> application answers with "[erased]". Their Discord ID remains as a plain number:
+> on their profile record (name, avatar and email removed), in tickets they opened,
+> were assigned or closed, in the author field of ticket messages, in applications they
+> submitted or reviewed, on server items they created (polls, giveaways, scheduled
+> and sticky messages, saved replies, webhooks, knowledge-base articles), on their
+> revoked API keys, in audit and billing records, and as owner ID of servers they
+> own. Billing records required by law are kept. Message content is never
+> used to train machine-learning models, never sold and never shared for
+> advertising.
+
+Код: `backend/src/lib/transcriptAtRest.js`, `backend/src/lib/archiveCleanup.js` (срокът на сървъра →
+съобщенията се трият, HTML-ът става маркер), `backend/src/routes/servers.js` (`RETENTION_FREE`,
+`RETENTION_PAID`), `backend/src/lib/premium.js` (при сваляне `null` или над 30 → 30),
+`backend/src/routes/tickets.js` (`DELETE /:serverId/:ticketId`, само затворен, одит `TICKET_DELETED`; от 3.17.0 каналът/нишката на тикета се трие през бота, а при неуспех редът пак се трие и таблото иска ръчно триене на канала),
+`backend/src/jobs/dataRetention.js` (Free 30 дни; чистене на сървъра), кешът — подразбирането на
+discord.js (`Options.DefaultMakeCacheSettings`: `MessageManager: 200`; `bot/src/index.js` не го
+сменя), `backend/src/lib/dsr.js` (`identity` и `full`; заявките не са ограничени по сървър),
+`bot/src/commands/privacy.js` (двата бутона, `full` само за `interaction.user.id`).
+Код (3.18.0): шифроване на текста — `backend/src/lib/textAtRest.js:4-10` (`enc1:`, AES-256-GCM),
+стари редове — `backend/src/lib/atRestBackfill.js:4-11` (нощна задача 04:30); срок на линка —
+`backend/src/lib/archiveToken.js:17,29,47` (`ARCHIVE_LINK_DAYS = 30`); какво остава след
+`/privacy delete` — `bot/src/commands/privacy.js:95-97,141`, `frontend/src/pages/PrivacyPage.jsx:430-441,449-453`,
+`backend/src/lib/dsr.js:14-22` (бисквитните сесии и името в одита — 3.18.1, `dsr.js` стъпки `webSessions`,
+`auditActorTags`; транскриптите и на назначените тикети — `regenerateTranscriptsFor`; от 3.18.4 и на
+затворените от човека тикети, които показват „Closed by“).
 
 ### 3.2 Server Members (`GatewayIntentBits.GuildMembers`, `bot/src/index.js`)
 
 **Which features require it:**
 
-> Real-time member events (`GUILD_MEMBER_ADD` / `UPDATE` / `REMOVE`) power:
-> 1. **Autorole and welcome messages** on join (`bot/src/events/guildMemberAdd.js`).
-> 2. **Sticky roles** (opt-in per server): the member's role ids are snapshotted
->    when they leave and restored when they rejoin; not stored on kick/ban
->    (`bot/src/events/guildMemberRemove.js`, `backend/src/routes/bot.js`).
-> 3. **Server activity log, "members" category (opt-in):** join/leave, role and
->    nickname changes, timeouts, forwarded to a log channel in the same server
->    (`bot/src/events/guildMemberUpdate.js`).
-> 4. **Removal cause and cleanup:** leave vs kick vs ban decides whether roles
->    are kept and whether a member's open tickets are closed.
+> Each of these features is switched on per server by its administrators.
+> 1. **Welcome messages and autoroles** when a member joins. The welcome is posted
+>    in a channel of the server; the bot sends no direct message on join. Autoroles
+>    work together with verification panels, for example an "Unverified" role that
+>    the panel removes after verification.
+> 2. **Sticky roles:** a member's role ids are saved when they leave and given back
+>    when they rejoin. They are not saved when a kick or a ban is detected.
+> 3. **Closing a departed member's open tickets** (a ticket-panel option).
+> 4. **Server activity log, "members" category:** joins, leaves, kicks, role and
+>    nickname changes and timeouts, posted to a log channel in the same server.
+> 5. **Member list over the gateway, only for Sticky roles.** discord.js includes a
+>    leaving member's roles in the leave event only if that member is in the bot's
+>    memory cache. On servers where an administrator has enabled Sticky roles, the
+>    bot therefore requests the server's member list once per bot start: one
+>    server at a time, with a 3-second pause between servers. Servers that enable
+>    the feature later are picked up within 10 minutes. The list is kept only in
+>    the bot's memory cache, where it gives the leave event its roles and lets the
+>    "members" log show role and nickname changes. It is not written to our
+>    database. On servers without Sticky roles the bot never requests the list.
+>    This is the only place where a member list is requested.
+
+Код: 1 — `bot/src/events/guildMemberAdd.js` (autorole, приветствие в канала, `rolesRemovedByVerified`;
+без `user.send`/`createDM` — гейт Р4.4). 2 — `bot/src/events/guildMemberRemove.js` (одитният дневник
++ повторен опит + `bans.fetch`), `guildMemberAdd.js`, `guildBanAdd.js`. 3 — `guildMemberRemove.js`
+(`autoCloseOnLeave`). 4 — `guildMemberUpdate.js`, `guildMemberAdd.js`, `guildMemberRemove.js`; банът
+е в категория „moderation“ през непривилегирования GuildModeration (`guildBanAdd.js`). 5 —
+`bot/src/utils/memberCacheWarm.js` (единственото `members.fetch()` без аргумент; входове: `ready`,
+`guildCreate.js`, `/internal/member-cache-warm`, всеки white-label клиент).
 
 **Why the REST alternatives are not enough:**
 
-> The features are event-driven: a welcome message, an autorole or a role
-> restore must happen *at the moment* a member joins or leaves — there is no
-> interaction to hook into and no user id to look up in advance. On-demand
-> lookups (Get Guild Member, interaction member payloads) are already used
-> wherever they suffice (permission checks, verification, forms, and the
-> display names of game players on the operator's own dashboard, looked up per
-> id and never stored) and do not require the intent. The full member list is never requested and never cached
-> (`members.fetch` is used only for a single id).
+> Items 1–5 react to joins, leaves and member updates at the moment they happen.
+> There is no interaction to hook into, no user id known in advance, and no REST
+> endpoint that reports these events. Where a single lookup is enough, the app
+> uses one: permission checks, verification, forms, giveaway draws (each entrant
+> looked up by id), round-robin ticket assignment (Premium, opt-in: the
+> administrator picks up to 25 staff members in the dashboard, and for a new
+> ticket our backend looks up only those members by id, in turn, to skip anyone who
+> has left or who holds none of the support roles that the panel or form sets; a
+> lookup that returns no roles counts as no match), the dashboard's member search for adding someone to a ticket or to the
+> round-robin list (Discord's member search, at most 10 results) and the display
+> names of game players on the dashboard (looked up per id, never stored).
+> Discord's documentation lists no intent requirement for these single lookups.
+
+Код: разпределянето — `backend/src/services/roundRobin.js` (`roundRobinStaffIds`, по един Get Guild
+Member `GET /guilds/{guild}/members/{user}`, най-много 5 проверки на тикет, нула `members?limit`;
+от 3.18.0 същата справка проверява и ролите — `roundRobin.js:36,56-62,158-166`: получава тикета само
+избран член със поне една от поддръжните роли на панела/формата, ако такива са зададени; липсващо
+поле `roles` = няма съвпадение),
+викан от `backend/src/routes/bot.js` при създаване на тикет; търсенето — `bot/src/utils/ticketManage.js`
+(`guild.members.search({ query, limit: 10 })` = Search Guild Members през REST); раздаването —
+по един член (3.15.2). Документацията (`…/resources/guild`) има бележка за intent само при List
+Guild Members; при Get и Search Guild Member такава няма (сверено 16.12.2026). Затова формулировката
+е „lists no intent requirement“, а не „does not require“.
 
 **Data handling:**
 
-> Only what the enabled feature needs: role ids for sticky roles (180-day
-> retention, deleted on restore, ban or erasure request), the event summary in
-> the operator's own log channel. No presence data, no member enumeration, no
-> profile scraping. Everything is scoped to the server that installed the bot.
+> Only what the enabled feature needs. Sticky-role snapshots hold role ids and are
+> deleted when the roles are given back, on a ban, when the server turns the
+> feature off, on an erasure request, after 180 days, or 30 days after the bot is
+> removed from the server. Activity-log events are posted to the server's own log
+> channel and not stored by us. The member list for Sticky roles lives only in the
+> bot's memory. The round-robin setting stores only the ids of the staff members
+> the administrator picked. No presence data, no profile scraping. Everything is
+> scoped to the server that installed the bot.
+
+Код: `backend/src/jobs/dataRetention.js` (180 дни; 3б — `memberRoleSnapshot` при сървър без бот,
+3.17.0), `backend/src/routes/bot.js` (`DELETE /member-roles`), `bot/src/events/guildBanAdd.js`,
+`backend/src/routes/servers.js` (изключено → трие; `roundRobinStaffSchema`, до 25 ID), `backend/src/lib/dsr.js`.
 
 ### 3.3 Presence — not requested
 
@@ -167,76 +294,189 @@ Members**. **Presence НЕ се иска** и не се включва — ня�
 
 **Where and how is the data stored?**
 
-> PostgreSQL on a dedicated VPS at netcup GmbH (Germany, EU); Redis for
-> short-lived counters and form sessions. All services listen on localhost behind
-> a TLS-terminating reverse proxy (TLS 1.2+, HSTS preload). Containers run with
-> all Linux capabilities dropped. Secrets live only on the server (mode 600),
-> never in the repository or deploy archive.
+> PostgreSQL on a dedicated VPS at netcup GmbH (Germany, EU); Redis, used only as a
+> memory cache (no snapshots and no append-only file; any old dump files are deleted
+> on start), for short-lived counters and form sessions. Forms in progress and
+> rate-limit counters (keyed by IP or user) are lost when Redis restarts and are
+> never written to disk. All services listen on localhost behind
+> a TLS-terminating reverse proxy (HTTPS only, HSTS with preload). The application
+> containers (API, bot and web) run with all Linux capabilities dropped and
+> no-new-privileges. Secrets live only on the server (mode 600), never in the
+> repository or the deploy archive.
 
 **Encryption:**
 
 > In transit: HTTPS everywhere. At rest, at application level with AES-256-GCM:
-> Discord OAuth tokens, white-label bot tokens, webhook secrets, staff TOTP
-> secrets and ticket transcripts (`backend/src/lib/crypto.js`,
-> `backend/src/lib/transcriptAtRest.js`). Database volume encryption is the
-> hosting layer's responsibility (confirmed by the operator).
+> Discord OAuth tokens, white-label bot tokens, outgoing webhook URLs and secrets,
+> staff TOTP secrets, the rendered ticket transcripts, ticket messages (text,
+> original text of edits, attachment URLs), ticket close reasons and feedback
+> comments, and application answers and review notes. Webhook URLs are shown only
+> as a masked preview. Ticket message rows are stored in PostgreSQL in encrypted
+> form and are deleted by the retention rules; rows from before version 3.18.0 are
+> sealed by a nightly job. Internal staff notes (admin notes, blacklist reasons,
+> verification answers) are not encrypted. Database volume encryption is the
+> hosting layer's responsibility.
 
 **Who has access?**
 
-> Staff access to the admin console requires Discord OAuth2 login **plus** a
-> TOTP second factor (mandatory for staff roles), with a fresh re-verification
-> for destructive actions and an optional admin IP allowlist. Sessions are
-> server-side, httpOnly/secure/sameSite cookies, 7 days. All admin actions are
-> written to an audit log (2-year retention). Brute-force protection escalates
+> Staff access to the admin console requires Discord OAuth2 login plus a TOTP
+> second factor (mandatory for staff roles), a fresh re-verification for
+> destructive actions and an optional admin IP allowlist. Sessions are
+> server-side, in httpOnly, secure, sameSite cookies, for 7 days. All admin actions
+> are written to an audit log (2-year retention); ticket close reasons and
+> application review notes appear there only as hasReason/hasNote flags, not as
+> text, and the person who acted is recorded by Discord ID, not by username.
+> Brute-force protection escalates
 > from per-IP to per-subnet blocks and alerts the owner.
 
 **Retention and deletion:**
 
-> Ticket transcripts: 30 days after close on Free tier, operator-controlled on
-> Premium; a server's data is purged 30 days after the bot leaves; sticky-role
-> snapshots 180 days; verification attempts 90 days; sessions 7 days; error
-> monitoring 90 days. Deletion on request: `/privacy delete` in Discord for any
-> user (identity anonymized, transcripts regenerated), dashboard self-service
-> (GDPR Art. 15 export / Art. 17 deletion), admin console for requests received
-> by e-mail at info@carbonstealth.eu (target ≤72 h).
+> Ticket messages and transcripts: kept for the period each server's
+> administrators choose — 7, 14 or 30 days after the ticket closes on the Free
+> tier (30 by default), and also 90, 180 or 365 days or no limit on Premium. If a
+> paid plan ends, a longer period falls back to 30 days once the 30-day export
+> window has passed. Administrators can delete any closed ticket from the
+> dashboard, together with its channel or thread in Discord. When the bot is
+> removed from a server, the server's personal data (tickets and their messages,
+> applications, forms, panels, API keys, webhooks, scheduled and sticky messages,
+> polls and giveaways, the round-robin staff list of up to 25 Discord IDs,
+> sticky-role snapshots, game data, the white-label bot token, name and avatar, and
+> the welcome texts) is purged 30 days later, unless the server still has an active
+> paid plan or free grant, or is within its export window. The server record (server ID, name,
+> owner ID, settings) is kept, and so are billing and audit records as the law
+> requires. Sticky-role snapshots: 180 days. Verification attempts: 90
+> days. Sessions: 7 days. Error monitoring: 30 days. White-label bot token, name and
+> avatar: destroyed no later than 30 days after the White-label right ends or the
+> bot is removed. Shareable transcript links: 30 days. Request logs keep only IP,
+> time, method, path and status, and rotate at 30 MB (3 files of 10 MB).
+> Rate-limit counters expire with their window. Database backups: daily
+> encrypted backups are deleted after 30 days; snapshots taken before a software
+> update or a restore are encrypted the same way, kept in an administrator-only
+> folder and deleted after 30 days. Data deleted in the live system leaves the
+> backups only when they rotate out. Deletion on request:
+> `/privacy delete` in Discord for any user (the first button anonymises the
+> profile and message signatures, deletes sessions, snapshots, verification
+> attempts, memberships and game data, revokes their API keys and, for owned
+> servers, wipes the custom bot token, name and avatar; a second button also erases
+> the text of their ticket messages and application answers; the user's Discord ID
+> remains as a plain number on their profile record, in tickets they opened, were
+> assigned or closed, in the author field of ticket messages, in applications they submitted
+> or reviewed, on server items they created (polls, giveaways, scheduled and sticky
+> messages, saved replies, webhooks, knowledge-base articles), on their revoked API
+> keys, in audit and billing records, and as owner ID of servers they own);
+> dashboard self-service (GDPR
+> Art. 15 export and Art. 17 deletion); the admin console for requests received by
+> e-mail at info@carbonstealth.eu (target ≤72 h).
+
+**Direct messages (all of them):**
+
+> Every direct message follows an action of the recipient, belongs to a ticket the
+> server's staff opened for that member, or is a service notice to the people who
+> run the server. On a member's own action: the server's rules after the member
+> presses "Send me the rules" under the welcome; a confirmation when they open a
+> ticket or pass verification; a form that they start by pressing a button; the
+> decision on an application they submitted; the closing notice and rating request
+> for a ticket they opened. When a staff member opens a ticket on a member's behalf,
+> the member receives the same optional ticket messages (opening notice, closing
+> notice, rating request) that the server's administrators set on that panel. To
+> the server's staff and owner, sent by the bot: a ticket assigned to the staff
+> member, and setup guidance to the owner who has just added the bot when no channel
+> is writable. Sent by our backend, for only five fixed purposes, each with one
+> possible recipient: payment-failed, Premium-off (dunning) and
+> strong-customer-authentication notices go to the server owner; a response-time
+> (SLA) alert goes to the assigned staff member, or to the server owner if nobody is
+> assigned. Security alerts go only to our own product owner, never to a server's
+> staff or owner. Customer service notices are sent by email, not by direct
+> message, and only once email is switched on.
+> Optional and off by default: a notice to an account caught in the spam-bot trap
+> channel, before the action the administrator configured. The bot sends no
+> direct message when a member joins, and no marketing.
 
 **Sharing with third parties:**
 
 > No sale, no advertising, no data brokers. Sub-processors under DPA/SCC only:
 > netcup (hosting, EU), Discord (delivery and seller of record for Premium Apps),
-> Google Gemini (only when the server administrator enables AI replies and only
-> after the training attestation), Sentry (error monitoring, no message content).
-> Message content is never used to train machine-learning models.
+> Stripe (legacy card subscriptions only, EU), Sentry (error monitoring, no message
+> content, no request bodies, cookies, authentication headers or query strings),
+> Brevo (Sendinblue SAS, France, EU; service notices by email; in use from the day
+> the email key is set; it receives the server owner's Discord-confirmed email
+> address and the subject and text of the notice; plain-text emails; any open and
+> click statistics are anonymised; no marketing). The app uses no artificial
+> intelligence: message content is never sent to a model provider and never used to
+> train machine-learning models.
 
 **Incident response:**
 
-> Documented breach procedure (`legal/breach-procedure.md`): containment,
-> assessment, notification of the supervisory authority within 72 h, of affected
-> users, **and of Discord** (Developer Terms §5(c)). Security alerts (blocks, MFA
-> changes, denied admin access) are delivered to the owner in real time.
+> A documented breach procedure: containment, assessment, notification of the
+> supervisory authority within 72 h, of affected users, and of Discord (Developer
+> Terms §5(c)). Security alerts (blocks, MFA changes, denied admin access) are
+> delivered to the owner in real time.
 
-**Screenshots to attach (reviewers value them):** ticket channel + closing
-transcript e-mail/embed; dashboard toggle for AI replies with the attestation
-notice; Server Activity Logging settings with categories off by default;
-`/privacy delete` flow; Sticky Roles toggle.
+Код: `docker-compose.yml` (`cap_drop: ALL` + `no-new-privileges` на backend/bot/frontend;
+postgres и redis — без), `frontend/nginx-security-headers.conf` (HSTS preload),
+`backend/src/lib/crypto.js`, `backend/src/lib/transcriptAtRest.js` (само `archiveHtml`),
+`backend/src/jobs/dataRetention.js`, `backend/src/instrument.js` (`beforeSend`),
+`legal/breach-procedure.md`. TLS версията е на хост проксито — не е в репото.
+
+Код (3.18.0, §4): Redis без диск — `docker-compose.yml:82-97`; шифроване — `backend/src/lib/textAtRest.js:4-8`,
+`backend/src/routes/webhooks.js:25-30,51,58`, `backend/src/lib/atRestBackfill.js:4-13`; одит без свободен текст —
+`backend/src/lib/auditLog.js:31-43,118-123` (флаговете вместо текст; без потребителско име при известно ID — 3.18.1, миграция v68), `backend/src/jobs/dataRetention.js:133` (2 години); изчистване след махане на бота —
+`backend/src/jobs/dataRetention.js:240-290`; бял токен — `backend/src/jobs/whitelabelToken.js:4-6,22-25`; линк —
+`backend/src/lib/archiveToken.js:17`; логове — `docker-compose.yml:41-42`, `frontend/nginx.conf:15-16`;
+Brevo — `backend/src/lib/mailer.js:8,17,64-80` (пощата е изключена без `BREVO_API_KEY`), `legal/DPA.md:71,73`,
+`legal/ROPA.md:50,54`; Sentry без тела/бисквитки/query и без съобщенията на Prisma — `backend/src/instrument.js:16,34-81`; редът за грешка — `backend/src/lib/redactUrl.js` (`errorLogArgs`, `stackFrames`).
+
+Код (ЛС, 3.18.0): целите на ЛС от backend-а — `backend/src/lib/dmPurposes.js:19-25`, `bot/src/utils/dmPurposes.js:7-13,27-30`;
+`SECURITY_ALERT` само до собственика на продукта — `backend/src/lib/securityAlerts.js:2,61`; имейл вместо ЛС —
+`backend/src/lib/customerNotice.js:2-7,101`; ЛС при назначаване — `bot/src/index.js:918-926`.
+
+Код (ЛС): гейтът Р4.4 (`bot/src/__tests__/reviewReadiness317.test.js`, `DM_ALLOWED`) брои
+всяко `user.send(`/`createDM(` по файл и иска причина: `utils/welcomeRules.js`, `utils/bait.js`
+(`dmUser` по подразбиране `false`, v64), `events/interactionCreate.js`, `utils/ticketLifecycle.js`,
+`utils/formSession.js`, `index.js`, `events/guildCreate.js`. Ново ЛС без запис → червено.
+
+**Screenshots to attach (reviewers value them):** a ticket channel and the closing
+transcript; the transcript retention setting and the delete-ticket dialog; the
+Server Activity Logging settings with the categories off by default; `/count` and
+an "@Supreme Bot 12" mention in the counting channel; the welcome with its "Send me
+the rules" button; the Sticky Roles toggle; the round-robin staff list; the
+`/privacy delete` flow with both buttons.
+Short screen recordings per feature are even better (§8).
 
 ## 5. Bot invite — правата, които искаме (без Administrator)
 
 Поканата (`bot/src/utils/permissionCheck.js`, `frontend/src/lib/invite.js`)
-иска `permissions=2252160859499664`, тоест точно тези 13 права:
+иска `permissions=2252195219238096`, тоест точно тези 15 права:
 
 | Право | За какво |
 |---|---|
-| View Channels, Send Messages, Embed Links, Attach Files, Read Message History | тикети, панели, приветствия, транскрипти |
-| Manage Channels | създаване/затваряне на тикет канали |
-| Manage Threads, Create Private Threads, Send Messages in Threads | тикети в нишки |
-| Manage Messages | лепкави съобщения, чистене на панели |
+| View Channels, Send Messages, Embed Links, Read Message History | тикети, панели, приветствия, транскрипти |
+| Attach Files | правото се дава на отворилия тикета, на екипа и на кандидата в техните канали, за да прикачват файлове (`interactionCreate.js`, `index.js`); ботът сам не качва файлове, но може да даде само право, което има |
+| Manage Channels | създаване/затваряне на тикет канали; триене на канала на затворен тикет, когато администраторът го изтрие от таблото (3.17.0; при неуспех тикетът пак се трие от базата, а таблото иска ръчно триене на канала); създаване на частния канал `discuss-…` за кандидатура |
+| Manage Threads, Create Private Threads, Send Messages in Threads | тикети в нишки; триене на нишката на затворен тикет, изтрит от таблото (3.17.0 — за нишка Discord иска Manage Threads, не Manage Channels) |
+| Manage Messages | (1) триене на всяко съобщение, пуснато в канала-капан — спам бот, или член от екипа, когото капанът пощадява (`utils/bait.js`); (2) махане на реакцията на член под съобщение за роли — при „една роля наведнъж“ и при отказана опасна роля (`events/messageReactionAdd.js`, `reaction.users.remove`); (3) махане на емоджи за ВСИЧКИ членове, когато администраторът е изтрил двойката му от съобщението за роли в таблото — синхронизацията по `/internal/reaction-role-update` вика `MessageReaction.remove()` (Delete All Reactions for Emoji, изисква Manage Messages; `index.js`); (4) правото се дава на екипа в тикет каналите (`interactionCreate.js`, `ticketLifecycle.js`) и, в отделния частен текстов канал `discuss-…` за кандидатурата (не в нишка — на нишки не се дават права по канал), на проверяващия и на ролите-мениджъри от `managerRoleIds` (`index.js`) — ботът може да даде само право, което има. Собствените съобщения на бота (лепкави, панели) се трият и без него; закачането е Pin Messages. |
 | Manage Roles | верификация, autorole, reaction roles, sticky roles |
 | View Audit Log | актьорът в Server Activity Logging |
+| Create Public Threads | нишка под всяко съобщение за преглед на кандидатура (3.14.0, `CREATE_PUBLIC_THREADS`, 1<<35). Препоръчително: без него кандидатурата се публикува, само нишка няма — ботът дори не опитва. |
+| Add Reactions | ✅/❌ под числото в канала за броене и ролите по реакция (3.17.0, `ADD_REACTIONS`, 1<<6). Препоръчително: Discord го иска само за първата реакция с дадено емоджи под съобщение; без него тази реакция липсва, всичко останало работи. |
 | Pin Messages | закачане на приветствието в тикета. От 2026 закачането е отделно право (`PIN_MESSAGES`, 1<<51) и не идва с Manage Messages. Препоръчително, не задължително: сървър, поканил бота по-рано, го няма и тикетите му работят — само приветствието не се закача. |
 
 За канал-стръвта (`/bait`) се искат още **Ban Members** (изгонване, бан) или **Timeout Members**
 (заглушаване). Те **не са** в поканата: дават се ръчно на ролята на бота само от сървър, който включи стръвта.
+
+**Отделната покана с Administrator (само за възстановяване).** `frontend/src/lib/invite.js`
+(`RESTORE_PERMISSIONS = "8"`), ползвана от `RestoreDialog.jsx` и `MyBackupsPage.jsx`. Причината е в
+документацията на Discord (`docs/BACKUP_SPEC.md`): бот дава на роли и канали само правата, които
+има, а `MANAGE_ROLES` по канали може само администратор — без Administrator ролите и правата по
+каналите не се връщат точно. Текст за формуляра, ако питат:
+
+> The base invite never requests Administrator. A separate, optional "restore"
+> invite requests Administrator. It is used only when a server's administrator
+> restores a structure backup (roles, channels and their permission overwrites),
+> because Discord lets a bot grant only the permissions it holds and lets only
+> administrators set role-management overwrites on channels. Nothing in the app
+> needs Administrator after the restore, and the server's administrators can
+> remove it at any time.
 
 Промяна на правата = промяна на числото на двете места (`permissionCheck.js`, `lib/invite.js`) + тук;
 гейтът (`discordCompliance.test.js`) сверява трите и търси разминало се число из фронтенда и README.
@@ -253,9 +493,92 @@ Monetization Terms и Policy. После: две месечни **guild** SKU-т
 
 ## 7. Годишното подновяване — какво се обновява
 
-1. Сравни §3 с `bot/src/index.js` и с `bot/src/events/` (гейтът пада при нов/махнат
-   intent, но не при нова УПОТРЕБА на същия intent — това го четеш ти).
+1. Сравни §3 с `bot/src/index.js` и `bot/src/events/`. Гейтът пада при нов или махнат
+   intent, при второ място с пълния списък с членове, при текст на съобщение, който тръгва
+   преди проверката „тикет ли е“, и при връщане на AI по който и да е път (`aiRemoved.test.js`). Нова
+   УПОТРЕБА на същия intent (нов `message.content` в нов файл) гейтът не я хваща — нея я
+   четеш ти: `grep -rn "\.content\b" bot/src --include=*.js | grep -v __tests__`.
 2. Обнови ретенцията в §4, ако `dataRetention.js` или `legal/ROPA.md` са сменени.
 3. Свери датите на източниците горе през help-center API-то
    (`…/api/v2/help_center/en-us/articles/<id>.json`, поле `edited_at`).
-4. Подай в 90-дневния прозорец — достъпът се пази по време на ревюто.
+4. Не подавай преди известието на Discord; после имаш 90 дни, а достъпът се пази по време
+   на ревюто.
+
+## 8. Чеклист за собственика — преди „Submit“ (срок 15.03.2027)
+
+Подаваш **ти** (Developer Portal → приложението → известието за ревю). Аз само подготвям.
+
+**Преди да подадеш — потвърди (иначе текстът в §3–§4 е неверен):**
+- [ ] **Sentry пази грешките до 30 дни.** Политиката, ROPA, TIA и §4 вече казват 30 (решение от
+      16.12.2026). Провери срока в настройките на Sentry. Ако планът ти пази повече и не се
+      сменя — кажи ми и връщам текста; не подавай с 30, ако не е 30.
+- [x] **3.18.0 е деплойнат (17.12.2026).** Потвърдено от изхода на сървъра: release `20261217-141213`,
+      health `{"status":"ok","database":"up"}`, smoke 14/14, миграции v65–v67. Декларираме поведението на 3.18.0 (включва 3.17.0):
+      броене с `/count` или споменаване, приветствие с бутон вместо ЛС, капанът без ЛС по
+      подразбиране, разпределяне по списък с хора (и проверка на ролите), логът без тикет каналите,
+      срок и триене на тикети от таблото, двата бутона на `/privacy delete`, шифроване на текста на
+      тикетите и кандидатурите, Redis без диск, ЛС само по петте цели, 30-дневен срок на линка към
+      транскрипта и на белия токен. Преди деплоя на 3.18.0 — нищо от това не е на живо.
+- [x] **Старите редове са запечатани.** §4 казва, че съобщенията са шифровани. Редовете отпреди 3.18.0
+      се запечатват от нощната задача (04:30) или от `backend/scripts/seal-at-rest.mjs`, „докато не върне
+      sealed = 0“ (`backend/src/lib/atRestBackfill.js:12`). Потвърдено 17.12.2026: първо `sealed=38`,
+      после `sealed=0 skipped=15 errors=0` (`skipped` = редове без текст за запечатване).
+- [ ] **3.18.2 е деплойнат (носи 3.18.1 и миграция v68).** 3.18.2 поправя формулярите в ЛС — до нея не
+      стартираше нито един (`INFO` без импорт, от 13.11.2026), а §3.1 казва „form answers collected in DMs“:
+      проверяващ, който го опита, вижда „I couldn't send you a DM“. Проверка: формуляр с бутон на тест
+      сървъра → първият въпрос идва в ЛС. Поправките след ревюто на отговорите (17.12.2026): в
+      лога на заявките и на грешките влиза само пътят (без query и без тялото), Sentry на сайта филтрира
+      адресите, бисквитките и тялото, `/privacy delete` трие и входа в таблото и регенерира и
+      транскриптите на назначените тикети, одитът пази актьора по ID, не по име (v68 чисти старите
+      имена), и пълният списък къде остава Discord ID (ботът, политиката). §4 и §3.1 описват 3.18.1 —
+      не подавай преди деплоя. Проверка след деплоя: `/api/health` → `"status":"ok"` и
+      `20261224000000_v68_audit_actor_names` с `finished_at` в `_prisma_migrations` (заявката от
+      `deploy/RELEASE-3.18.0.md` §3.1, ред `SELECT migration_name, finished_at, rolled_back_at …`).
+- [x] **Логът на хост проксито е изключен за supremebot.** §4 казва „Request logs keep only IP, time,
+      method, path and status“. Потвърдено 17.12.2026: `access_log off; # VP5 3.18.0` на редове 3 и 29
+      в `/etc/nginx/sites-available/supremebot.conf`, `nginx -t` OK, презареден
+      (`deploy/RELEASE-3.18.0.md` §1.7.2). Старите редове в `/var/log/nginx/access.log` изтичат с logrotate.
+- [ ] **Имейл през Brevo (само ако го включваш).** §4 назовава Brevo като подизпълнител „in use from the
+      day the email key is set“ — не твърди, че вече работи. Без `BREVO_API_KEY` и `MAIL_FROM` пощата е
+      изключена. Преди ключа: поискано от Brevo изключване на проследяването и проверено тестово писмо
+      (`deploy/RELEASE-3.18.0.md` §1.8). Ако ключът още не е сложен, текстът остава верен; ако го
+      слагаш — направи двете стъпки първо.
+- [x] **`BILLING_PROVIDER=discord` на живо.** §2 казва „no new card subscription is sold“ — вярно е
+      само тогава. Потвърдено 17.12.2026 от smoke на сървъра („BILLING_PROVIDER е discord, но SKU/client
+      id липсват“ — магазинът още не е настроен, продажба няма).
+- [ ] **Хостингът** е netcup, Германия (§4 го казва).
+- [ ] **Шифроване на диска (T7).** §4 казва вярното днес: AES-256-GCM за транскриптите, текста на тикетите и кандидатурите и тайните,
+      а за томa — „hosting layer's responsibility“. Ако netcup шифрова диска (или включиш LUKS),
+      кажи ми и добавям изречението; без потвърждение не го пишем.
+- [ ] **Сървърите с роля за разпределяне.** След 3.17.0 разпределянето работи само по списък с
+      хора. Сървър, който е имал само роля, вижда подкана в таблото, а до избора тикетите не се
+      назначават на никого.
+- [x] `https://supremebot.carbonstealth.eu/privacy` и `/terms` се отварят (HTTP 200, 17.12.2026). След
+      деплоя на 3.18.1 политиката носи и пълния списък за `/privacy delete`.
+
+**Какво да приготвиш:**
+- [ ] Тестов сървър с бота и включени: тикет панел, лог „messages“ + „members“, counting канал,
+      приветствие с бутона, Sticky roles, round-robin със списък от хора.
+- [ ] Кратки записи на екрана (по 20–40 s): тикет → транскрипт; редакция в обикновен канал (влиза
+      само в лога, ако „messages“ е включен) и в тикет канал (влиза в транскрипта, не в лога);
+      counting — голо число не се брои, `/count` и „@Supreme Bot 12“ се броят; нов член → бутон
+      „Send me the rules“ → ЛС; член излиза и влиза пак → ролите се връщат; срок на транскриптите
+      и изтриване на затворен тикет; `/privacy delete` с двата бутона. Тествай и с втори акаунт.
+- [ ] Снимките от §4.
+
+**Във формуляра:** избери **Message Content** и **Server Members**; **Presence — не**.
+Копирай §3.1 и §3.2 в полетата за всеки intent, §4 — във въпросите за данните. Само текста в
+цитатите — без редовете „Код:“. Ако поле има лимит на дължината, съкрати „Data handling“, не
+списъка с употребите.
+
+**White-label ботове:** всеки е отделно приложение с отделен Dev Portal. Ако някой стигне
+10 000 потребители, получава свое известие — същите отговори важат (същите intents, гейтът
+го пази), подава собственикът на онзи бот. Ако ревюерът пита за white-label (T10, без
+твърдения за проверка на собствеността — тя още я няма, M8 е за следваща версия):
+
+> White-label is an optional paid feature. The customer registers their own Discord
+> application and gives us that application's bot token, which is a developer
+> credential, not a user's login token. We act only as the customer's service
+> provider, use the token only to run their bot, and keep it encrypted at rest
+> (AES-256-GCM). The customer is responsible for enabling the privileged intents and
+> for any review required for their own application.

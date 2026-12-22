@@ -15,10 +15,13 @@ import {
   getServer,
 } from "./api.js";
 import { buildReviewEmbed } from "./embed.js";
-import { SUCCESS, DANGER } from "./colors.js";
+import { startApplicationThread, fullAnswersMessages, postFullAnswers } from "./applicationReview.js";
+import { SUCCESS, DANGER, INFO } from "./colors.js";
+import { isDmClosedError } from "./discordErrors.js";
 
 import { sessionStore } from "./sessionStore.js";
-import { t, resolveLang } from "../i18n/index.js";
+import { t, resolveLang, resolveLangForGuild } from "../i18n/index.js";
+import { checkAccessGate, formGateSettings, hasAccessGate } from "./accessGate.js";
 import { randomUUID } from "node:crypto";
 
 /**
@@ -178,7 +181,11 @@ export async function runFormSession(interaction, form, panel) {
     try {
       const dmChannel = await interaction.user.createDM();
       await dmChannel.send(t("form.alreadyActive", lang));
-    } catch {}
+    } catch (err) {
+      // 3.18.2: ЛС не стигна — човекът вижда „провери ЛС“, а там няма нищо. Казваме го в отговора.
+      console.warn(`Form already active, DM failed: ${err?.name || "Error"} ${err?.code ?? ""} ${err?.message}`);
+      await interaction.editReply(t("form.alreadyActive", lang)).catch(() => {});
+    }
     return;
   }
 
@@ -199,6 +206,7 @@ export async function runFormSession(interaction, form, panel) {
     guildId: interaction.guildId,
     channelId: interaction.channelId,
     lang,
+    startedAt: Date.now(), // „Duration“ в съобщението за преглед (3.13.0, А5)
   };
 
   await sessionStore.set(sessionKey, session);
@@ -208,10 +216,13 @@ export async function runFormSession(interaction, form, panel) {
     const dmChannel = await interaction.user.createDM();
     await sendQuestion(interaction.client, dmChannel, session, sessionKey);
   } catch (err) {
-    console.error("Failed to DM user for form:", err.message);
+    console.error(`Failed to DM user for form: ${err?.name || "Error"} ${err?.code ?? ""} ${err?.message}`);
     await sessionStore.delete(sessionKey);
     await sessionStore.delete(`lock:${session.userId}`);
-    await interaction.editReply(t("form.dmFailed", lang)).catch(() => {});
+    // 3.18.2: „разреши ЛС“ САМО при кодовете на Discord за затворени ЛС (50007, 50278). Всичко друго
+    // беше казвано като затворени ЛС — и грешка в нашия код (INFO без импорт) живя месец, скрита зад него.
+    const key = isDmClosedError(err) ? "form.dmFailed" : "form.startFailed";
+    await interaction.editReply(t(key, lang)).catch(() => {});
   }
 }
 
@@ -550,11 +561,26 @@ export async function openTicketFromForm(client, session, ctx) {
 
 // ─── Application submission ───────────────────────────────────────────────────
 
+/** Текстът на отказа от вратата на формата или null. Без член (напуснал) → отказ. */
+async function applicationGateDenial(client, session) {
+  const settings = formGateSettings(session.form);
+  if (!hasAccessGate(settings)) return null;
+  const guild = client.guilds?.cache?.get(session.guildId)
+    || await client.guilds?.fetch?.(session.guildId).catch(() => null);
+  const member = guild ? await guild.members.fetch(session.userId).catch(() => null) : null;
+  const gate = checkAccessGate({ member, settings, lang: session.lang || "en" });
+  return gate.allowed ? null : gate.message;
+}
+
 /**
  * @returns {Promise<{ok:true}|{ok:false, code?:string, remainingSeconds?:number}>}
  *   Отказът се ВРЪЩА, за да може викащият да каже на човека какво е станало.
  */
 async function handleApplicationSubmission(client, session) {
+  // 3.12 (ревю): вратата пак при подаване — член, получил забранена роля по време на
+  // DM сесията (до 15 мин), не подава. Членът се взима само ако формата има врата.
+  const denied = await applicationGateDenial(client, session);
+  if (denied) return { ok: false, code: "ACCESS_DENIED", error: denied };
   try {
     // Step 1: Create the application record first to get its real DB ID.
     // We pass null for reviewMessageId — we'll update it after posting the embed.
@@ -607,15 +633,28 @@ async function handleApplicationSubmission(client, session) {
     // „неуспех“ за кандидата — иначе чува „опитай пак“, а при лимит 1 няма втори
     // опит и екипът не вижда нищо. Човекът чува „подадена е“, екипът — предупреждение.
     let msg;
+    let discordUserName = null; // за името на нишката (А15)
+    let tooLong = false;        // А20: отговорите не се побират цели → отиват в нишката (А22/А23)
+    let reviewLang = "en";      // езикът на сървъра — за бележката и пълните отговори (А21/А22)
     try {
       const discordUser = await client.users.fetch(session.userId);
+      discordUserName = discordUser?.username || null;
+      // А5: „Joined server“ — членът се търси в СЪЩИЯ сървър; няма го → редът отпада.
+      // Липсващ член (или кеш без members) не спира публикуването — само редът липсва.
+      const member = await Promise.resolve()
+        .then(() => guild.members.fetch(session.userId))
+        .catch(() => null);
 
-      const { embeds, components } = buildReviewEmbed(
+      reviewLang = await resolveLangForGuild(session.guildId); // кеширан; при грешка — "en"
+      const built = buildReviewEmbed(
         application,           // contains real .id used for button customIds
         session.form.name,
         discordUser,
-        session.questions
+        session.questions,
+        { guildId: session.guildId, member, startedAt: session.startedAt, submittedAt: Date.now(), lang: reviewLang },
       );
+      const { embeds, components } = built;
+      tooLong = built.tooLong;
 
       // Ролите за известяване от настройката на формуляра (`pingRoleIds`) — досега
       // настройката беше мъртва. Само роли на ТОЗИ сървър; `allowedMentions` пуска
@@ -637,6 +676,29 @@ async function handleApplicationSubmission(client, session) {
 
     // Step 3: Update the application with the Discord message reference
     await updateApplicationReviewMessage(application.id, msg.id, reviewChannelId);
+
+    // А15/А16 (3.14.0): „Направи нишка към всяка кандидатура като Appy“ — публична нишка от
+    // съобщението за обсъждане в екипа. Не се чака: кандидатурата е подадена и потвърждението не
+    // бива да виси заради второстепенна заявка (429). Без правото или при грешка — тихо, не хвърля.
+    const threadP = startApplicationThread(msg, {
+      channel: reviewChannel,
+      guild,
+      username: discordUserName,
+      formName: session.form.name,
+    });
+    // А22–А24 (3.15.0): твърде дълга кандидатура — пълните отговори в нишката (или в канала, ако
+    // нишка няма). Не се чака: кандидатът получава потвърждението веднага; грешка → само лог.
+    if (tooLong) {
+      // Същите отговори като в embed-а: записаните от бекенда (резерв — сесията). Строят се в
+      // `.then` — грешка там е само лог, никога провал на вече публикуваната кандидатура (А24).
+      void threadP
+        .then((thread) => postFullAnswers({
+          thread, channel: reviewChannel, guild,
+          payloads: fullAnswersMessages(session.questions, application.answers ?? session.answers,
+            { lang: reviewLang, formName: session.form.name, applicantId: session.userId }),
+        }))
+        .catch((err) => console.warn(`[applications] пълните отговори не се публикуваха: ${err?.message}`));
+    }
     return { ok: true };
   } catch (err) {
     console.error("Failed to submit application:", err.message);

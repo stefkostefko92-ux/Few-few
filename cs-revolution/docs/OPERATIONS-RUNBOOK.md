@@ -115,7 +115,7 @@ Everything is applied by pasting commands into the server shell. Techniques:
 ## 5. Gmail SMTP (works without PHPMailer/composer)
 
 `api/smtp-native.php` is a dependency-free SMTP client (SSL/465 or STARTTLS/587,
-AUTH LOGIN, MIME). `contact.php` calls it (Attempt 1.5) before the Hetzner-blocked
+AUTH LOGIN, MIME). `contact.php` calls it (Attempt 1.5) before the port-25-blocked
 `mail()`. Config lives in git-ignored `api/smtp-local.php`:
 ```php
 <?php return array(
@@ -181,5 +181,5 @@ Expected: `monitor.php` → `{"ok":true,…}`, contact → `{"ok":true,"message"
 - PHP-FPM: **8.5**, socket `/run/php/php8.5-fpm.sock`, pool `www.conf`.
 - Webroot: `/var/www/carbonstealth.eu`, nginx `root` points here.
 - API: 14 `*.php` files in `api/` + `logs/` + `smtp-local.php`.
-- Hetzner blocks outbound **port 25** → use authenticated 587/465 SMTP.
+- Outbound **port 25** is blocked on many VPS hosts → use authenticated 587/465 SMTP. Host: **netcup** (EU), not Hetzner.
 - Multi-site box → never trust `/run/php/php-fpm.sock`; use the versioned socket.

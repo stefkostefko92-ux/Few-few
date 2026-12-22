@@ -24,6 +24,7 @@
     "interventi": "Interventi",
     "cartelli": "Cartelli fermo impianto",
     "verbali": "Verbali di cantiere",
+    "prese": "Schede presa impianto",
     "buoni": "Buoni di lavoro",
     "preventivi": "Preventivi",
     "clienti": "Clienti",
@@ -187,6 +188,7 @@
       "interventi": "Rapporto di intervento",
       "buoni": "Buono di lavoro",
       "verbali": "Verbale di chiusura cantiere",
+      "prese": "Scheda presa impianto",
       "cartelli": "Cartello di fermo impianto",
       "preventivi": "Preventivo"
     }
