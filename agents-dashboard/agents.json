@@ -1344,7 +1344,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 945
+        "lessons": 946
       },
       "evolution": [
         {
@@ -2246,9 +2246,20 @@
           "date": "2026-12-22",
           "event": "v89.5 — учене",
           "detail": "Научи: JSONL файл, в който се дописва без проверка за краен нов ред, залепя следващия запис за… (+3 още)"
+        },
+        {
+          "version": "89.6.0",
+          "date": "2026-12-22",
+          "event": "v89.6 — учене",
+          "detail": "Научи: guard-readonly спира ревюъра и при команда, която вдига временна Postgres база в scratc…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-22",
+          "type": "learning",
+          "summary": "Научи: „guard-readonly спира ревюъра и при команда, която вдига временна Postgres база в scratc…\""
+        },
         {
           "date": "2026-12-22",
           "type": "learning",
