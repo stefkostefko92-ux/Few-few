@@ -71,7 +71,7 @@ function cfgBody(t, key) {
       <div class="sys-media">${render3d(c.img, t.families.shared.altCfg(c.sup.code, c.gui.code), { sizes: SIZES })}</div>
       <div class="sys-body">
         <h3>${esc(c.sup.code)} · ${esc(c.gui.code)}</h3>
-        <p class="sys-specs"><span>${esc(p.th.corsa)} <strong>${esc(c.corsa)}</strong></span><span>${esc(p.aletta)}</span></p>
+        <p class="sys-specs"><span>${esc(p.th.corsa)} <strong>${esc(c.corsa)}</strong></span><span>${esc(p.aletta(c.aletta))}</span></p>
         <table class="price-table">
           <caption class="visually-hidden">${esc(c.sup.code)} · ${esc(c.gui.code)}</caption>
           ${tableHead(p)}

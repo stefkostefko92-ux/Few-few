@@ -15,7 +15,7 @@ _Stack: Node.js **plain JS** · Express (сервиране + `/api/contact`) ·
 - **Източник:** `site/` — `site/build.mjs` (генератор), `site/data/products.mjs`
   (всички кодове/цени от каталога — единствен източник на истината),
   `site/data/i18n/{it,en,bg}.mjs` (пълните текстове, разделени по страници в
-  `i18n/<език>/{common,home,products,pages,legal}.mjs`), `site/templates/*.mjs`.
+  `i18n/<език>/{common,home,products,pages,legal,families,guides,videos,info}.mjs`), `site/templates/*.mjs`.
   `site/data` беше извън git (стар `.gitignore` с `data/`) и е възстановен от
   генерираните страници: билдът ги възпроизвеждаше байт по байт.
 - **Страници по семейства** (`site/templates/families.mjs`, текстове в
@@ -51,6 +51,33 @@ _Stack: Node.js **plain JS** · Express (сервиране + `/api/contact`) ·
     трите езика, снимка със скрипта.
   - Линкове към видеата: менюто („Istruzioni“), футърът, началната страница, страниците на семействата (карта към
     своето видео) и каталогът. От 3D страницата няма линк: тя е отделен документ на цял екран.
+- **Фирмата, речникът и услугите** (22.12.2026; `site/templates/info.mjs`, текстове в `i18n/<език>/info.mjs`; линковете са във
+  футъра, на началната, контактите и страниците по семейства, не в менюто — седма точка не се събира):
+  - `/chi-siamo` (+ `/en/about`, `/bg/za-nas`): AboutPage. Старият Wix адрес `/chi-siamo` още е в индекса на
+    търсачките, затова новата страница е на него. Само факти от каталога и `products.mjs`.
+  - `/glossario-ascensore` (+ `/en/lift-glossary`, `/bg/rechnik-asansyor`): 20 термина с котви и `DefinedTermSet`.
+    Термините за планките са от стр. 12 на каталога; фосата, горната част на шахтата, прагът на кабината и притискачът са
+    с наши думи.
+  - `/manutenzione-ascensori-milano` (+ `/en/lift-maintenance-milan`, `/bg/poddrazhka-asansyori-milano`; старите
+    `/servizi` водят тук): монтаж, поддръжка и помощ при повреда 24 часа, само за Милано и провинцията — потвърдени от
+    собственика на 22.12.2026. Без срок за пристигане, цени, сертификати, преустройство и вид клиенти: старият сайт ги
+    обещаваше, но не са потвърдени. Задълженията по закон са от DPR 162/1999 (чл. 13 и 15). Продажбата на планки остава
+    само B2B; това важи за продажбата, не за услугите.
+- **Опорите SU / SD / SC:** `corsa` и `aletta` са по каталога (стр. 20–54); собственикът потвърди на 22.12.2026, че
+  меродавен е той (SC 80 220: 45–255 mm; застъпване 18 / 28 / 50 mm при SC). Пази ги `test/catalogo.test.js`.
+- **Адресът** е Vittuone (седалище) и Cornaredo (производство). San Donato Milanese от справочниците е стар.
+- **Ключовите думи** (22.12.2026) са по реални подсказки на Google и DuckDuckGo за трите пазара: „staffe (guide) ascensore“,
+  „listino prezzi componenti ascensori“, „vano/soglia/porta di piano ascensore“; „elevator guide rail brackets“,
+  „elevator sill bracket“ (EN пише и lift, и elevator); „части за асансьори“, „релси за асансьори“, „етажни врати“,
+  „асансьорна шахта“. „Планки за асансьори“ и „водачи“ нямат подсказки, затова стоят до думата, която има. Обеми не са мерени.
+- **JSON-LD на фирмата** е Organization + LocalBusiness (`site/templates/ld.mjs`). Нарочно няма `openingHours`, `geo`,
+  `sameAs` и оценки: нямат източник. Добави ги, когато собственикът ги даде (`test/discovery.test.js` ги спира).
+- **robots.txt** е една обща група за всички. Бот със своя група не чете общата, затова не добавяй група „за да го
+  пуснеш“. Админът не се изброява там: пази го входът и `X-Robots-Tag` от `server.js`.
+- **llms.txt** се пише на ръка: нова страница влиза и там (тестът сверява адресите му със sitemap-а). За Google няма
+  значение; ползва се от други AI системи.
+- **sitemap.xml** (`site/templates/sitemap.mjs`) носи снимките на всяка страница (четат се от готовия HTML) и клипа на
+  шестте видео страници.
 - **SEO чеклистът е тест** (`test/seo.test.js`, върху генерираните страници от `sitemap.xml`): canonical
   към себе си, взаимен hreflang it/en/bg/x-default, заглавие ≤ 60 и описание 70–160 знака (уникални),
   един H1, ≥ 5 ключови думи с „Carbon Stealth“, разчитаем JSON-LD, снимки с alt и размери. Нова
@@ -169,11 +196,11 @@ _Stack: Node.js **plain JS** · Express (сервиране + `/api/contact`) ·
 ## Команди (в `panev/`)
 
 ```bash
-npm run build:site       # node site/build.mjs — регенерира 42-те страници (18 + 12 по семейства + 6 задълбочени + три 3D + три рамки) + sitemap
+npm run build:site       # node site/build.mjs — регенерира 60-те страници (18 по 3 езика + три 3D + три рамки) + sitemap
 npm run dev              # nodemon server.js
 npm start                # node server.js
 npm run db:seed          # node scripts/seed.js (admin/legacy данни)
-npm test                 # node --test test/*.test.js — сесиите на админа и правилата за парола (временна SQLite), старите адреси, IndexNow ключът, срокът на дневниците на nginx, SEO чеклистът върху генерираните страници
+npm test                 # node --test test/*.test.js — сесиите на админа и правилата за парола (временна SQLite), старите адреси, IndexNow ключът, срокът на дневниците на nginx, SEO чеклистът върху генерираните страници, видеата, robots/sitemap/llms (`discovery.test.js`), ходът и застъпването на опорите срещу каталога
 node scripts/admin-password.js --list | <имейл> | --stdin <имейл> | --revoke <имейл>   # на сървъра: случайна / своя (по тръба) парола / край на сесиите
 ```
 

@@ -2,19 +2,27 @@
 // страницата добавя (Product, FAQPage, HowTo, VideoObject…). Изнесено от layout.mjs (файлът мина 300 реда); head()
 // там вика jsonLd(). Помощните функции идват от layout.mjs и се ползват само при извикване (кръговият внос е безопасен).
 
-import { COMPANY } from '../data/products.mjs';
+import { COMPANY, allPricedItems } from '../data/products.mjs';
 import { versioned } from './asset.mjs';
 import { ORIGIN, pagePath, crumbName, jsonEmbed } from './layout.mjs';
 
+// Обхватът на единичните цени в листа (без ДДС), за LocalBusiness.priceRange: смята се от данните.
+const prices = allPricedItems().map((item) => item.price);
+const PRICE_RANGE = `€${Math.min(...prices).toFixed(2)} – €${Math.max(...prices).toFixed(2)}`;
+
+// Фирма с адрес, на която се пише и звъни: и LocalBusiness. Няма работно време и координати, защото ги няма в
+// данните на собственика, и няма sameAs, докато няма истински профил на фирмата.
 function organizationLd(t) {
   return {
-    '@type': 'Organization',
+    '@type': ['Organization', 'LocalBusiness'],
     '@id': `${ORIGIN}/#organization`,
     name: COMPANY.name,
+    alternateName: COMPANY.brand,
     legalName: COMPANY.name,
     url: `${ORIGIN}/`,
     logo: { '@type': 'ImageObject', url: `${ORIGIN}/img/panev-logo.png`, width: 640, height: 130 },
     image: `${ORIGIN}${versioned('img/og-panev.jpg')}`,
+    priceRange: PRICE_RANGE,
     areaServed: ['IT', 'EU'],
     // Седалището е адресът; производството е в Cornaredo (без пощенски код — не е в данните).
     location: {
@@ -43,8 +51,8 @@ function organizationLd(t) {
       availableLanguage: ['it', 'en', 'bg'],
     },
     knowsAbout: [
-      'staffe per ascensori', 'staffe porte di piano', 'guide del contrappeso',
-      'lift brackets', 'landing door brackets', 'counterweight guide rails',
+      'staffe per ascensori', 'staffe guide ascensore', 'staffe porte di piano', 'guide del contrappeso',
+      'lift brackets', 'elevator guide rail brackets', 'landing door brackets', 'counterweight guide rails',
       'планки за асансьори', 'планки за етажни врати', 'водачи на противотежестта',
       'brevetto Modello di Utilità UIBM 202023000002112',
     ],
@@ -67,7 +75,8 @@ export function jsonLd(t, pageKey, extra = [], parents = [], webpage = {}) {
       '@type': 'WebSite',
       '@id': `${ORIGIN}/#website`,
       url: `${ORIGIN}/`,
-      name: COMPANY.name,
+      name: COMPANY.brand,
+      alternateName: [COMPANY.name, COMPANY.site],
       inLanguage: ['it', 'en', 'bg'],
       publisher: { '@id': `${ORIGIN}/#organization` },
     },

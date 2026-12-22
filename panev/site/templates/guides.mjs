@@ -53,7 +53,7 @@ const related = (t) => `
   <div class="wrap">
     <h2>${esc(t.guides.shared.relatedTitle)}</h2>
     <nav class="fam-links" aria-label="${esc(t.guides.shared.relatedLabel)}"><ul>${FAMILY_KEYS.map((k) => `<li><a href="${pagePath(t, k)}">${esc(t.families[k].crumb)}</a></li>`).join('')}</ul></nav>
-    <p><a href="${pagePath(t, 'products')}">${esc(t.families.shared.fullList)}</a> · <a href="${pagePath(t, 'catalog')}">${esc(t.nav.catalog)}</a></p>
+    <p><a href="${pagePath(t, 'products')}">${esc(t.families.shared.fullList)}</a> · <a href="${pagePath(t, 'catalog')}">${esc(t.nav.catalog)}</a> · <a href="${pagePath(t, 'glossary')}">${esc(t.info.glossary.crumb)}</a></p>
   </div>
 </section>`;
 
