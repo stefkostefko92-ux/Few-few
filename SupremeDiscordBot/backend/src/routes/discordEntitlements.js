@@ -25,6 +25,7 @@ import { writeAudit } from "../lib/auditLog.js";
 import { requireBotSecret } from "../middleware/auth.js";
 import {
   planFromDiscordSku, planConfig, syncServerPaidFlag, hasLiveStripeSubscription, recordStripeDiscordConflict,
+  paidAccessEnd,
 } from "../lib/premium.js";
 import { alertOwner, ALERT_KINDS } from "../lib/securityAlerts.js";
 import { reconcileWhitelabel } from "../services/botNotifier.js";
@@ -269,7 +270,7 @@ router.post("/subscription", async (req, res, next) => {
 async function revokeServer(serverId, entitlementId, reason, endedAt = null) {
   const server = await prisma.server.findUnique({
     where: { id: serverId },
-    select: { id: true, planSource: true, discordEntitlementId: true, discordSkuId: true },
+    select: { id: true, planSource: true, discordEntitlementId: true, discordSkuId: true, paidAccessEndedAt: true },
   });
   if (!server) return { ignored: "unknown server" };
   if (server.planSource !== "discord" || server.discordEntitlementId !== entitlementId) {
@@ -289,7 +290,7 @@ async function revokeServer(serverId, entitlementId, reason, endedAt = null) {
           // то вдига плана; тук планът остава free.
           // Никога в бъдещето: при възстановена сума `endsAt` е краят на периода,
           // който още не е дошъл — прозорецът щеше да стане endsAt + 30 дни.
-          paidAccessEndedAt: endedAt && endedAt < new Date() ? endedAt : new Date(),
+          paidAccessEndedAt: paidAccessEnd(server, endedAt),
         },
       });
       // НЕ хардкодвай isPremium:false — сървърът може да има активен безплатен

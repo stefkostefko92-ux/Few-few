@@ -34,13 +34,13 @@ describe("handlePanelUpdate различава изтрито от недост�
   const { handlePanelUpdate } = await import("../internal/panelHandler.js");
   const err = (code) => Object.assign(new Error(`discord ${code}`), { code });
   const client = ({ channelErr, messageErr } = {}) => ({
-    channels: {
+    guilds: { cache: new Map([["1", { channels: {
       cache: new Map(),
       fetch: vi.fn(async () => {
         if (channelErr) throw err(channelErr);
         return { messages: { fetch: vi.fn(async () => { if (messageErr) throw err(messageErr); return { edit: vi.fn() }; }) } };
       }),
-    },
+    } }]]) },
   });
 
   it("10008 Unknown Message → false (stale)", async () => {

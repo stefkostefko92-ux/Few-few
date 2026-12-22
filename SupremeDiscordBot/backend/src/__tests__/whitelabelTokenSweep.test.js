@@ -283,13 +283,14 @@ describe("К1.3/К1.4 — „без право“ и часовникът на �
     expect(snapshot()).toBe(before);
   });
 
-  it("махнат бот: часовникът тръгва от botRemovedAt, а не от първия пуск (и при право)", async () => {
+  // Решение на собственика (22.12.2026): токенът на плащащ клиент не се трие, дори ботът да е махнат.
+  it("Д14.3 (3.19.0): махнат бот С право — часовник няма; без право — тръгва от първото виждане", async () => {
     const withRight = server({ botRemovedAt: ago(10) });
     const noRight = server({ botRemovedAt: ago(12) });
     rights.set(withRight.id, true);
     await sweep();
-    expect(row(withRight.id).customBotIdleSince).toEqual(ago(10));
-    expect(row(noRight.id).customBotIdleSince).toEqual(ago(12));
+    expect(row(withRight.id).customBotIdleSince).toBeNull();
+    expect(row(noRight.id).customBotIdleSince).toEqual(NOW);
   });
 
   it("вече записан idleSince не се измества напред (остава по-ранният)", async () => {
@@ -367,12 +368,13 @@ describe("К1.3 — правото през истинския getServerTier (п
     expect(row(s.id).customBotIdleSince, _name).toEqual(idle ? NOW : null);
   });
 
-  it("махнат бот отпреди 28+ дни се унищожава и при платен план; часовникът е botRemovedAt", async () => {
-    const s = server({ plan: "whitelabel", isPremium: true, botRemovedAt: ago(40) });
+  it("Д14.3 (3.19.0): махнат бот отпреди 40 дни при платен план — токенът остава, завареният часовник се чисти", async () => {
+    const s = server({ plan: "whitelabel", isPremium: true, botRemovedAt: ago(40), customBotIdleSince: ago(40) });
+    const token = s.customBotToken;
     const r = await sweep();
-    expect(r.destroyed).toBe(1);
-    expect(row(s.id).customBotToken).toBeNull();
-    expect(destroyedAudits()).toHaveLength(1);
+    expect(r).toMatchObject({ destroyed: 0, cleared: 1 });
+    expect(row(s.id)).toMatchObject({ customBotToken: token, customBotIdleSince: null });
+    expect(destroyedAudits()).toHaveLength(0);
   });
 
   it("пълен живот на грант: активен → не; +1 ден след края → маркиран; +27 → още стои; +28 → унищожен", async () => {

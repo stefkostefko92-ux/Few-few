@@ -697,6 +697,7 @@ model TicketMessage {
 
   @@index([ticketId])
   @@index([messageId])
+  @@index([authorId]) // v71 — /privacy търси съобщенията на човек по всички сървъри
   @@map("ticket_messages")
 }
 
@@ -712,6 +713,9 @@ model Application {
   status          ApplicationStatus @default(PENDING)
   // Filled answers: { question_id: answer }
   answers         Json
+  // v70 (3.19.0) — въпросите при подаване: [{ id, label }] по ред. Отговорът остава под въпроса, на който
+  // е даден, дори формата да се промени. null = подадена преди v70 → показва се по текущите въпроси.
+  questionSnapshot Json?
   // Discord review message
   reviewMessageId String?
   reviewChannelId String?

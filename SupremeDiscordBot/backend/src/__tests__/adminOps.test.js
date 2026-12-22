@@ -55,6 +55,7 @@ beforeEach(() => {
   prismaMock.auditLog.groupBy = vi.fn().mockResolvedValue([{ action: "JOB_OK_DUNNING", _max: { createdAt: new Date("2026-09-13T03:30:00Z") } }]);
   prismaMock.auditLog.count.mockResolvedValue(0);
   prismaMock.$queryRaw.mockResolvedValue([]);
+  prismaMock.apiKey.count.mockResolvedValue(0);
 });
 
 describe("гардове", () => {
@@ -102,13 +103,16 @@ describe("GET /security", () => {
     prismaMock.$queryRaw.mockResolvedValueOnce([{ uid: "owner", n: 2 }]);
     prismaMock.apiKey.findMany.mockResolvedValue([{ id: "k1", serverId: "s1", userId: "u1", name: "ci", keyPrefix: "sb_ab", scopes: ["tickets:read"], lastUsedAt: null, expiresAt: null, revokedAt: null, requestCount: 3, createdAt: new Date() }]);
     prismaMock.user.count.mockResolvedValue(1);
+    // 3.19.0: активните се броят в базата (без изтеклите и отвъд показаните 200), не по показания списък.
+    prismaMock.apiKey.count.mockImplementation(async (a) => (a?.where ? 1 : 5));
     for (let i = 0; i < 5; i++) await recordFailure("mfa", "user:attacker");
     const r = await request(app).get("/api/admin/security");
     expect(r.status).toBe(200);
     expect(r.body.staff.find((s) => s.id === "owner")).toMatchObject({ mfaEnabled: true, backupCodesLeft: 2, sessions: 2 });
     expect(r.body.staff.find((s) => s.id === "sup")).toMatchObject({ mfaEnabled: false, sessions: 0 });
     expect(r.body.bruteForce.blocked[0]).toMatchObject({ scope: "mfa", key: "user:attacker" });
-    expect(r.body.apiKeys.active).toBe(1);
+    expect(r.body.apiKeys).toMatchObject({ active: 1, revoked: 4 });
+    expect(prismaMock.apiKey.count).toHaveBeenCalledWith({ where: { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }] } });
     expect(JSON.stringify(r.body)).not.toContain("keyHash");
   });
 
@@ -119,6 +123,12 @@ describe("GET /security", () => {
     expect(r.status).toBe(200); expect(r.body.removed).toBe(true);
     expect(snapshot().blocked).toHaveLength(0);
     expect(prismaMock.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ action: "SECURITY_UNBLOCK" }) }));
+  });
+
+  it("в одита влиза съкратен адрес, не пълният (съобр. 30 ОРЗД)", async () => {
+    await request(app).post("/api/admin/security/unblock").send({ scope: "apikey", key: "203.0.113.77" });
+    const { metadata } = prismaMock.auditLog.create.mock.calls.at(-1)[0].data;
+    expect(metadata.key).toBe("203.0.113.x");
   });
 
   it("revoke на API ключ е идемпотентен и одитиран", async () => {

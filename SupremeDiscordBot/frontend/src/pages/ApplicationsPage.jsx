@@ -175,7 +175,7 @@ export default function ApplicationsPage() {
           {applications.map((app) => {
             const isOpen = expanded === app.id;
             // 3.18.5 — отговорите без текущ въпрос (сменени ID-та отпреди 3.18.5) не се скриват.
-            const { rows: answerList, orphans } = answerRows(fullApp?.form?.questions, fullApp?.answers);
+            const { rows: answerList, orphans } = answerRows(fullApp?.form?.questions, fullApp?.answers, fullApp?.questionSnapshot);
 
             return (
               <div key={app.id} className="cs-card overflow-hidden">

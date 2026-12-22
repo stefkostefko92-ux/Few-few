@@ -17,7 +17,7 @@ const prismaMock = createPrismaMock();
 vi.mock("../lib/prisma.js", () => ({ prisma: prismaMock }));
 
 const syncServerPaidFlag = vi.fn();
-vi.mock("../lib/premium.js", () => ({ syncServerPaidFlag: (...a) => syncServerPaidFlag(...a) }));
+vi.mock("../lib/premium.js", async (orig) => ({ ...(await orig()), syncServerPaidFlag: (...a) => syncServerPaidFlag(...a) }));
 
 const { runDunningJob } = await import("../jobs/dunning.js");
 
@@ -60,6 +60,8 @@ describe("заседнал past_due", () => {
     expect(res.downgraded).toBe(1);
     // Собственият план пада и статусът става окончателен…
     expect(serverUpdates()[0].data).toMatchObject({ plan: "free", stripeStatus: "unpaid" });
+    // Д13 (3.19.0): прозорецът за износ тръгва от края на гратиса (14 дни след първия провал).
+    expect(serverUpdates()[0].data.paidAccessEndedAt).toEqual(new Date("2026-01-15"));
     // …но `isPremium` НЕ се хардкодва тук. Свършва СОБСТВЕНИЯТ абонамент, а
     // сървърът може да има активен White-label грант — тогава премиумът му е
     // законен и идва от друго място. Затова достъпът се ПРЕСМЯТА

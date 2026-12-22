@@ -337,11 +337,12 @@ that have agency seat now should be moved to white label premium.“
   `'50 3 * * *'` (след dunning, 45 3) с `jobHeartbeat`/`jobFail`.
   - Срок: `WHITELABEL_TOKEN_RETENTION_DAYS`, подразбиране 28, затиснат в [1, 30].
   - Обхожда сървърите с `customBotToken`, `customBotName` или `customBotAvatar` ≠ null, по 500 по `id`.
-- **К1.3** „Без право“ = `!(await getServerTier(id)).hasWhiteLabel || botRemovedAt != null`.
+- **К1.3** „Без право“ = `!(await getServerTier(id)).hasWhiteLabel`. От 3.19.0 махането на бота от сървъра
+  не е „без право“: докато клиентът плаща, токенът остава (решение на собственика, `docs/AUDIT_319_SPEC.md`, Д14.3).
   - Грешка от `getServerTier` → редът не се пипа, брои се в `errors`.
   - Спрян бот с право (`customBotPausedAt`) **не** е без право.
   - Активен грант от К/В (`grantUntil > now`) е право.
-- **К1.4** Първо виждане без право → `customBotIdleSince = botRemovedAt ?? now`. Вече записан → остава по-ранният.
+- **К1.4** Първо виждане без право → `customBotIdleSince = now`. Вече записан → остава по-ранният.
   Правото се върне преди срока → `customBotIdleSince = null`, токенът остава.
 - **К1.5** Изтекъл срок (`idleSince <= now − дни`):
   - пак `getServerTier` точно преди записа (покупка в последния момент);

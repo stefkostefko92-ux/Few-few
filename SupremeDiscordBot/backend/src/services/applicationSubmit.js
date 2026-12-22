@@ -20,6 +20,7 @@ import { ensureUserStub } from "../lib/ensureUser.js";
 import { getServerTier, sanitizeFormForTier } from "../lib/premium.js";
 import { fireApplicationSubmitted } from "../lib/webhookEvents.js";
 import { sealAnswers } from "../lib/textAtRest.js";
+import { snapshotQuestions } from "../lib/appTranscript.js";
 
 function formatDuration(seconds) {
   if (seconds < 60) return `${seconds}s`;
@@ -47,6 +48,7 @@ export async function submitApplication({
       id: true, serverId: true,
       closedAt: true, cooldownSeconds: true, maxSubmissions: true,
       pingRoleIds: true,
+      questions: { select: { id: true, label: true }, orderBy: { order: "asc" } },
     },
   });
   // Скоупът по serverId е и cross-tenant гард: чужд formId не минава.
@@ -144,6 +146,8 @@ export async function submitApplication({
     const row = await prisma.application.create({
       data: {
         serverId, formId, userId, answers: sealAnswers(answers),
+        // v70: отговорите остават под въпросите, на които са дадени, и след редакция на формата.
+        questionSnapshot: snapshotQuestions(form.questions),
         reviewMessageId: reviewMessageId || null,
         reviewChannelId: reviewChannelId || null,
         status: "PENDING",

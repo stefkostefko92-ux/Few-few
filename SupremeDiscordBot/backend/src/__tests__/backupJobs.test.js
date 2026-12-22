@@ -151,6 +151,13 @@ describe("Б17 90 дни след махането на бота", () => {
     expect(q?.where).toEqual({ serverId: SID, expiresAt: null });
     expect(q.data.expiresAt).toBeInstanceOf(Date);
   });
+  it("второ „ботът е махнат“ за същия сървър (рестарт на бота) → нищо не се повтаря (Д18.15)", async () => {
+    prismaMock.server.updateMany.mockResolvedValue({ count: 0 });
+    const a = express(); a.use(express.json()); a.use("/api/bot", botRouter);
+    expect((await request(a).delete(`/api/bot/server/${SID}`)).status).toBe(200);
+    expect(prismaMock.serverBackup.updateMany).not.toHaveBeenCalled();
+    expect(prismaMock.auditLog.create).not.toHaveBeenCalled();
+  });
   it("повторна покана (истинският маршрут) → срокът пада", async () => {
     prismaMock.server.upsert.mockResolvedValue({ id: SID, name: "Т", ownerId: ME, botRemovedAt: null });
     prismaMock.server.findUnique.mockResolvedValue(null);

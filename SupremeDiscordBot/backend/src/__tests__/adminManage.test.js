@@ -178,10 +178,11 @@ describe("поддръжка", () => {
     r = await request(app).delete("/api/admin/support/tickets/t1?confirm=true").send({ reason: "спам" });
     expect(r.status).toBe(409); expect(r.body.code).toBe("TICKET_OPEN");
     prismaMock.ticket.findUnique.mockResolvedValueOnce({ id: "t1", serverId: SID, status: "CLOSED", number: 7, creatorId: UID });
-    prismaMock.ticket.delete.mockResolvedValue({});
+    prismaMock.ticket.deleteMany.mockResolvedValue({ count: 1 });
     r = await request(app).delete("/api/admin/support/tickets/t1?confirm=true").send({ reason: "спам" });
     expect(r.status).toBe(200);
-    expect(prismaMock.ticket.delete).toHaveBeenCalledWith({ where: { id: "t1" } });
+    // 3.19.0 (Д18.7): статусът е и в самото триене.
+    expect(prismaMock.ticket.deleteMany).toHaveBeenCalledWith({ where: { id: "t1", status: { in: ["CLOSED", "ARCHIVED"] } } });
   });
   it("списъкът на тикетите не връща транскрипта, а само дали има", async () => {
     prismaMock.ticket.findMany.mockResolvedValue([{ id: "t1", archiveToken: "secret-token", status: "CLOSED" }]);
@@ -277,7 +278,8 @@ describe("поддръжка — изтриване на панел/форма (
     expect(writeAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "PANEL_DELETED_BY_ADMIN", serverId: SID, targetId: "p1" }));
   });
   it("форма с кандидатури без withApplications → 409, нищо не се трие", async () => {
-    prismaMock.form.findUnique.mockResolvedValue({ id: "f1", serverId: SID, name: "Apply", _count: { applications: 2 } });
+    prismaMock.form.findUnique.mockResolvedValue({ id: "f1", serverId: SID, name: "Apply" });
+    prismaMock.application.count.mockResolvedValue(2);
     const r = await request(app).delete("/api/admin/support/forms/f1?confirm=true").send({ reason: "стара" });
     expect(r.status).toBe(409); expect(r.body.code).toBe("FORM_HAS_APPLICATIONS");
     expect(prismaMock.form.delete).not.toHaveBeenCalled();

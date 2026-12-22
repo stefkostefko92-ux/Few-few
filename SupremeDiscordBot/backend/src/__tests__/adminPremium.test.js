@@ -94,6 +94,14 @@ describe("PATCH /servers/:serverId/premium", () => {
     });
   });
 
+  it("3.19.0: отнемане след изтекъл платен остатък пази датата, от която тече износът", async () => {
+    const paidUntil = new Date(Date.now() - 86400000);
+    prismaMock.server.findUnique.mockResolvedValue({ id: "s1", isPremium: false, plan: "free", stripeStatus: "canceled", accessUntil: paidUntil });
+    prismaMock.server.update.mockResolvedValue({ id: "s1" });
+    await request(buildApp()).patch("/api/admin/servers/s1/premium").send({ enabled: false });
+    expect(prismaMock.server.update.mock.calls[0][0].data).toMatchObject({ accessUntil: null, paidAccessEndedAt: paidUntil });
+  });
+
   // Р3.4 + K2: при отнемане само безсрочен срок или над 30 става 30; избран 7/14/30 остава.
   it.each([[7, undefined], [14, undefined], [30, undefined], [90, 30], [365, 30], [null, 30]])(
     "REVOKE със срок %s → %s",

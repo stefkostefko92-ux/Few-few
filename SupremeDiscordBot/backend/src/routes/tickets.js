@@ -12,6 +12,7 @@ import { tokenizedArchiveUrl, archiveTokenMatches, archiveTokenFresh, ensureArch
 import { closeTicketIfOpen, archiveBase } from "../lib/ticketClose.js";
 import { writeAudit } from "../lib/auditLog.js";
 import { normalizeTicketSettings } from "../lib/ticketSettings.js";
+import { PUBLIC_USER, TICKET_COLUMNS, publicTicket } from "../lib/publicRows.js";
 
 const router = Router();
 
@@ -149,11 +150,9 @@ router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
     }).then((rows) =>
       // К2.4 — feedbackComment/closeReason при покой са запечатани; списъкът ги връща открити.
       rows.map((t) => ({
-        ...openTicket(t),
+        ...publicTicket(openTicket(t)),
         hasArchive: !!t.archiveHtml || t.status === "CLOSED" || t.status === "ARCHIVED",
         archiveUrl: tokenizedArchiveUrl(t.id, t.archiveToken),
-        archiveHtml: undefined, // strip HTML from list response
-        archiveToken: undefined,
       }))
     ),
       prisma.ticket.count({ where }),
@@ -231,7 +230,7 @@ router.patch("/:serverId/:ticketId/priority", requireServerAdmin, async (req, re
     await writeAudit({ actorId: req.user.id, serverId: tk.serverId, action: "TICKET_PRIORITY_CHANGED", targetId: tk.id, metadata: { priority, from: tk.priority, via: "dashboard" } });
     // Обявата в канала е като при командата — вторична: провал не връща записа назад.
     if (tk.channelId) botTicketAction({ action: "priority", serverId: tk.serverId, channelId: tk.channelId, priority, actorId: req.user.id }).catch(() => {});
-    res.json(openTicket(await prisma.ticket.findUnique({ where: { id: tk.id } })));
+    res.json(openTicket(await prisma.ticket.findUnique({ where: { id: tk.id }, select: TICKET_COLUMNS })));
   } catch (err) { next(err); }
 });
 
@@ -346,8 +345,8 @@ router.get("/:serverId/:ticketId", requireServerAdmin, async (req, res, next) =>
     const ticket = await prisma.ticket.findFirst({
       where: { id: req.params.ticketId, serverId: req.params.serverId },
       include: {
-        creator: true,
-        assignee: true,
+        creator: PUBLIC_USER,
+        assignee: PUBLIC_USER,
         panel: true,
         application: {
           include: { form: { include: { questions: { orderBy: { order: "asc" } } } } },
@@ -358,7 +357,7 @@ router.get("/:serverId/:ticketId", requireServerAdmin, async (req, res, next) =>
 
     if (!ticket) return res.status(404).json({ error: "Ticket not found" });
     // К2.4 — съобщенията, коментарът, причината и кандидатурата излизат открити (К2.6: неотворимото е null).
-    res.json(openTicket(ticket));
+    res.json(publicTicket(openTicket(ticket)));
   } catch (err) {
     next(err);
   }
@@ -402,7 +401,7 @@ router.post("/:serverId/:ticketId/close", requireServerAdmin, async (req, res, n
       ? `Ticket closed, but the Discord channel was not: ${String(closeResult.botError).slice(0, 300)}`
       : null;
 
-    const updated = { ...ticket, messages: undefined, creator: undefined, assignee: undefined, panel: undefined, server: undefined, archiveHtml: undefined };
+    const updated = { ...publicTicket(ticket), messages: undefined, creator: undefined, assignee: undefined, closedBy: undefined, panel: undefined, server: undefined };
     res.json(botWarning ? { ...updated, botWarning } : updated);
   } catch (err) {
     next(err);
@@ -429,7 +428,7 @@ router.post("/:serverId/:ticketId/claim", requireServerAdmin, requirePremium("ti
         code: existing.status === "CLAIMED" ? "ALREADY_CLAIMED" : "NOT_OPEN",
       });
     }
-    const ticket = openTicket(await prisma.ticket.findUnique({ where: { id: req.params.ticketId } }));
+    const ticket = openTicket(await prisma.ticket.findUnique({ where: { id: req.params.ticketId }, select: TICKET_COLUMNS }));
 
     const claimResult = await notifyBotVerbose("TICKET_CLAIMED", {
       ticketId: ticket.id,
@@ -462,7 +461,7 @@ router.post("/:serverId/:ticketId/unclaim", requireServerAdmin, async (req, res,
       data: { assigneeId: null, status: "OPEN" },
     });
     if (won.count === 0) return res.status(409).json({ error: "Ticket is not claimed", code: "NOT_CLAIMED" });
-    res.json(openTicket(await prisma.ticket.findUnique({ where: { id: req.params.ticketId } })));
+    res.json(openTicket(await prisma.ticket.findUnique({ where: { id: req.params.ticketId }, select: TICKET_COLUMNS })));
   } catch (err) {
     next(err);
   }

@@ -17,6 +17,7 @@ import { writeAudit } from "./auditLog.js";
 import { fireWebhooks } from "../services/webhooks.js";
 import { normalizeTicketSettings } from "./ticketSettings.js";
 import { ensureUserStub } from "./ensureUser.js";
+import { TRANSCRIPT_INCLUDE } from "./transcriptInclude.js";
 
 export const CLOSEABLE_STATUSES = ["OPEN", "CLAIMED"];
 export const CLOSE_REASON_MAX = 1000;
@@ -69,13 +70,10 @@ async function claimAndLoad(tx, { ticketId, serverId, inactiveBefore, reason, cl
   const t = openTicket(await tx.ticket.findUnique({
     where: { id: ticketId },
     include: {
-      messages: { orderBy: { createdAt: "asc" } },
-      creator: true,
-      assignee: true,
-      closedBy: true,
+      ...TRANSCRIPT_INCLUDE,
       panel: { select: { transcriptChannelId: true, name: true, slaFirstResponseMinutes: true, slaResolutionMinutes: true } },
       form: { select: { ticketSettings: true } },
-      server: { select: { archiveChannelId: true, name: true, customBotName: true } },
+      server: { select: { ...TRANSCRIPT_INCLUDE.server.select, archiveChannelId: true } },
     },
   }));
   // v60: тикет от форма — транскриптът и SLA (за XP) са на формата.
@@ -157,6 +155,8 @@ export async function closeTicketIfOpen(ticketId, opts = {}) {
   }
 
   const { ticket, archiveUrl } = closed;
+  // Кандидатурата се зарежда само за транскрипта — отговорите не пътуват към бота и таблото.
+  delete ticket.application;
 
   // v50 — XP за персонал, затворил тикет без пробив на SLA.
   if (closedById) awardTicketSlaXp(ticket, closedById)?.catch?.(() => {});
