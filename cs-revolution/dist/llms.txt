@@ -1,0 +1,95 @@
+# Carbon Stealth VCC
+
+> Software company and web agency based in Bobov Dol, Bulgaria, working with companies in Italy, Bulgaria and the rest of the EU in Italian, English and Bulgarian. It builds custom ERP and business software, websites and online stores, mobile apps, AI agents, reverse engineering and 3D printing work, and browser games. Prices are public.
+
+- Company: Carbon Stealth VCC, EIK 208725180, founded 2024
+- Founder and CEO: Stefan Kostadinov
+- Address: ul. Samuil 3, 2670 Bobov Dol, Bulgaria
+- Email: info@carbonstealth.eu
+- Phone and WhatsApp: +39 379 296 9699 (Italian), +359 877 414 874 (Bulgarian)
+- Quote: free, within 24 hours
+
+Links below go to the English pages. Every page also exists in Italian and Bulgarian and is linked with hreflang. Italian home: https://carbonstealth.eu/ · Bulgarian home: https://carbonstealth.eu/bg/
+
+## Prices (2026, EUR, excluding VAT)
+
+- [Website pricing](https://carbonstealth.eu/en/pricing/): full price list with VAT rules, terms and a market comparison with sources
+- Start, landing page: €658. One page, one language, 12 months of EU hosting. Delivery in 5–7 working days
+- Business, company website: €1,575. Up to 8 pages, 2 languages, blog, SEO. Delivery in 10–15 working days
+- Premium: €3,575. Bulgarian, English and Italian, admin panel, booking or catalogue module. Delivery in 20–30 working days
+- Shop, online store: €1,825. Catalogue, cart, Stripe and cash on delivery, invoices, 2 languages. Delivery in 15–25 working days
+- Add-ons: extra language €292, extra page €100, logo and mini brand book €325, copywriting €75 per page, maintenance €58/month, SEO €242/month, hosting €13/month after the first year
+- By quote: ERP from €5,000, custom software from €2,000, mobile apps from €3,000
+- VAT: the Bulgarian pages show the same packages with 20% VAT included (€790, €1,890, €4,290, €2,190). EU companies outside Bulgaria with a valid VAT number are invoiced without VAT (reverse charge). Private customers always pay 20% VAT
+
+## Solutions
+
+- [Business software](https://carbonstealth.eu/en/solutions/business-software/): custom ERP and management software. Projects: ERP Ascensori, Rilievi Impianti, Fakturist
+- [Industrial technology](https://carbonstealth.eu/en/solutions/industrial-technology/): reverse engineering, CAD reconstruction, FDM 3D printing and software that outputs CNC files (DXF, G-code). Projects: Korpora, Panev Ascensori
+- [Websites and online stores](https://carbonstealth.eu/en/solutions/websites-ecommerce/): company websites, e-commerce, apps and SEO at public prices
+- [Artificial intelligence](https://carbonstealth.eu/en/solutions/artificial-intelligence/): AI agents and chatbots, a private LLM (Qwen 4) on our server in the EU for data that must not leave, and security testing under a signed engagement. We work with 35 specialised AI agents, cybersecurity first; a person always makes the final decision
+- [Games and interactive](https://carbonstealth.eu/en/solutions/games-interactive/): real-time multiplayer browser games with server-side rules. Projects: Nexus Dominion, FiveM Bulgaria
+
+## Services
+
+- [Web development](https://carbonstealth.eu/en/services/web-development/): websites in React, Next.js or WordPress, with five live examples
+- [E-commerce](https://carbonstealth.eu/en/services/ecommerce/): online stores with WooCommerce, Shopify or React and Stripe
+- [Custom software](https://carbonstealth.eu/en/services/software-development/): automation, API integrations, dashboards and web apps
+- [ERP](https://carbonstealth.eu/en/services/erp/): modules for accounting, warehouse, CRM and production, in use at an Italian lift manufacturer
+- [Mobile apps](https://carbonstealth.eu/en/services/mobile-apps/): iOS and Android with React Native and Flutter
+- [SEO and GEO](https://carbonstealth.eu/en/services/seo/): visibility on Google, Bing and in AI answers
+- [Hosting and maintenance](https://carbonstealth.eu/en/services/hosting/): managed servers in the EU with SSL, daily backups and monitoring
+
+## Case studies
+
+- [ERP Ascensori](https://carbonstealth.eu/en/case-studies/erp-ascensori/): custom ERP for an Italian lift manufacturer covering production, warehouse and invoicing, with 7 access levels
+- [ChatChat](https://carbonstealth.eu/en/case-studies/chatchat/): AI technical support for lift control panels that answers only from the uploaded manuals and cites the source
+- [Treti Mart](https://carbonstealth.eu/en/case-studies/treti-mart/): Bulgarian marketplace with free listings and secure payments
+- [Nexus Dominion](https://carbonstealth.eu/en/case-studies/nexus-dominion/): medieval browser MMO with guilds, PvP and a player-driven economy
+- [Nikola Vaptsarov school](https://carbonstealth.eu/en/case-studies/ou-vaptsarov/): official website of a primary school in Bobov Dol
+- [Portfolio](https://carbonstealth.eu/en/portfolio/): 14 live projects with links
+
+## Live projects
+
+- [Panev Ascensori](https://panevascensori.it): patented lift brackets, a 48-item catalogue with a 3D view of every item
+- [Korpora](https://korpora.carbonstealth.eu): cabinet furniture design in the browser (beta), with cutting list, drilling maps, layered DXF and G-code
+- [Rilievi Impianti](https://rilievi.carbonstealth.eu): invitation-only survey software for lift companies
+- [Fakturist](https://fakturist.carbonstealth.eu): invoicing for Bulgarian companies with structured XML under EN 16931
+- [Za Bobov Dol](https://zabobovdol.carbonstealth.eu): civic portal for the town of Bobov Dol
+- [Ospedali Trasparenti](https://ospedalitrasparenti.it): public, comparable data on Italian hospitals
+- [Vizitka](https://vizitka-bg.com): digital business card behind a permanent QR code
+- [Mastilko](https://mastilko-bg.com): free print-ready labels, business cards and CVs
+- [Evanita Sport](https://evanita-bg.com): women's fitness studio in Dupnitsa
+- [Eternal Touch](https://eternaltouch.it): handmade plaster decorations, in three languages
+- [Supreme AdBlock](https://adblock.carbonstealth.eu): Chrome extension that blocks ads and trackers, without telemetry
+
+## Guides
+
+- [How much does a website cost](https://carbonstealth.eu/en/blog/quanto-costa-sito-web/)
+- [How much does an online store cost](https://carbonstealth.eu/en/blog/quanto-costa-ecommerce/)
+- [How much does a mobile app cost](https://carbonstealth.eu/en/blog/quanto-costa-app-mobile/)
+- [ERP for small business](https://carbonstealth.eu/en/blog/erp-per-pmi/): when it is needed, what it costs, how to start
+- [ERP vs basic management software](https://carbonstealth.eu/en/blog/erp-vs-gestionale/)
+- [How to get cited by ChatGPT](https://carbonstealth.eu/en/blog/aeo-guida-completa/): SEO, GEO and AEO, with our own measurements
+- [React SEO](https://carbonstealth.eu/en/blog/react-seo-2026/): how our homepage went from 213 to more than 12,000 characters readable without JavaScript
+- [FiveM anti-cheat](https://carbonstealth.eu/en/blog/fivem-anticheat-guide/): server-side rules for ESX and QBCore
+- [All articles](https://carbonstealth.eu/en/blog/)
+
+## Tools and reference
+
+- [Website cost calculator](https://carbonstealth.eu/en/tools/quote-calculator/): instant price estimate, no sign-up
+- [Free website analysis](https://carbonstealth.eu/en/test/): speed, SEO and AI readability
+- [Meta tag generator](https://carbonstealth.eu/en/tools/meta-tag-generator/)
+- [Glossary](https://carbonstealth.eu/en/glossary/): plain definitions of web and software terms
+- [Comparisons](https://carbonstealth.eu/en/comparisons/): WordPress vs headless, Shopify vs Magento, SaaS vs custom software and others
+- [Industries](https://carbonstealth.eu/en/industries/): software and websites by sector, including [lift companies](https://carbonstealth.eu/en/industries/ascensori/) and [manufacturing](https://carbonstealth.eu/en/industries/produzione-industria/)
+
+## Optional
+
+- [About](https://carbonstealth.eu/en/about/)
+- [Contact](https://carbonstealth.eu/en/contact/)
+- [Privacy](https://carbonstealth.eu/en/privacy/)
+- [LinkedIn](https://www.linkedin.com/company/carbonstealth.vcc)
+- [YouTube](https://www.youtube.com/@CarbonStealth)
+- [TikTok](https://www.tiktok.com/@carbonstealthofficial)
+- For complex AI tasks we use Claude through Google Vertex AI in the EU region. In development we use Claude Code; clients' personal or confidential data does not go into it. Claude and Claude Code are trademarks of Anthropic, Qwen of Alibaba Cloud, Vertex AI of Google LLC. We are not partners or affiliates
