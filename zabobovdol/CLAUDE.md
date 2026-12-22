@@ -63,6 +63,12 @@ print/, public/      print assets and static files
   provider has no API key. Default Anthropic model is `claude-opus-4-8`.
 - **SEO/GEO/AEO** is first-class: structured JSON-LD graph in `@/lib/seo`, plus
   `robots.txt`, `sitemap.xml`, `llms.txt`, IndexNow.
+  Главната фраза на раздел е в title и H1 (`page-seo.test.ts`: title ≤60, описание 90–158, ≥6 думи с „Carbon
+  Stealth“); Google не чете meta keywords. Дълго заглавие отпада името на сайта (`fitTitle`), кратък отговор се
+  допълва със стъпките (`guideDescription`). Справочникът (`seo-directory.ts`): заглавие/описание с телефона отпред,
+  градът идва от адреса, работното време е `OpeningHoursSpecification`. Публикувана чернова без телефон се скрива при
+  деплой (`prisma/unpublish-drafts.ts`). Менюто не е в HTML-а преди отваряне → всеки раздел е и във футъра
+  (`FOOTER_MORE`). Ключовите думи, изворите им и темите, които липсват: `docs/seo-klyuchovi-dumi.md`.
 - **Escape all user-generated content** (see `markdown.ts`, `linkify.ts`).
 - **Mail (Brevo SMTP) from the admin panel** — `/admin/poshta` (ADMIN only), modelled on rilievi #32:
   `src/lib/mail-config-core.ts` (pure: strict form — hostname only in production, ports 587/2525/465,
