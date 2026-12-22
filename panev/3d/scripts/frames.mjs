@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 import sharp from 'sharp';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { serveDist, localOnly, CHROMIUM_ARGS, ROOT } from './serve.mjs';
+import { serveDist, localOnly, pixelsToBase64, CHROMIUM_ARGS, ROOT } from './serve.mjs';
 import { CATALOG } from '../src/catalog.js';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));
@@ -37,6 +37,7 @@ try {
     if (m.type() === 'error') problems.push(`console: ${m.text()}`);
   });
   await localOnly(page, (url) => problems.push(`third-party request: ${url}`));
+  await page.addInitScript(pixelsToBase64);
   await page.goto(`http://localhost:${PORT}/staffe-3d.html?lang=it${webgl ? '&webgl' : ''}`);
   await page.waitForFunction(() => document.documentElement.dataset.ready, null, { timeout: 300000 });
   if (await page.evaluate(() => document.documentElement.dataset.ready !== '1')) throw new Error(await page.textContent('#fatal'));
@@ -58,11 +59,11 @@ try {
         const api = window.panev3d;
         api.adjust(value);
         const r = await api.photo({ width: w, height: h, frames: f, reframe: false });
-        return { width: r.width, height: r.height, data: Array.from(r.pixels) };
+        return { width: r.width, height: r.height, data: await window.panevBase64(r.pixels) };
       },
       [v, W, H, Number(args.frames || 24)],
     );
-    let img = sharp(Buffer.from(shot.data), { raw: { width: shot.width, height: shot.height, channels: 4 } }).removeAlpha();
+    let img = sharp(Buffer.from(shot.data, 'base64'), { raw: { width: shot.width, height: shot.height, channels: 4 } }).removeAlpha();
     if (!(await page.evaluate(() => window.panev3d.backend === 'WebGPU'))) img = img.flip();
     const file = `${name}-${String(k).padStart(2, '0')}.webp`;
     await img.webp({ quality: 84, effort: 6 }).toFile(path.join(out, file));
