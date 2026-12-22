@@ -346,8 +346,8 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > owner ID, settings) is kept, and so are billing and audit records as the law
 > requires. Sticky-role snapshots: 180 days. Verification attempts: 90
 > days. Sessions: 7 days. Error monitoring: 30 days. White-label bot token, name and
-> avatar: destroyed no later than 30 days after the White-label right ends or the
-> bot is removed. Shareable transcript links: 30 days. Request logs keep only IP,
+> avatar: destroyed no later than 30 days after the White-label right ends, and at
+> once when the customer removes it. Shareable transcript links: 30 days. Request logs keep only IP,
 > time, method, path and status, and rotate at 30 MB (3 files of 10 MB).
 > Rate-limit counters expire with their window. Database backups: daily
 > encrypted backups are deleted after 30 days; snapshots taken before a software
@@ -363,7 +363,9 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > assigned or closed, in the author field of ticket messages, in applications they submitted
 > or reviewed, on server items they created (polls, giveaways, scheduled and sticky
 > messages, saved replies, webhooks, knowledge-base articles), on their revoked API
-> keys, in audit and billing records, and as owner ID of servers they own);
+> keys, in audit and billing records, and as owner ID of servers they own; internal
+> team notes are deleted; an active platform block, its dates and its reason are kept
+> until the block ends);
 > dashboard self-service (GDPR
 > Art. 15 export and Art. 17 deletion); the admin console for requests received by
 > e-mail at info@carbonstealth.eu (target ≤72 h).

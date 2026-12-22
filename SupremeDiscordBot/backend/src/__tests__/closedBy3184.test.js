@@ -170,7 +170,7 @@ describe("З2 — closeTicketIfOpen записва closedById", () => {
   it("тикетът за транскрипта се зарежда с closedBy", async () => {
     await close({ closedById: MOD, closedByName: "mod_ivan" });
     const inc = prismaMock.ticket.findUnique.mock.calls[0][0].include;
-    expect(inc.closedBy).toBe(true);
+    expect(inc.closedBy).toEqual({ select: { id: true, username: true } });
   });
 
   it("загубил състезанието (вече затворен) → нищо не се записва в users", async () => {
@@ -220,13 +220,13 @@ describe("З3б — reopen нулира closedById", () => {
 describe("З4 — транскриптите зареждат closedBy навсякъде", () => {
   for (const rel of ["lib/ticketClose.js", "lib/transcriptRestore.js", "lib/dsr.js", "routes/archive.js", "routes/bot.js"]) {
     it(rel, () => {
-      const src = code(rel);
-      const assignee = (src.match(/assignee: true/g) || []).length;
-      const closedBy = (src.match(/closedBy: true/g) || []).length;
-      expect(assignee, `${rel}: няма include с assignee`).toBeGreaterThan(0);
-      expect(closedBy, `${rel}: include за транскрипт без closedBy`).toBe(assignee);
+      // 3.19.0: определението е едно (lib/transcriptInclude.js); броят на ползванията е в audit319Gates.
+      expect(code(rel)).toMatch(/\bTRANSCRIPT_INCLUDE\b/);
     });
   }
+  it("общото определение носи closedBy", async () => {
+    expect((await import("../lib/transcriptInclude.js")).TRANSCRIPT_INCLUDE.closedBy).toEqual({ select: { id: true, username: true } });
+  });
 });
 
 // ═══ З5 — DSR ═════════════════════════════════════════════════════════════════
@@ -241,10 +241,8 @@ describe("З6 — миграция v69 и схема", () => {
   const dir = join(SRC, "..", "prisma", "migrations");
   const v69 = readdirSync(dir).find((d) => /_v69_/.test(d));
 
-  it("v69 съществува и е последната", () => {
+  it("v69 съществува", () => {
     expect(v69, "няма миграция v69").toBeTruthy();
-    const all = readdirSync(dir).filter((d) => /^\d{14}_/.test(d)).sort();
-    expect(all.at(-1)).toBe(v69);
   });
 
   it("адитивна: колона, FK с ON DELETE SET NULL, индекс; без DROP/UPDATE", () => {

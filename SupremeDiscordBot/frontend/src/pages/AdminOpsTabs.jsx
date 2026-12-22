@@ -18,6 +18,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import Modal from "../components/Modal";
 import { useToast } from "../contexts/ToastContext";
 import { toUtcInput, fromUtcInput } from "../utils/utcDateInput";
+import { dateTime } from "../utils/timeAgo";
 // Конзолата е само на английски; от каталога взимаме английската стойност (F5: „Send again anyway“).
 import { DASHBOARD_EN } from "../i18n/dashboard";
 
@@ -26,7 +27,7 @@ const adminErr = (err) => {
   if (d?.code === "MFA_STEP_UP") return "Confirm your second factor (dialog opened), then repeat the action.";
   return d?.error || "Action failed. Please try again.";
 };
-export const fmt = (d) => (d ? new Date(d).toLocaleString() : "—");
+export const fmt = (d) => (d ? dateTime(d) : "—");
 const ago = (d) => {
   if (!d) return "never";
   const ms = Date.now() - new Date(d).getTime();

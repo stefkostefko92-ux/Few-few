@@ -40,7 +40,7 @@ describe("Т1 — формуляр на бутон → тикет по същи�
     expect(createTicketFromPanel).toHaveBeenCalledTimes(1);
     const [, p, answers] = createTicketFromPanel.mock.calls[0];
     expect(p).toBe(panel);
-    expect(answers).toEqual({ Problem: "It broke" });
+    expect(answers).toEqual([["Problem", "It broke"]]); // 3.19.0, Д11: двойки, не обект
     expect(post).not.toHaveBeenCalledWith("/bot/application/submit", expect.anything());
   });
   it("createTicketFromPanel отказва (напр. лимит) → opened:false, без втори опит", async () => {

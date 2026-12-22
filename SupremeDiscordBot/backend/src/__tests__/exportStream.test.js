@@ -179,18 +179,22 @@ describe("CSV експорт — запечатан текст при покой
     expect(res.text).not.toMatch(/enc1:/);
   });
 
-  it("кандидатури: Answers (JSON) са открити (JSON обект, не шифротекст)", async () => {
+  it("кандидатури: Answers (JSON) са открити, под въпроса, на който са дадени (3.19.0) — не под вътрешно ID", async () => {
     prismaMock.application.findMany.mockResolvedValueOnce([
       { id: "a1", status: "pending", user: { username: "u" }, form: { name: "f" },
         reviewNote: null, createdAt: new Date(), updatedAt: new Date(),
-        answers: sealAnswers({ q1: "Отговор ТЕСТ-Ж" }) },
+        questionSnapshot: [{ id: "q1", label: "Защо?" }, { id: "q2", label: "Възраст?" }],
+        answers: sealAnswers({ q1: "Отговор ТЕСТ-Ж", gone: "Стар отговор" }) },
     ]);
 
     const res = await request(app()).get("/api/export/s1/applications");
 
     expect(res.status).toBe(200);
     // JSON.stringify → кавичките в клетката са удвоени от csvRow.
-    expect(res.text).toContain('"{""q1"":""Отговор ТЕСТ-Ж""}"');
+    expect(res.text).toContain('"[{""question"":""Защо?"",""answer"":""Отговор ТЕСТ-Ж""},{""question"":""Възраст?"",""answer"":""""},{""question"":null,""answer"":""Стар отговор""}]"');
+    // Кандидатури отпреди v70 нямат снимка — текстът идва от текущите въпроси на формата.
+    const { include } = prismaMock.application.findMany.mock.calls.at(-1)[0];
+    expect(include.form.select.questions).toMatchObject({ select: { id: true, label: true } });
     expect(res.text).not.toMatch(/enc1:/);
   });
 });

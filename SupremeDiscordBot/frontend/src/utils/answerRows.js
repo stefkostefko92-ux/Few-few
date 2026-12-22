@@ -15,10 +15,16 @@ export function answerText(v) {
   return "";
 }
 
-/** @returns {{ rows: { id: string, label: string, answer: string }[], orphans: string[] }} */
-export function answerRows(questions, answers) {
+/**
+ * `snapshot` е `Application.questionSnapshot` (3.19.0): въпросите, както са били при подаването. Без нея
+ * смяна на текста на въпрос слага старите отговори под новия въпрос.
+ * @returns {{ rows: { id: string, label: string, answer: string }[], orphans: string[] }}
+ */
+export function answerRows(questions, answers, snapshot) {
   const a = answers && typeof answers === "object" && !Array.isArray(answers) ? answers : {};
-  const qs = Array.isArray(questions) ? questions : [];
+  const snap = (Array.isArray(snapshot) ? snapshot : [])
+    .filter((q) => q && typeof q.id === "string" && typeof q.label === "string");
+  const qs = snap.length ? snap : Array.isArray(questions) ? questions : [];
   const ids = new Set(qs.map((q) => q.id));
   const rows = qs.map((q) => ({
     id: q.id,

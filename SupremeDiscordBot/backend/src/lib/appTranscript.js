@@ -27,12 +27,31 @@ export function answerText(v) {
 }
 
 /**
- * Редовете за показване: текущите въпроси с отговора им + отговорите без текущ въпрос.
+ * v70 (3.19.0) — снимката, която кандидатурата пази при подаване: само ID и текст, в реда на въпросите.
+ * Празна форма → undefined (колоната остава null и показването е по текущите въпроси).
+ */
+export function snapshotQuestions(questions) {
+  const list = (Array.isArray(questions) ? questions : []).map((q) => ({ id: q.id, label: q.label }));
+  return list.length ? list : undefined;
+}
+
+/** Въпросите, по които се показва кандидатурата: снимката при подаване, а без нея — текущите. */
+function questionsOf(questions, snapshot) {
+  const snap = (Array.isArray(snapshot) ? snapshot : [])
+    .filter((q) => q && typeof q.id === "string" && typeof q.label === "string");
+  if (snap.length) return snap;
+  return Array.isArray(questions) ? questions : [];
+}
+
+/**
+ * Редовете за показване: въпросите с отговора им + отговорите без въпрос.
+ * `snapshot` е `Application.questionSnapshot`. Подавай го винаги — без него смяна на текста на въпрос
+ * слага старите отговори под новия въпрос (3.19.0, Д5).
  * @returns {{ rows: { id: string, label: string, answer: string }[], orphans: string[] }}
  */
-export function answerRows(questions, answers) {
+export function answerRows(questions, answers, snapshot) {
   const a = answers && typeof answers === "object" && !Array.isArray(answers) ? answers : {};
-  const qs = Array.isArray(questions) ? questions : [];
+  const qs = questionsOf(questions, snapshot);
   const ids = new Set(qs.map((q) => q.id));
   const rows = qs.map((q) => ({
     id: q.id,
@@ -46,8 +65,8 @@ export function answerRows(questions, answers) {
   return { rows, orphans };
 }
 
-export function buildTranscript(questions, answers) {
-  const { rows, orphans } = answerRows(questions, answers);
+export function buildTranscript(questions, answers, snapshot) {
+  const { rows, orphans } = answerRows(questions, answers, snapshot);
   const main = rows.map((r) => `**${r.label}**\n${r.answer || "*No answer*"}`).join("\n\n");
   if (!orphans.length) return main;
   const extra = `**${ORPHAN_HEADING}**\n${orphans.map((t, i) => `${i + 1}. ${t}`).join("\n")}`;
