@@ -40,7 +40,11 @@ picture.render img { width: 100%; height: 100%; object-fit: cover; padding: 0; }
   padding: .95rem 1.6rem; border-radius: 999px;
   background: var(--navy); color: #fff; font-weight: 700; white-space: nowrap;
   box-shadow: 0 12px 30px rgba(22, 40, 98, .35);
-  transition: background var(--dur), transform var(--dur);
+  transition: background var(--dur);
+}
+/* Постерът е 16:9 с планката в средата: бутонът стои до нея, за да не я закрива. */
+@media (min-width: 861px) {
+  .viewer-start { left: 2rem; top: auto; bottom: 2rem; transform: none; }
 }
 /* Триъгълникът „пусни“ — чист CSS (без SVG). */
 .viewer-start::before {
@@ -48,7 +52,7 @@ picture.render img { width: 100%; height: 100%; object-fit: cover; padding: 0; }
   border-color: transparent transparent transparent currentColor;
 }
 .viewer-poster:hover .viewer-start,
-.viewer-poster:focus-visible .viewer-start { background: var(--navy-3); transform: translate(-50%, -50%) scale(1.04); }
+.viewer-poster:focus-visible .viewer-start { background: var(--navy-3); }
 .viewer-full { margin: .9rem 0 0; text-align: right; font-weight: 600; }
 
 @media (max-width: 1020px) {
@@ -57,6 +61,7 @@ picture.render img { width: 100%; height: 100%; object-fit: cover; padding: 0; }
 /* Под 860 px визьорът е на цял екран: тук остава постерът като линк към него. */
 @media (max-width: 860px) {
   .viewer-frame { height: auto; aspect-ratio: 4 / 3; }
+  .viewer-start { top: auto; bottom: .9rem; transform: translateX(-50%); padding: .7rem 1.2rem; }
   .viewer-full { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,3 +1,4 @@
+import { AI_TOPIC } from "@/lib/ai-topic";
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { prisma } from "@/lib/prisma";
@@ -21,6 +22,8 @@ const WAVE_LASTMOD = new Date("2026-10-23");
 const CAT_POMOSHTI = "Пенсии и социални помощи";
 const CAT_IZMAMI = "Измами и безопасност";
 const CAT_EVROTO = "Еврото";
+// /ai и уроците — ново от 22.12.2026.
+const AI_LASTMOD = new Date("2026-12-22T00:00:00Z");
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = SITE.url;
@@ -47,6 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/pechat", STATIC_LASTMOD, "monthly", 0.4),
     page("/pechat/avtobus", STATIC_LASTMOD, "monthly", 0.4),
     page("/pechat/plakat", STATIC_LASTMOD, "monthly", 0.4),
+    page("/pechat/ai", AI_LASTMOD, "monthly", 0.4),
     page("/reklama", STATIC_LASTMOD, "monthly", 0.5),
     page("/pravila", STATIC_LASTMOD, "yearly", 0.3),
     page("/poveritelnost", STATIC_LASTMOD, "yearly", 0.3),
@@ -68,6 +72,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/dezhurna-apteka", STATIC_LASTMOD, "weekly", 0.7),
     page("/pomoshti", STATIC_LASTMOD, "weekly", 0.7),
     page("/evroto", STATIC_LASTMOD, "weekly", 0.8),
+    page("/ai", AI_LASTMOD, "weekly", 0.8),
     page("/transport", STATIC_LASTMOD, "weekly", 0.7),
     page("/prekysvaniya", STATIC_LASTMOD, "daily", 0.6),
     page("/smetishta", STATIC_LASTMOD, "daily", 0.6),
@@ -183,6 +188,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ),
       page("/pomoshti", last([catMax(CAT_POMOSHTI)]), "weekly", 0.7),
       page("/evroto", last([catMax(CAT_EVROTO)]), "weekly", 0.8),
+      page("/ai", last([catMax(AI_TOPIC)], AI_LASTMOD), "weekly", 0.8),
       page("/transport", last(maxOf(servicesIn("TRANSPORT"))), "weekly", 0.7),
       // Целева страница за „спиране на ток/вода“ — остава и когато в момента няма прекъсвания.
       page("/prekysvaniya", last([outages._max.updatedAt]), "daily", 0.6),
