@@ -146,17 +146,23 @@ if [ "$c" = "401" ] || [ "$c" = "403" ]; then ok "защитените марш�
 else bad "GET /api/servers върна $c за нелогнат — гардът е паднал"; fi
 
 # ─── 6. Плащанията през Discord са КОНФИГУРИРАНИ (v3.3) ─────────────────────
-# Без SKU/магазин никой не може да купи — ботът и таблото водят в нищото.
 # /api/billing/config е публичен и без тайни; провайдърът трябва да е discord
 # (или both), а configured=true значи DISCORD_CLIENT_ID + двете SKU са налице.
+#
+# НИТО ЕДНО SKU = магазинът още не е отворен: съзнателно състояние → бележка, не
+# провал (решение на собственика, 22.12.2026). Дотогава искаше флаг в командата, а
+# деплой от vpsdash няма как да го подаде — здрава версия оставаше „провалена“ и
+# `current` не мърдаше. Половин магазин, липсващо приложение или непозната форма
+# на отговора са ГРЕШКА в настройката и спират деплоя.
+# Тест: tools/vps/supreme-smoke-store.test.mjs
 b=$(body "$API/api/billing/config")
 if has "$b" '"provider":"discord"\|"provider":"both"'; then
   if has "$b" '"configured":true'; then ok "Discord магазинът е конфигуриран (SKU + client id)"
-  # СЪЗНАТЕЛЕН деплой без магазин (напр. играта/SEO преди SKU-тата да са готови):
-  # SMOKE_ALLOW_BILLING_UNCONFIGURED=1 сваля това до бележка, за да мръдне `current`.
-  # Не е подразбиране и не остава за постоянно — клиент не може да купи.
-  elif [ "${SMOKE_ALLOW_BILLING_UNCONFIGURED:-0}" = "1" ]; then note "Discord магазинът НЕ е конфигуриран (SKU/client id) — допуснато изрично със SMOKE_ALLOW_BILLING_UNCONFIGURED=1; продажби няма"
-  else bad "BILLING_PROVIDER е discord, но SKU/client id липсват — клиент НЕ може да купи (виж backend/.env; съзнателно без магазин: SMOKE_ALLOW_BILLING_UNCONFIGURED=1)"; fi
+  elif ! has "$b" '"applicationId":"[0-9]'; then bad "DISCORD_CLIENT_ID липсва в backend/.env — магазинът няма приложение, а и входът с Discord не работи"
+  elif has "$b" '"skuId":null' && ! has "$b" '"skuId":"'; then note "Discord магазинът още не е отворен (няма нито едно SKU) — продажби няма, всичко друго работи"
+  # Изричен изход при половин магазин, докато второто SKU чака одобрение от Discord.
+  elif [ "${SMOKE_ALLOW_BILLING_UNCONFIGURED:-0}" = "1" ]; then note "Discord магазинът е настроен наполовина — допуснато изрично със SMOKE_ALLOW_BILLING_UNCONFIGURED=1"
+  else bad "Discord магазинът е настроен наполовина — трябват и DISCORD_SKU_PREMIUM, и DISCORD_SKU_WHITELABEL в backend/.env (виж docs/DISCORD_MONETIZATION.md §3)"; fi
 elif has "$b" '"provider":"stripe"'; then note "BILLING_PROVIDER=stripe — продажбата е през Stripe (нарочно ли?)"
 else bad "GET /api/billing/config не отговори с провайдър: $b"; fi
 # Легаси Stripe: маршрутите трябва да живеят (заварени абонати), 503 = няма ключ.
