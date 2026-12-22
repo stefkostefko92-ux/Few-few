@@ -8,6 +8,7 @@
 //   • режимът и ролите стигат до API-то (`pingMode`, `pingRoleIds` като масив);
 //   • тагът при апликация е видим до канала за преглед, не в Premium „Разширени“;
 //   • и на двете места изборът предупреждава за роля, която Discord няма да извести.
+import { choicesOverLimit } from "../utils/formEditor.js";
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import bg from "../i18n/dashboard/bg.js";
@@ -95,9 +96,13 @@ describe("изборът на роля знае кога тагът е безш�
 // Одит 15.12.2026 (№7): лимитите на падащото меню се виждат още в таблото.
 describe("въпрос с избор — лимитът на Discord", () => {
   it("предупреждава над 25 варианта, над 100 знака или при повтори след рязането", () => {
-    expect(forms).toMatch(/function choicesOverLimit\(text\)/);
-    expect(forms).toMatch(/list\.length > 25/);
-    expect(forms).toMatch(/c\.length > 100/);
+    const list = (n) => Array.from({ length: n }, (_, i) => `o${i}`).join("\n");
+    expect(choicesOverLimit(list(25))).toBe(false);
+    expect(choicesOverLimit(list(26))).toBe(true);
+    expect(choicesOverLimit("x".repeat(100))).toBe(false);
+    expect(choicesOverLimit("x".repeat(101))).toBe(true);
+    expect(choicesOverLimit(`${"x".repeat(100)}a\n${"x".repeat(100)}b`)).toBe(true);
+    expect(forms).toMatch(/choicesOverLimit\(q\._choicesText\)/);
     expect(forms).toContain('t("forms.choicesLimit")');
   });
 });

@@ -13,6 +13,7 @@ import { logServerEvent } from "../utils/serverEventLog.js";
 import { BRAND } from "../utils/colors.js";
 import { isRoleSafeToSelfAssign } from "../utils/reactionRoles.js";
 import { welcomeRulesRow } from "../utils/welcomeRules.js";
+import { firstSeenBy } from "../utils/messageDedupe.js";
 import { SUPPORTED_LANGUAGES } from "../i18n/index.js";
 
 // Правата, БЕЗ които приветствието в канал физически не може да излезе.
@@ -217,6 +218,10 @@ async function sendWelcomeToChannel(member, server, ctx) {
     console.warn(`[welcomer] ${where}: ботът няма ${missing.join(", ")} в #${channel.name} — съобщението не може да се изпрати`);
     return;
   }
+
+  // Двата ни бота чуват едно влизане → едно приветствие. Чак тук, след проверката на правата: бот, който
+  // не може да пише в канала, не бива да спре другия (Д18.16).
+  if (!firstSeenBy(`welcome:${guild.id}:${member.id}:${member.joinedTimestamp ?? ""}`, member.client?.user?.id || "main")) return;
 
   const lang = SUPPORTED_LANGUAGES.includes(server.language) ? server.language : "en";
   const withRules = Boolean(server.welcomerDmEnabled && server.welcomerDmMessage);

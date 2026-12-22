@@ -192,14 +192,21 @@ router.get("/:serverId/applications", requireServerAdmin, async (req, res, next)
         { label: "Review Note",    key: "reviewNote" },
         { label: "Submitted At",   value: (r) => new Date(r.createdAt).toISOString() },
         { label: "Updated At",     value: (r) => new Date(r.updatedAt).toISOString() },
-        // Flatten answers as a JSON column — cleaner than trying to map dynamic questions
-        { label: "Answers (JSON)", value: (r) => JSON.stringify(r.answers) },
+        // Въпросите са различни за всяка форма → една колона с [{question, answer}], под текста, на който
+        // човекът е отговорил (снимката от v70); отговор без въпрос е с question: null.
+        { label: "Answers (JSON)", value: (r) => {
+          const { rows, orphans } = answerRows(r.form?.questions, r.answers, r.questionSnapshot);
+          return JSON.stringify([
+            ...rows.map((x) => ({ question: x.label, answer: x.answer })),
+            ...orphans.map((answer) => ({ question: null, answer })),
+          ]);
+        } },
       ],
       // К2.4: answers/reviewNote са запечатани при покой — CSV-то получава открит текст (неотворимото е null).
       page: async (cursor) => (await prisma.application.findMany({
         where: { serverId: req.params.serverId },
         include: {
-          form: { select: { name: true } },
+          form: { select: { name: true, questions: { select: { id: true, label: true }, orderBy: { order: "asc" } } } },
           user: { select: { username: true } },
         },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -292,7 +299,7 @@ router.get("/:serverId/ticket/:ticketId/pdf", requireServerAdmin, async (req, re
       doc.moveDown(0.3);
 
       // 3.18.5 — answerRows: отговорите без текущ въпрос се показват отделно, не се губят.
-      const { rows, orphans } = answerRows(ticket.application.form?.questions, ticket.application.answers);
+      const { rows, orphans } = answerRows(ticket.application.form?.questions, ticket.application.answers, ticket.application.questionSnapshot);
       rows.forEach((r) => {
         doc.font(FONT_BOLD).fontSize(9).fill(GRAY).text(String(r.label).toUpperCase());
         doc.font(FONT).fontSize(10).fill(DARK)

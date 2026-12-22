@@ -692,8 +692,10 @@ const SINK = /\bres\.(?:json|send)\(|\bbuildTranscript\(|\bgenerateHtmlTranscrip
 // Играта (`lib/game/*`, `routes/game*`, `routes/bot_game.js`) има свои `messages` — броячи на XP, не тикети.
 // `lib/encryptionKeyCheck.js` чете запечатани редове САМО за проверка на ENCRYPTION_KEY при старт —
 // връща статус (ok/key_mismatch/no_sealed_rows), никога съдържание.
+// `lib/transcriptInclude.js` е само определение на include, без четене; че всеки генератор отваря текста,
+// пази audit319Gates.test.js (3.19.0).
 const READ_EXEMPT = (rel) =>
-  ["routes/bot_v18.js", "utils/archive.js", "lib/appTranscript.js", "routes/bot_game.js", "lib/encryptionKeyCheck.js"].includes(rel) ||
+  ["routes/bot_v18.js", "utils/archive.js", "lib/appTranscript.js", "routes/bot_game.js", "lib/encryptionKeyCheck.js", "lib/transcriptInclude.js"].includes(rel) ||
   rel.startsWith("lib/game/") || rel.startsWith("routes/game") || rel.startsWith("services/game");
 
 // Началата на „обработчик“: маршрут или функция на най-високо ниво.

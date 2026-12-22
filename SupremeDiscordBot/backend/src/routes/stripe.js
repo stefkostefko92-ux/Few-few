@@ -4,7 +4,7 @@ import Stripe from "stripe";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
 import {
-  stripePriceId, planFromStripePrice, getServerTier, hasLiveStripeSubscription, recordStripeDiscordConflict,
+  stripePriceId, planFromStripePrice, getServerTier, hasLiveStripeSubscription, accessEndPatch, recordStripeDiscordConflict,
 } from "../lib/premium.js";
 import { createPortalSession, PortalUnavailableError } from "../lib/stripePortal.js";
 import { paidThroughFromSubscription } from "../lib/stripePaidThrough.js";
@@ -395,6 +395,9 @@ async function liveSubscription(subId) {
 function isDiscordPaid(server) {
   return server?.planSource === "discord" && !!server?.discordEntitlementId;
 }
+
+/** Д13 (3.19.0) — достъпът свършва с това събитие; `unix` е моментът в Stripe (секунди). */
+const accessEnded = (server, unix) => accessEndPatch(server, unix ? new Date(unix * 1000) : null);
 
 /**
  * MO4 — статусът на абонамента СЕГА, прочетен от Stripe, а не снимката в
@@ -1033,6 +1036,17 @@ router.post("/webhook", requireStripe, async (req, res) => {
           break;
         }
 
+        // Д18.10 — фактура по ДРУГ абонамент (сървърът пази нов sub_…, старият е отменен): не е дунинг на
+        // този, който се плаща. Иначе pastDueSince сваляше платен план след 14 дни. Само маркерът, като горе.
+        const failedId = subscriptionIdFromInvoice(invoice);
+        const otherSub = server.stripeSubscriptionId && failedId && server.stripeSubscriptionId !== failedId;
+        // Абонаментът е свършил и тече платеният остатък — няма какво да „се провали“ (същото условие като при края).
+        const paidTail = !server.stripeSubscriptionId && server.planSource !== "stripe" && server.accessUntil > new Date();
+        if (otherSub || paidTail) {
+          await runOnce(async () => {});
+          break;
+        }
+
         const didFail = await runOnce(async (tx) => {
           await tx.server.update({
             where: { id: server.id },
@@ -1125,6 +1139,13 @@ router.post("/webhook", requireStripe, async (req, res) => {
           break;
         }
 
+        // Д18.10 — сървърът вече е отменен с платен остатък (без записан абонамент): закъснял край на по-стар
+        // абонамент не отнема дните, за които е платено.
+        if (!server.stripeSubscriptionId && server.planSource !== "stripe" && server.accessUntil > new Date()) {
+          await runOnce(async () => {});
+          break;
+        }
+
         // К15.2 — краят на стария Stripe абонамент не спира Discord правото:
         // сървърът е на Discord → чистим само Stripe маркерите, план/достъп остават.
         if (server.planSource === "discord" && server.discordEntitlementId) {
@@ -1178,6 +1199,8 @@ router.post("/webhook", requireStripe, async (req, res) => {
               pastDueSince: null, // C3 — приключен абонамент, маркерът отпада.
               accessUntil: graceUntil,
               gracePlan,
+              // С гратис котвата е самият accessUntil.
+              ...(!graceUntil && accessEnded(server, sub.ended_at ?? event.created)),
             },
           });
           if (graceUntil) {
@@ -1232,10 +1255,7 @@ router.post("/webhook", requireStripe, async (req, res) => {
         //                   isPremium=false.
         // canceled/paused → достъпът се отнема (canceled обикновено идва и
         //                   през subscription.deleted; тук е за подсигуряване).
-        const premiumOn = ["active", "trialing"].includes(sub.status);
-        const premiumOff = ["unpaid", "incomplete_expired", "canceled", "paused"].includes(
-          sub.status
-        );
+        const isOff = (s) => ["unpaid", "incomplete_expired", "canceled", "paused"].includes(s);
         // past_due НЕ е в нито един списък → isPremium остава непроменен (grace).
         // C3 — но маркираме pastDueSince, за да може scheduler-ът да отнеме
         // достъпа, ако grace продължи >14 дни (Stripe не винаги довежда до
@@ -1277,13 +1297,35 @@ router.post("/webhook", requireStripe, async (req, res) => {
           break;
         }
 
+        // Д13.2 (3.19.0) — събитие за ДРУГ абонамент, докато сървърът има собствен жив: нищо по сървъра.
+        // Иначе „canceled“ на стария сваля достъпа, платен с новия.
+        const own = server.stripeSubscriptionId === sub.id;
+        if (!own && hasLiveStripeSubscription(server)) {
+          await runOnce(async () => {});
+          break;
+        }
+        // Снимката в събитието важи само за собствен абонамент, който и при нас още тече. Във всеки друг
+        // случай питаме Stripe: закъсняло „active“ или „past_due“ след отмяна иначе връща плана без плащане
+        // или закача мъртъв абонамент, който блокира следваща покупка.
+        const status = own && ["active", "trialing", "past_due"].includes(server.stripeStatus)
+          ? sub.status
+          : await currentSubscriptionStatus(sub.id);
+        const premiumOn = ["active", "trialing"].includes(status);
+        const premiumOff = isOff(status);
+        // Приключен и вече откачен от сървъра: „deleted“ е записало края, няма какво да се добави. Сървър,
+        // платен през Stripe, но още без записано ID (събитията идват разбъркано), се сваля — друг край няма.
+        if (premiumOff && !own && (server.stripeSubscriptionId || server.planSource !== "stripe")) {
+          await runOnce(async () => {});
+          break;
+        }
+
         const wasTrialing = server.stripeStatus === "trialing";
         // Reflect the current tier from the subscription's price (portal plan
         // switches are off since 3.18.0 (К14), but a Dashboard change still lands here).
         const subTier = planFromSubscription(sub);
         // Тих drift guard (както при invoice.paid): активен абонамент без
         // разпознаваема цена → env map разминат; логваме за диагностика.
-        if (["active", "trialing"].includes(sub.status) && !subTier) {
+        if (premiumOn && !subTier) {
           console.warn(`⚠️ subscription.updated за ${server.id}: цената не мапва към тарифа (провери STRIPE_PRICE_* env)`);
         }
 
@@ -1291,11 +1333,13 @@ router.post("/webhook", requireStripe, async (req, res) => {
           await tx.server.update({
             where: { id: server.id },
             data: {
-              // B4 — статусът е автентичният sub.status (не хардкоднат
+              // B4 — статусът е автентичният от Stripe (не хардкоднат
               // „trialing“). Ако сървърът е намерен по metadata (stripeSubscriptionId
               // още липсва при out-of-order), го записваме сега.
-              ...(server.stripeSubscriptionId ? {} : { stripeSubscriptionId: sub.id }),
-              stripeStatus: sub.status,
+              // Жив абонамент измества и ID-то на мъртъв (3.19.0, Д18.10): иначе следващите му събития се
+              // смятаха за чужди и достъпът не се сваляше.
+              ...(!own && (premiumOn || !server.stripeSubscriptionId) && { stripeSubscriptionId: sub.id }),
+              stripeStatus: premiumOn ? status : keepStickyStatus(server.stripeStatus, status),
               ...(premiumOn && !server.isPremium && {
                 isPremium: true,
                 premiumSince: new Date(),
@@ -1306,9 +1350,9 @@ router.post("/webhook", requireStripe, async (req, res) => {
               // grandfather fallback-ът би дал whitelabel над-грант).
               ...(premiumOn && !subTier && server.plan === "free" && { plan: "premium", planSource: "stripe" }),
               // Отнемане на достъп при изчерпани ретраи / изтекъл incomplete.
-              ...(premiumOff && { isPremium: false, plan: "free", billingInterval: null }),
+              ...(premiumOff && { isPremium: false, plan: "free", billingInterval: null, ...accessEnded(server, event.created) }),
               // C3 — past_due: засичаме началото (само при първи преход).
-              ...(sub.status === "past_due" && !server.pastDueSince && {
+              ...(status === "past_due" && !server.pastDueSince && {
                 pastDueSince: new Date(),
               }),
               // C3 — върнал се е към платен/пробен статус → нулираме маркера.
@@ -1317,11 +1361,11 @@ router.post("/webhook", requireStripe, async (req, res) => {
           });
         });
 
-        if (sub.status === "active" && wasTrialing) {
+        if (status === "active" && wasTrialing) {
           console.log(`✅ Server ${server.id} trial converted to paid subscription`);
         }
         if (premiumOff) {
-          console.log(`❌ Server ${server.id} достъп отнет (статус: ${sub.status})`);
+          console.log(`❌ Server ${server.id} достъп отнет (статус: ${status})`);
         }
         break;
       }
@@ -1501,6 +1545,7 @@ router.post("/webhook", requireStripe, async (req, res) => {
               isPremium: false, plan: "free", billingInterval: null,
               stripeStatus: "disputed",
               accessUntil: null, gracePlan: null,
+              ...accessEnded(server, event.created),
               // `stripeSubscriptionId` НЕ се занулява тук. Отмяната в Stripe
               // става ИЗВЪН транзакцията: провали ли се, връщаме 500, Stripe
               // ретрайва, маркерът вече е записан → този update се пропуска.
@@ -1590,6 +1635,7 @@ router.post("/webhook", requireStripe, async (req, res) => {
               isPremium: false, plan: "free", billingInterval: null,
               stripeStatus: "refunded",
               accessUntil: null, gracePlan: null,
+              ...accessEnded(server, event.created),
               // `stripeSubscriptionId` НЕ се занулява тук. Отмяната в Stripe
               // става ИЗВЪН транзакцията: провали ли се, връщаме 500, Stripe
               // ретрайва, маркерът вече е записан → този update се пропуска.

@@ -29,7 +29,7 @@ const axiosPost = vi.fn();
 vi.mock("axios", () => ({ default: { post: (...a) => axiosPost(...a), get: vi.fn() } }));
 
 // dunning.js е с мокнат premium (както в dunning.test.js) — тук се тества само ЛС-ът.
-vi.mock("../lib/premium.js", () => ({ syncServerPaidFlag: vi.fn() }));
+vi.mock("../lib/premium.js", async (orig) => ({ ...(await orig()), syncServerPaidFlag: vi.fn() }));
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -161,6 +161,8 @@ describe("К11.2 — получателят трябва да съвпада с 
     const [url, payload, cfg] = axiosPost.mock.calls[0];
     expect(url).toBe("http://bot.test:3001/internal/dm-user");
     expect(payload).toMatchObject({ userId: OWNER, embed: EMBED, purpose: "PAYMENT_FAILED" });
+    // Д18.15 (3.19.0): сървърът казва на бота през кого да опита, ако главният няма общ сървър с човека.
+    expect(payload.serverId).toBe(SID);
     expect(cfg.headers["x-bot-secret"]).toBe("test-api-secret");
   });
 

@@ -240,7 +240,7 @@ function metaCard(label, value) {
 
 function applicationSection(application) {
   // 3.18.5 — answerRows: отговорите без текущ въпрос (ID-тата на старите въпроси) не се скриват.
-  const { rows, orphans } = answerRows(application.form?.questions, application.answers);
+  const { rows, orphans } = answerRows(application.form?.questions, application.answers, application.questionSnapshot);
 
   const qaHtml = rows.map((r) => {
     const answer = r.answer || "No answer provided";

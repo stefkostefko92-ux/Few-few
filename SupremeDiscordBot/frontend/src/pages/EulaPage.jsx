@@ -13,7 +13,7 @@ export default function EulaPage() {
   const COUNTRY = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="End User License Agreement (EULA)" updated="17 December 2026">
+    <LegalPage title="End User License Agreement (EULA)" updated="22 December 2026">
       <Seo
         title="End User License Agreement — Supreme Bot"
         description="End User License Agreement for Supreme Bot: SaaS access, bot deployment, premium features, white-label terms, and API usage."
@@ -310,7 +310,11 @@ export default function EulaPage() {
         <p>
           <strong className="text-cs-text">8.4 Termination.</strong>{" "}
           Upon termination of your White-label subscription (or the end of a free White-label transition period), the White-label Bot will be automatically
-          shut down. The Licensor will destroy any stored copy of your bot token within 30 days.
+          shut down. The Licensor will delete your bot token, together with the bot's name and
+          avatar, from its live systems within 30 days after your White-label right ends, or at once
+          when you delete your account; encrypted backups containing them are deleted about 30 days
+          later. If you remove the token yourself, the token is deleted at once. While that right is
+          active, the token is kept even if the bot is removed from your server.
         </p>
         <p>
           <strong className="text-cs-text">8.5 Discord Compliance.</strong>{" "}
@@ -328,7 +332,9 @@ export default function EulaPage() {
           and agree in writing, as those Terms require, that the Licensor will comply with the
           Developer Terms as if in your place. The Licensor keeps the token encrypted, does not
           permit any other application to use it, stops using it when your subscription or free
-          White-label transition period ends, or you remove it, and deletes it and any related API Data within 30 days (Section 8.4).
+          White-label transition period ends, or when you remove the token or delete your account,
+          and deletes it as described in Section 8.4. Other API Data of your server is kept and
+          deleted as described in Section 8 of the Privacy Policy.
         </p>
       </S>
 
@@ -672,7 +678,7 @@ export default function EulaPage() {
           <li>Support Server: <a href={SUPPORT} target="_blank" rel="noopener noreferrer" className="text-cs-cyan hover:underline">{SUPPORT_LABEL}</a></li>
         </ul>
         <p className="mt-4 text-xs text-cs-muted">
-          This EULA was last updated on 17 December 2026.
+          This EULA was last updated on 22 December 2026.
           It covers the {COMPANY} platform as deployed with Node.js, React, Discord.js v14,
           PostgreSQL, Redis, Discord Premium Apps and Stripe (legacy) integrations.
         </p>

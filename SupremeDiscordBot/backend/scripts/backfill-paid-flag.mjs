@@ -5,51 +5,32 @@
 //
 // Защо е нужен: read пътищата резолвират ефективния tier през getServerTier,
 // но суровата колона може да остане застояла (тих провал на синхрона) — а всеки
-// четец на суровата колона (и MRR отчетите) би я видял грешно. Активният грант
-// (`grantPlan`/`grantUntil`, 3.18.0) е платено състояние — същото правило като
-// syncServerPaidFlag в lib/premium.js.
+// четец на суровата колона (и MRR отчетите) би я видял грешно.
+//
+// Правилото е САМО в lib/premium.js (paidFlagFor); записът минава през
+// syncServerPaidFlag, който връща и срока на архивите при сваляне. До 3.19.0
+// скриптът носеше свое копие без `accessUntil` и сваляше отменен, но платен до
+// края на периода сървър.
 //
 // Идемпотентен и безопасен: пише САМО където изчислената стойност се различава
-// от текущата; не пипа планове, абонаменти или trial. Пусни веднъж след деплой.
+// от текущата; не пипа планове, абонаменти или trial.
 //
 // Употреба (в backend контейнера):
 //   node scripts/backfill-paid-flag.mjs           # покажи какво БИ променил
 //   node scripts/backfill-paid-flag.mjs --apply   # приложи промените
 import { prisma } from "../src/lib/prisma.js";
-import { grantActive } from "../src/lib/premium.js";
+import { PAID_FLAG_SELECT, paidFlagFor, syncServerPaidFlag } from "../src/lib/premium.js";
 
 const APPLY = process.argv.includes("--apply");
 
 async function main() {
-  const servers = await prisma.server.findMany({
-    select: {
-      id: true, name: true, isPremium: true, plan: true, planSource: true,
-      stripeSubscriptionId: true, grantPlan: true, grantUntil: true,
-    },
-  });
-
-  const now = new Date();
-  const drift = [];
-  for (const s of servers) {
-    const ownPaid = !!s.plan && s.plan !== "free";
-    const granted = grantActive(s, now);
-    // Заварен grandfather — виж syncServerPaidFlag в lib/premium.js. Без тази
-    // проверка скриптът СВАЛЯ платен достъп на реални абонати отпреди `plan`.
-    const legacyGrandfather = s.isPremium && !ownPaid && !granted
-      && (!!s.stripeSubscriptionId || !!s.planSource);
-    const shouldBe = ownPaid || granted || legacyGrandfather;
-    if (s.isPremium !== shouldBe) {
-      drift.push({
-        ...s, shouldBe,
-        reason: granted ? "free grant" : (ownPaid ? "own plan" : "no paid source"),
-      });
-    }
-  }
+  const servers = await prisma.server.findMany({ select: { id: true, name: true, ...PAID_FLAG_SELECT } });
+  const drift = servers.map((s) => ({ ...s, shouldBe: paidFlagFor(s) })).filter((s) => s.isPremium !== s.shouldBe);
 
   console.log(`Прегледани сървъри: ${servers.length}`);
   console.log(`Разминавания: ${drift.length}`);
   for (const d of drift) {
-    console.log(`  ${d.isPremium} → ${d.shouldBe}  ${d.id} (${d.name ?? "?"})  [${d.reason}]`);
+    console.log(`  ${d.isPremium} → ${d.shouldBe}  ${d.id} (${d.name ?? "?"})`);
   }
 
   if (!drift.length) {
@@ -63,7 +44,7 @@ async function main() {
 
   let fixed = 0;
   for (const d of drift) {
-    await prisma.server.update({ where: { id: d.id }, data: { isPremium: d.shouldBe } });
+    await syncServerPaidFlag(d.id);
     fixed++;
   }
   console.log(`\n✅ Обновени редове: ${fixed}`);

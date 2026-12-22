@@ -32,7 +32,7 @@
 // ON ERROR: логва, но НЕ хвърля — провал на job-а не бива да събаря backend-а.
 
 import { prisma } from "../lib/prisma.js";
-import { syncServerPaidFlag } from "../lib/premium.js";
+import { paidAccessEnd, syncServerPaidFlag } from "../lib/premium.js";
 import { reconcileWhitelabel } from "../services/botNotifier.js";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -73,7 +73,7 @@ export async function runDunningJob() {
     // Сървъри, заседнали в past_due по-дълго от grace прозореца.
     const stuck = await prisma.server.findMany({
       where: stuckPastDueWhere(cutoff),
-      select: { id: true, name: true, ownerId: true, pastDueSince: true },
+      select: { id: true, name: true, ownerId: true, pastDueSince: true, paidAccessEndedAt: true },
       take: 500, // batch
     });
 
@@ -96,7 +96,11 @@ export async function runDunningJob() {
             // премиумът му е напълно законен и идва от друго място. Затова
             // достъпът се пресмята (syncServerPaidFlag), не се обявява.
             // (Одит етап 1, 12.08.2026)
-            data: { plan: "free", billingInterval: null, stripeStatus: "unpaid" },
+            data: {
+              plan: "free", billingInterval: null, stripeStatus: "unpaid",
+              // Д13 (3.19.0): котвата на прозореца за износ — краят на гратиса.
+              paidAccessEndedAt: paidAccessEnd(server, server.pastDueSince && new Date(server.pastDueSince.getTime() + GRACE_DAYS * MS_PER_DAY)),
+            },
           });
           // Пресмята ефективния достъп (собствен план + trial + грант).
           await syncServerPaidFlag(server.id, tx);

@@ -249,6 +249,18 @@ describe("Privacy — Redis е кеш (К6.2)", () => {
 });
 
 describe("Privacy — линк към транскрипта, шифроване, токен, чистка (К18.3)", () => {
+  it("3.19.0, Д14.3: токенът на White-label е вързан за правото, не за махането на бота (решение на собственика)", () => {
+    const token = privacy.filter((l) => /white-label bot ends/i.test(l));
+    expect(token.length).toBeGreaterThanOrEqual(2); // таблицата и раздел 8
+    for (const l of token) {
+      expect(l).not.toMatch(/ends or the bot is removed/i);
+      expect(l).toMatch(/Removing the bot from the server does not delete it while that right is active/);
+    }
+    const doc = read("..", "..", "docs", "DISCORD_VERIFICATION.md").replace(/\n> ?/g, " ");
+    expect(doc).not.toMatch(/White-label right ends or the bot is removed/);
+    expect(doc).toMatch(/destroyed no later than 30 days after the White-label right ends/);
+  });
+
   it("К18.3: линкът към транскрипта се отваря без вход", () => {
     const s = sentences(privacyText).find((x) => /transcript/i.test(x) && /link/i.test(x) && /without (signing|logging) in|without (a )?(sign-in|login)/i.test(x));
     expect(s, "изречение: линк към транскрипт без вход").toBeTruthy();
@@ -540,5 +552,64 @@ describe("Документи 3.18.0 (LG1, LG2, LG9, VP1–VP3, VP7, MO3, MO6)", 
     expect(spec).toMatch(/Решено \(MO3[\s\S]{0,200}\*\*анулират\*\*[\s\S]{0,40}`invoices\.voidInvoice`/);
     expect(spec).toMatch(/не е refund/);
     expect(notice).toMatch(/\*\*анулират\*\*[\s\S]{0,60}`invoices\.voidInvoice`/);
+  });
+});
+
+// ── 3.19.0, Д18.18 (docs/AUDIT_319_SPEC.md) ─────────────────────────────────
+describe("Блокиране и бележки на екипа — казани навсякъде еднакво (Д18.18)", () => {
+  const flat = (file) => readFileSync(join(REPO, file), "utf8")
+    .replace(/\{" "\}/g, " ").replace(/<\/?[a-z][^>]*>/gi, "").replace(/\{EMAIL\}/g, "info@carbonstealth.eu")
+    .replace(/" \+\s*"/g, "").replace(/&apos;/g, "'").replace(/\s+/g, " ");
+  const BLOCK = "If you are blocked from Supreme Bot, we keep the block, its dates and its reason until the block ends, to prevent abuse. You can object at info@carbonstealth.eu.";
+  const ERASE = `Notes our team wrote about you are deleted. ${BLOCK}`;
+
+  it("политиката: ред в раздел 2, раздел 7 и раздел 8", () => {
+    const p = flat("frontend/src/pages/PrivacyPage.jsx");
+    expect(p).toContain("Platform blocks and team notes");
+    expect(p).toMatch(/Art\. 6\(1\)\(f\) — legitimate interest \(security, support\)/);
+    // Искане по имейл оставя препратка в одита (шифрована) — казва се до бележките (Д18.25).
+    expect(p.split(`Notes our team wrote about you are deleted; if you asked us by email, a reference to your request stays, encrypted, in the audit log. ${BLOCK}`).length - 1, "раздел 7").toBe(1);
+    // Блокиран не влиза в таблото, а износът е там → има друг път до копието (чл. 15).
+    expect(p).toContain("If a block keeps you out of the dashboard, ask for a copy of your data at info@carbonstealth.eu");
+    expect(p).toMatch(/Platform blocks and team notes — .*until the block ends/);
+  });
+  it("ботът го казва ПРЕДИ и СЛЕД изтриването; `/privacy info` назовава и двете", () => {
+    const src = readFileSync(join(REPO, "bot/src/commands/privacy.js"), "utf8");
+    expect(src.match(/BLOCK_AND_NOTES/g).length).toBeGreaterThanOrEqual(3); // дефиниция + преди + след
+    expect(src.replace(/" \+\s*`/g, "")).toContain(ERASE.replace("info@carbonstealth.eu", "${PRIVACY_EMAIL}"));
+    expect(src).toContain("If you cannot sign in (for example, because you are blocked), ask for a copy at ${PRIVACY_EMAIL}.");
+    expect(src).toContain("We also store any block on your account (dates and reason) and any internal note our team wrote about you.");
+  });
+  it("таблото: английският текст е същият; другите седем назовават имейла за възражение", async () => {
+    const { DASHBOARD_LOCALES } = await import("../i18n/dashboard/all.js");
+    expect(DASHBOARD_LOCALES.en["privacy.retainedBody"]).toContain(ERASE);
+    for (const [loc, d] of Object.entries(DASHBOARD_LOCALES)) expect(d["privacy.retainedBody"], loc).toContain("info@carbonstealth.eu");
+  });
+  it("отговорът във формуляра на Discord и регистърът на дейностите", () => {
+    expect(flat("docs/DISCORD_VERIFICATION.md").replace(/ > /g, " ")).toContain("internal team notes are deleted; an active platform block, its dates and its reason are kept until the block ends");
+    const ropa = readFileSync(join(REPO, "legal/ROPA.md"), "utf8").split(/^(?=## )/m).find((c) => /^## Processing Activity 23\b/.test(c)) ?? "";
+    expect(ropa).toMatch(/block/i);
+    expect(ropa).toMatch(/note/i);
+    expect(ropa).toMatch(/6\(1\)\(f\)/);
+    expect(ropa).toMatch(/dataRetention\.js/);
+    expect(ropa).toMatch(/dsr\.js/);
+    // Чл. 21(1) дава право на възражение, не основание за отказ; причината и бележките не са шифровани отделно.
+    expect(ropa).toMatch(/Art\. 17\(1\)\(a\) does not apply/);
+    expect(ropa).toMatch(/If the person objects \(Art\. 21\(1\)\), the team assesses/);
+    expect(ropa).toMatch(/not encrypted at application level/);
+  });
+});
+
+describe("EULA 8.4 и 8.6 — токенът на White-label, както е в кода (Д18.19)", () => {
+  const eula = readFileSync(join(REPO, "frontend/src/pages/EulaPage.jsx"), "utf8").replace(/\s+/g, " ");
+  it("срокът тече от края на правото; махането на бота не трие токена; копията са казани", () => {
+    expect(eula).toContain("The Licensor will delete your bot token, together with the bot's name and avatar, from its live systems within 30 days after your White-label right ends, or at once when you delete your account; encrypted backups containing them are deleted about 30 days later. If you remove the token yourself, the token is deleted at once. While that right is active, the token is kept even if the bot is removed from your server.");
+    expect(eula).not.toContain("destroy any stored copy of your bot token");
+    expect(eula).toContain("stops using it when your subscription or free White-label transition period ends, or when you remove the token or delete your account, and deletes it as described in Section 8.4. Other API Data of your server is kept and deleted as described in Section 8 of the Privacy Policy.");
+  });
+  it("датата на EULA е една и съща горе и долу", () => {
+    const top = eula.match(/updated="([^"]+)"/)[1];
+    expect(top).toBe("22 December 2026");
+    expect(eula).toContain(`This EULA was last updated on ${top}.`);
   });
 });

@@ -20,7 +20,7 @@ import { requireAuth, loadUser, requireSuperUser, requireMainOwner } from "../mi
 import { requireMfa, requireFreshMfa, mfaEnforced, STAFF_ROLES } from "../middleware/mfa.js";
 import { adminIpAllowlist, allowlistState } from "../middleware/adminIpAllowlist.js";
 import { alertOwner, alertsEnabled, ALERT_KINDS } from "../lib/securityAlerts.js";
-import { snapshot as bruteForceSnapshot, unblock as bruteForceUnblock } from "../lib/bruteForce.js";
+import { snapshot as bruteForceSnapshot, unblock as bruteForceUnblock, keyLabel } from "../lib/bruteForce.js";
 import { billingConfig } from "../lib/billing.js";
 import { discordSubscriptionLabel } from "../lib/discordSubscription.js";
 import { summarizeDiscordUser, eraseDiscordUser } from "../lib/dsr.js";
@@ -69,7 +69,7 @@ router.get("/system", async (req, res, next) => {
     })();
     const migration = await prisma.$queryRaw`SELECT migration_name, finished_at FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1`
       .then((rows) => rows?.[0] || null).catch(() => null);
-    const pendingMigrations = await prisma.$queryRaw`SELECT COUNT(*)::int AS n FROM _prisma_migrations WHERE finished_at IS NULL`
+    const pendingMigrations = await prisma.$queryRaw`SELECT COUNT(*)::int AS n FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL`
       .then((rows) => Number(rows?.[0]?.n || 0)).catch(() => null);
 
     // Пулсът на задачите: последен JOB_OK_* и JOB_FAIL_* по задача (одитният дневник).
@@ -131,7 +131,8 @@ router.get("/security", async (req, res, next) => {
     const totalSessions = (sessionRows || []).reduce((n, r) => n + Number(r.n), 0);
 
     const since = new Date(Date.now() - 7 * 24 * 3600 * 1000);
-    const [securityEvents, apiKeys, blacklisted] = await Promise.all([
+    const now = new Date();
+    const [securityEvents, apiKeys, blacklisted, keysTotal, keysActive] = await Promise.all([
       prisma.auditLog.findMany({
         where: { createdAt: { gte: since }, action: { in: [
           "MFA_ENABLED", "MFA_DISABLED", "MFA_VERIFY_FAILED", "MFA_BACKUP_CODE_USED", "MFA_BACKUP_CODES_REGENERATED",
@@ -148,6 +149,9 @@ router.get("/security", async (req, res, next) => {
         orderBy: { createdAt: "desc" }, take: 200,
       }).catch(() => []),
       prisma.user.count({ where: { isBlacklisted: true } }).catch(() => 0),
+      // Броят е по всички ключове, не по показаните 200; изтекъл ключ не е активен.
+      prisma.apiKey.count().catch(() => 0),
+      prisma.apiKey.count({ where: { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } }).catch(() => 0),
     ]);
 
     res.json({
@@ -159,7 +163,7 @@ router.get("/security", async (req, res, next) => {
       }),
       sessions: { total: totalSessions },
       bruteForce: bruteForceSnapshot(),
-      apiKeys: { active: apiKeys.filter((k) => !k.revokedAt).length, revoked: apiKeys.filter((k) => !!k.revokedAt).length, items: apiKeys },
+      apiKeys: { active: keysActive, revoked: keysTotal - keysActive, items: apiKeys },
       blacklisted,
       // DSR_ERASED носи бележката запечатана (enc1:…) — таблото я получава отворена; стар открит ред — непроменен.
       events: securityEvents.map((e) => ({ ...e, metadata: openAuditMetadata(e.action, e.metadata) })),
@@ -173,7 +177,7 @@ router.post("/security/unblock", requireMainOwner, stepUp, async (req, res, next
   if (!parsed.success) return res.status(400).json({ error: "scope and key are required" });
   try {
     const result = await bruteForceUnblock(parsed.data.scope, parsed.data.key);
-    await writeAudit({ actorId: req.user.id, action: "SECURITY_UNBLOCK", targetId: parsed.data.scope, metadata: { key: parsed.data.key, ...result } });
+    await writeAudit({ actorId: req.user.id, action: "SECURITY_UNBLOCK", targetId: parsed.data.scope, metadata: { key: keyLabel(parsed.data.key), ...result } });
     res.json({ ok: true, ...result });
   } catch (err) { next(err); }
 });
@@ -203,8 +207,11 @@ router.post("/users/:userId/mfa/reset", requireMainOwner, stepUp, async (req, re
   try {
     const user = await prisma.user.findUnique({ where: { id: id.data }, select: { id: true, username: true, globalRole: true, mfaEnabledAt: true } });
     if (!user) return res.status(404).json({ error: "User not found" });
-    await prisma.user.update({ where: { id: user.id }, data: { mfaSecret: null, mfaEnabledAt: null, mfaBackupCodes: null, mfaLastUsedStep: null } });
-    const sessions = await prisma.$executeRaw`DELETE FROM express_sessions WHERE sess->>'userId' = ${user.id}`.catch(() => 0);
+    // Двете заедно или никое: нулиран фактор с жива сесия оставя влезлия вътре без втори фактор.
+    const [, sessions] = await prisma.$transaction([
+      prisma.user.update({ where: { id: user.id }, data: { mfaSecret: null, mfaEnabledAt: null, mfaBackupCodes: null, mfaLastUsedStep: null } }),
+      prisma.$executeRaw`DELETE FROM express_sessions WHERE sess->>'userId' = ${user.id}`,
+    ]);
     await writeAudit({ actorId: req.user.id, action: "MFA_RESET_BY_ADMIN", targetId: user.id, metadata: { reason: body.data.reason, hadMfa: !!user.mfaEnabledAt, sessionsRevoked: Number(sessions) || 0, ip: req.ip } });
     alertOwner(ALERT_KINDS.MFA_RESET_BY_ADMIN, "Second factor reset by an admin",
       `${req.user.username} reset TOTP for ${user.username} (${user.id}, ${user.globalRole}). Reason: ${body.data.reason}. Their sessions were revoked.`).catch(() => {});
