@@ -748,6 +748,44 @@ const MAP: Record<string, Illustration[]> = {
   "z-sluham-cherkva": [{ src: "/kak-da/bezopasnost-cherkovni-pesni.webp", alt: "Резултати в YouTube за „църковни песнопения“ с хор от манастир" }],
   "z-virtualni-obikolki": [{ src: "/kak-da/bezopasnost-virtualna-obikolka.webp", alt: "Страница с виртуална обиколка на музей със стрелки за разглеждане на залите" }],
   "zlatni-pravila-bezopasnost": [{ src: "/kak-da/bezopasnost-zlatni-pravila.webp", alt: "Бележка в телефона със златните правила за безопасност — какво никога да не правите" }],
+  // ── Изкуствен интелект (AI) — уроците на /ai (gen-ai.js) ──
+  "ai-falshivi-videa-lekari": [
+    { src: "/kak-da/ai-falshivo-video.webp", alt: "Платена реклама във Facebook с видео на лекар, която обещава чудо и бърза: предупреждение да не се поръчва, а да се пита в аптеката" },
+  ],
+  "ai-semeyna-duma": [
+    { src: "/kak-da/ai-tayna-duma.webp", alt: "Обаждане от непознат номер, което иска пари: попитайте за тайната дума и ако не я знаят, затворете" },
+  ],
+  "ai-kakvo-ne-se-pishe": [
+    { src: "/kak-da/ai-lichni-danni.webp", alt: "Разговор с AI помощник: въпрос без лични данни е наред, а име, ЕГН и номер на карта се изтриват преди изпращане" },
+  ],
+  "ai-parvi-razgovor": [
+    { src: "/kak-da/ai-parvi-razgovor.webp", alt: "Начален екран на Gemini с подчертан микрофон до полето за въпрос" },
+  ],
+  "ai-proveri-otgovora": [
+    { src: "/kak-da/ai-proveri-otgovora.webp", alt: "AI помощник дава телефон на банка: предупреждение да не се звъни, а номерът да се вземе от гърба на картата" },
+  ],
+  "ai-obyasni-pismo": [
+    { src: "/kak-da/ai-dobavi-snimka.webp", alt: "Меню „Добавяне на файлове“ в Gemini с подчертана „Камера“" },
+    { src: "/kak-da/ai-obyasni-pismo.webp", alt: "Снимка на писмо със закрито име и обяснение с прости думи: колко се дължи и до коя дата" },
+  ],
+  "ai-izmama-li-e": [
+    { src: "/kak-da/ai-izmama-li-e.webp", alt: "AI помощник обяснява защо съобщение за задържана пратка прилича на измама" },
+  ],
+  "ai-napishi-vmesto-men": [
+    { src: "/kak-da/ai-napishi-molba.webp", alt: "Готова молба до общината за улична лампа с подчертан бутон за копиране" },
+  ],
+  "ai-vaprosi-za-lekarya": [
+    { src: "/kak-da/ai-vaprosi-lekar.webp", alt: "Пет въпроса към лекаря за високо кръвно и предупреждение при болка в гърдите да се звъни на 112" },
+  ],
+  "ai-snimay-i-pitay": [
+    { src: "/kak-da/ai-snimay-i-pitay.webp", alt: "Снимка на лалета и отговор как се поливат, с предупреждение никога да не се пита така за гъби и хапчета" },
+  ],
+  "ai-stara-snimka": [
+    { src: "/kak-da/ai-stara-snimka.webp", alt: "Стара снимка на селска къща преди и след изчистване на драскотините" },
+  ],
+  "ai-retsepta-gradina-patuvane": [
+    { src: "/kak-da/ai-retsepta.webp", alt: "Рецепта за картофи със сирене и яйца, предложена от AI помощник" },
+  ],
 };
 
 export function getIllustrations(slug: string): Illustration[] {

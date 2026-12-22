@@ -104,9 +104,9 @@ export default function SourcesPage() {
           <h2 id="marki">{TOC.marki}</h2>
           <p>
             В илюстрациите има знаци на приложения, за да е ясно за кое приложение става дума. Те са
-            търговски марки на собствениците си: Google, Gmail, Chrome, Google Карти и YouTube — на
-            Google LLC; WhatsApp, Facebook и Messenger — на Meta Platforms, Inc.; Viber — на Rakuten
-            Viber; Spotify — на Spotify AB. <strong>Сайтът не е свързан с тези компании и не е одобрен от
+            търговски марки на собствениците си: Google, Gmail, Chrome, Gemini, Google Карти и YouTube —
+            на Google LLC; WhatsApp, Facebook и Messenger — на Meta Platforms, Inc.; Viber — на Rakuten
+            Viber; Spotify — на Spotify AB; ChatGPT — на OpenAI; BgGPT — на INSAIT. <strong>Сайтът не е свързан с тези компании и не е одобрен от
             тях.</strong> Екраните на приложенията са опростени рисунки, направени от нас за
             обучение, а не официални снимки на екрана.
           </p>

@@ -28,6 +28,8 @@ import { prevNext, relatedGuides } from "@/lib/related";
 import { GuideCard } from "../_components/GuideList";
 import { Linkified, LocalNote } from "../_components/LocalNote";
 import { SECTION } from "@/lib/section-names";
+import { isAiTopic, splitPrompts } from "@/lib/ai-guides";
+import { PromptList } from "@/components/PromptList";
 
 export const dynamic = "force-dynamic";
 
@@ -97,7 +99,11 @@ export default async function FaqPage({
     .filter((l) => l.url);
   const tags = parseTags(faq.tags);
   const split = splitLead(faq.answer);
-  const restMd = split ? split.rest : faq.answer;
+  // Урок за AI: цитатите („> …“) са готови изречения — показват се отделно, с „Копирайте“.
+  const ai = isAiTopic(faq.category);
+  const { body: restMd, prompts, label: promptLabel } = ai
+    ? splitPrompts(split ? split.rest : faq.answer)
+    : { body: split ? split.rest : faq.answer, label: "", prompts: [] };
   const localNote = faq.localNote.trim();
   const reviewed = faq.reviewedAt;
   // reviewedAt е стенно време от админа (datetime-local) — показва се както е въведено.
@@ -189,6 +195,8 @@ export default async function FaqPage({
               <Prose html={renderMarkdown(restMd)} />
             </div>
           )}
+
+          {prompts.length > 0 && <PromptList prompts={prompts} label={promptLabel} className="mt-10" />}
 
           {/* Стъпките са главното; снимката на телефона само ги пояснява — на
               компютър е вдясно от тях, на телефон след тях. */}
