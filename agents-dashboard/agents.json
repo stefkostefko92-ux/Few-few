@@ -1355,7 +1355,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 948
+        "lessons": 949
       },
       "evolution": [
         {
@@ -2257,9 +2257,20 @@
           "date": "2026-12-22",
           "event": "v89.8 — учене",
           "detail": "Научи: В SupremeDiscordBot отмяна в Stripe с платен остатък оставя plan=free, planSource=null … (+6 още)"
+        },
+        {
+          "version": "89.9.0",
+          "date": "2026-12-22",
+          "event": "v89.9 — учене",
+          "detail": "Научи: Интерактивна Prisma транзакция прави COMMIT при всяко нормално връщане, затова отказ чр…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-22",
+          "type": "learning",
+          "summary": "Научи: „Интерактивна Prisma транзакция прави COMMIT при всяко нормално връщане, затова отказ чр…\""
+        },
         {
           "date": "2026-12-22",
           "type": "learning",
