@@ -80,7 +80,7 @@ export function classifyPageRequest(req: PageRequest): ViewDecision {
 // ⚠ Нов публичен раздел → добави го тук (иначе се брои като „/other“).
 //   Пази го тестът src/lib/__tests__/directory-nav.test.ts.
 export const KNOWN_SECTIONS = new Set([
-  "biskvitki", "biznes", "danaci-srokove", "dezhurna-apteka", "dobrovolci",
+  "ai", "biskvitki", "biznes", "danaci-srokove", "dezhurna-apteka", "dobrovolci",
   "dostapnost", "evroto", "galeriya", "grada", "grafik-smetosabirane", "imen-den",
   "instaliraj", "istoriya", "iztochnici", "izmami", "izvestiya", "kak-da", "kak-da-polzvam-sayta", "kontakti",
   "novini", "obyavi", "pechat", "pomeni", "pomoshti", "poveritelnost", "pravila",
