@@ -24,7 +24,7 @@ import {
   righeForm,
   TROVATO,
 } from '../src/interventi/lavori.js';
-import { FONDO_PAGINA, fineFoglio, renderInterventoPdf } from '../src/interventi/pdf.js';
+import { misuraFoglio, renderInterventoPdf } from '../src/interventi/pdf.js';
 import { numeroModulo, type InterventoFull } from '../src/interventi/service.js';
 import {
   improntaContenuto,
@@ -553,26 +553,50 @@ function fullest(): InterventoFull {
 
 describe('the report PDF', { skip: !fontsHere && 'DejaVu fonts are not installed here' }, () => {
   const options = { t, fmt: viewHelpers('it'), fontDir, logo: null };
+  /** The full report with the texts of an ordinary one. */
+  const ordinario = () => ({
+    ...fullest(),
+    tecnici: 'Mario Rossi, Luca Verdi',
+    indirizzo: 'Via Roma 12',
+    citta: 'Milano',
+    segnalazione: 'La porta al piano 3 non chiude.',
+    note: null,
+    firmaTecnicoNome: 'Mario Rossi',
+    firmaClienteNome: 'Anna Bianchi',
+    azienda: { ...fullest().azienda, name: 'Ascensori Rossi' },
+    confermatoBy: { name: 'Mario Rossi' },
+  });
 
-  it('is one A4 page even when every row and text is full', async () => {
+  // Until 22 December 2026 it was always one page and cut the long texts with "…": the client signed more than
+  // the PDF said. Now nothing is cut (tests/pdf-testo-intero.test.ts) and what does not fit goes on.
+  it('goes on to a next A4 page when every row and text is full', async () => {
     const row = fullest();
-    const misura = fineFoglio(row, options);
-    assert.ok(misura.fine <= FONDO_PAGINA, JSON.stringify(misura));
     const bytes = await renderInterventoPdf(row, options);
     // Confirmed documents are archival: PDF/A-2b (owner, 12 November 2026 — point D6).
     await assertPdfA2b(bytes);
     const doc = await PDFDocument.load(bytes);
-    assert.equal(doc.getPageCount(), 1);
-    assert.deepEqual(doc.getPage(0).getSize(), { width: 595.28, height: 841.89 });
+    assert.ok(doc.getPageCount() > 1 && doc.getPageCount() <= 6, `${doc.getPageCount()}`);
+    for (const page of doc.getPages())
+      assert.deepEqual(page.getSize(), { width: 595.28, height: 841.89 });
     assert.equal(doc.getTitle(), 'Rapporto di intervento n. 999999');
+  });
+
+  it('makes the text smaller to keep a report of many ordinary rows on one page', () => {
+    const lavori = Array.from({ length: MAX_LAVORI }, (_, i) => ({
+      parte: PARTI[i % PARTI.length],
+      azione: AZIONI[i % AZIONI.length],
+      descrizione: `Controllo e registrazione del componente ${i + 1}, pulizia e prova di marcia`,
+      quantita: '1',
+    }));
+    const row = { ...ordinario(), lavori } as unknown as InterventoFull;
+    const misura = misuraFoglio(row, options);
+    assert.equal(misura.pagine, 1);
+    assert.ok(misura.corpo < 8.5, `${misura.corpo}`);
   });
 
   it('keeps the usual size for an ordinary report', () => {
     const row = {
-      ...fullest(),
-      indirizzo: 'Via Roma 12',
-      segnalazione: 'La porta al piano 3 non chiude.',
-      note: null,
+      ...ordinario(),
       lavori: [
         {
           parte: 'portePiano',
@@ -583,11 +607,11 @@ describe('the report PDF', { skip: !fontsHere && 'DejaVu fonts are not installed
         { parte: 'cabina', azione: 'sostituzione', descrizione: 'Pattini', quantita: '4' },
       ],
     } as unknown as InterventoFull;
-    assert.deepEqual(fineFoglio(row, options).corpo, 8.5);
+    assert.deepEqual(misuraFoglio(row, options), { corpo: 8.5, pagine: 1 });
   });
 
   it('says so when no work was written', async () => {
-    const row = { ...fullest(), lavori: [] } as unknown as InterventoFull;
+    const row = { ...ordinario(), lavori: [] } as unknown as InterventoFull;
     const bytes = await renderInterventoPdf(row, options);
     assert.equal((await PDFDocument.load(bytes)).getPageCount(), 1);
   });

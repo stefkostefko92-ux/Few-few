@@ -2,7 +2,15 @@ import PDFDocument from 'pdfkit';
 import type { ViewHelpers } from '../http/view.js';
 import type { Translator } from '../i18n.js';
 import { firmaSalvata } from '../interventi/firma.js';
-import { drawFirma, inRighe, INK, MUTED, unaRiga } from '../interventi/pdf-parti.js';
+import {
+  altezzaFirme,
+  drawFirme,
+  INK,
+  MUTED,
+  nomeAzienda,
+  scorri,
+  unaRiga,
+} from '../interventi/pdf-parti.js';
 import { fontsOf } from '../interventi/pdf.js';
 import { improntaLeggibile } from '../interventi/sigillo.js';
 import { OPZIONI_PDFA } from '../legale/pdfa.js';
@@ -13,8 +21,8 @@ import { documentiSalvati, DOCUMENTI, PARTI_VERBALE, partiSalvate } from './voci
  * PDF-ът на „Verbale di chiusura cantiere“ (30 ноември 2026, наш облик — като „Rapporto di intervento“ и „Buono di
  * lavoro“): горе логото на фирмата, вдясно заглавието, копието („Copia azienda“ / „Copia installatore“) и денят;
  * „Cantiere“, частите на уредбата с докъде са предадени и бележката, предадените документи, изходът и резервите,
- * двата подписа (за изпълняващата фирма и за комитента), под тях — кога е потвърден и отпечатъкът. Обичайният
- * протокол е една страница; по-дълъг продължава на следваща, долу на всяка — копието и „Pagina n di N“.
+ * двата подписа (за изпълняващата фирма и за комитента), под тях — кога е потвърден и отпечатъкът. Написаното не
+ * се съкращава. Обичайният протокол е една страница; по-дълъг продължава на следваща, долу на всяка — копието и „Pagina n di N“.
  * PDF/A-2b, DejaVu Sans вграден.
  */
 
@@ -35,6 +43,8 @@ const W = PAGE.width - M * 2;
 const FONDO = PAGE.height - M - 14;
 const FS = 9;
 const GRIGIO = '#c4c4c4';
+/** Толкова от дълга стойност (резервите) стои с надписа си, преди да продължи на следващата страница. */
+const VOCE_MIN = 60;
 
 function nuovoDoc(options: VerbalePdfOptions, azienda: string): PDFKit.PDFDocument {
   const fonts = fontsOf(options.fontDir);
@@ -91,25 +101,20 @@ class Pagina {
     this.y += 5;
   }
 
-  /** „Надпис — стойност“ на целия ред; стойността в най-много `righe` реда. */
-  voce(etichetta: string, valore: string | null, eW: number, righe = 1): void {
+  /** „Надпис — стойност“ на целия ред; стойността — цяла, а много дългата продължава на следващата страница. */
+  voce(etichetta: string, valore: string | null, eW: number): void {
     const { doc } = this;
+    const testo = valore || '—';
     doc.font('Sans-Bold').fontSize(FS);
-    const testo =
-      righe === 1
-        ? unaRiga(doc, valore || '—', W - eW)
-        : inRighe(doc, valore || '—', W - eW, righe);
-    const h = Math.max(doc.heightOfString(testo, { width: W - eW }), FS + 2) + 3;
-    this.spazio(h);
+    const h = doc.heightOfString(testo, { width: W - eW });
+    this.spazio(Math.min(h, VOCE_MIN) + 3);
     doc
       .font('Sans')
       .fillColor(MUTED)
       .text(unaRiga(doc, etichetta, eW - 6), M, this.y, { lineBreak: false });
-    doc
-      .font('Sans-Bold')
-      .fillColor(INK)
-      .text(testo, M + eW, this.y, { width: W - eW });
-    this.y += h;
+    doc.font('Sans-Bold');
+    const fine = scorri(doc, testo, M + eW, this.y, W - eW, { sopra: M, fondo: FONDO });
+    this.y = fine + Math.max(0, FS + 2 - h) + 3;
   }
 }
 
@@ -119,12 +124,7 @@ function disegna(doc: PDFKit.PDFDocument, row: VerbaleFull, options: VerbalePdfO
 
   // Горе: логото (без лого — името на фирмата) вляво; заглавието, копието и денят вдясно.
   if (options.logo) doc.image(options.logo, M, M, { fit: [170, 44] });
-  else
-    doc
-      .font('Sans-Bold')
-      .fontSize(13)
-      .fillColor(INK)
-      .text(unaRiga(doc, row.azienda.name, 220), M, M + 4, { lineBreak: false });
+  else nomeAzienda(doc, row.azienda.name, M, M + 4, 220, 44);
   const destra = { width: 260, align: 'right' } as const;
   const xd = M + W - 260;
   doc.font('Sans-Bold').fontSize(14).fillColor(INK).text(t('verbali.titolo'), xd, M, destra);
@@ -144,7 +144,7 @@ function disegna(doc: PDFKit.PDFDocument, row: VerbaleFull, options: VerbalePdfO
   const c = (k: string) => t(`verbali.campo.${k}`);
   p.titolo(t('verbali.sezione.cantiere'), 60);
   const eC = 140;
-  p.voce(c('indirizzo'), row.indirizzo, eC, 2);
+  p.voce(c('indirizzo'), row.indirizzo, eC);
   p.voce(c('buono'), row.buono, eC);
 
   // Частите: таблица „Parte — Stato — Note“.
@@ -173,7 +173,7 @@ function disegna(doc: PDFKit.PDFDocument, row: VerbaleFull, options: VerbalePdfO
   for (const key of PARTI_VERBALE) {
     const v = parti[key];
     doc.font('Sans').fontSize(FS);
-    const nota = v?.n ? inRighe(doc, v.n, cols.nota - 4, 3) : '';
+    const nota = v?.n ?? '';
     const h = Math.max(FS + 8, nota ? doc.heightOfString(nota, { width: cols.nota - 4 }) + 8 : 0);
     if (p.y + h > FONDO) {
       doc.addPage();
@@ -206,21 +206,16 @@ function disegna(doc: PDFKit.PDFDocument, row: VerbaleFull, options: VerbalePdfO
   p.titolo(t('verbali.sezione.esito'), 50);
   const eE = 160;
   p.voce(c('esito'), row.esito ? t(`verbali.esito.${row.esito}`) : null, eE);
-  p.voce(c('riserve'), row.riserve, eE, 8);
+  p.voce(c('riserve'), row.riserve, eE);
 
   // Подписите — заедно, на една страница: за фирмата вляво, за комитента вдясно.
-  p.spazio(100);
-  p.y += 12;
   const firmaW = (W - 30) / 2;
   const firme = [
     [t('verbali.firma.tecnico'), row.firmaTecnicoNome, firmaSalvata(row.firmaTecnico)],
     [t('verbali.firma.supervisore'), row.firmaSupervisoreNome, firmaSalvata(row.firmaSupervisore)],
   ] as const;
-  let end = p.y;
-  firme.forEach(([label, nome, firma], i) => {
-    end = Math.max(end, drawFirma(doc, label, nome, firma, M + i * (firmaW + 30), p.y, firmaW));
-  });
-  p.y = end + 8;
+  p.spazio(36 + altezzaFirme(doc, firme, firmaW));
+  p.y = drawFirme(doc, firme, M, p.y + 12, firmaW, 30) + 8;
 
   // Кога е потвърден и отпечатъкът — по тях се сверява подписаното.
   if (row.confermatoAt) {
@@ -233,9 +228,10 @@ function disegna(doc: PDFKit.PDFDocument, row: VerbaleFull, options: VerbalePdfO
     ].filter(Boolean);
     doc.font('Sans').fontSize(6.5).fillColor(MUTED);
     for (const riga of sotto) {
-      p.spazio(9);
-      doc.text(unaRiga(doc, riga, W), M, p.y, { width: W, align: 'center', lineBreak: false });
-      p.y += 9;
+      const h = doc.heightOfString(riga, { width: W, align: 'center' });
+      p.spazio(h + 1.5);
+      doc.text(riga, M, p.y, { width: W, align: 'center' });
+      p.y += h + 1.5;
     }
   }
 
