@@ -1,146 +1,18 @@
-# ============================================================
-#  PANEV ASCENSORI — robots.txt
-#  https://panevascensori.it/
-#  Format: https://www.rfc-editor.org/rfc/rfc9309
-# ============================================================
+# Panev Ascensori — https://panevascensori.it/
+# RFC 9309. Обща група за търсачките и за AI отговорите: бот със своя група не чете тази.
 
-# ── Default: allow all crawling ──────────────────────────────
 User-agent: *
 Allow: /
-Disallow: /admin/
 Disallow: /api/
 
-# ── Search engines ───────────────────────────────────────────
-User-agent: Googlebot
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-
-User-agent: Googlebot-Image
-Allow: /img/
-Disallow: /admin/
-
-User-agent: Bingbot
-Allow: /
-Crawl-delay: 2
-Disallow: /admin/
-Disallow: /api/
-User-agent: Applebot
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-User-agent: Slurp
-Allow: /
-Crawl-delay: 3
-Disallow: /admin/
-Disallow: /api/
-
-User-agent: SeznamBot
-Allow: /
-Crawl-delay: 2
-Disallow: /admin/
-Disallow: /api/
-# ── AI crawlers / Answer engines ─────────────────────────────
-User-agent: GPTBot
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-
-User-agent: ChatGPT-User
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-User-agent: OAI-SearchBot
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-User-agent: anthropic-ai
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-
-User-agent: ClaudeBot
-Allow: /
-Crawl-delay: 2
-Disallow: /admin/
-Disallow: /api/
-User-agent: Claude-Web
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-User-agent: PerplexityBot
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-
-User-agent: Perplexity-User
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-
-User-agent: Claude-SearchBot
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-User-agent: Google-Extended
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-User-agent: Applebot-Extended
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-User-agent: YouBot
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-User-agent: CCBot
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-User-agent: cohere-ai
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-User-agent: Diffbot
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-User-agent: FacebookBot
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-User-agent: meta-externalagent
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-# ── SEO scrapers / crawlers with no search value ─────────────
+# SEO скрапери: не водят посетители
 User-agent: SemrushBot
-Disallow: /
-
 User-agent: AhrefsBot
-Disallow: /
-
 User-agent: MJ12bot
-Disallow: /
-
 User-agent: DotBot
-Disallow: /
-
 User-agent: BLEXBot
-Disallow: /
-
-User-agent: PetalBot
-Disallow: /
-
 User-agent: DataForSeoBot
-Disallow: /
-
-User-agent: SeekportBot
-Disallow: /
-
 User-agent: serpstatbot
 Disallow: /
 
-# ── Sitemap ──────────────────────────────────────────────────
 Sitemap: https://panevascensori.it/sitemap.xml

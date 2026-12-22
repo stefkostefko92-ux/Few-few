@@ -7,7 +7,7 @@ import { ArticleActions, PageHero, PageMeta, Prose, SectionHeader, StepList } fr
 import { ChevronRight, ExternalLink } from "@/components/icons";
 import { JsonLd } from "@/components/JsonLd";
 import { PrintSourceLine } from "@/components/PrintSourceLine";
-import { buildMetadata, faqPageLd, howToLd, webPageLd, canonical } from "@/lib/seo";
+import { guideDescription, buildMetadata, faqPageLd, howToLd, webPageLd, canonical } from "@/lib/seo";
 import { renderMarkdown, plainText } from "@/lib/markdown";
 import { isoDate } from "@/lib/format-date";
 import { STEP_LINKIFY } from "@/lib/linkify";
@@ -49,9 +49,10 @@ export async function generateMetadata({
   if (target) permanentRedirect(`/kak-da/${target}`);
   if (!faq) return buildMetadata({ title: "Не е намерено", noindex: true });
   const lead = splitLead(faq.answer)?.lead ?? faq.answer;
+  const steps = faq.steps.split("\n").map((s) => s.trim()).filter(Boolean);
   return buildMetadata({
     title: faq.seoTitle || faq.question,
-    description: faq.seoDescription || plainText(lead, 155),
+    description: faq.seoDescription || guideDescription(lead, steps),
     path: `/kak-da/${faq.slug}`,
     type: "article",
     keywords: [
@@ -147,6 +148,7 @@ export default async function FaqPage({
             name: faq.question,
             description: plainText(split?.lead ?? faq.answer, 160),
             path,
+            dateModified: isoDate(faq.updatedAt),
             ...(reviewed ? { lastReviewed: reviewedIso } : {}),
           }),
           steps.length > 0
@@ -155,6 +157,7 @@ export default async function FaqPage({
                 description: plainText(faq.answer, 200),
                 steps,
                 url: canonical(path),
+                images: illustrations.map((i) => canonical(i.src)),
                 ...(reviewed ? { reviewedAt: reviewedIso } : {}),
               })
             : faqPageLd([

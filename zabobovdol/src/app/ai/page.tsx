@@ -14,9 +14,9 @@ import { GuideList } from "@/app/kak-da/_components/GuideList";
 
 export const dynamic = "force-dynamic";
 
-const TITLE = "Изкуствен интелект (AI) на разбираем език — безплатни уроци";
+const TITLE = "Изкуствен интелект за начинаещи: 12 лесни урока";
 const DESCRIPTION =
-  "12 кратки урока за възрастни хора: как да се пазите от фалшиви видеа и гласове и как AI помощник като Gemini или ChatGPT обяснява писма, пише молби и помага всеки ден.";
+  "Как да говорите с AI помощник като Gemini или ChatGPT на български, какво никога да не му пишете и как да познаете фалшиво видео. За възрастни хора.";
 
 export const metadata: Metadata = buildMetadata({
   title: TITLE,
@@ -24,11 +24,11 @@ export const metadata: Metadata = buildMetadata({
   path: "/ai",
   keywords: [
     "изкуствен интелект за начинаещи",
+    "изкуствен интелект за възрастни",
+    "как да ползвам изкуствен интелект",
     "ChatGPT на български",
     "Gemini на български",
-    "уроци за AI",
-    "фалшиви видеа измама",
-    "Бобов дол",
+    "фалшиви видеа с лекари",
     "Carbon Stealth",
   ],
 });
