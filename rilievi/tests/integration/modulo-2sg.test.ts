@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
-import { type Browser, prisma, signedIn, startApp, stopApp } from './harness.js';
+import { type Browser, outbox, prisma, signedIn, startApp, stopApp } from './harness.js';
 
 before(startApp);
 after(stopApp);
@@ -52,6 +52,34 @@ describe('one 2SG order form (the owner, 19 December 2026)', () => {
       /data-when="operatore" data-when-also="sospensioni" data-when-values="si"[^>]*>[\s\S]{0,400}name="operatoreOrdine"/,
     );
     assert.match(form, /Vuoi compilare il modulo d&#39;ordine\?/);
+  });
+
+  // Review of 22 December 2026: the browser sends a new line as two characters, the limit counts one. The message
+  // was cut to 2000 before the lines were counted, and its end was lost without a word.
+  it('sends the whole message to the supplier, also of many lines at the limit; longer is refused', async () => {
+    const { browser } = await signedIn('TECNICO');
+    const id = await create(browser, { ...SURVEY, operatore: 'si', ...ORDINE, 'so-_': '1' });
+    const righe = [...Array.from({ length: 198 }, (_, i) => `riga ${100 + i}.`), 'la fine.'];
+    const messaggio = righe.join('\n');
+    const inviato = messaggio.replace(/\n/g, '\r\n');
+    assert.ok(messaggio.length <= 2000 && inviato.length > 2000);
+    const email = 'ordini-2sg@fornitore.example';
+    const invia = (testo: string) =>
+      browser.submit(`/schede/${id}/ordini/invia?modulo=ordine-2sg`, `/schede/${id}/ordini/invia`, {
+        modulo: 'ordine-2sg',
+        nome: 'Fornitore',
+        email,
+        messaggio: testo,
+      });
+    assert.equal((await invia(inviato)).status, 303);
+    const mail = outbox.filter((m) => m.to === email);
+    assert.equal(mail.length, 1);
+    assert.match(mail[0]!.text, /riga 100\.\s+riga 101\.[\s\S]*riga 297\.\s+la fine\./);
+    // Longer than the limit: the form comes back, nothing leaves short.
+    const lungo = await invia('x'.repeat(2001));
+    assert.equal(lungo.status, 422);
+    assert.ok(lungo.body.includes('x'.repeat(2001)), 'what was written comes back');
+    assert.equal(outbox.filter((m) => m.to === email).length, 1);
   });
 
   it('opens the sheet from the suspensions with "2SG": one PDF, the old addresses gone', async () => {
