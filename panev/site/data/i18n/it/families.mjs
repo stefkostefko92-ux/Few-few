@@ -16,7 +16,7 @@ export default {
     },
     famGuides: {
       title: 'Staffe guide ascensore: contrappeso SU, SD, SC + SG | Panev',
-      description: 'Staffe regolabili per le guide ascensore del contrappeso: supporti SU, SD e SC con staffa di giunzione SG, corsa 45–235 mm, acciaio zincato. Prezzi IVA esclusa.',
+      description: 'Staffe regolabili per le guide ascensore del contrappeso: supporti SU, SD e SC con staffa di giunzione SG, corsa 45–255 mm, acciaio zincato. Prezzi IVA esclusa.',
       keywords: ['staffe guide ascensore', 'staffe per guide ascensore', 'guide contrappeso ascensore', 'supporti guide contrappeso', 'staffe regolabili guide ascensore', 'fissaggio guide ascensore', 'staffa di giunzione SG', 'Panev Ascensori', 'Carbon Stealth'],
     },
     famSg: {
@@ -59,10 +59,10 @@ export default {
       crumb: 'Supporti per guide del contrappeso',
       kicker: 'Fissaggio guide del contrappeso · SU · SD · SC + SG',
       h1: 'Staffe guide ascensore per il contrappeso: supporti SU, SD e SC',
-      lead: 'Tre supporti regolabili per fissare e allineare le guide del contrappeso, sempre con la staffa di giunzione SG: SU universale, SD con base decentrata per murature irregolari e SC scorrevole per le corse più ampie. Corsa di estensione da 45 a 235 mm, aletta di sormonto 35 mm.',
+      lead: 'Tre supporti regolabili per fissare e allineare le guide del contrappeso, sempre con la staffa di giunzione SG: SU universale, SD con base decentrata per murature irregolari e SC scorrevole per le corse più ampie. Corsa di estensione da 45 a 255 mm; aletta di sormonto di 35 mm per SU e SD, da 18 a 50 mm per SC.',
       faqTitle: 'Supporti per guide del contrappeso: domande frequenti',
       faq: [
-        { q: 'Che differenza c’è tra i supporti SU, SD e SC?', a: 'SU è il supporto universale e SD quello con base decentrata, per una maggiore flessibilità di posizionamento su murature irregolari: entrambi in lamiera da 5 mm, corsa fino a 215 mm. SC è il supporto scorrevole, in lamiera da 4 mm, per le corse di estensione più ampie, fino a 235 mm.' },
+        { q: 'Che differenza c’è tra i supporti SU, SD e SC?', a: 'SU è il supporto universale e SD quello con base decentrata, per una maggiore flessibilità di posizionamento su murature irregolari: entrambi in lamiera da 5 mm, corsa fino a 215 mm. SC è il supporto scorrevole, in lamiera da 4 mm, per le corse di estensione più ampie, fino a 255 mm.' },
         { q: 'Che cosa si ordina per una configurazione?', a: 'Due codici: il supporto (SU, SD o SC) e la staffa di giunzione SG indicata per quella configurazione, ad esempio SU 220 160 con SG 80 150. Entrambi sono a listino con il proprio prezzo, IVA esclusa.' },
         { q: 'Come si allineano le guide del contrappeso?', a: 'Con il filo a piombo: si cala un filo per ogni guida, si mette la guida a piombo a 5 mm dal filo, si fa scorrere la staffa SG sul supporto SU fino al piede della guida e si blocca con due graffe N1. Prima del serraggio finale si controlla la verticalità con la livella. I 9 passi sono nel video di montaggio.' },
         { q: 'Vanno bene anche per le guide della cabina?', a: 'Il catalogo le prevede per le guide del contrappeso. Per altre applicazioni invia disegno e misure a info@panevascensori.it: le soluzioni speciali sono quotate su commessa.' },

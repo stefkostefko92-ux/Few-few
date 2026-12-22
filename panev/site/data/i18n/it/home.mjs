@@ -78,7 +78,7 @@ export default {
       {
         img: 'sc-80-220_sg-80-220',
         title: 'Supporti scorrevoli SC + SG',
-        body: 'Per le corse più ampie, fino a 235 mm, spessore 4 mm.',
+        body: 'Per le corse più ampie, fino a 255 mm, spessore 4 mm.',
       },
       {
         img: 'sg-80-190',
@@ -121,7 +121,7 @@ export default {
       },
     ],
     freeShipping: 'Spedizione gratuita in tutta Italia per ordini superiori a 500 € (IVA esclusa).',
-    b2b: 'Operatività esclusivamente B2B con partita IVA. Fattura elettronica via SdI.',
+    b2b: 'La vendita è riservata a operatori professionali con partita IVA (B2B). Fattura elettronica via SdI.',
     mailSubject: 'Ordine staffe — [azienda]',
     mailBody: 'Spett.le Panev Ascensori,\n\ndesideriamo ordinare i seguenti articoli:\n\n- CODICE — quantità — mano DX/SX (se prevista)\n\nDati aziendali (ragione sociale, P.IVA, indirizzo di consegna):\n\nCordiali saluti',
   },
@@ -150,7 +150,7 @@ export default {
       },
       {
         q: 'Quale serie devo scegliere?',
-        a: 'Per il fissaggio della porta di piano: serie A / B (sezioni 37 / 45 / 65 mm, regolazione ± 7° / ± 8°). Per le guide del contrappeso: supporti SU (universale), SD (decentrato) o SC (scorrevole) abbinati alla staffa di giunzione SG, con corsa 45 – 235 mm. Per misure fuori standard: soluzioni su disegno esecutivo, a preventivo.',
+        a: 'Per il fissaggio della porta di piano: serie A / B (sezioni 37 / 45 / 65 mm, regolazione ± 7° / ± 8°). Per le guide del contrappeso: supporti SU (universale), SD (decentrato) o SC (scorrevole) abbinati alla staffa di giunzione SG, con corsa 45 – 255 mm. Per misure fuori standard: soluzioni su disegno esecutivo, a preventivo.',
       },
       {
         q: 'Le staffe sono conformi alle normative e garantite?',

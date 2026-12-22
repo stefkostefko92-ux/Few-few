@@ -25,7 +25,7 @@
 panev/
 ├── server.js                 ← Express: static + clean URLs + /api/contact + admin
 ├── site/                     ← ИЗТОЧНИК на сайта (генераторът)
-│   ├── build.mjs             ← node site/build.mjs → 57 страници + sitemap + 404
+│   ├── build.mjs             ← node site/build.mjs → 60 страници + sitemap + 404
 │   ├── data/products.mjs     ← всички кодове/цени от каталога (истина)
 │   ├── data/i18n/{it,en,bg}.mjs
 │   └── templates/{layout,ld,pages,products,families,guides,videos,info,sitemap,regola}.mjs

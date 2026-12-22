@@ -13,14 +13,15 @@ Aggiornato: 2026-12-22
 - **Sede operativa:** Via Milano 7, Cornaredo (MI), Italia
 - **Email (ordini e preventivi):** info@panevascensori.it
 - **Telefono:** +39 379 296 9699
-- **Operatività:** esclusivamente B2B con partita IVA; fattura elettronica via SdI
+- **Vendita delle staffe:** solo a operatori professionali con partita IVA (B2B); fattura elettronica via SdI
+- **Servizi a Milano e provincia:** montaggio e manutenzione di ascensori e montacarichi, assistenza guasti 24 ore su 24
 
 ## Prodotti (listino 2027, prezzi IVA esclusa)
 
 - **Staffe porte di piano e soglia — serie A / B:** 5 sistemi (sezioni 37 / 45 / 65 mm), regolazione angolare ± 7° / ± 8°, spessore 4 – 5 mm, da 10,00 €
 - **Staffe guide ascensore per il contrappeso — supporto universale SU + staffa di giunzione SG:** 3 configurazioni, corsa di estensione 45 – 215 mm
 - **Supporto decentrato SD + SG:** 6 configurazioni per murature irregolari
-- **Supporto scorrevole SC + SG:** 8 configurazioni, corsa fino a 235 mm
+- **Supporto scorrevole SC + SG:** 8 configurazioni, corsa fino a 255 mm
 - **Staffe guida SG fisse:** larghezze 50 / 60 / 80 mm, lunghezze 130 – 220 mm, da 8,60 €
 - **Soluzioni speciali:** misure su disegno esecutivo e fissaggio a parete con braccio rigido, a preventivo
 - Tutte le staffe: acciaio UNI EN 10025 zincato, sistema ambidestro (DX / SX), conformi UNI EN 81, idonee al collaudo UNI 10411
@@ -38,7 +39,7 @@ Aggiornato: 2026-12-22
 - [Home](https://panevascensori.it/): il sistema brevettato di staffe per ascensori
 - [Listino prezzi staffe per ascensori 2027](https://panevascensori.it/prodotti): tutti i codici con i prezzi — [EN](https://panevascensori.it/en/products) · [BG](https://panevascensori.it/bg/produkti)
 - [Staffe per porte di piano e soglia ascensore, serie A / B](https://panevascensori.it/staffe-porte-di-piano): piastre A e staffe B, serie 37 / 45 / 65 mm, prezzi e FAQ — [EN](https://panevascensori.it/en/landing-door-brackets) · [BG](https://panevascensori.it/bg/planki-etazhni-vrati)
-- [Staffe guide ascensore per il contrappeso, SU · SD · SC + SG](https://panevascensori.it/supporti-guide-contrappeso): 17 configurazioni, corsa 45 – 235 mm, allineamento delle guide — [EN](https://panevascensori.it/en/counterweight-guide-rail-supports) · [BG](https://panevascensori.it/bg/opori-vodachi-protivotezhest)
+- [Staffe guide ascensore per il contrappeso, SU · SD · SC + SG](https://panevascensori.it/supporti-guide-contrappeso): 17 configurazioni, corsa 45 – 255 mm, allineamento delle guide — [EN](https://panevascensori.it/en/counterweight-guide-rail-supports) · [BG](https://panevascensori.it/bg/opori-vodachi-protivotezhest)
 - [Staffe guida SG ad L](https://panevascensori.it/staffe-guida-sg): 15 codici, larghezze 50 / 60 / 80 mm — [EN](https://panevascensori.it/en/sg-guide-brackets) · [BG](https://panevascensori.it/bg/planki-sg)
 - [Staffe ascensore su misura e fissaggio a parete](https://panevascensori.it/staffe-su-misura): SC 50 170, SG 225 50, SN, braccio rigido, a preventivo — [EN](https://panevascensori.it/en/custom-brackets) · [BG](https://panevascensori.it/bg/planki-po-poruchka)
 - [Catalogo 2027](https://panevascensori.it/catalogo): 72 pagine con viste 3D, disegni di montaggio e listino — [EN](https://panevascensori.it/en/catalogue) · [BG](https://panevascensori.it/bg/katalog)
@@ -57,6 +58,7 @@ Aggiornato: 2026-12-22
 ## Azienda e contatti
 
 - [Chi siamo](https://panevascensori.it/chi-siamo): chi progetta e produce le staffe, dove e come — [EN](https://panevascensori.it/en/about) · [BG](https://panevascensori.it/bg/za-nas)
+- [Manutenzione ascensori a Milano, montaggio e assistenza 24 ore su 24](https://panevascensori.it/manutenzione-ascensori-milano): che cosa facciamo, che cosa dire al telefono, ogni quanto si fa la manutenzione (DPR 162/1999), FAQ — [EN](https://panevascensori.it/en/lift-maintenance-milan) · [BG](https://panevascensori.it/bg/poddrazhka-asansyori-milano)
 - [Contatti e ordini](https://panevascensori.it/contatti): ordine via email, preventivi, dati aziendali — [EN](https://panevascensori.it/en/contacts) · [BG](https://panevascensori.it/bg/kontakti)
 - [Condizioni di vendita](https://panevascensori.it/condizioni) — [EN](https://panevascensori.it/en/terms) · [BG](https://panevascensori.it/bg/usloviya)
 - [Informativa privacy](https://panevascensori.it/privacy) — [EN](https://panevascensori.it/en/privacy) · [BG](https://panevascensori.it/bg/poveritelnost)

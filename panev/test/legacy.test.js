@@ -30,7 +30,6 @@ test('страница на Wix под /en/ с италиански адрес �
 });
 
 test('предишната карта се пази', () => {
-  assert.equal(legacyTarget('/servizi'), '/');
   assert.equal(legacyTarget('/termini.html'), '/condizioni');
   assert.equal(legacyTarget('/en'), '/en/');
 });
@@ -56,6 +55,13 @@ test('старата „Chi siamo“ (още е в индекса): /chi-siamo �
   assert.equal(legacyTarget('/en/about', SERIES), null);
 });
 
+test('старата страница с услугите води към новата за Милано', () => {
+  assert.equal(legacyTarget('/servizi', SERIES), '/manutenzione-ascensori-milano');
+  assert.equal(legacyTarget('/en/servizi', SERIES), '/en/lift-maintenance-milan');
+  assert.equal(legacyTarget('/bg/servizi/', SERIES), '/bg/poddrazhka-asansyori-milano');
+  assert.equal(legacyTarget('/manutenzione-ascensori-milano', SERIES), null);
+});
+
 test('всяка цел е реална страница на сайта (иначе 301 води в 404)', () => {
   const root = path.join(__dirname, '..');
   const exists = (u) => {
@@ -65,7 +71,7 @@ test('всяка цел е реална страница на сайта (ина
   };
   const samples = ['/product-page/a-37-170-2-sx', '/en/product-page/x', '/bg/product-page/x', '/en/lavora-con-noi', '/bg/faq',
     '/en/cookie', '/bg/cookie', '/en/termini', '/bg/termini', '/en/chi-siamo', '/bg/chi-siamo', '/cookie', '/termini',
-    '/en/brevetto', '/bg/brevetto'];
+    '/en/brevetto', '/bg/brevetto', '/servizi', '/en/servizi', '/bg/servizi'];
   for (const s of samples) {
     const t = legacyTarget(s, SERIES);
     assert.ok(t && exists(t), `${s} → ${t} трябва да съществува`);

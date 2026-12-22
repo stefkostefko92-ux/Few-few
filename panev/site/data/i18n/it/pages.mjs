@@ -26,7 +26,7 @@ export default {
   contactsPage: {
     kicker: 'Contatti & ordini',
     title: 'Ordina le staffe per ascensori via email o chiedi un preventivo',
-    lead: 'Operatività esclusivamente B2B con partita IVA. Rispondiamo nei giorni lavorativi, dal lunedì al venerdì.',
+    lead: 'La vendita è riservata a operatori professionali con partita IVA (B2B). Rispondiamo nei giorni lavorativi, dal lunedì al venerdì.',
     orderEmailTitle: 'Ordine via email',
     orderEmailBody: 'Il canale d’ordine è l’email: indica codici, quantità e — dove prevista — la mano DX/SX. Ricevi conferma d’ordine con totale e tempi di consegna.',
     writeUs: 'Scrivi a',

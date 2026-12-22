@@ -1,4 +1,5 @@
-// Italiano — Le due pagine informative: l’azienda (Chi siamo) e il glossario. I fatti sono quelli del catalogo
+// Italiano — Le pagine informative: l’azienda (Chi siamo), il glossario e i servizi a Milano (montaggio, manutenzione,
+// assistenza 24 ore: confermati dal titolare il 22/12/2026; gli obblighi di legge sono del DPR 162/1999). I fatti sono quelli del catalogo
 // (pag. 07, 09, 11, 12, 66), dei video di montaggio e di ../../products.mjs; fossa e testata sono i due termini
 // generali che il catalogo non spiega e che chi cerca «vano ascensore» incontra subito.
 
@@ -6,6 +7,7 @@ export default {
   infoSlugs: {
     about: 'chi-siamo.html',
     glossary: 'glossario-ascensore.html',
+    services: 'manutenzione-ascensori-milano.html',
   },
   infoMeta: {
     about: {
@@ -17,6 +19,11 @@ export default {
       title: 'Glossario ascensore: vano, soglia, contrappeso | Panev',
       description: 'Che cosa sono il vano ascensore, la fossa, la testata, la porta di piano, la soglia, il contrappeso e le sue guide: 20 termini spiegati in parole semplici.',
       keywords: ['vano ascensore cos’è', 'vano corsa ascensore', 'fossa ascensore', 'testata ascensore', 'porta di piano ascensore', 'soglia ascensore', 'contrappeso ascensore', 'glossario ascensore', 'Panev Ascensori', 'Carbon Stealth'],
+    },
+    services: {
+      title: 'Manutenzione ascensori Milano: assistenza 24 ore | Panev',
+      description: 'Montaggio e manutenzione di ascensori e montacarichi a Milano e provincia, con assistenza guasti 24 ore su 24. Panev Ascensori, tel. +39 379 296 9699.',
+      keywords: ['manutenzione ascensori Milano', 'assistenza ascensori Milano', 'installazione ascensori Milano', 'riparazione ascensori Milano', 'manutenzione montacarichi', 'manutenzione ascensore condominio', 'pronto intervento ascensori', 'Panev Ascensori', 'Carbon Stealth'],
     },
   },
   info: {
@@ -34,6 +41,7 @@ export default {
         ['Soluzione brevettata', 'Il fissaggio regolabile a giunto articolato è tutelato dal brevetto per Modello di Utilità N. 202023000002112 (UIBM).'],
         ['Prezzi pubblici', 'Il listino è online, IVA esclusa. Si vende solo a operatori professionali con partita IVA e si ordina via email.'],
         ['Consegna e garanzia', 'Consegna standard in circa 2 – 3 settimane lavorative, express in 1 settimana su richiesta. Garanzia 2 anni sui difetti di fabbricazione.'],
+        ['Montaggio e manutenzione', 'A Milano e provincia eseguiamo montaggio e manutenzione di ascensori e montacarichi, con assistenza guasti 24 ore su 24.'],
       ],
       familiesTitle: 'Che cosa produciamo',
       dataTitle: 'Dati aziendali',
@@ -90,6 +98,38 @@ export default {
         { q: 'A che cosa serve il contrappeso dell’ascensore?', a: 'Bilancia il peso della cabina muovendosi in senso opposto ad essa. Scorre lungo le proprie guide, fissate alle pareti del vano con staffe regolabili.' },
         { q: 'Che differenza c’è tra soglia di piano e soglia di cabina?', a: 'La soglia di piano è il profilo a pavimento della porta di piano, quella di cabina il profilo a pavimento della porta di cabina. Durante il montaggio si misura la distanza tra le due: nel video delle staffe Panev è di 25–32 mm.' },
         { q: 'Che cosa sono le staffe guide ascensore?', a: 'Sono i supporti metallici che fissano le guide alle pareti del vano. Quelle Panev per il contrappeso sono composte da un supporto (SU, SD o SC) e da una staffa di giunzione SG che scorre per regolare la distanza dal muro.' },
+      ],
+    },
+    services: {
+      crumb: 'Manutenzione ascensori Milano',
+      kicker: 'Servizi · Milano e provincia',
+      h1: 'Manutenzione ascensori a Milano, montaggio e assistenza 24 ore su 24',
+      lead: 'Panev Ascensori esegue montaggio e manutenzione di ascensori e montacarichi a Milano e provincia e risponde ai guasti 24 ore su 24. Per un guasto si chiama; per un montaggio o una manutenzione si può anche scrivere.',
+      call: 'Chiama',
+      write: 'Scrivi un’email',
+      mailSubject: 'Richiesta per un ascensore',
+      mailBody: 'Spett.le Panev Ascensori,\n\nscriviamo per: montaggio / manutenzione / guasto\n\nIndirizzo dell’impianto:\nAscensore o montacarichi, numero di fermate:\nChe cosa serve o che cosa è successo:\n\nNome e telefono:\n\nCordiali saluti',
+      listTitle: 'Che cosa facciamo',
+      // [ancora, nome, testo]
+      list: [
+        ['montaggio', 'Montaggio di ascensori e montacarichi', 'Il montaggio dell’impianto nel vano, dalle guide alle porte di piano. Le staffe per fissarle le produciamo noi, a Cornaredo.'],
+        ['manutenzione', 'Manutenzione periodica', 'Controllo di porte di piano, serrature, funi, catene e dispositivi di sicurezza, con pulizia e lubrificazione ordinarie, secondo le esigenze dell’impianto.'],
+        ['assistenza-24-ore', 'Assistenza guasti 24 ore su 24', 'L’ascensore è fermo o una porta non si chiude? Chiama a qualsiasi ora del giorno e della notte.'],
+      ],
+      callTitle: 'Che cosa dire quando chiami',
+      callSteps: ['L’indirizzo dell’impianto e, se ce n’è più di uno, quale ascensore.', 'Se c’è qualcuno in cabina.', 'Che cosa è successo e a quale piano è fermo l’ascensore.', 'Il numero di matricola, se lo trovi sulla targa in cabina.'],
+      emergency: 'C’è qualcuno bloccato in cabina? Deve premere il pulsante di allarme e aspettare i soccorsi. Se c’è pericolo, chiama subito il 112. Non forzare le porte.',
+      photosTitle: 'Dai cantieri',
+      photosLead: 'Porte di piano in montaggio: foto reali.',
+      source: 'Informazioni generali, non un parere legale. Fonte: DPR 162/1999, artt. 13 e 15.',
+      sourceLink: 'Testo su Normattiva',
+      faqTitle: 'Domande frequenti',
+      faq: [
+        { q: 'Ogni quanto si fa la manutenzione dell’ascensore?', a: 'Periodicamente, secondo le esigenze dell’impianto. Per i controlli principali la legge fissa un minimo: almeno ogni sei mesi per gli ascensori e almeno una volta l’anno per i montacarichi si verificano dispositivi di sicurezza, funi, catene, isolamento elettrico e messa a terra, e l’esito si annota nel libretto (DPR 162/1999, art. 15).' },
+        { q: 'A chi spetta la manutenzione dell’ascensore in condominio?', a: 'Al proprietario dello stabile o al suo legale rappresentante: in condominio, di norma, se ne occupa l’amministratore. La manutenzione va affidata a una persona con certificato di abilitazione o a una ditta specializzata (DPR 162/1999, art. 15).' },
+        { q: 'La manutenzione sostituisce la verifica ogni due anni?', a: 'No. La verifica periodica si fa ogni due anni e la esegue un soggetto diverso dal manutentore, per esempio l’ASL o un organismo notificato (DPR 162/1999, art. 13).' },
+        { q: 'Ascensore bloccato: che cosa fare?', a: 'Chi è in cabina preme il pulsante di allarme e aspetta, senza forzare le porte. Chi è fuori chiama la ditta di manutenzione, indicata di solito in cabina; se c’è pericolo, chiama il 112. La manovra di emergenza spetta al manutentore o a personale istruito.' },
+        { q: 'In quali zone lavorate?', a: 'Montaggio, manutenzione e assistenza si svolgono a Milano e provincia. Le staffe invece si spediscono in tutta Italia.' },
       ],
     },
   },

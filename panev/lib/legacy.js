@@ -14,22 +14,21 @@
 
 // Изрични съответствия (запазени от предишната карта в server.js).
 const LEGACY_REDIRECTS = new Map([
-  ['/servizi', '/'],
   ['/faq', '/contatti'], ['/carrello', '/prodotti'], ['/success', '/prodotti'],
   ['/cookie', '/privacy'], ['/termini', '/condizioni'], ['/en', '/en/'],
 ]);
 
 const LANG = {
-  it: { home: '/', products: '/prodotti', contacts: '/contatti', about: '/chi-siamo', privacy: '/privacy', terms: '/condizioni', patent: '/brevetto' },
-  en: { home: '/en/', products: '/en/products', contacts: '/en/contacts', about: '/en/about', privacy: '/en/privacy', terms: '/en/terms', patent: '/en/patent' },
-  bg: { home: '/bg/', products: '/bg/produkti', contacts: '/bg/kontakti', about: '/bg/za-nas', privacy: '/bg/poveritelnost', terms: '/bg/usloviya', patent: '/bg/patent' },
+  it: { home: '/', products: '/prodotti', contacts: '/contatti', about: '/chi-siamo', services: '/manutenzione-ascensori-milano', privacy: '/privacy', terms: '/condizioni', patent: '/brevetto' },
+  en: { home: '/en/', products: '/en/products', contacts: '/en/contacts', about: '/en/about', services: '/en/lift-maintenance-milan', privacy: '/en/privacy', terms: '/en/terms', patent: '/en/patent' },
+  bg: { home: '/bg/', products: '/bg/produkti', contacts: '/bg/kontakti', about: '/bg/za-nas', services: '/bg/poddrazhka-asansyori-milano', privacy: '/bg/poveritelnost', terms: '/bg/usloviya', patent: '/bg/patent' },
 };
 
 // Страниците на стария сайт по смисъл (без езиковия префикс) → вид страница в LANG.
 const OLD_PAGES = new Map([
   // Старият сайт имаше страници за патента и за фирмата: /brevetto и /chi-siamo вече са истински страници, а на
   // другите езици италианският адрес води към тях.
-  ['servizi', 'home'], ['chi-siamo', 'about'], ['brevetto', 'patent'], ['home', 'home'],
+  ['servizi', 'services'], ['chi-siamo', 'about'], ['brevetto', 'patent'], ['home', 'home'],
   ['faq', 'contacts'], ['lavora-con-noi', 'contacts'], ['contatti', 'contacts'], ['contact', 'contacts'],
   ['carrello', 'products'], ['cart-page', 'products'], ['shop', 'products'], ['negozio', 'products'],
   ['success', 'products'], ['thank-you-page', 'products'],

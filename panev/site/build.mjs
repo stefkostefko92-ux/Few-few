@@ -20,7 +20,7 @@ import { viewerPage } from './templates/viewer.mjs';
 import { familyPage, familyLd, FAMILY_KEYS } from './templates/families.mjs';
 import { patentPage, patentLd, wallsPage, wallsLd, GUIDE_KEYS, GUIDE_PARENTS } from './templates/guides.mjs';
 import { hubPage, hubLd, videoPage, videoLd, videoWebpage, ogPath, VIDEO_KEYS, VIDEO_PAGE_KEYS, VIDEO_PARENTS } from './templates/videos.mjs';
-import { aboutPage, aboutWebpage, glossaryPage, glossaryLd, glossaryWebpage, INFO_KEYS } from './templates/info.mjs';
+import { aboutPage, aboutWebpage, glossaryPage, glossaryLd, glossaryWebpage, servicesPage, servicesLd, servicesWebpage, INFO_KEYS } from './templates/info.mjs';
 import { sitemapXml } from './templates/sitemap.mjs';
 import { CATALOG_PDF } from './data/products.mjs';
 import { logoPicture } from './templates/asset.mjs';
@@ -56,9 +56,10 @@ const PAGES = [
   { key: 'howto', body: (t) => hubPage(t), ld: (t) => hubLd(t), css: [VIDEO_CSS], parents: VIDEO_PARENTS.howto },
   ...VIDEO_KEYS.map((key) => ({ key, active: 'howto', body: (t) => videoPage(t, key), ld: (t) => videoLd(t, key), webpage: (t) => videoWebpage(t, key),
     og: ogPath(key), css: [VIDEO_CSS], parents: VIDEO_PARENTS[key] })),
-  // Фирмата и речникът (templates/info.mjs): линковете към тях са във футъра.
+  // Фирмата, речникът и услугите в Милано (templates/info.mjs): линковете към тях са във футъра.
   { key: 'about', body: (t) => aboutPage(t), webpage: () => aboutWebpage(), css: [REGOLA_CSS] },
   { key: 'glossary', body: (t) => glossaryPage(t), ld: (t) => glossaryLd(t), webpage: (t) => glossaryWebpage(t) },
+  { key: 'services', body: (t) => servicesPage(t), ld: (t) => servicesLd(t), webpage: (t) => servicesWebpage(t), css: [REGOLA_CSS] },
 ];
 
 let written = 0;

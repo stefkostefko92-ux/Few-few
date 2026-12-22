@@ -196,6 +196,7 @@ ${orderDrawer(t)}
       <h2>${esc(f.companyTitle)}</h2>
       <ul>
         <li><a href="${pagePath(t, 'about')}">${esc(t.info.about.crumb)}</a></li>
+        <li><a href="${pagePath(t, 'services')}">${esc(t.info.services.crumb)}</a></li>
         <li>${esc(COMPANY.name)}</li>
         <li>${esc(COMPANY.legalSeat)}</li>
         <li>${esc(t.contactsPage.rows.operative)}: ${esc(COMPANY.operativeSeat)}</li>

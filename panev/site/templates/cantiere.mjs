@@ -15,6 +15,7 @@ export const PHOTOS = {
   famSg: ['guida-giunzione', 'vano-finito'],
   walls: ['porta-staffe', 'porta-soglia', 'porta-regolazione'],
   about: ['produzione', 'porta-regolazione', 'porta-pulita'],
+  services: ['porta-soglia', 'porta-staffe', 'porta-pulita'],
 };
 
 function photo(t, name, sizes) {
@@ -46,7 +47,7 @@ export function cantiereSection(t, key, { title, lead } = {}) {
     <div class="cantiere-grid cantiere-n${names.length}">
       ${names.map((n) => photo(t, n, sizes)).join('')}
     </div>${home ? `
-    <p class="sec-more"><a href="${pagePath(t, 'about')}">${esc(t.info.about.h1)}</a></p>` : ''}
+    <p class="sec-more"><a href="${pagePath(t, 'about')}">${esc(t.info.about.h1)}</a> · <a href="${pagePath(t, 'services')}">${esc(t.info.services.crumb)}</a></p>` : ''}
   </div>
 </section>`;
 }

@@ -104,7 +104,7 @@ export function contactsPage(t, locales) {
         <div class="spec-row"><dt>${esc(c.rows.vat)}</dt><dd>${esc(COMPANY.vat)}</dd></div>
         <div class="spec-row"><dt>REA</dt><dd>${esc(COMPANY.rea)} · ${esc(COMPANY.registry)}</dd></div>
       </dl>
-      <p class="sec-more"><a href="${pagePath(t, 'about')}">${esc(t.info.about.crumb)}</a></p>
+      <p class="sec-more"><a href="${pagePath(t, 'about')}">${esc(t.info.about.crumb)}</a> · <a href="${pagePath(t, 'services')}">${esc(t.info.services.h1)}</a></p>
 
       <h2 class="mt">${esc(c.shippingTitle)}</h2>
       <ul class="checklist">${ship}</ul>

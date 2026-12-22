@@ -26,7 +26,7 @@ export default {
   contactsPage: {
     kicker: 'Contacts & orders',
     title: 'Order lift brackets by email or request a quote',
-    lead: 'B2B only, VAT number required. We reply on working days, Monday to Friday.',
+    lead: 'Sales are reserved to professional operators with a VAT number (B2B). We reply on working days, Monday to Friday.',
     orderEmailTitle: 'Ordering by email',
     orderEmailBody: 'Email is the ordering channel: state codes, quantities and — where applicable — the DX/SX hand. You receive an order confirmation with total and delivery times.',
     writeUs: 'Write to',

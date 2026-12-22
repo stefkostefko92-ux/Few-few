@@ -78,7 +78,7 @@ export default {
       {
         img: 'sc-80-220_sg-80-220',
         title: 'SC sliding supports + SG',
-        body: 'For the widest ranges, up to 235 mm, 4 mm thickness.',
+        body: 'For the widest ranges, up to 255 mm, 4 mm thickness.',
       },
       {
         img: 'sg-80-190',
@@ -121,7 +121,7 @@ export default {
       },
     ],
     freeShipping: 'Free shipping across Italy for orders above € 500 (excl.',
-    b2b: 'VAT). B2B only, VAT number required. Electronic invoicing via SdI.',
+    b2b: 'VAT). Sales are reserved to professional operators with a VAT number (B2B). Electronic invoicing via SdI.',
     mailSubject: 'Bracket order — [company]',
     mailBody: 'Dear Panev Ascensori,\n\nwe would like to order the following items:\n\n- CODE — quantity — DX/SX hand (if applicable)\n\nCompany details (company name, VAT no., delivery address):\n\nKind regards',
   },
@@ -150,7 +150,7 @@ export default {
       },
       {
         q: 'Which series should I choose?',
-        a: 'For landing door fixing: A / B series (37 / 45 / 65 mm sections, ± 7° / ± 8° adjustment). For counterweight guide rails: SU (universal), SD (offset) or SC (sliding) supports paired with the SG joining bracket, 45 – 235 mm range. For non-standard sizes: solutions to shop drawing, quoted on request.',
+        a: 'For landing door fixing: A / B series (37 / 45 / 65 mm sections, ± 7° / ± 8° adjustment). For counterweight guide rails: SU (universal), SD (offset) or SC (sliding) supports paired with the SG joining bracket, 45 – 255 mm range. For non-standard sizes: solutions to shop drawing, quoted on request.',
       },
       {
         q: 'Are the brackets standard-compliant and under warranty?',

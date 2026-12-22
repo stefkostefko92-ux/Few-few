@@ -1,6 +1,6 @@
 'use strict';
 // Откриваемостта извън самите страници (SEO прегледът, 22.12.2026): robots.txt, разширенията на sitemap.xml за
-// снимки и видео, llms.txt и двете информационни страници (фирмата и речникът). Общият чеклист на всяка страница
+// снимки и видео, llms.txt и информационните страници (фирмата, речникът, услугите). Общият чеклист на всяка страница
 // е в test/seo.test.js.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -136,8 +136,32 @@ test('речникът: термините в JSON-LD са видимите, в�
   assert.deepEqual(counts, [20, 20, 20]);
 });
 
-test('двете страници се стигат от всяка страница (футърът)', () => {
-  const links = { '': ['/chi-siamo', '/glossario-ascensore'], '/en': ['/en/about', '/en/lift-glossary'], '/bg': ['/bg/za-nas', '/bg/rechnik-asansyor'] };
+test('услугите: само за Милано и провинцията, денонощна е само помощта, телефонът е този на фирмата', () => {
+  for (const p of ['/manutenzione-ascensori-milano', '/en/lift-maintenance-milan', '/bg/poddrazhka-asansyori-milano']) {
+    const html = read(fileOf(p));
+    const graph = graphOf(p);
+    const org = graph.find((n) => typesOf(n).includes('Organization'));
+    const services = graph.filter((n) => n['@type'] === 'Service');
+    assert.equal(services.length, 3, p);
+    for (const x of services) {
+      const id = x['@id'].split('#')[1];
+      const block = unescape((html.match(new RegExp(`<div id="${id}">[\\s\\S]*?</div>`)) || [''])[0]);
+      assert.ok(block.includes(x.name) && block.includes(x.description), `${p}#${id}: JSON-LD не е видимото`);
+      assert.equal(x.areaServed.name, 'Città metropolitana di Milano', p);
+      assert.deepEqual(x.provider, { '@id': org['@id'] }, p);
+    }
+    const always = services.filter((x) => x.hoursAvailable);
+    assert.equal(always.length, 1, p);
+    assert.equal(always[0].availableChannel.servicePhone.telephone, org.telephone, p);
+    assert.ok(html.includes(`href="tel:${org.telephone.replaceAll(' ', '')}"`), p);
+    assert.match(html, /\b112\b/, p);
+  }
+});
+
+test('трите страници се стигат от всяка страница (футърът)', () => {
+  const links = { '': ['/chi-siamo', '/glossario-ascensore', '/manutenzione-ascensori-milano'],
+    '/en': ['/en/about', '/en/lift-glossary', '/en/lift-maintenance-milan'],
+    '/bg': ['/bg/za-nas', '/bg/rechnik-asansyor', '/bg/poddrazhka-asansyori-milano'] };
   for (const loc of entries.map(locOf)) {
     const p = loc.slice(ORIGIN.length);
     if (p.endsWith('.pdf') || /(staffe-3d|brackets-3d|planki-3d)$/.test(p)) continue; // 3D страницата е отделен документ без футър

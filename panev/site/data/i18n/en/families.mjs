@@ -16,7 +16,7 @@ export default {
     },
     famGuides: {
       title: 'Elevator & lift guide rail brackets: counterweight | Panev',
-      description: 'Adjustable elevator and lift guide rail brackets for the counterweight: SU, SD and SC supports with SG joining bracket, 45–235 mm range. Prices excl. VAT.',
+      description: 'Adjustable elevator and lift guide rail brackets for the counterweight: SU, SD and SC supports with SG joining bracket, 45–255 mm range. Prices excl. VAT.',
       keywords: ['elevator guide rail brackets', 'lift guide rail brackets', 'counterweight guide rail bracket', 'adjustable guide rail bracket', 'elevator counterweight bracket', 'SU SD SC support', 'SG joining bracket', 'Panev Ascensori', 'Carbon Stealth'],
     },
     famSg: {
@@ -59,10 +59,10 @@ export default {
       crumb: 'Counterweight guide rail supports',
       kicker: 'Counterweight guide rail fixing · SU · SD · SC + SG',
       h1: 'Counterweight guide rail brackets for lifts and elevators: SU, SD, SC',
-      lead: 'Three adjustable supports to fix and align counterweight guide rails, always with the SG joining bracket: SU universal, SD with an offset base for irregular walls and SC sliding for the widest ranges. Extension range from 45 to 235 mm, 35 mm overlap flap.',
+      lead: 'Three adjustable supports to fix and align counterweight guide rails, always with the SG joining bracket: SU universal, SD with an offset base for irregular walls and SC sliding for the widest ranges. Extension range from 45 to 255 mm; the overlap tab is 35 mm on SU and SD, 18 to 50 mm on SC.',
       faqTitle: 'Counterweight guide rail supports: FAQ',
       faq: [
-        { q: 'What is the difference between SU, SD and SC supports?', a: 'SU is the universal support and SD the one with an offset base, for more freedom of positioning on irregular walls: both in 5 mm sheet, range up to 215 mm. SC is the sliding support, in 4 mm sheet, for the widest extension ranges, up to 235 mm.' },
+        { q: 'What is the difference between SU, SD and SC supports?', a: 'SU is the universal support and SD the one with an offset base, for more freedom of positioning on irregular walls: both in 5 mm sheet, range up to 215 mm. SC is the sliding support, in 4 mm sheet, for the widest extension ranges, up to 255 mm.' },
         { q: 'What do I order for one configuration?', a: 'Two codes: the support (SU, SD or SC) and the SG joining bracket listed for that configuration, for example SU 220 160 with SG 80 150. Both are on the price list with their own price, excl. VAT.' },
         { q: 'How are counterweight guide rails aligned?', a: 'With a plumb line: drop one line per rail, set the rail plumb at 5 mm from the line, slide the SG bracket along the SU support up to the foot of the rail and lock it with two N1 clips. Before the final tightening, check with a spirit level that the rail is vertical. The 9 steps are in the installation video.' },
         { q: 'Are they also suitable for car guide rails?', a: 'The catalogue specifies them for counterweight guide rails. For other applications send the drawing and the measurements to info@panevascensori.it: special solutions are quoted per job.' },
