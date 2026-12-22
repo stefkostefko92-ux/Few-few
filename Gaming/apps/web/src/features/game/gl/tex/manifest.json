@@ -11,14 +11,15 @@
   }
  },
  "felt": {
-  "key": "23699b335a4f4c63:512",
+  "key": "86568d759c67da9e:512",
   "size": 512,
   "tile": 1,
   "heightRange": 0.004293357138521969,
   "files": {
    "albedo": "felt_albedo.webp",
    "normal": "felt_normal.webp",
-   "orm": "felt_orm.webp"
+   "orm": "felt_orm.webp",
+   "lit": "felt_lit.webp"
   }
  },
  "walnut": {
@@ -63,6 +64,73 @@
    "albedo": "stone_albedo.webp",
    "normal": "stone_normal.webp",
    "orm": "stone_orm.webp"
+  }
+ },
+ "ebony": {
+  "key": "2942cadf90d2bbb7:1024",
+  "size": 1024,
+  "tile": 1,
+  "heightRange": 0.00017819453205447644,
+  "files": {
+   "albedo": "ebony_albedo.webp",
+   "normal": "ebony_normal.webp",
+   "orm": "ebony_orm.webp"
+  }
+ },
+ "ivory": {
+  "key": "86568d759c67da9e:512",
+  "size": 512,
+  "tile": 1,
+  "heightRange": 0.000058001063734991476,
+  "files": {
+   "albedo": "ivory_albedo.webp",
+   "normal": "ivory_normal.webp",
+   "orm": "ivory_orm.webp"
+  }
+ },
+ "leather": {
+  "key": "86568d759c67da9e:512",
+  "size": 512,
+  "tile": 1,
+  "heightRange": 0.00268895470071584,
+  "files": {
+   "albedo": "leather_albedo.webp",
+   "normal": "leather_normal.webp",
+   "orm": "leather_orm.webp"
+  }
+ },
+ "linen": {
+  "key": "86568d759c67da9e:512",
+  "size": 512,
+  "tile": 1,
+  "heightRange": 0.0007897062532720156,
+  "files": {
+   "albedo": "linen_albedo.webp",
+   "normal": "linen_normal.webp",
+   "orm": "linen_orm.webp",
+   "lit": "linen_lit.webp"
+  }
+ },
+ "maple": {
+  "key": "2942cadf90d2bbb7:1024",
+  "size": 1024,
+  "tile": 1,
+  "heightRange": 0.0002506097480363678,
+  "files": {
+   "albedo": "maple_albedo.webp",
+   "normal": "maple_normal.webp",
+   "orm": "maple_orm.webp"
+  }
+ },
+ "worsted": {
+  "key": "86568d759c67da9e:512",
+  "size": 512,
+  "tile": 1,
+  "heightRange": 0.0013441627961583436,
+  "files": {
+   "albedo": "worsted_albedo.webp",
+   "normal": "worsted_normal.webp",
+   "orm": "worsted_orm.webp"
   }
  }
 }
