@@ -38,7 +38,7 @@ function jobs() {
 
 const PORT = Number(process.env.RENDER_PORT || 8127);
 const server = serveDist(PORT);
-const browser = await chromium.launch({ headless: !process.env.DISPLAY, args: CHROMIUM_ARGS });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, headless: !process.env.DISPLAY, args: CHROMIUM_ARGS });
 const problems = [];
 try {
   // A small live view: the stills render at their own size and the idle view costs little.

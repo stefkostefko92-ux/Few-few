@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CATALOG, byId } from '../catalog.js';
-import { LOOKS, environmentMap, backdropNode, createStudio, aimKey, aimRoom } from './studio.js';
+import { LOOKS, environmentMap, backdropNode, createStudio, aimKey, aimRoom, nearRoom, nearEnvironment, seatRoom } from './studio.js';
 import { FINISHES, createMaterials, createHardware, createForged } from './materials.js';
 import { stage, viewDirection } from './stage.js';
 import { partnerOf } from './assembly.js';
@@ -48,12 +48,13 @@ export async function boot({ canvas, onReady, texBase = 'tex/' }) {
   let lookName = LOOKS[params.get('look')] ? params.get('look') : 'studio';
   let envTarget = null;
   const studio = createStudio(scene, LOOKS[lookName]);
+  studio.room = nearRoom();
   function setLook(name) {
     if (!LOOKS[name]) return;
     lookName = name;
     envTarget?.dispose();
     envTarget = environmentMap(renderer, LOOKS[name]);
-    scene.environment = envTarget.texture;
+    scene.environmentNode = nearEnvironment(envTarget.texture, studio.room);
     scene.backgroundNode = backdropNode(LOOKS[name]);
     studio.floor.material.backdrop = backdropNode(LOOKS[name]);
     studio.floor.material.strength.value = LOOKS[name].shadow;
@@ -67,7 +68,12 @@ export async function boot({ canvas, onReady, texBase = 'tex/' }) {
 
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, minDistance: 0.12, maxDistance: 3, maxPolarAngle: Math.PI * 0.5 - 0.02, autoRotateSpeed: 0.8 });
-  controls.addEventListener('change', wake);
+  // The lights turn with the camera while orbiting, as they do for the stills: left behind, they
+  // would leave the far side of the part nearly black.
+  controls.addEventListener('change', () => {
+    aimRoom(scene, camera.position.clone().sub(controls.target));
+    wake();
+  });
   const state = { item: CATALOG[0], hand: 'DX', mode: 'part', object: null, asm: null, box: new THREE.Box3(), radius: 0.2, azimuth: 0 };
 
   // Moves the assembly's adjustment (degrees for the door brackets, mm of reach for the guides).
@@ -100,6 +106,7 @@ export async function boot({ canvas, onReady, texBase = 'tex/' }) {
       controls.target.copy(target);
       controls.update();
     }
+    seatRoom(studio.room, state.box.getCenter(new THREE.Vector3()), state.radius);
     aimKey(studio.key, state.box.getCenter(new THREE.Vector3()), state.radius, state.azimuth);
     wake();
     return state;

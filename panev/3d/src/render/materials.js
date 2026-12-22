@@ -2,7 +2,8 @@
 // 1 the cut edges. UVs are flat-pattern millimetres, so the baked detail runs continuously over
 // the bends as it would on the real sheet. Finishes:
 //  · electro — bright zinc with a clear (blue) passivation: a thin film whose thickness varies in
-//    broad patches (baked), the laser-cut edges bare steel;
+//    broad patches (baked). Panev plates the brackets cold, after cutting and bending: the zinc
+//    covers the cut edges too, a touch duller over the laser's striations;
 //  · hotdip — dipped after cutting: duller, spangled grains, the edges coated too, no film play.
 // The fasteners are zinc-plated to match, with the same baked detail at a finer scale; the rail
 // clips' forged heads have their own pebbled grain (set `forged`, loaded with the first assembly).
@@ -11,7 +12,7 @@ import { uv, vec2, float, mix, texture, normalMap, materialColor, materialRoughn
 
 export const FINISHES = {
   electro: {
-    set: 'zinc', edgeSet: 'edge', color: 0xd2d7de, roughness: 0.3, iridescence: 0.12, film: [250, 330], edge: 0xa9afb7, edgeRough: 0.62,
+    set: 'zinc', edgeSet: 'edge', color: 0xd2d7de, roughness: 0.3, iridescence: 0.12, film: [250, 330], edge: 0xd0d5dc, edgeRough: 0.36,
     hw: { color: 0xd9dee6, roughness: 0.24, iridescence: 0.18, scale: 2.5 },
     forged: { color: 0xc9ced6, roughness: 0.38, iridescence: 0.12 },
   },
