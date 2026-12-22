@@ -5,6 +5,7 @@ export default {
   "error.blacklisted": "❌ Du wurdest von der Nutzung dieses Bots ausgeschlossen.",
   "error.formExpired": "❌ Dieses Formular ist nicht mehr aktiv. Bitte fang von vorne an.",
   "error.componentExpired": "❌ Diese Schaltfläche funktioniert nicht mehr — das zugehörige Panel wurde geändert oder entfernt. Bitten Sie einen Administrator, es neu zu posten.",
+  "error.menuInactive": "⌛ Dieses Menü ist nicht mehr aktiv. Falls du noch nicht fertig bist, fang auf dem Server von vorne an.",
   "error.ticketCreateFailed": "❌ Ticket konnte nicht geöffnet werden — unser Dienst ist vorübergehend nicht erreichbar. Bitte versuchen Sie es gleich erneut.",
   "error.categoryNotFound": "❌ Kategorie nicht gefunden.",
   "error.serviceUnavailable.title": "⚠️ Dienst vorübergehend nicht verfügbar",
@@ -12,6 +13,7 @@ export default {
   "error.serviceUnavailable.button": "Status prüfen",
 
   "ticket.opened": "✅ Dein Ticket wurde erstellt: {{channel}}",
+  "ticket.openedNoWelcome": "⚠️ Dein Ticket ist offen: {{channel}}, aber ich konnte dort nichts schreiben. Beschreibe dein Anliegen dort und bitte einen Admin, meine Rechte in der Ticket-Kategorie zu prüfen (View Channel, Send Messages, Embed Links).",
   "ticket.closedConfirm": "✅ Ticket geschlossen.",
   "ticket.claimedConfirm": "👋 Ticket übernommen von {{user}}",
   "ticket.claimStaffOnly": "❌ Nur Mitglieder des Support-Teams können Tickets übernehmen.",
@@ -39,6 +41,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Du hast dieses Formular bereits so oft eingereicht, wie erlaubt ist.",
   "form.alreadyActive": "⚠️ Du hast bereits eine laufende Formular-Sitzung. Bitte schließe sie zuerst ab.",
   "form.dmFailed": "❌ Ich konnte dir keine DM senden. Erlaube DMs von Servermitgliedern und versuch es erneut.",
+  "form.startFailed": "❌ Das Formular konnte nicht gestartet werden — der Fehler liegt bei uns, nicht an deinen DMs. Versuch es gleich noch einmal.",
   "form.noQuestions": "❌ Für dieses Formular sind keine Fragen konfiguriert.",
   "form.cancelled": "❌ Formular-Sitzung abgebrochen.",
   "form.timeout": "⏰ Die Formular-Sitzung ist abgelaufen. Bitte fang von vorne an.",
@@ -46,6 +49,7 @@ export default {
   "form.tooShort": "⚠️ Antwort zu kurz (mindestens {{min}} Zeichen). Versuch es erneut.",
   "form.tooLong": "⚠️ Antwort zu lang (maximal {{max}} Zeichen). Versuch es erneut.",
   "form.invalidFormat": "⚠️ {{reason}}",
+  "form.invalidFormatDefault": "Die Antwort entspricht nicht dem erwarteten Format. Versuch es erneut.",
   "form.questionTitle": "📋 {{form}} — Frage {{num}}/{{total}}",
   "form.requiredLabel": "*(Pflichtfeld)*",
   "form.optionalLabel": "*(optional — schreibe `skip` zum Überspringen)*",
@@ -53,6 +57,7 @@ export default {
   "form.submittedTitle": "✅ Formular abgeschickt!",
   "form.submittedBody": "Danke fürs Ausfüllen des Formulars. Deine Antworten wurden gespeichert.",
   "form.selectPlaceholder": "Option wählen...",
+  "form.useMenu": "👆 Bitte wähle aus dem Menü oben oder schreibe eine der Optionen genau so, wie sie dort steht.",
   "form.notAvailable": "❌ Dieses Formular ist nicht mehr verfügbar. Versuch es erneut.",
   "form.invalidAnswersModal": "❌ Einige Antworten entsprechen nicht dem erwarteten Format: **{{fields}}**. Drücke den Panel-Button und versuch es erneut.",
   "form.submitFailed": "❌ Beim Absenden des Formulars ist etwas schiefgelaufen. Versuch es erneut.",
@@ -74,6 +79,7 @@ export default {
 
 
   "premium.required": "❌ Diese Funktion erfordert Premium.",
+  "premium.grantFreeUntil": "Kostenloses White-label bis {{date}} — der Agency-Plan wurde beendet.",
 
 
   "welcome.title": "👋 Danke, dass du Supreme Bot hinzugefügt hast!",
@@ -473,7 +479,13 @@ export default {
   "tkt.unclaimedTitle": "🔓 Ticket freigegeben",
   "tkt.useButtonForForm": "❌ Dieses Panel benötigt ein Formular — öffne das Ticket mit der Schaltfläche des Panels.",
   "tkt.userAdded": "✅ {{user}} wurde zum Ticket hinzugefügt.",
+  "tkt.userAddedTitle": "👤 Mitglied hinzugefügt",
+  "tkt.userAddedBody": "{{user}} wurde zu diesem Ticket hinzugefügt.",
+  "tkt.userAddedBodyBy": "{{user}} wurde von {{by}} zu diesem Ticket hinzugefügt.",
   "tkt.userRemoved": "✅ {{user}} wurde aus dem Ticket entfernt.",
+  "tkt.userRemovedTitle": "👤 Mitglied entfernt",
+  "tkt.userRemovedBody": "{{user}} wurde aus diesem Ticket entfernt.",
+  "tkt.userRemovedBodyBy": "{{user}} wurde von {{by}} aus diesem Ticket entfernt.",
   "tkt.viewFullTranscript": "📜 Vollständiges Protokoll ansehen",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
   "giveaway.rolesRequired": "❌ Zum Mitmachen brauchst du diese Rollen: {{roles}}",
@@ -484,6 +496,7 @@ export default {
   "verify.noRolesGiven": "⚠️ Deine Antwort war richtig, aber es konnte dir keine Rolle gegeben werden. Wende dich an das Team.",
   "verify.logNoRoles": "⚠️ {{user}} hat die Verifizierung auf Panel **{{panel}}** bestanden, aber es konnte KEINE Rolle vergeben werden (Rolle über dem Bot, gefährliche Rechte oder fehlendes Manage Roles). Das Mitglied bleibt gesperrt.",
   "app.review.noPermission": "❌ Zum Prüfen von Bewerbungen brauchst du die Berechtigung „Server verwalten“ oder eine Bewerbungsmanager-Rolle.",
+  "app.review.checkFailed": "⚠️ Ich konnte deine Rechte gerade nicht prüfen. Bitte versuche es gleich noch einmal.",
   "app.review.discussExists": "💬 Der Diskussionskanal ist bereits offen: {{channel}}",
   "app.review.discussOpened": "✅ Diskussionskanal geöffnet: {{channel}}",
   "app.review.approveTitle": "Bewerbung annehmen",

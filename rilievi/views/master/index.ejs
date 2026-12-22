@@ -7,7 +7,7 @@
     tile('aziende', dati.aziende.attive, t('master.console.aziendeNota', { spente: dati.aziende.disattivate, senzaFirma: dati.aziende.senzaFirma }), '/aziende'),
     tile('utenti', dati.utenti.attivi, t('master.console.utentiNota', { attivi30: dati.utenti.attivi30, dueFattori: dati.utenti.dueFattori }), '/utenti'),
     tile('schede', dati.schede.totale, t('master.console.schedeNota', { ultimi30: dati.schede.ultimi30, cestino: dati.schede.cestino }), '/schede'),
-    tile('documenti', dati.documenti.interventi + dati.documenti.verbali + dati.documenti.cartelli, t('master.console.documentiNota', dati.documenti), '/interventi'),
+    tile('documenti', dati.documenti.interventi + dati.documenti.verbali + dati.documenti.prese + dati.documenti.cartelli, t('master.console.documentiNota', dati.documenti), '/interventi'),
     tile('calcoli', dati.calcoli.argano + dati.calcoli.limitatore, t('master.console.calcoliNota', { argano: dati.calcoli.argano, limitatore: dati.calcoli.limitatore, emissioni: dati.calcoli.emissioni30 }), '/calcolo-argano'),
     tile('richieste', dati.richieste, t('master.console.richiesteNota'), '/richieste'),
   ];

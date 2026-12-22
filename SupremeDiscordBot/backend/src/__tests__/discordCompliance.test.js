@@ -102,7 +102,10 @@ describe("Developer Terms §3(b)/§12(a) — white-label токените", () =
     const eula = read("frontend/src/pages/EulaPage.jsx");
     expect(eula).toContain("8.6 Service Provider relationship");
     expect(eula).toMatch(/Section 12\(a\)/);
-    expect(eula).toMatch(/deletes it and any related API Data within 30 days/);
+    // Срокът е на едно място — 8.4 (3.19.0, Д18.19); 8.6 сочи към него.
+    const flat = eula.replace(/\s+/g, " ");
+    expect(flat).toMatch(/deletes it as described in Section 8\.4\. Other API Data of your server is kept and deleted as described in Section 8 of the Privacy Policy/);
+    expect(flat).toMatch(/8\.4 Termination\..*?delete your bot token, together with the bot's name and avatar, from its live systems within 30 days after your White-label right ends/);
   });
 });
 
@@ -300,5 +303,43 @@ describe("документът е синхронизиран", () => {
     expect(doc).toContain("8563934450327");
     expect(doc).toMatch(/13\.09\.2026/);
     expect(doc).toContain("discordCompliance.test.js");
+  });
+});
+
+describe("3.18.0 — картата следва кода (К11, текст при покой, метла на белия токен)", () => {
+  const doc = () => read("docs/DISCORD_COMPLIANCE.md");
+
+  it("К11: картата сочи двата dmPurposes.js и всяка разрешена цел с получателя ѝ", () => {
+    const d = doc();
+    expect(d).toContain("backend/src/lib/dmPurposes.js");
+    expect(d).toContain("bot/src/utils/dmPurposes.js");
+    expect(d).toContain("К11");
+    const src = read("backend/src/lib/dmPurposes.js");
+    const purposes = [...src.matchAll(/^\s+([A-Z_]+): Object\.freeze\(\{ recipient: "([a-z_]+)" \}\)/gm)];
+    expect(purposes.length).toBeGreaterThanOrEqual(5);
+    for (const [, key, recipient] of purposes) {
+      expect(d, `цел ${key}`).toContain(key);
+      expect(d, `получател ${recipient}`).toContain(recipient);
+    }
+  });
+
+  it("§5(c): текстът на тикетите при покой (lib/textAtRest.js) е в картата", () => {
+    expect(existsSync(join(ROOT, "backend/src/lib/textAtRest.js"))).toBe(true);
+    expect(doc()).toContain("lib/textAtRest.js");
+  });
+
+  it("§3(b): 28-дневната метла на белия токен (jobs/whitelabelToken.js) е в картата", () => {
+    expect(existsSync(join(ROOT, "backend/src/jobs/whitelabelToken.js"))).toBe(true);
+    const d = doc();
+    expect(d).toContain("jobs/whitelabelToken.js");
+    expect(d).toMatch(/28[ -]днев/);
+  });
+
+  it("датата на Developer Policy е една и съща в картата и в монетизацията", () => {
+    for (const f of ["docs/DISCORD_COMPLIANCE.md", "docs/DISCORD_MONETIZATION.md"]) {
+      const d = read(f);
+      expect(d, f).toContain("June 6, 2024");
+      expect(d, f).not.toContain("11.09.2026");
+    }
   });
 });

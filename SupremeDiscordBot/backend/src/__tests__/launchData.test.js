@@ -42,7 +42,7 @@ describe("А1 — край на абонамент през Discord дава п�
     let row = {
       id: "g1", isPremium: true, plan: "premium", planSource: "discord",
       stripeSubscriptionId: null, discordEntitlementId: "ent1", discordSkuId: "sku_prem",
-      agencyId: null, agency: null, accessUntil: null, paidAccessEndedAt: null,
+      accessUntil: null, paidAccessEndedAt: null,
     };
     prismaMock.server.findUnique.mockImplementation(async () => ({ ...row }));
     prismaMock.server.update.mockImplementation(async ({ data }) => { row = { ...row, ...data }; return row; });

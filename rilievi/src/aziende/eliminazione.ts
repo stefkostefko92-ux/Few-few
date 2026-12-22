@@ -49,6 +49,7 @@ export async function eliminaAzienda(aziendaId: string, actorId: string | null):
       await tx.cartello.deleteMany({ where: { aziendaId } });
       await tx.intervento.deleteMany({ where: { aziendaId } });
       await tx.verbale.deleteMany({ where: { aziendaId } });
+      await tx.presaImpianto.deleteMany({ where: { aziendaId } });
       // „Buono di lavoro“ — подписите му падат с него (Cascade).
       await tx.buonoLavoro.deleteMany({ where: { aziendaId } });
       // Офертите (Restrict към фирмата) и ценоразписът (Cascade — изрично, за реда на изтриването).
@@ -76,13 +77,18 @@ export async function eliminaAzienda(aziendaId: string, actorId: string | null):
       // Който е потвърждавал или подписвал документи на ДРУГА фирма (бил е и там), остава като ред: печатът им
       // назовава кой е потвърдил и без него би паднал (одитът от 12 ноември 2026). Остава без фирма и спрян.
       const candidati = membri.map((m) => m.userId);
-      const [fogli, verbali, buoni] = await Promise.all([
+      const [fogli, verbali, prese, buoni] = await Promise.all([
         tx.intervento.findMany({
           where: { confermatoById: { in: candidati } },
           select: { confermatoById: true },
           distinct: ['confermatoById'],
         }),
         tx.verbale.findMany({
+          where: { confermatoById: { in: candidati } },
+          select: { confermatoById: true },
+          distinct: ['confermatoById'],
+        }),
+        tx.presaImpianto.findMany({
           where: { confermatoById: { in: candidati } },
           select: { confermatoById: true },
           distinct: ['confermatoById'],
@@ -98,6 +104,7 @@ export async function eliminaAzienda(aziendaId: string, actorId: string | null):
           [
             ...fogli.map((r) => r.confermatoById),
             ...verbali.map((r) => r.confermatoById),
+            ...prese.map((r) => r.confermatoById),
             ...buoni.map((r) => r.firmatoDaId),
           ].filter((id): id is string => id !== null),
         ),

@@ -49,7 +49,7 @@
           "auto-c-suite/legal.md — риск-първо + уговорка „не е правен съвет“",
           "sparq/compliance-orchestration.md — data-flow + DPIA артефакти, разделяне писач/одитор"
         ],
-        "lessons": 552
+        "lessons": 566
       },
       "evolution": [
         {
@@ -683,17 +683,39 @@
           "detail": "Научи: Делегиран рег. (ЕС) 2026/339 (16.02.2026, ОВ 29.4.2026) отменя Рег. 2022/30 (RED киберс… (+4 още)"
         },
         {
-          "version": "50.5.0",
-          "date": "2026-12-16",
-          "event": "v50.5 — учене",
-          "detail": "Научи: Когато „поискай друг документ“ връща статуса в началното състояние и пуска часовника на… (+1 още)"
+          "version": "50.7.0",
+          "date": "2026-12-17",
+          "event": "v50.7 — учене",
+          "detail": "Научи: Собствената informativa на Garante пази dati di navigazione до 7 дни със изключение „sa… (+3 още)"
+        },
+        {
+          "version": "51.3.0",
+          "date": "2026-12-18",
+          "event": "v51.3 — учене",
+          "detail": "Научи: Creator PLA 10.09.2026 §3.1 forbids for FiveM/RedM servers (1) real-money cash-out and … (+5 още)"
+        },
+        {
+          "version": "51.9.0",
+          "date": "2026-12-22",
+          "event": "v51.9 — учене",
+          "detail": "Научи: При изключена „История“ и при временни чатове Gemini пак пази разговорите към профила о… (+5 още)"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-16",
+          "date": "2026-12-22",
           "type": "learning",
-          "summary": "Научи: „Когато „поискай друг документ“ връща статуса в началното състояние и пуска часовника на…\" (+1 още) · 2 в карантина"
+          "summary": "Научи: „При изключена „История“ и при временни чатове Gemini пак пази разговорите към профила о…\" (+5 още) · 2 в карантина"
+        },
+        {
+          "date": "2026-12-18",
+          "type": "learning",
+          "summary": "Научи: „Creator PLA 10.09.2026 §3.1 forbids for FiveM/RedM servers (1) real-money cash-out and …\" (+5 още) · 1 в карантина"
+        },
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „Собствената informativa на Garante пази dati di navigazione до 7 дни със изключение „sa…\" (+3 още) · 2 в карантина"
         },
         {
           "date": "2026-12-11",
@@ -1322,7 +1344,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 933
+        "lessons": 953
       },
       "evolution": [
         {
@@ -2214,17 +2236,39 @@
           "detail": "Научи: .pr-review/616.diff е пълен (10 от 10 файла по .stat), но е 279KB заради дългите редове… (+2 още)"
         },
         {
-          "version": "88.3.0",
-          "date": "2026-12-16",
-          "event": "v88.3 — учене",
-          "detail": "Научи: В SupremeDiscordBot paidRetentionPatch тълкува archiveRetentionDays === 30 като \"подраз… (+18 още)"
+          "version": "89.1.0",
+          "date": "2026-12-17",
+          "event": "v89.1 — учене",
+          "detail": "Научи: В SupremeDiscordBot анонимизацията при изтриване по искане пише username \"[deleted-user… (+26 още)"
+        },
+        {
+          "version": "90.1.0",
+          "date": "2026-12-22",
+          "event": "v90.1 — учене",
+          "detail": "Научи: Анализ за експоненциален regex, който търси двусмислен цикъл в автомата, не вижда точно… (+9 още)"
+        },
+        {
+          "version": "90.3.0",
+          "date": "2026-12-22",
+          "event": "v90.3 — учене",
+          "detail": "Научи: Регекс за град в български адрес, който иска интервал след „гр.“, пропуска „гр.Дупница“… (+1 още)"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-16",
+          "date": "2026-12-22",
           "type": "learning",
-          "summary": "Научи: „В SupremeDiscordBot paidRetentionPatch тълкува archiveRetentionDays === 30 като \"подраз…\" (+18 още) · 1 в карантина"
+          "summary": "Научи: „Регекс за град в български адрес, който иска интервал след „гр.“, пропуска „гр.Дупница“…\" (+1 още)"
+        },
+        {
+          "date": "2026-12-22",
+          "type": "learning",
+          "summary": "Научи: „Анализ за експоненциален regex, който търси двусмислен цикъл в автомата, не вижда точно…\" (+9 още) · 4 в карантина"
+        },
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „В SupremeDiscordBot анонимизацията при изтриване по искане пише username \"[deleted-user…\" (+26 още) · 4 в карантина"
         },
         {
           "date": "2026-12-15",
@@ -4162,7 +4206,7 @@
           "wshobson/agents — структура и trigger-rich описания",
           "Наследява SEO/GEO/AEO проучването на Правния Разбирач"
         ],
-        "lessons": 272
+        "lessons": 274
       },
       "evolution": [
         {
@@ -4634,17 +4678,38 @@
           "detail": "Научи: Във vizitka `og:type` идва от `pageMeta.type` (head.ejs), иначе `website`; страница с `… (+4 още)"
         },
         {
-          "version": "26.6.0",
-          "date": "2026-12-16",
-          "event": "v26.6 — учене",
-          "detail": "Научи: Във fakturist датата на последна промяна на витрината (`CONTENT_UPDATED`) се сменя на р…"
+          "version": "26.7.0",
+          "date": "2026-12-17",
+          "event": "v26.7 — учене",
+          "detail": "Научи: За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R… (+1 още)"
+        },
+        {
+          "version": "26.8.0",
+          "date": "2026-12-22",
+          "event": "v26.8 — учене",
+          "detail": "Научи: Google autocomplete на български се чете с WebFetch от suggestqueries.google.com/comple…"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-16",
+          "date": "2026-12-22",
           "type": "learning",
-          "summary": "Научи: „Във fakturist датата на последна промяна на витрината (`CONTENT_UPDATED`) се сменя на р…\""
+          "summary": "Научи: „Google autocomplete на български се чете с WebFetch от suggestqueries.google.com/comple…\""
+        },
+        {
+          "date": "2026-12-21",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „При преглед на нови направления в cs-revolution проверявай връзка от съдържание на тема…\""
+        },
+        {
+          "date": "2026-12-21",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Преглед на нов продукт в cs-revolution: проверявай, че новата страница има връзка от съ…\""
+        },
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R…\" (+1 още)"
         },
         {
           "date": "2026-12-01",
@@ -5281,14 +5346,14 @@
         },
         {
           "version": "21.7.0",
-          "date": "2026-12-16",
+          "date": "2026-12-17",
           "event": "v21.7 — учене",
           "detail": "Научи: Фактурист витрина, мобилен през gzip прокси: след lazy чертане на гилош с IntersectionO… (+3 още)"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-16",
+          "date": "2026-12-17",
           "type": "learning",
           "summary": "Научи: „Фактурист витрина, мобилен през gzip прокси: след lazy чертане на гилош с IntersectionO…\" (+3 още) · 2 в карантина"
         },
@@ -5413,7 +5478,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 332
+        "lessons": 341
       },
       "evolution": [
         {
@@ -5957,17 +6022,28 @@
           "detail": "Научи: В deja/_locales славянските, балтийските и ro локали заобикалят склонението след число … (+8 още)"
         },
         {
-          "version": "35.8.0",
-          "date": "2026-12-16",
-          "event": "v35.8 — учене",
-          "detail": "Научи: В SupremeDiscordBot преводът на „seller of record“ (Discord като продавач) вече е утвър… (+8 още)"
+          "version": "36.4.0",
+          "date": "2026-12-17",
+          "event": "v36.4 — учене",
+          "detail": "Научи: В SupremeDiscordBot bot/src/i18n терминът за ЛС в form.* е de „DM/DMs“ (du), es „MD“ (t… (+14 още)"
+        },
+        {
+          "version": "36.7.0",
+          "date": "2026-12-22",
+          "event": "v36.7 — учене",
+          "detail": "Научи: Блокирането на потребител в Supreme Bot може да е безсрочно (blacklistedUntil е null), … (+2 още)"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-16",
+          "date": "2026-12-22",
           "type": "learning",
-          "summary": "Научи: „В SupremeDiscordBot преводът на „seller of record“ (Discord като продавач) вече е утвър…\" (+8 още) · 1 в карантина"
+          "summary": "Научи: „Блокирането на потребител в Supreme Bot може да е безсрочно (blacklistedUntil е null), …\" (+2 още)"
+        },
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „В SupremeDiscordBot bot/src/i18n терминът за ЛС в form.* е de „DM/DMs“ (du), es „MD“ (t…\" (+14 още) · 1 в карантина"
         },
         {
           "date": "2026-12-01",
@@ -7271,7 +7347,7 @@
           "medqr/deploy (systemd unit, nginx/caddy, DEPLOY.md)",
           "deploy/autodeploy.sh — собственият автоматизиран поток"
         ],
-        "lessons": 342
+        "lessons": 352
       },
       "evolution": [
         {
@@ -7705,9 +7781,31 @@
           "date": "2026-12-09",
           "event": "v30.9 — учене",
           "detail": "Научи: erp-ascensori/scripts/setup-env.sh дописва нови тайни (riempi, вкл. CHIAVE_CIFRATURA) П… (+2 още)"
+        },
+        {
+          "version": "31.6.0",
+          "date": "2026-12-17",
+          "event": "v31.6 — учене",
+          "detail": "Научи: Гейт за четене в psql — с BEGIN READ ONLY, ON_ERROR_STOP=1 и -Atx в един -c низ psql 16… (+6 още)"
+        },
+        {
+          "version": "31.9.0",
+          "date": "2026-12-22",
+          "event": "v31.9 — учене",
+          "detail": "Научи: Еднократен белег с дата за сийд на съдържание спира и всички бъдещи нови записи; белегъ… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-22",
+          "type": "learning",
+          "summary": "Научи: „Еднократен белег с дата за сийд на съдържание спира и всички бъдещи нови записи; белегъ…\" (+2 още) · 1 в карантина"
+        },
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „Гейт за четене в psql — с BEGIN READ ONLY, ON_ERROR_STOP=1 и -Atx в един -c низ psql 16…\" (+6 още) · 2 в карантина"
+        },
         {
           "date": "2026-12-09",
           "type": "learning",
@@ -9879,7 +9977,7 @@
           "rshah515 payment-expert + wshobson stripe-integration SKILL — таксономия + Checkout-vs-PaymentIntent рубрика",
           "Stripe docs + EUR-Lex/ЗЗП — webhook/PCI/Billing + право на ЕС за дистанционни продажби"
         ],
-        "lessons": 342
+        "lessons": 343
       },
       "evolution": [
         {
@@ -10271,9 +10369,20 @@
           "date": "2026-12-09",
           "event": "v32.5 — учене",
           "detail": "Научи: В linketto normalizeSlug и transliterate от src/lib/slug.ts се ползват само при регистр…"
+        },
+        {
+          "version": "32.6.0",
+          "date": "2026-12-17",
+          "event": "v32.6 — учене",
+          "detail": "Научи: In SupremeDiscordBot backend the agencyRemoved.test.js gate skips __tests__ and migrati…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „In SupremeDiscordBot backend the agencyRemoved.test.js gate skips __tests__ and migrati…\""
+        },
         {
           "date": "2026-12-09",
           "type": "learning",
@@ -12585,14 +12694,14 @@
         },
         {
           "version": "29.2.0",
-          "date": "2026-12-16",
+          "date": "2026-12-17",
           "event": "v29.2 — учене",
           "detail": "Научи: CSS радиален отблясък, по-голям от височината на слоя (12px радиус при център 15,5px въ…"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-16",
+          "date": "2026-12-17",
           "type": "learning",
           "summary": "Научи: „CSS радиален отблясък, по-голям от височината на слоя (12px радиус при център 15,5px въ…\" · 1 в карантина"
         },
@@ -13107,7 +13216,7 @@
           "Mozilla web-ext lint — статична проверка (валидна и за Chrome пакети)",
           "chromestatus.com — наличност на API по Chrome milestone"
         ],
-        "lessons": 249
+        "lessons": 250
       },
       "evolution": [
         {
@@ -13511,9 +13620,25 @@
           "date": "2026-12-09",
           "event": "v23.4 — учене",
           "detail": "Научи: content.js toRegex отхвърляше регекс над 200 знака, затова дългият списък „/Sponsored|P… (+15 още)"
+        },
+        {
+          "version": "23.5.0",
+          "date": "2026-12-22",
+          "event": "v23.5 — учене",
+          "detail": "Научи: В adblock/background.js onMessage приема съобщение от content script само ако типът е в…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-22",
+          "type": "learning",
+          "summary": "Научи: „В adblock/background.js onMessage приема съобщение от content script само ако типът е в…\""
+        },
+        {
+          "date": "2026-12-17",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „adblock 6.2.3 (PR #598 worktree) npm test минава 40/40 тестови файла; applyState няма с…\""
+        },
         {
           "date": "2026-12-09",
           "type": "learning",
@@ -13934,7 +14059,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 249
+        "lessons": 258
       },
       "evolution": [
         {
@@ -14292,17 +14417,28 @@
           "detail": "Научи: discord.js EmbedBuilder валидира при setTitle/setDescription и хвърля при заглавие >256… (+2 още)"
         },
         {
-          "version": "24.6.0",
-          "date": "2026-12-16",
-          "event": "v24.6 — учене",
-          "detail": "Научи: Одит на декларация за права/ЛС — търси права, чието оправдание е само „даваме го на дру… (+16 още)"
+          "version": "25.1.0",
+          "date": "2026-12-17",
+          "event": "v25.1 — учене",
+          "detail": "Научи: Discord има два кода за „не мога да пиша на този потребител“ — 50007 (CannotSendMessage… (+21 още)"
+        },
+        {
+          "version": "25.5.0",
+          "date": "2026-12-22",
+          "event": "v25.5 — учене",
+          "detail": "Научи: В discord.js 14.28.1 с @discordjs/ws 1.2.3 отказ на gateway-а при login (4004, 4013, 40… (+3 още)"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-16",
+          "date": "2026-12-22",
           "type": "learning",
-          "summary": "Научи: „Одит на декларация за права/ЛС — търси права, чието оправдание е само „даваме го на дру…\" (+16 още) · 4 в карантина"
+          "summary": "Научи: „В discord.js 14.28.1 с @discordjs/ws 1.2.3 отказ на gateway-а при login (4004, 4013, 40…\" (+3 още) · 6 в карантина"
+        },
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „Discord има два кода за „не мога да пиша на този потребител“ — 50007 (CannotSendMessage…\" (+21 още) · 4 в карантина"
         },
         {
           "date": "2026-12-15",
@@ -15014,7 +15150,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 449
+        "lessons": 452
       },
       "evolution": [
         {
@@ -15220,9 +15356,20 @@
           "date": "2026-12-15",
           "event": "v43.5 — учене",
           "detail": "Научи: tools/hooks/liveness.test.mjs изисква ключ в PAYLOADS за всяка кука, регистрирана в .cl…"
+        },
+        {
+          "version": "43.8.0",
+          "date": "2026-12-17",
+          "event": "v43.8 — учене",
+          "detail": "Научи: Golden spec в tools/agents/evals/specs няма поле за ref или commit (validateSpec приема… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „Golden spec в tools/agents/evals/specs няма поле за ref или commit (validateSpec приема…\" (+2 още)"
+        },
         {
           "date": "2026-12-15",
           "type": "learning",
@@ -15679,7 +15826,7 @@
           "Meta Advertising Standards + Conversions API + Platform Terms/Developer Policies",
           "OWASP ASVS/MASVS (via CASA/MASA), fastlane precheck (metadata lint модел)"
         ],
-        "lessons": 260
+        "lessons": 264
       },
       "evolution": [
         {
@@ -15813,9 +15960,20 @@
           "date": "2026-12-01",
           "event": "v24.4 — учене",
           "detail": "Научи: iOS ползва ли Bluetooth, NSBluetoothAlwaysUsageDescription е задължителен (въведен в iO… (+8 още)"
+        },
+        {
+          "version": "24.8.0",
+          "date": "2026-12-17",
+          "event": "v24.8 — учене",
+          "detail": "Научи: AMO source-code submission — reviewers rebuild and compare (\"There must be no differenc… (+3 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-17",
+          "type": "learning",
+          "summary": "Научи: „AMO source-code submission — reviewers rebuild and compare (\"There must be no differenc…\" (+3 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -16258,7 +16416,7 @@
           "JavaScript testing best practices (goldbergyoni); Martin Fowler test doubles / characterization tests",
           "Това репо: критични потоци (medqr SOS, CSPos фискал, Stripe), per-product toolchain, Prisma testing"
         ],
-        "lessons": 236
+        "lessons": 239
       },
       "evolution": [
         {
@@ -16370,17 +16528,17 @@
           "detail": "Научи: zod 4 запазва подпът `zod/v3` (без срок за премахване), но v3 `ZodType` не е присвоим к… (+2 още)"
         },
         {
-          "version": "23.5.0",
-          "date": "2026-12-16",
-          "event": "v23.5 — учене",
-          "detail": "Научи: Интеграционните тестове на SupremeDiscordBot/backend са изключени от основния vitest.co…"
+          "version": "23.8.0",
+          "date": "2026-12-17",
+          "event": "v23.8 — учене",
+          "detail": "Научи: Тест-първо срещу липсващ модул се проверява за изпълнимост с еталонна имплементация изв… (+3 още)"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-16",
+          "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „Интеграционните тестове на SupremeDiscordBot/backend са изключени от основния vitest.co…\""
+          "summary": "Научи: „Тест-първо срещу липсващ модул се проверява за изпълнимост с еталонна имплементация изв…\" (+3 още)"
         },
         {
           "date": "2026-12-01",
@@ -16643,14 +16801,14 @@
         },
         {
           "version": "23.0.0",
-          "date": "2026-12-16",
+          "date": "2026-12-17",
           "event": "v23.0 — учене",
           "detail": "Научи: Промяна в публичен текст за срок на транскрипти в SupremeDiscordBot чупи featurePages.t…"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-16",
+          "date": "2026-12-17",
           "type": "learning",
           "summary": "Научи: „Промяна в публичен текст за срок на транскрипти в SupremeDiscordBot чупи featurePages.t…\""
         },
@@ -17211,7 +17369,7 @@
           "Метод сензор ≠ съдия + adversarial verify (.claude/agents/_evals/reliability.md)",
           "Границата: Кодаджията (пасивен ревю), Изпитателят (функционални тестове), Правния (закон)"
         ],
-        "lessons": 306
+        "lessons": 309
       },
       "evolution": [
         {
@@ -17353,17 +17511,17 @@
           "detail": "Научи: Гард по ранг при даване на права, който сравнява със записания в момента entitlement, з… (+2 още)"
         },
         {
-          "version": "40.1.0",
-          "date": "2026-12-16",
-          "event": "v40.1 — учене",
-          "detail": "Научи: Заключване на поле „само след одобрение“ (canIssue) оставя прозорец в чакащото състояни… (+5 още)"
+          "version": "40.4.0",
+          "date": "2026-12-17",
+          "event": "v40.4 — учене",
+          "detail": "Научи: V8 рендира err.stack лениво при първия достъп, затова err.name, сменено преди това, вли… (+8 още)"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-16",
+          "date": "2026-12-17",
           "type": "learning",
-          "summary": "Научи: „Заключване на поле „само след одобрение“ (canIssue) оставя прозорец в чакащото състояни…\" (+5 още)"
+          "summary": "Научи: „V8 рендира err.stack лениво при първия достъп, затова err.name, сменено преди това, вли…\" (+8 още)"
         },
         {
           "date": "2026-12-15",
@@ -18018,7 +18176,7 @@
           "ЗДДС, консолидиран текст (dela.bg) — чл. 20б, 21, 66, 82, 96, 97а, 114",
           "Регл. (ЕС) 282/2011, чл. 9а — доставчик при електронен интерфейс"
         ],
-        "lessons": 229
+        "lessons": 235
       },
       "evolution": [
         {
@@ -18047,14 +18205,25 @@
         },
         {
           "version": "22.8.0",
-          "date": "2026-12-16",
+          "date": "2026-12-17",
           "event": "v22.8 — учене",
           "detail": "Научи: ЗИД ЗДДС 52-602-01-60 е обнародван в ДВ бр. 110/2026 (заглавна част „изм. ДВ бр. 110 от… (+2 още)"
+        },
+        {
+          "version": "23.4.0",
+          "date": "2026-12-18",
+          "event": "v23.4 — учене",
+          "detail": "Научи: Tebex Creator Agreement — Tebex Limited (рег. № 08129184, England and Wales) купува Dig… (+5 още)"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-16",
+          "date": "2026-12-18",
+          "type": "learning",
+          "summary": "Научи: „Tebex Creator Agreement — Tebex Limited (рег. № 08129184, England and Wales) купува Dig…\" (+5 още)"
+        },
+        {
+          "date": "2026-12-17",
           "type": "learning",
           "summary": "Научи: „ЗИД ЗДДС 52-602-01-60 е обнародван в ДВ бр. 110/2026 (заглавна част „изм. ДВ бр. 110 от…\" (+2 още)"
         },

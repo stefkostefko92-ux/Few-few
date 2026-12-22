@@ -1,6 +1,6 @@
-import { inRighe, INK, MUTED, unaRiga } from '../interventi/pdf-parti.js';
+import { INK, MUTED, nomeAzienda, scorri } from '../interventi/pdf-parti.js';
 import type { BuonoData } from './form.js';
-import { Foglio, FS, giorno, M, W, type Colonna } from './pdf-foglio.js';
+import { Foglio, FONDO, FS, giorno, M, W, type Colonna } from './pdf-foglio.js';
 import { postoFinale, postoLavoro, postoVerifica } from './posti.js';
 import { FIRME_FINALI, VERIFICHE } from './voci.js';
 
@@ -13,17 +13,14 @@ const MIN_MATERIALI = 2;
 const RIGA_LAVORO = 20;
 const RIGA_FIRMATA = 20;
 const FIRMA_FINALE = 56;
+/** Заглавието на раздела и главата на таблицата — над първия ѝ ред. */
+const TESTA_TABELLA = 36;
 
 export function testata(f: Foglio, d: BuonoData): void {
   const { doc, o } = f;
   const { t } = o;
   if (o.logo) doc.image(o.logo, M, M, { fit: [170, 44] });
-  else
-    doc
-      .font('Sans-Bold')
-      .fontSize(13)
-      .fillColor(INK)
-      .text(unaRiga(doc, o.azienda.name, 220), M, M + 4, { lineBreak: false });
+  else nomeAzienda(doc, o.azienda.name, M, M + 4, 220, 44);
   const destra = { width: 240, align: 'right' } as const;
   const xd = M + W - 240;
   doc.font('Sans-Bold').fontSize(15).fillColor(INK).text(t('buoni.titolo'), xd, M, destra);
@@ -31,13 +28,13 @@ export function testata(f: Foglio, d: BuonoData): void {
     doc
       .font('Sans-Bold')
       .fontSize(10.5)
-      .text(unaRiga(doc, `n. ${d.numero}`, 240), xd, doc.y + 1, destra);
+      .text(`n. ${d.numero}`, xd, doc.y + 1, destra);
   if (o.azienda.buonoCodice)
     doc
       .font('Sans')
       .fontSize(7)
       .fillColor(MUTED)
-      .text(inRighe(doc, o.azienda.buonoCodice, 240, 2), xd, doc.y + 2, destra);
+      .text(o.azienda.buonoCodice, xd, doc.y + 2, destra);
   f.y = Math.max(M + 48, doc.y + 6);
   f.linea(f.y, INK, 1.4);
   f.y += 6;
@@ -52,8 +49,8 @@ export function cantiere(f: Foglio, d: BuonoData): void {
   const xs = M + colW + gap;
   const eS = f.colonnaEtichette(['committente', 'indirizzo', 'matricola'].map(c), colW * 0.4);
   const eD = f.colonnaEtichette(['riferimento', 'responsabile', 'periodo'].map(c), colW * 0.45);
-  let ys = f.voce(c('committente'), d.committente, M, f.y, colW, eS, 2);
-  ys = f.voce(c('indirizzo'), d.indirizzo, M, ys, colW, eS, 2);
+  let ys = f.voce(c('committente'), d.committente, M, f.y, colW, eS);
+  ys = f.voce(c('indirizzo'), d.indirizzo, M, ys, colW, eS);
   ys = f.voce(c('matricola'), d.matricola, M, ys, colW, eS);
   let yd = f.voce(c('riferimento'), d.riferimento, xs, f.y, colW, eD);
   yd = f.voce(c('responsabile'), d.responsabile, xs, yd, colW, eD);
@@ -81,21 +78,26 @@ export function lavori(f: Foglio, d: BuonoData): void {
     { k: 'firma', w: 86, label: t('firma') },
   ];
   colonne[2]!.w = W - colonne.reduce((s, c) => s + c.w, 0);
-  f.titolo(o.t('buoni.sezione.lavori'), 70);
+  const opzioni = { min: RIGA_LAVORO, grassetto: ['parte', 'stato'] };
+  const valori = (i: number) => {
+    const l = d.lavori[i];
+    return {
+      n: String(i + 1),
+      parte: l?.parte ? o.t(`interventi.parte.${l.parte}`) : null,
+      descrizione: l?.descrizione ?? null,
+      stato: l?.stato ? o.t(`buoni.stato.${l.stato}`) : null,
+      data: l ? giorno(o, l.data) : null,
+    };
+  };
+  f.titolo(o.t('buoni.sezione.lavori'), TESTA_TABELLA + f.altezzaRiga(colonne, valori(0), opzioni));
   f.intestazione(colonne);
   const righe = Math.max(MIN_LAVORI, d.lavori.length);
   for (let i = 0; i < righe; i += 1) {
     const l = d.lavori[i];
     f.riga(
       colonne,
-      {
-        n: String(i + 1),
-        parte: l?.parte ? o.t(`interventi.parte.${l.parte}`) : null,
-        descrizione: l?.descrizione ?? null,
-        stato: l?.stato ? o.t(`buoni.stato.${l.stato}`) : null,
-        data: l ? giorno(o, l.data) : null,
-      },
-      { min: RIGA_LAVORO, grassetto: ['parte', 'stato'] },
+      valori(i),
+      opzioni,
       l ? (x, y, h) => f.firma(postoLavoro(l.id), x('firma'), y + 2, 80, h - 4) : undefined,
     );
   }
@@ -111,18 +113,19 @@ export function materiali(f: Foglio, d: BuonoData): void {
     { k: 'fornitore', w: W * 0.28, label: t('fornitore') },
   ];
   colonne[1]!.w = W - colonne.reduce((s, c) => s + c.w, 0);
-  f.titolo(o.t('buoni.sezione.materiali'), 60);
-  f.intestazione(colonne);
-  const righe = Math.max(MIN_MATERIALI, d.materiali.length);
-  for (let i = 0; i < righe; i += 1) {
+  const valori = (i: number) => {
     const m = d.materiali[i];
-    f.riga(colonne, {
+    return {
       n: String(i + 1),
       descrizione: m?.descrizione ?? null,
       quantita: m?.quantita ?? null,
       fornitore: m?.fornitore ?? null,
-    });
-  }
+    };
+  };
+  f.titolo(o.t('buoni.sezione.materiali'), TESTA_TABELLA + f.altezzaRiga(colonne, valori(0)));
+  f.intestazione(colonne);
+  const righe = Math.max(MIN_MATERIALI, d.materiali.length);
+  for (let i = 0; i < righe; i += 1) f.riga(colonne, valori(i));
 }
 
 export function verifiche(f: Foglio, d: BuonoData): void {
@@ -146,7 +149,7 @@ export function verifiche(f: Foglio, d: BuonoData): void {
         esito: v.esito ? o.t(`buoni.esito.${v.esito}`) : null,
         data: giorno(o, v.data),
       },
-      { min: o.firme.has(postoVerifica(key)) ? RIGA_FIRMATA : 0, righe: 2, grassetto: ['esito'] },
+      { min: o.firme.has(postoVerifica(key)) ? RIGA_FIRMATA : 0, grassetto: ['esito'] },
       (x, y, h) => f.firma(postoVerifica(key), x('firma'), y + 2, 86, h - 4),
     );
   }
@@ -157,36 +160,28 @@ export function resoconto(f: Foglio, d: BuonoData): void {
   const { o } = f;
   const c = (k: string) => o.t(`buoni.campo.${k}`);
   const siNo = d.pos === true ? o.t('buoni.si') : d.pos === false ? o.t('buoni.no') : null;
-  const blocco = (titolo: string, voci: Array<[string, string | null, number]>) => {
+  const blocco = (titolo: string, voci: Array<[string, string | null]>) => {
     const eW = f.colonnaEtichette(
       voci.map(([k]) => c(k)),
       W * 0.4,
     );
-    // Колко високо е всяко поле с текста си — заглавието не остава само в края на страницата.
-    const alto = ([, valore, righe]: [string, string | null, number]) => {
-      f.doc.font('Sans-Bold').fontSize(FS);
-      const testo = inRighe(f.doc, valore || '—', W - eW, righe);
-      return f.doc.heightOfString(testo, { width: W - eW }) + 4;
-    };
-    f.titolo(titolo, 26 + alto(voci[0]!));
-    for (const voce of voci) {
-      f.spazio(alto(voce));
-      f.y = f.voce(c(voce[0]), voce[1], M, f.y, W, eW, voce[2]);
-    }
+    // Заглавието не остава само в края на страницата.
+    f.titolo(titolo, 26 + f.inizioVoce(voci[0]![1], eW));
+    for (const [k, valore] of voci) f.voceIntera(c(k), valore, eW);
   };
   blocco(o.t('buoni.sezione.sicurezza'), [
-    ['pos', siNo, 1],
-    ['sicurezza', d.sicurezza, 8],
-    ['interruzioni', d.interruzioni, 8],
+    ['pos', siNo],
+    ['sicurezza', d.sicurezza],
+    ['interruzioni', d.interruzioni],
   ]);
   const quando = (g: string | null, ora: string | null) =>
     [giorno(o, g), ora].filter(Boolean).join(' · ') || null;
   blocco(o.t('buoni.sezione.tempi'), [
-    ['inizioLavori', quando(d.inizioLavori, d.inizioOra), 1],
-    ['fineLavori', quando(d.fineLavori, d.fineOra), 1],
-    ['tecnici', d.tecnici, 2],
+    ['inizioLavori', quando(d.inizioLavori, d.inizioOra)],
+    ['fineLavori', quando(d.fineLavori, d.fineOra)],
+    ['tecnici', d.tecnici],
   ]);
-  if (d.note) blocco(o.t('buoni.sezione.note'), [['note', d.note, 10]]);
+  if (d.note) blocco(o.t('buoni.sezione.note'), [['note', d.note]]);
 }
 
 export function firmeFinali(f: Foglio): void {
@@ -211,9 +206,8 @@ export function chiusura(f: Foglio): void {
   const { doc, o } = f;
   if (!o.azienda.buonoClausola) return;
   doc.font('Sans').fontSize(6.5);
-  const testo = inRighe(doc, o.azienda.buonoClausola, W, 12);
-  const h = doc.heightOfString(testo, { width: W }) + 8;
-  f.spazio(h);
-  doc.fillColor(INK).text(testo, M, f.y + 4, { width: W });
-  f.y += h;
+  const h = doc.heightOfString(o.azienda.buonoClausola, { width: W });
+  f.spazio(Math.min(h, 60) + 8);
+  const pagina = { sopra: M, fondo: FONDO };
+  f.y = scorri(doc, o.azienda.buonoClausola, M, f.y + 4, W, pagina) + 4;
 }

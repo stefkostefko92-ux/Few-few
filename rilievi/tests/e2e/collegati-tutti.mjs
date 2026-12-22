@@ -22,7 +22,10 @@ const PLANTS = [
     ['tipoImpianto', 'ELETTRICO'],
     ['tipoPorte', 'AUTOMATICHE'],
     ['arganoPreventivo', 'si'],
+    // The suspensions to change and the one 2SG order form (19 December 2026).
     ['sospensioni', 'si'],
+    ['operatoreOrdine', 'si'],
+    ['operatoreModulo', 'MODULO_2SG'],
     ['fossaRidotta', 'si'],
     ['fossaInterventi', 'AMI100_RTBS'],
   ],
@@ -47,6 +50,8 @@ const PLANTS = [
     ['tipoPorte', 'AUTOMATICHE'],
     ['centralinaDaFare', 'si'],
     ['sospensioni', 'si'],
+    ['operatoreOrdine', 'si'],
+    ['operatoreModulo', 'MODULO_2SG'],
   ],
   [
     ['tipoImpianto', 'IDRAULICO'],

@@ -249,6 +249,20 @@ export default async function ScamProtectionPage() {
           </div>
         </section>
 
+        {/* Новите измами: подправени видеа и гласове (раздел /ai). */}
+        <section aria-labelledby="izkustven-intelekt" className="callout-warning max-w-3xl sm:p-6">
+          <h2 id="izkustven-intelekt" className="text-2xl font-bold text-slate-900">
+            Видеото и гласът вече също могат да лъжат
+          </h2>
+          <p className="mt-2 text-base text-slate-800">
+            С изкуствен интелект измамниците правят видеа с известни лекари и подправят гласове на близки. Вижте как да
+            ги познаете и как да си уговорите семейна тайна дума.
+          </p>
+          <Link href="/ai#pazete-se" className="btn-secondary mt-4 w-full sm:w-auto">
+            Трите урока за безопасност
+          </Link>
+        </section>
+
         {/* Свързани подробни ръководства */}
         {guides.length > 0 && topic && (
           <section aria-labelledby="podrobno">

@@ -53,6 +53,7 @@ model User {
   auditLogs       AuditLog[]     @relation("AuditActor")
   tickets         Ticket[]       @relation("TicketCreator")
   assignedTickets Ticket[]       @relation("TicketAssignee")
+  ticketsClosed   Ticket[]       @relation("TicketCloser") // v69
   applications    Application[]
   apiKeys         ApiKey[]
 
@@ -113,9 +114,9 @@ model Server {
   premiumSince              DateTime?
   // ─── v3.0 Tiers ──────────────────────────────────────────────────────────
   // Effective billing tier for THIS server's own subscription:
-  //   free | premium | whitelabel | agency5 | agency10
-  // For servers covered by an Agency plan, `plan` stays "free" and the effective
-  // tier is resolved from the linked Agency at runtime (see lib/premium.js).
+  //   free | premium | whitelabel
+  // A free grant (grant* below) is a separate source of rights, resolved at
+  // runtime in lib/premium.js; it never overwrites `plan`.
   // `isPremium` is kept in sync (true when plan != free) for backward-compat.
   plan                      String    @default("free")
   billingInterval           String? // "month" | "year" (own Stripe subscription)
@@ -153,13 +154,16 @@ model Server {
   // "free" в момента на отмяната. Без нея гратисният период би върнал „premium“
   // на клиент, платил whitelabel, т.е. тихо отнета функция, за която има пари.
   gracePlan                 String?
-  // White-label custom bot token (White-label / Agency tiers)
+  // White-label custom bot token (White-label tier)
   customBotToken            String?
   customBotName             String?
   customBotAvatar           String?
   // v51 — пауза на white-label бота от админ конзолата. Докато е зададено,
   // /bot/server/:id/token връща null и реконсилиацията НЕ го вдига отново.
   customBotPausedAt         DateTime?
+  // 3.18.0 (К1.1) — от кога сървърът е без право на White-label (или е без бот); от тук тече срокът
+  // за унищожаване на токена (jobs/whitelabelToken.js).
+  customBotIdleSince        DateTime?
   // ─── v3.0 Discord native monetization (Premium Apps entitlements) ─────────
   // When a server is upgraded via Discord's own subscription SKUs, we record
   // the entitlement so ENTITLEMENT_DELETE can revoke access. SKU → plan mapping
@@ -174,9 +178,18 @@ model Server {
   discordSubscriptionId     String?
   discordSubscriptionStatus Int?
   discordCurrentPeriodEnd   DateTime?
-  // ─── v3.0 Agency (multi-server) membership ───────────────────────────────
-  // Non-null when this server's tier is provided by an Agency seat.
-  agencyId                  String?
+  // ─── v65 (3.18.0) Безплатен грант на план ────────────────────────────────
+  // Отделен източник на права, независим от собствения абонамент: покупка,
+  // отмяна, refund и dispute по него НЕ пипат тези колони (иначе подаръкът
+  // изчезва тихо). Активен ⇔ grantPlan IS NOT NULL И grantUntil > now
+  // (lib/premium.js → grantActive). Първите грантове са бившите Agency места
+  // (grantReason = "agency_ended", grantRef = Stripe абонаментът на агенцията,
+  // NULL при подарена). При изтичане jobs/dunning.js чисти plan/reason/ref,
+  // а grantUntil остава като история.
+  grantPlan                 String?
+  grantUntil                DateTime?
+  grantReason               String?
+  grantRef                  String?
   // Settings
   logChannelId              String?
   archiveChannelId          String?
@@ -238,7 +251,6 @@ model Server {
   paymentLogs          PaymentLog[]
   kbArticles           KbArticle[]
   reactionRoleMessages ReactionRoleMessage[]
-  agency               Agency?               @relation(fields: [agencyId], references: [id], onDelete: SetNull)
   memberRoleSnapshots  MemberRoleSnapshot[]
   // v50 — Server Season (играта)
   gameSettings         GameSettings?
@@ -256,48 +268,10 @@ model Server {
   // v53 — битки между спътници
   companionBattles     CompanionBattle[]
 
-  @@index([agencyId])
   @@index([trialEndsAt])
   // v40 — метлата за изтекъл гратис сканира точно по тази колона.
   @@index([accessUntil])
   @@map("servers")
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// v3.0 — AGENCY (multi-server plan)
-// ─────────────────────────────────────────────────────────────────────────────
-// One subscription (Stripe or Discord) that grants the White-label tier to up
-// to `seatLimit` servers. The owner assigns/removes servers up to the seat cap.
-// Access is provisioned ONLY through a verified Stripe webhook / Discord
-// entitlement — never from a client redirect (see conventions in CLAUDE.md).
-model Agency {
-  id                   String    @id @default(cuid())
-  ownerUserId          String // Discord user id of the agency owner
-  plan                 String // "agency5" | "agency10"
-  seatLimit            Int // 5 or 10
-  billingInterval      String? // "month" | "year"
-  planSource           String    @default("stripe") // "stripe" | "discord" | "manual"
-  // Stripe
-  stripeCustomerId     String?   @unique
-  stripeSubscriptionId String?   @unique
-  stripeStatus         String? // active, canceled, past_due, trialing
-  pastDueSince         DateTime?
-  // v40 — същата семантика като при Server: отмяна → местата живеят до края на
-  // платения период; refund/chargeback → падат веднага (полето се занулява).
-  accessUntil          DateTime?
-  // Discord native monetization
-  discordEntitlementId String?   @unique
-  discordSkuId         String?
-  active               Boolean   @default(false)
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
-
-  servers     Server[]
-  paymentLogs PaymentLog[]
-
-  @@index([ownerUserId])
-  @@index([accessUntil])
-  @@map("agencies")
 }
 
 /// v45 — снимка на Discord ролите на напуснал член, за да му бъдат върнати
@@ -627,8 +601,13 @@ model Ticket {
   // Unguessable token required to view the public archive page — cuids are
   // not secrets and transcript HTML contains PII.
   archiveToken            String?
+  // 3.18.0 (К5) — до кога линкът към транскрипта важи; null = изтекъл.
+  archiveTokenExpiresAt   DateTime?
   closedAt                DateTime?
   closeReason             String?
+  // v69 (3.18.4) — кой е затворил тикета („Closed by“ в HTML транскрипта). null = автоматично
+  // затваряне или тикет отпреди v69. Изтрит акаунт → SET NULL.
+  closedById              String?
   // ─── v1.5 TicketTool-style additions ─────────────────────────────────────────
   number                  Int? // Auto-increment per panel (ticket-0042)
   reopenedAt              DateTime?
@@ -647,6 +626,7 @@ model Ticket {
   form        Form?           @relation(fields: [formId], references: [id], onDelete: SetNull)
   creator     User            @relation("TicketCreator", fields: [creatorId], references: [id])
   assignee    User?           @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  closedBy    User?           @relation("TicketCloser", fields: [closedById], references: [id], onDelete: SetNull)
   application Application?    @relation(fields: [applicationId], references: [id], onDelete: SetNull)
   messages    TicketMessage[]
 
@@ -655,6 +635,8 @@ model Ticket {
   // v46 — изтриването на акаунт (чл. 17) занулява assigneeId през SET NULL;
   // без индекс това е сканиране на най-голямата таблица при всяко изтриване.
   @@index([assigneeId])
+  // v69 — същото за closedById (SET NULL при изтриване на акаунт).
+  @@index([closedById])
   @@index([serverId, priority])
   // Ботът търси тикет по канал при ВСЯКО съобщение в тикет-канал — индексът
   // съществуваше само в SQL миграция, значи `prisma migrate dev` щеше да го
@@ -715,6 +697,7 @@ model TicketMessage {
 
   @@index([ticketId])
   @@index([messageId])
+  @@index([authorId]) // v71 — /privacy търси съобщенията на човек по всички сървъри
   @@map("ticket_messages")
 }
 
@@ -730,6 +713,9 @@ model Application {
   status          ApplicationStatus @default(PENDING)
   // Filled answers: { question_id: answer }
   answers         Json
+  // v70 (3.19.0) — въпросите при подаване: [{ id, label }] по ред. Отговорът остава под въпроса, на който
+  // е даден, дори формата да се промени. null = подадена преди v70 → показва се по текущите въпроси.
+  questionSnapshot Json?
   // Discord review message
   reviewMessageId String?
   reviewChannelId String?
@@ -796,12 +782,9 @@ model AuditLog {
 
 model PaymentLog {
   id              String   @id @default(cuid())
-  // Точно ЕДНО от двете е попълнено: плащането е или на сървър, или на агенция.
-  // Prisma не може да изрази „ровно едно", затова инвариантът се пази в кода
-  // (единствените писачи са webhook-ите в routes/stripe.js и ръчният запис в
-  // routes/admin.js) и се проверява от тест.
+  // Сървърът, за който е плащането. Nullable по история: до v65 (3.18.0) редът
+  // можеше да е на агенция; тези редове са изтрити заедно с агенционната колона.
   serverId        String?
-  agencyId        String?
   stripeInvoiceId String?  @unique
   amount          Int // in cents
   currency        String   @default("eur") // F6 — продуктът таксува в евро (ЕС)
@@ -810,10 +793,8 @@ model PaymentLog {
   createdAt       DateTime @default(now())
 
   server Server? @relation(fields: [serverId], references: [id], onDelete: Cascade)
-  agency Agency? @relation(fields: [agencyId], references: [id], onDelete: Cascade)
 
   @@index([serverId])
-  @@index([agencyId])
   @@map("payment_logs")
 }
 

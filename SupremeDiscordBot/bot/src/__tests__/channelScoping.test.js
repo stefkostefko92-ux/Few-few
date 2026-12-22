@@ -53,10 +53,18 @@ describe("скоупване на каналите в споделен бот", 
     ).toBeLessThanOrEqual(BASELINE_GLOBAL_RESOLVES);
   });
 
-  it("guildChannel наистина проверява принадлежността към guild-а", () => {
-    const fn = src.slice(src.indexOf("async function guildChannel("));
-    const body = fn.slice(0, fn.indexOf("\n}\n"));
-    // Без тази проверка помощникът е само по-дълъг начин да се резолвира глобално.
-    expect(body).toMatch(/guilds\.(cache\.get|fetch)/);
+  it("guildChannel наистина проверява принадлежността към guild-а", async () => {
+    // 3.19.0: търсенето е в services/guildScope.js — проверява се поведението, не текстът.
+    expect(src).toMatch(/async function guildChannel\(serverId, channelId\) \{\s*return channelFor\(serverId, channelId, client\);/);
+    const { channelFor } = await import("../services/guildScope.js");
+    const mk = (guildId) => ({ id: "c", guildId });
+    const client = (channel) => ({
+      channels: { fetch: async () => { throw new Error("глобално търсене"); } },
+      guilds: { cache: new Map([["g1", { channels: { cache: new Map([["c", channel]]), fetch: async () => null } }]]), fetch: async () => null },
+    });
+    expect(await channelFor("g1", "c", client(mk("g1")))).toMatchObject({ id: "c" });
+    expect(await channelFor("g1", "c", client(mk("g2"))), "канал от чужд сървър").toBeNull();
+    expect(await channelFor("g2", "c", client(mk("g2"))), "сървър, в който ни няма").toBeNull();
+    expect(await channelFor(undefined, "c", client(mk("g1"))), "без сървър не се търси").toBeNull();
   });
 });

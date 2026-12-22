@@ -1,7 +1,8 @@
 #!/bin/bash
 # ═══════════════════════════════════════════════════
 # Carbon Stealth Revolution — VPS Deploy Script
-# Target: 178.104.77.242 (Hetzner Ubuntu 24.04)
+# СТАР скрипт: 178.104.77.242 беше старият Hetzner сървър. Сайтът е на netcup (ЕС) и се качва
+# от клона deploy-live с cs-revolution/deploy-all.sh — виж docs/OPERATIONS-RUNBOOK.md.
 # ═══════════════════════════════════════════════════
 
 set -e

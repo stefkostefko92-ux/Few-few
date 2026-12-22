@@ -10,10 +10,12 @@ import {
   destinatarioSchema,
   elencoOrdini,
   inviaOrdine,
+  MAX_MESSAGGIO,
   messaggioSchema,
   notaSchema,
 } from '../ordini/invio.js';
 import { moduliDellaScheda, slotDiPath } from '../ordini/modulo-scheda.js';
+import { rimostrato } from '../schede/field-parsers.js';
 import { schedaTitle } from '../schede/format.js';
 import type { SchedaFull } from '../schede/service.js';
 import { pathSezione } from './impostazioni-vista.js';
@@ -95,7 +97,7 @@ ordiniInvioRouter.post(
       fornitore: s('fornitore'),
       nome: s('nome').slice(0, 120),
       email: s('email').slice(0, 254),
-      messaggio: s('messaggio').slice(0, 2000),
+      messaggio: rimostrato(body.messaggio, MAX_MESSAGGIO * 2),
     };
     const slot = slotDiPath(valori.modulo);
     const rubrica = valori.fornitore
@@ -106,7 +108,7 @@ ordiniInvioRouter.post(
         ? { nome: rubrica.nome, email: rubrica.email }
         : { nome: valori.nome, email: valori.email },
     );
-    const messaggio = messaggioSchema.safeParse(valori.messaggio);
+    const messaggio = messaggioSchema.safeParse(s('messaggio'));
     if (!slot || !destinatario.success || !messaggio.success || (valori.fornitore && !rubrica)) {
       return renderInvio(req, res, 422, scheda, valori, true);
     }

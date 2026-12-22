@@ -19,6 +19,7 @@ import { markServerBackupsExpiring, clearServerBackupsExpiry } from "../lib/back
 import { ensureUserStub, ensureUserStubs } from "../lib/ensureUser.js";
 import { eraseDiscordUser, summarizeDiscordUser } from "../lib/dsr.js";
 import { sealTranscript, notClearedByRetention, RETENTION_MARKER_PREFIX } from "../lib/transcriptAtRest.js";
+import { sealText, openText, openTicket, openTicketMessages, openApplication } from "../lib/textAtRest.js";
 import { withTranscriptLock, isLockTimeout } from "../lib/transcriptLock.js";
 import axios from "axios";
 import { ssrfSafeAgent, validateWebhookUrl, fireWebhooks } from "../services/webhooks.js";
@@ -27,6 +28,8 @@ import { loadTicketPanel, withSanitizedPanel, withServerLogFallback } from "../l
 import { checkTicketLimits } from "../lib/ticketLimits.js";
 import { normalizeTicketSettings, prepareFormTicketSettings } from "../lib/ticketSettings.js";
 import { fireApplicationReviewed } from "../lib/webhookEvents.js";
+import { TRANSCRIPT_INCLUDE } from "../lib/transcriptInclude.js";
+import { USER_NAME, TICKET_COLUMNS, publicTicket } from "../lib/publicRows.js";
 
 const router = Router();
 const BOT_SNOWFLAKE = /^\d{17,20}$/;
@@ -73,9 +76,10 @@ router.get("/server/:serverId", async (req, res, next) => {
       return res.json({ id: req.params.serverId, isPremium: false, panels: [], forms: [] });
     }
 
-    // Ботът гейтва функциите на server.isPremium — суровата колона изпуска
-    // agency-покритите (и trial) сървъри. Наложи ЕФЕКТИВНИЯ tier, за да
-    // работят платените функции под бота при agency seat.
+    // Ботът гейтва функциите на server.isPremium — суровата колона може да
+    // изостава от гранта (и trial). Наложи ЕФЕКТИВНИЯ tier, за да работят
+    // платените функции под бота при активен безплатен White-label грант.
+    // `...server` носи и grantPlan/grantUntil/grantReason — `/premium status` ги показва.
     const tier = await getServerTier(req.params.serverId);
 
     // Свалянето на плана трябва да СВАЛЯ и функциите. Досега тук формите и
@@ -151,8 +155,8 @@ router.get("/server/:serverId/token", async (req, res, next) => {
     if (!server) return res.status(404).json({ error: "Server not found" });
     // v51: спрян от админ конзолата → като без токен (ботът сваля клиента и не го вдига).
     if (server.customBotPausedAt) return res.json({ token: null, paused: true });
-    // White-label bot runs only while the server holds the White-label / Agency
-    // tier (getServerTier resolves own plan, active trial and agency seats).
+    // White-label bot runs only while the server holds the White-label tier
+    // (getServerTier resolves own plan, active trial and the White-label grant).
     const { hasWhiteLabel } = await getServerTier(req.params.serverId);
     if (!hasWhiteLabel || !server.customBotToken) {
       return res.json({ token: null });
@@ -307,10 +311,13 @@ router.delete("/member-roles/:serverId/:userId", async (req, res, next) => {
 
 router.delete("/server/:serverId", async (req, res, next) => {
   try {
-    await prisma.server.updateMany({
+    const { count } = await prisma.server.updateMany({
       where: { id: req.params.serverId, botRemovedAt: null },
       data:  { botRemovedAt: new Date() },
     });
+    // Бранд ботът пита при всяко свързване (Д18.15): повторното „няма го“ не бута срока на копията и не
+    // пълни одита.
+    if (!count) return res.json({ ok: true });
     // Б17 — резервните копия живеят още 90 дни: точно сега може да са нужни (изтрит сървър).
     await markServerBackupsExpiring(req.params.serverId).catch((e) => console.error("[backups] срокът не се сложи:", e?.message));
 
@@ -382,8 +389,8 @@ router.get("/ticket/by-channel/:channelId", async (req, res, next) => {
       }
       return res.status(404).json({ error: "No active ticket for this channel" });
     }
-    // Т5: пълен, изчистен по план панел (не само supportRoleIds).
-    res.json(await withSanitizedPanel(ticket));
+    // Т5: пълен, изчистен по план панел (не само supportRoleIds). К2.4 — текстовите полета открити.
+    res.json(publicTicket(await withSanitizedPanel(openTicket(ticket))));
   } catch (err) {
     next(err);
   }
@@ -420,11 +427,11 @@ async function ticketOpenConfig(serverId, panelId, formId) {
   const panel = panelId
     ? await prisma.panel.findFirst({
         where: { id: panelId, serverId },
-        select: { id: true, name: true, maxOpenPerUser: true, maxOpenPerUserPanel: true, defaultPriority: true },
+        select: { id: true, name: true, maxOpenPerUser: true, maxOpenPerUserPanel: true, defaultPriority: true, supportRoleIds: true },
       })
     : null;
   if (panelId && !panel) return { error: { error: "Panel not found", code: "PANEL_NOT_FOUND" } };
-  if (formId == null || formId === "") return { panel, form: null, limits: panel };
+  if (formId == null || formId === "") return { panel, form: null, limits: panel, supportRoleIds: panel?.supportRoleIds || [] };
   const form = panel && typeof formId === "string" && formId.length <= 64
     ? await prisma.form.findFirst({
         where: { id: formId, serverId, isApplication: false, panelButtons: { some: { panelId: panel.id } } },
@@ -435,6 +442,8 @@ async function ticketOpenConfig(serverId, panelId, formId) {
   const s = normalizeTicketSettings(form.ticketSettings);
   return {
     panel, form,
+    // К10: ролите на формата са САМО нейните (без наследяване от панела).
+    supportRoleIds: s.supportRoleIds,
     limits: { name: form.name, maxOpenPerUser: s.maxOpenPerUser, maxOpenPerUserPanel: s.maxOpenPerUserPanel, defaultPriority: s.defaultPriority },
   };
 }
@@ -459,22 +468,20 @@ router.post("/ticket/create", async (req, res, next) => {
     const openFormId = cfg.form?.id || null;
 
     // ── 1. Лимити на отворени тикети (сървър + панел/форма) ─────────────────
-    const maxOpen = limits?.maxOpenPerUser ?? 1;
+    const refuse = (limit) => res.status(429).json({
+      error: limit.code === "PANEL_LIMIT_REACHED"
+        ? `You already have ${limit.count} open ticket(s) for panel "${limit.panelName}".`
+        : `You already have ${limit.count} open ticket(s). Please wait for them to be resolved before opening a new one.`,
+      code: limit.code,
+      count: limit.count,
+      max: limit.max,
+    });
     const limit = await checkTicketLimits(prisma, { serverId, panelId, formId: openFormId, creatorId, panel: limits });
-    if (!limit.allowed) {
-      return res.status(429).json({
-        error: limit.code === "PANEL_LIMIT_REACHED"
-          ? `You already have ${limit.count} open ticket(s) for panel "${limit.panelName}".`
-          : `You already have ${limit.count} open ticket(s). Please wait for them to be resolved before opening a new one.`,
-        code: limit.code,
-        count: limit.count,
-        max: limit.max,
-      });
-    }
+    if (!limit.allowed) return refuse(limit);
 
     // ── 2. Round-robin assignment (Premium) ────────────────────────────────
     const botToken = process.env.BOT_TOKEN;
-    const assigneeId = await pickNextAssignee(serverId, botToken);
+    const assigneeId = await pickNextAssignee(serverId, botToken, { supportRoleIds: cfg.supportRoleIds || [] });
 
     // ── 3. Atomic counter increment + ticket create (v1.5) ──────────────────
     // Use a transaction to ensure counter is never duplicated under concurrency.
@@ -486,12 +493,9 @@ router.post("/ticket/create", async (req, res, next) => {
       // so concurrent creates serialize, then re-count inside the lock (the lock
       // is held until this tx commits, so the waiter sees the committed ticket).
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${serverId + ":" + creatorId}))`;
-      const openNow = await tx.ticket.count({
-        where: { serverId, creatorId, status: { in: ["OPEN", "CLAIMED"] } },
-    });
-      if (openNow >= maxOpen) {
-        const e = new Error("MAX_TICKETS_REACHED"); e.code = "MAX_TICKETS_REACHED"; throw e;
-      }
+      // Същата проверка като горе, вътре в ключалката: и лимитът на сървъра, и този на панела/формата.
+      const again = await checkTicketLimits(tx, { serverId, panelId, formId: openFormId, creatorId, panel: limits });
+      if (!again.allowed) throw Object.assign(new Error(again.code), { limit: again });
       // `tickets.creatorId` и `tickets.assigneeId` сочат към `users` с истински
       // външен ключ, а и двете ID-та идват от Discord. Член, който никога не е
       // влизал в таблото (тоест мнозинството), иначе НЕ МОЖЕ да отвори тикет.
@@ -524,12 +528,7 @@ router.post("/ticket/create", async (req, res, next) => {
       return [created, { ticketCounter: nextNumber }];
     });
     } catch (e) {
-      if (e.code === "MAX_TICKETS_REACHED") {
-        return res.status(429).json({
-          error: "You already have the maximum number of open tickets. Please wait for one to be resolved.",
-          code: "MAX_TICKETS_REACHED",
-        });
-      }
+      if (e.limit) return refuse(e.limit);
       throw e;
     }
 
@@ -574,13 +573,14 @@ router.post("/ticket/:ticketId/message", async (req, res, next) => {
   }
 
   try {
+    // К2.3 — текстът и всеки адрес на файл се записват запечатани; content се реже ПРЕДИ запечатването.
     const message = await prisma.ticketMessage.create({
       data: {
         ticketId: req.params.ticketId,
         authorId,
         authorTag,
-        content: content || "",
-        attachments: attachments || [],
+        content: sealText(String(content || "").slice(0, 4000)),
+        attachments: Array.isArray(attachments) ? attachments.filter((a) => typeof a === "string" && a).map((a) => sealText(a)) : [],
         // v36 — без Discord ID-то не можем да намерим реда при редакция/изтриване.
         messageId: messageId || null,
       },
@@ -615,7 +615,8 @@ router.post("/ticket/:ticketId/message", async (req, res, next) => {
         .catch(() => {});
     }
 
-    res.json(message);
+    // Ботът не вижда разлика: връщаме открития текст, не шифротекста.
+    res.json(openTicketMessages({ messages: [message] }).messages[0]);
   } catch (err) {
     next(err);
   }
@@ -625,7 +626,7 @@ router.post("/ticket/:ticketId/message", async (req, res, next) => {
 // Bot closes a ticket (from slash command in Discord)
 
 router.post("/ticket/:ticketId/close", async (req, res, next) => {
-  const { closedById, reason, serverId, inactiveBeforeMs, source } = req.body || {};
+  const { closedById, closedByName, reason, serverId, inactiveBeforeMs, source } = req.body || {};
 
   try {
     // Т2: условно затваряне (`status in OPEN, CLAIMED`; при неактивност и
@@ -636,6 +637,7 @@ router.post("/ticket/:ticketId/close", async (req, res, next) => {
     const r = await closeTicketIfOpen(req.params.ticketId, {
       serverId: typeof serverId === "string" ? serverId : undefined,
       closedById: closedById || null,
+      closedByName,
       reason,
       inactiveBefore,
       source: inactiveBefore ? "inactivity" : (["creator_left", "channel_deleted"].includes(source) ? source : "manual"),
@@ -658,9 +660,8 @@ router.post("/ticket/:ticketId/close", async (req, res, next) => {
     console.log(`[ticket:close] Saved transcript for ${ticket.id}, source=${source || "manual"}`);
 
     res.json({
-      ...ticket,
+      ...publicTicket(ticket), // без транскрипта и токена му; кандидатурата е махната в ticketClose.js
       panel,
-      archiveHtml: undefined, // don't send full HTML over the wire
       archiveUrl,
       fullArchiveUrl: base ? `${base}${archiveUrl}` : archiveUrl,
       transcriptChannelId: panel?.transcriptChannelId || ticket.server?.archiveChannelId || null,
@@ -680,7 +681,8 @@ router.get("/ticket/:ticketId", async (req, res, next) => {
     });
     if (!ticket) return res.status(404).json({ error: "Ticket not found" });
     // Т5: същият изчистен по план панел като `by-channel` (преди: суров панел).
-    res.json(await withSanitizedPanel(ticket));
+    // К2.4 — feedbackComment/closeReason към бота са открити.
+    res.json(publicTicket(await withSanitizedPanel(openTicket(ticket))));
   } catch (err) { next(err); }
 });
 
@@ -713,7 +715,7 @@ router.post("/ticket/:ticketId/claim", async (req, res, next) => {
       }
       return res.status(409).json({ error: "Ticket is not open", code: "NOT_OPEN", status: cur.status });
     }
-    res.json(await prisma.ticket.findUnique({ where: { id: req.params.ticketId } }));
+    res.json(openTicket(await prisma.ticket.findUnique({ where: { id: req.params.ticketId }, select: TICKET_COLUMNS })));
   } catch (err) { next(err); }
 });
 
@@ -731,7 +733,7 @@ router.post("/ticket/:ticketId/unclaim", async (req, res, next) => {
       if (!cur) return res.status(404).json({ error: "Ticket not found" });
       return res.status(409).json({ error: "Ticket is not claimed", code: "NOT_CLAIMED", status: cur.status });
     }
-    res.json(await prisma.ticket.findUnique({ where: { id: req.params.ticketId } }));
+    res.json(openTicket(await prisma.ticket.findUnique({ where: { id: req.params.ticketId }, select: TICKET_COLUMNS })));
   } catch (err) { next(err); }
 });
 
@@ -768,7 +770,7 @@ router.patch("/ticket/:ticketId/priority", async (req, res, next) => {
       metadata: { priority },
     });
 
-    res.json(updated);
+    res.json(publicTicket(openTicket(updated)));
   } catch (err) { next(err); }
 });
 
@@ -791,6 +793,9 @@ router.post("/ticket/:ticketId/reopen", async (req, res, next) => {
         reopenedAt: new Date(),
         reopenCount: { increment: 1 },
         closedAt: null,
+        // 3.18.4: отвореният наново тикет вече не е „затворен от“ никого (транскриптът по заявка
+        // иначе казваше „Closed by …“ до следващото затваряне — ревю на Кодаджията).
+        closedById: null,
         lastActivityAt: new Date(),
       },
     });
@@ -823,7 +828,7 @@ router.post("/ticket/:ticketId/reopen", async (req, res, next) => {
       reopenedBy: reopenerId || null,
     })?.catch?.(() => {});
 
-    res.json(updated);
+    res.json(publicTicket(openTicket(updated)));
   } catch (err) { next(err); }
 });
 
@@ -873,13 +878,10 @@ router.post("/ticket/:ticketId/delete", async (req, res, next) => {
         if (cur && !cur.archiveHtml) {
           const fullTicket = await tx.ticket.findUnique({
             where: { id: req.params.ticketId },
-            include: {
-              messages: { orderBy: { createdAt: "asc" } },
-              creator: true,
-              assignee: true,
-            },
+            include: TRANSCRIPT_INCLUDE,
           });
-          if (fullTicket) generated = generateHtmlTranscript(fullTicket);
+          // К2.4 — генераторът получава открит текст (съобщенията при покой са запечатани).
+          if (fullTicket) generated = generateHtmlTranscript(openTicket(fullTicket));
         }
         await tx.ticket.update({ where: { id: req.params.ticketId }, data: { ...archived } });
         // Новият транскрипт — само ако още е празен: метлата може да е записала маркера и
@@ -922,12 +924,12 @@ router.post("/ticket/:ticketId/transcript", async (req, res, next) => {
     const result = await withTranscriptLock(async (tx) => {
       const t = await tx.ticket.findUnique({
         where: { id: req.params.ticketId },
-        include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true },
+        include: TRANSCRIPT_INCLUDE,
       });
       if (!t) return null;
       const r = await tx.ticket.updateMany({
         where: { id: t.id, ...notClearedByRetention() },
-        data: { archiveHtml: sealTranscript(generateHtmlTranscript(t)), archiveUrl: tokenizedArchiveUrl(t.id, token) },
+        data: { archiveHtml: sealTranscript(generateHtmlTranscript(openTicket(t))), archiveUrl: tokenizedArchiveUrl(t.id, token) },
       });
       return { ticket: t, cleared: r.count === 0 };
     });
@@ -961,11 +963,12 @@ router.post("/ticket/:ticketId/feedback", async (req, res, next) => {
       where: { id: req.params.ticketId },
       data: {
         feedbackRating: rating,
-        feedbackComment: comment || null,
+        // К2.2 — коментарът се пази запечатан; празният остава null.
+        feedbackComment: sealText(comment ? String(comment) : null),
         feedbackAt: new Date(),
       },
     });
-    res.json(updated);
+    res.json(publicTicket(openTicket(updated)));
   } catch (err) { next(err); }
 });
 
@@ -995,7 +998,7 @@ router.post("/ticket/:ticketId/rename", async (req, res, next) => {
       metadata: { newName },
     });
 
-    res.json(updated);
+    res.json(publicTicket(openTicket(updated)));
   } catch (err) { next(err); }
 });
 
@@ -1038,10 +1041,11 @@ router.post("/ticket/:ticketId/escalate", async (req, res, next) => {
       serverId: ticket.serverId,
       action: "TICKET_ESCALATED",
       targetId: req.params.ticketId,
-      metadata: { fromPanelId: ticket.panelId, toPanelId: newPanelId, reason },
+      // Причината при /escalate е свободен текст на човек и живее САМО тук → запечатана (sealText), не открита.
+      metadata: { fromPanelId: ticket.panelId, toPanelId: newPanelId, hasReason: Boolean(reason), reason: sealText(reason ? String(reason) : null) },
     });
 
-    res.json(updated);
+    res.json(publicTicket(openTicket(updated)));
   } catch (err) { next(err); }
 });
 
@@ -1116,7 +1120,12 @@ router.get("/user/:userId/open-tickets/:guildId", async (req, res, next) => {
         creatorId: req.params.userId,
         status: { in: ["OPEN", "CLAIMED"] },
       },
-      include: {
+      // QT2 (К2.4): само нужното на guildMemberRemove (id, channelId, panel) — пълен ред
+      // би върнал запечатаните closeReason/feedbackComment и archiveHtml към бота.
+      select: {
+        id: true,
+        channelId: true,
+        formId: true,
         panel: { select: { autoCloseOnLeave: true, counterPadding: true } },
         form: { select: { ticketSettings: true } },
       },
@@ -1156,7 +1165,7 @@ router.get("/panel/:panelId", async (req, res, next) => {
       },
     });
     if (!panel) return res.status(404).json({ error: "Panel not found" });
-    // Ефективен tier (agency/trial не са в суровата колона) — панелните
+    // Ефективен tier (грант/trial не са в суровата колона) — панелните
     // функции се гейтват на panel.server.isPremium.
     // `null` = НЕ знаем плана (сървърът не е резолвнат). Различава се от "free":
     // с "free" по подразбиране един неуспял резолв би ОКАСТРИЛ панелите на
@@ -1263,7 +1272,7 @@ router.patch("/server/:serverId", async (req, res, next) => {
     });
     if (!server) return res.status(404).json({ error: "Server not found" });
 
-    // White-label е ОТДЕЛЕН tier (White-label/Agency), не „Premium или trial“.
+    // White-label е ОТДЕЛЕН tier, не „Premium или trial“.
     // Дотук гейтът пускаше обикновен Premium (и trial) да сетва custom bot —
     // платена White-label функция, раздавана под цената си (premium bypass).
     const { hasWhiteLabel } = await getServerTier(req.params.serverId);
@@ -1299,7 +1308,8 @@ router.patch("/application/:id", async (req, res, next) => {
       where: { id: req.params.id },
       data: { reviewMessageId, reviewChannelId },
     });
-    res.json(application);
+    // К2.4: ботът получава отворени answers/reviewNote, не `enc1:` низ.
+    res.json(openApplication(application));
   } catch (err) {
     next(err);
   }
@@ -1347,7 +1357,7 @@ router.get("/servers/with-custom-tokens", async (req, res, next) => {
     // ЕДИН източник на истина за „кой има право на бранд бот“.
     //
     // Тук стоеше ВТОРА, паралелна дефиниция на white-label правото (Prisma
-    // `where` с планове/агенция/гратис), докато `/token` гейтваше на
+    // `where` с планове/гратис), докато `/token` гейтваше на
     // `getServerTier().hasWhiteLabel`. Две дефиниции на едно правило дрейфват —
     // и цената е кръстосана: метлата на бота сваля клиенти по СВОЯ списък, тоест
     // разминаване по ЕДИН сървър можеше да свали бранд бота на ДРУГИ наематели
@@ -1355,7 +1365,7 @@ router.get("/servers/with-custom-tokens", async (req, res, next) => {
     //
     // Затова: филтрираме кандидатите (имат токен) през СЪЩАТА функция, която
     // решава и при `/token`. Множеството е малко по конструкция — токен имат
-    // само white-label/agency клиенти. (Одит 07.08.2026)
+    // само white-label клиенти. (Одит 07.08.2026)
     const candidates = await prisma.server.findMany({
       where: { customBotToken: { not: null }, customBotPausedAt: null },
       select: { id: true, name: true },
@@ -1392,7 +1402,7 @@ router.post("/application/:appId/review", async (req, res, next) => {
   }
 
   try {
-    const application = await prisma.application.findFirst({
+    const application = openApplication(await prisma.application.findFirst({
       // Скоупът е ЗАДЪЛЖИТЕЛЕН, не по желание: и двата викащи в бота пращат
       // `serverId` (`events/interactionCreate.js`, `commands/form.js`), затова
       // условният вариант само отваряше врата за объркан/компрометиран бот да
@@ -1400,9 +1410,9 @@ router.post("/application/:appId/review", async (req, res, next) => {
       where: { id: req.params.appId, serverId },
       include: {
         form: { include: { questions: { orderBy: { order: "asc" } } } },
-        user: true,
+        user: USER_NAME,
       },
-    });
+    }));
 
     if (!application) return res.status(404).json({ error: "Application not found" });
     // Собствената кандидатура решава само човек с Manage Server (червен екип,
@@ -1431,7 +1441,8 @@ router.post("/application/:appId/review", async (req, res, next) => {
       serverId: application.serverId,
       action: `APPLICATION_${statusMap[action]}`,
       targetId: application.id,
-      metadata: { note: note || null, via: "discord_button" },
+      // KB4/RT1/LG3: бележката е запечатана в Application.reviewNote — в одита само флаг.
+      metadata: { hasNote: Boolean(note), via: "discord_button" },
     });
     // Webhook — същият помощник като при решение от таблото (А2). Преди решение от
     // бутон в Discord не пращаше нищо.
@@ -1483,7 +1494,7 @@ router.post("/application/:appId/review", async (req, res, next) => {
     // (applications.js APPLICATION_TRANSCRIPT); Discord-бутонният път досега
     // не постваше транскрипт.
     if (form.transcriptChannelId) {
-      const transcript = buildTranscript(form.questions, application.answers);
+      const transcript = buildTranscript(form.questions, application.answers, application.questionSnapshot);
       import("../services/botNotifier.js").then(({ notifyBot }) => {
         notifyBot("APPLICATION_TRANSCRIPT", {
           serverId: application.serverId,
@@ -1537,11 +1548,13 @@ router.patch("/ticket-message/:messageId", async (req, res, next) => {
     }
 
     // edit: пазим ПЪРВОНАЧАЛНИЯ текст само при първата редакция.
+    // К2.3 — старият текст се отваря и пак се запечатва (никога копие на шифротекст);
+    // новият се реже до 4000 знака ПРЕДИ запечатването (изрязан шифротекст не се отваря).
     const updated = await prisma.ticketMessage.update({
       where: { id: existing.id },
       data: {
-        originalContent: existing.originalContent ?? existing.content,
-        content: String(content ?? "").slice(0, 4000),
+        originalContent: sealText(openText(existing.originalContent ?? existing.content)),
+        content: sealText(String(content ?? "").slice(0, 4000)),
         editedAt: new Date(),
       },
     });
@@ -1617,13 +1630,13 @@ router.post("/application/:appId/discuss", async (req, res, next) => {
   }
 
   try {
-    const app = await prisma.application.findFirst({
+    const app = openApplication(await prisma.application.findFirst({
       where: { id: req.params.appId, serverId },
       include: {
         form: { include: { questions: { orderBy: { order: "asc" } } } },
-        user: true,
+        user: USER_NAME,
       },
-    });
+    }));
     if (!app) return res.status(404).json({ error: "Application not found" });
     if (app.status !== "PENDING") {
       return res.status(400).json({ error: "Application already reviewed — discussion is for pending applications." });
@@ -1634,7 +1647,7 @@ router.post("/application/:appId/discuss", async (req, res, next) => {
     // не се хваща тук, ботът създава Discord канал, а ticket.create гърми с
     // P2002 (осиротял канал + 500). Активен → връщаме канала; затворен →
     // 409 (дискусията вече е водена — не пресъздаваме нов канал). (Кодаджията)
-    const transcript = buildTranscript(app.form.questions, app.answers);
+    const transcript = buildTranscript(app.form.questions, app.answers, app.questionSnapshot);
     // Т6: мястото се заема ПРЕДИ каналът да бъде създаден (lib/applicationReview.js).
     const r = await openApplicationDiscussion({ app, serverId, reviewerId, reviewerTag, transcript });
     if (r.status === 200 && r.body.ticketId && !r.body.alreadyExists) {
@@ -1695,7 +1708,8 @@ router.get("/application/:appId/history", async (req, res, next) => {
       userId: row.userId,
       total: Object.values(counts).reduce((a, b) => a + b, 0),
       counts,
-      items: items.map((a) => ({
+      // К2.4: бележката се отваря ПРЕДИ рязането (изрязан шифротекст не би се отворил).
+      items: items.map(openApplication).map((a) => ({
         id: a.id, status: a.status, createdAt: a.createdAt, reviewerId: a.reviewerId,
         reviewNote: a.reviewNote ? a.reviewNote.slice(0, 200) : null, formName: a.form?.name || null,
       })),
@@ -1711,11 +1725,12 @@ router.get("/application/:appId", async (req, res, next) => {
       where: { id: req.params.appId },
       include: {
         form: { include: { questions: { orderBy: { order: "asc" } } } },
-        user: true,
+        user: USER_NAME,
       },
     });
     if (!application) return res.status(404).json({ error: "Application not found" });
-    res.json(application);
+    // К2.4: „Ботът не вижда разлика“ — answers е обект, reviewNote е открит.
+    res.json(openApplication(application));
   } catch (err) {
     next(err);
   }

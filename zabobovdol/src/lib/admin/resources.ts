@@ -63,7 +63,7 @@ export const RESOURCES: Resource[] = [
       { name: "question", label: "Въпрос", type: "text", required: true, listVisible: true },
       { name: "slug", label: "URL адрес (slug)", type: "text", help: "Оставете празно за автоматично генериране." },
       { name: "category", label: "Категория", type: "text", listVisible: true },
-      { name: "answer", label: "Отговор (Markdown)", type: "markdown", required: true, fullWidth: true },
+      { name: "answer", label: "Отговор (Markdown)", type: "markdown", required: true, fullWidth: true, help: "Само в темата „Изкуствен интелект (AI)“: ред, който започва с „> “, е готово изречение с бутон „Копирайте“, а с „>> “ — примерен отговор към него." },
       { name: "steps", label: "Стъпки (по една на ред)", type: "textarea", fullWidth: true, help: "Всеки ред е отделна стъпка." },
       { name: "relatedLinks", label: "Полезни връзки", type: "textarea", fullWidth: true, help: "Формат: Етикет|https://... на отделен ред." },
       { name: "tags", label: "Етикети (запетая)", type: "text" },

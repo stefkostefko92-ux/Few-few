@@ -67,7 +67,8 @@ describe("restoreLostPremiumTranscripts", () => {
     const flat = JSON.stringify(where.server);
     expect(flat).toContain("\"archiveRetentionDays\":null");
     expect(flat).toContain("isPremium"); // effectivePremiumWhere
-    expect(flat).toContain("agency");
+    expect(flat).toContain("grantPlan"); // 3.18.0 — сървър с безплатен грант
+    expect(flat).not.toContain("agency");
     expect(take).toBeGreaterThan(0);
     expect(take).toBeLessThanOrEqual(500);
   });

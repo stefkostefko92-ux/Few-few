@@ -7,6 +7,8 @@ import request from "supertest";
 import { createPrismaMock } from "./testUtils/prismaMock.js";
 
 process.env.API_SECRET = "test-bot-secret";
+// К2 (3.18.0): текстът на тикетите се записва запечатан — без ключ записът (правилно) пада.
+process.env.ENCRYPTION_KEY ??= "ab".repeat(32);
 
 const prismaMock = createPrismaMock();
 vi.mock("../lib/prisma.js", () => ({ prisma: prismaMock }));
@@ -35,7 +37,8 @@ vi.mock("../middleware/auth.js", () => ({
   loadUser: (req, res, next) => { req.user = { id: "staff1", username: "staff" }; next(); },
   requireServerAdmin: (req, res, next) => next(),
 }));
-vi.mock("../lib/crypto.js", () => ({ decrypt: vi.fn() }));
+// К2: sealText ползва истинския encrypt; decrypt остава мокнат както досега.
+vi.mock("../lib/crypto.js", async (orig) => ({ ...(await orig()), decrypt: vi.fn() }));
 vi.mock("../services/roundRobin.js", () => ({ pickNextAssignee: vi.fn(async () => null) }));
 vi.mock("../utils/archive.js", () => ({ generateHtmlTranscript: () => "<html></html>" }));
 vi.mock("../lib/transcriptAtRest.js", async (orig) => ({ ...(await orig()), sealTranscript: (x) => x, openTranscript: (x) => x }));

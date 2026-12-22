@@ -61,6 +61,7 @@ mock.store.set("autoUpdate", true);
 served = { cfg: cfg(20, { scriptlets: [{ h: "s.com", n: "aopr", a: ["x"] }], blockDomains: Array.from({ length: 25000 }, (_, i) => `d${i}.example`) }), sig: "" };
 served.sig = await sign(k1.kp, served.cfg);
 r = await bg.fetchLiveConfig(true);
+ok("6.6.0: the domains are kept apart — every frame reads liveConfig and must not get them", !("blockDomains" in mock.store.get("liveConfig")) && mock.store.get("liveConfig").domains === 20000 && mock.store.get("liveDomains").length === 20000);
 ok("live channel: 25 000 domains capped to 20 000 across 20 chunked rules; scriptlets from the network ignored", r.ok && r.domains === 20000 && mock.dynamic().filter((x) => x.id >= 100000).length === 20 && !("scriptlets" in mock.store.get("liveConfig")));
 
 // ---------- 2) scriptlet registration ----------
@@ -133,9 +134,11 @@ ok("setAllow: an allowed site also gets a request-level allow by initiator (no r
   ok("…and both go when protection is back", !mock.dynamic().some((x) => x.id === 69999 || x.id === 69997));
 }
 await bg.doSyncScriptlets(true);
-const ex = mock.calls.registered.at(-1).excludeMatches;
+// 6.6.0: сменят се на място (updateContentScripts), затова се гледа какво е регистрирано, не последното извикване
+const lastExcludes = () => mock.registered().at(-1).excludeMatches;
+const ex = lastExcludes();
 ok("scriptlets excluded on IDN / IP / localhost too (no invalid *. patterns)", ex.includes("*://xn--e1afmkfd.xn--90ae/*") &&
-  await (async () => { mock.store.set("allowlist", ["192.168.1.10", "localhost"]); await bg.doSyncScriptlets(true); const e = mock.calls.registered.at(-1).excludeMatches; return e.join() === "*://192.168.1.10/*,*://localhost/*"; })());
+  await (async () => { mock.store.set("allowlist", ["192.168.1.10", "localhost"]); await bg.doSyncScriptlets(true); const e = lastExcludes(); return e.join() === "*://192.168.1.10/*,*://localhost/*"; })());
 
 // ---------- 7) a pause survives an extension update (Кодаджията) ----------
 mock.store.set("enabled", false); mock.store.set("pausedUntil", Date.now() + 20 * 60000);

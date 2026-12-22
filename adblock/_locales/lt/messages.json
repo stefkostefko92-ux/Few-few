@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tamsi) arba šviesi"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Sinchronizuoja nustatymus, leidžiamų sąrašą ir filtrus kiekvienoje Chrome naršyklėje, kurioje esate prisijungę"
+    "message": "Sinchronizuoja nustatymus, leidžiamų sąrašą ir filtrus kiekvienoje $1 naršyklėje, kurioje esate prisijungę"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Pašalina vaizdo reklamas YouTube. Išjunkite, jei vaizdo įrašai nepasileidžia."
@@ -532,7 +532,7 @@
     "message": "Atsisiunčiama iš $1, kai jį įjungiate"
   },
   "opt_lists_error": {
-    "message": "Chrome atmetė šį sąrašų derinį ($1). Kai kuriuos išjunkite."
+    "message": "$2 atmetė šį sąrašų derinį ($1). Kai kuriuos išjunkite."
   },
   "opt_badge_recommended": {
     "message": "rekomenduojama jūsų kalbai"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Prie kiekvieno Google, Bing ir DuckDuckGo rezultato rodo, kiek sekimo elementų ta svetainė įkelia vidutiniame puslapyje (WhoTracks.me duomenys). Veikia šiame įrenginyje; niekas nesiunčiama."
+  },
+  "ytBypassTitle": {
+    "message": "Reklamos „YouTube“ leidžiamos iki $1"
+  },
+  "ytBypassText": {
+    "message": "Įjungus blokavimą vaizdo įrašas nepasileido, todėl kurį laiką „YouTube“ rodomos reklamos. Blokavimas grįš savaime."
+  },
+  "ytBypassClipTitle": {
+    "message": "Reklamos šiame vaizdo įraše leidžiamos iki $1"
+  },
+  "ytBypassClipText": {
+    "message": "Įjungus blokavimą jis nepasileido. Visiems kitiems vaizdo įrašams blokavimas lieka įjungtas."
+  },
+  "ytBypassRetry": {
+    "message": "Bandyti dar kartą dabar"
+  },
+  "opt_ytlog": {
+    "message": "„YouTube“ įvykiai"
+  },
+  "opt_ytlog_desc": {
+    "message": "Kas pastaruoju metu nutiko „YouTube“ atkūrimui (paskutiniai 50 įvykių), saugoma tik šiame įrenginyje: jokių adresų, jokių vaizdo įrašų pavadinimų. Jei įrašai nustoja krautis, nukopijuokite juos į savo žinutę mums."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopijuoti"
+  },
+  "opt_ytlog_empty": {
+    "message": "Kol kas nieko."
   }
 }

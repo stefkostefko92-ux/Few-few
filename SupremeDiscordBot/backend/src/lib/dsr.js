@@ -12,8 +12,9 @@
 // (самообслужване) и админ конзолата (обработка на заявка, дошла по друг канал).
 //
 // Два обхвата:
-//   identity — анонимизира ИДЕНТИФИКАТОРИТЕ (профил, подпис на съобщенията,
-//              сесии, ключове, снимки на роли, опити за верификация, членство).
+//   identity — анонимизира ИДЕНТИФИКАТОРИТЕ (профил, подпис на съобщенията, името на
+//              актьора в одита), трие сесиите (OAuth и бисквитните за таблото), снимките
+//              на роли, опитите за верификация и членството, отменя API ключовете.
 //              Съдържанието на тикетите остава: то е запис на сървърния
 //              оператор (контролър по чл. 28), а ние сме обработващ.
 //   full     — и съдържанието на съобщенията/отговорите в кандидатури се
@@ -25,11 +26,14 @@
 
 import { gameEraseSteps } from "./game/privacy.js";
 import { prisma } from "./prisma.js";
+import { clearExpiredBlocks } from "./blacklist.js";
 import { writeAudit } from "./auditLog.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { sealTranscript, RETENTION_MARKER_PREFIX } from "./transcriptAtRest.js";
+import { openTicket } from "./textAtRest.js";
+import { TRANSCRIPT_INCLUDE } from "./transcriptInclude.js";
 import { lockTranscripts, withTranscriptLock, TX_TIMEOUT_MS } from "./transcriptLock.js";
-import { notifyBot } from "../services/botNotifier.js";
+import { notifyBot, reconcileWhitelabel } from "../services/botNotifier.js";
 
 export const STAFF_ROLES = ["MAIN_OWNER", "SUPER_USER", "SUPPORT_STAFF"];
 const ERASED = "[erased]";
@@ -89,33 +93,57 @@ export async function rewriteTranscriptUnlessCleared(tx, ticketId, html) {
   return r.count;
 }
 
-/** Тикетите, чиито транскрипти носят следи от този човек. */
+/**
+ * Транскриптът на тикет, който не успя да се направи наново, се маха: стар HTML с името или отговорите на
+ * изтрития човек е по-лош от липсващ — за затворен тикет се прави пак при първо отваряне, вече без него.
+ */
+async function dropTranscript(ticketId) {
+  const r = await prisma.ticket.updateMany({
+    where: { id: ticketId, archiveHtml: { not: null }, NOT: { archiveHtml: { startsWith: RETENTION_MARKER_PREFIX } } },
+    data: { archiveHtml: null },
+  });
+  return r.count;
+}
+
+/** Тикетите, чиито транскрипти носят следи от този човек. Броячите влизат в одита на изтриването. */
 async function regenerateTranscriptsFor(uid) {
-  let done = 0;
+  const out = { transcriptsRegenerated: 0, transcriptsCleared: 0, transcriptsFailed: 0 };
   try {
     const authored = await prisma.ticketMessage.findMany({ where: { authorId: uid }, select: { ticketId: true }, distinct: ["ticketId"] });
     const created = await prisma.ticket.findMany({ where: { creatorId: uid, archiveHtml: { not: null } }, select: { id: true } });
-    const ids = [...new Set([...authored.map((m) => m.ticketId), ...created.map((t) => t.id)])];
+    // 3.18.1 (K1/R2): транскриптът печата и назначения („Handled by“, utils/archive.js). Назначен човек,
+    // който не е писал и не е отворил тикета, иначе оставаше с името си в стария HTML.
+    const assigned = await prisma.ticket.findMany({ where: { assigneeId: uid, archiveHtml: { not: null } }, select: { id: true } });
+    // 3.18.4: и затворилия („Closed by“) — същата причина.
+    const closed = await prisma.ticket.findMany({ where: { closedById: uid, archiveHtml: { not: null } }, select: { id: true } });
+    // 3.19.0 (Д6): транскриптът носи и отговорите на кандидатурата — тикетът може да е отворен от друг.
+    const applied = await prisma.ticket.findMany({ where: { application: { userId: uid }, archiveHtml: { not: null } }, select: { id: true } });
+    const ids = [...new Set([...authored.map((m) => m.ticketId), ...created.map((t) => t.id), ...assigned.map((t) => t.id), ...closed.map((t) => t.id), ...applied.map((t) => t.id)])];
     for (const id of ids) {
       // Под общата заключалка (lib/transcriptLock.js), тикет по тикет: път, който е прочел
       // стария текст, не може да го запише върху регенерирания. Провал на един тикет не
       // спира останалите.
       try {
-        done += await withTranscriptLock(async (tx) => {
+        out.transcriptsRegenerated += await withTranscriptLock(async (tx) => {
           const full = await tx.ticket.findUnique({
             where: { id },
-            include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, server: { select: { name: true, customBotName: true } } },
+            include: TRANSCRIPT_INCLUDE,
           });
           if (!full || !full.archiveHtml) return 0;
           if (String(full.archiveHtml).startsWith(RETENTION_MARKER_PREFIX)) return 0; // вече изчистен от ретенцията
-          return rewriteTranscriptUnlessCleared(tx, id, generateHtmlTranscript(full));
+          // К2.4 — генераторът получава открит текст на съобщенията.
+          return rewriteTranscriptUnlessCleared(tx, id, generateHtmlTranscript(openTicket(full)));
         });
       } catch (err) {
         console.error(`[dsr] транскриптът на тикет ${id} не е регенериран: ${err?.code || err?.name || "error"}`);
+        try { out.transcriptsCleared += await dropTranscript(id); } catch { out.transcriptsFailed += 1; }
       }
     }
-  } catch { /* броим каквото е минало; одитът носи числото */ }
-  return done;
+  } catch (err) {
+    console.error(`[dsr] списъкът с транскрипти не се прочете: ${err?.code || err?.name || "error"}`);
+    out.transcriptsFailed += 1;
+  }
+  return out;
 }
 
 /**
@@ -147,10 +175,7 @@ export async function activeSubscriptionsFor(userId) {
   const servers = await safeCount(() => prisma.server.count({
     where: { ownerId: uid, isPremium: true, OR: [{ stripeSubscriptionId: { not: null } }, { planSource: "discord" }] },
   }));
-  const agencies = await safeCount(() => prisma.agency.count({
-    where: { ownerUserId: uid, active: true, OR: [{ stripeSubscriptionId: { not: null } }, { planSource: "discord" }] },
-  }));
-  return { servers, agencies };
+  return { servers };
 }
 
 /**
@@ -172,7 +197,7 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
     return { ok: false, code: "STAFF_ACCOUNT", error: "Staff accounts cannot be erased while they hold a staff role. Demote first." };
   }
   const subs = await activeSubscriptionsFor(uid);
-  if (subs.servers > 0 || subs.agencies > 0) {
+  if (subs.servers > 0) {
     return { ok: false, code: "ACTIVE_SUBSCRIPTIONS", error: "Active paid subscriptions exist for this account. Cancel them first (Discord → User Settings → Subscriptions), then request erasure again.", subscriptions: subs };
   }
 
@@ -186,6 +211,8 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
   // одитът записваше „DSR_ERASED“, а не беше изтрит нито един ред (червен екип +
   // ревю, 13.11.2026; доказано в integration/dsrErase.integration.test.js).
   let failedStep = null;
+  // KB2/DC1: сървърите, чийто бял клиент трябва да слезе след commit (взети в транзакцията).
+  let ownedBotServerIds = [];
   try {
   await prisma.$transaction(async (tx) => {
     // Първа заявка: ИЗКЛЮЧИТЕЛНАТА заключалка на транскриптите (lib/transcriptLock.js) —
@@ -203,11 +230,22 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
     };
 
     if (user) {
+      // 3.19.0 (Д18.3): и вътрешната бележка на екипа за човека. Действащото блокиране остава с причината
+      // си: още е нужно за целта, за която е събрано (чл. 17(1)(a) ОРЗД не важи), а възражение (чл. 21(1))
+      // решава екипът; изтеклото се маха цялото.
       await c("user", () => tx.user.update({
         where: { id: uid },
-        data: { username: tag, discriminator: "0", avatar: null, email: null, mfaSecret: null, mfaEnabledAt: null, mfaBackupCodes: null, mfaLastUsedStep: null },
+        data: { username: tag, discriminator: "0", avatar: null, email: null, adminNote: null, mfaSecret: null, mfaEnabledAt: null, mfaBackupCodes: null, mfaLastUsedStep: null },
       }));
+      await c("expiredBlock", () => clearExpiredBlocks(tx, uid));
       await c("sessions", () => tx.session.deleteMany({ where: { userId: uid } }));
+      // 3.18.1 (K2/R1): и бисквитните сесии за таблото (connect-pg-simple, `sess->>'userId'`) — иначе
+      // човекът оставаше влязъл на другите си устройства до 7 дни, а текстът казва „deletes your sessions“.
+      // Същата заявка като при нулирането на втория фактор (routes/adminOps.js).
+      await c("webSessions", () => tx.$executeRaw`DELETE FROM express_sessions WHERE sess->>'userId' = ${uid}`);
+      // 3.18.1 (R3): потребителското име в Discord на актьора в одита (стари записи на проверяващ
+      // кандидатури) — в одита остава само числото. writeAudit вече не записва име при известно ID.
+      await c("auditActorTags", () => tx.auditLog.updateMany({ where: { actorId: uid, actorTag: { not: null } }, data: { actorTag: null } }));
       await c("apiKeys", () => tx.apiKey.updateMany({ where: { userId: uid, revokedAt: null }, data: { revokedAt: new Date() } }));
     }
     await c("messageTags", () => tx.ticketMessage.updateMany({ where: { authorId: uid }, data: { authorTag: tag } }));
@@ -239,6 +277,20 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
       }
       return (listed ?? []).length;
     });
+    // К16.2 — белият бот на притежаваните сървъри: токенът, името и аватарът са на клиента, който
+    // се изтрива; без това ботът продължава да тръгва с неговия токен. Само по собственик.
+    // KB2/DC1: първо кои от тях имат бял токен (в същата транзакция, без прозорец) — след commit
+    // ботът трябва да свали работещия клиент, иначе той стои логнат до метлата си (6 ч).
+    await c("ownedCustomBots", async () => {
+      const owned = await tx.server.findMany({ where: { ownerId: uid, customBotToken: { not: null } }, select: { id: true } });
+      ownedBotServerIds = (owned ?? []).map((s) => s.id);
+      await tx.server.updateMany({
+        where: { ownerId: uid },
+        data: { customBotToken: null, customBotName: null, customBotAvatar: null },
+      });
+      // LR10: броят е на белите ботове (сървъри с токен), не на всички притежавани сървъри.
+      return ownedBotServerIds.length;
+    });
     // v50 — Server Season: общите стъпки (lib/game/privacy.js) — същите и за
     // изтриването от таблото (routes/gdpr.js).
     for (const [name, step] of gameEraseSteps(tx, uid)) await c(name, step);
@@ -252,6 +304,12 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
         where: { userId: uid },
         data: { answers: { [ERASED]: true }, reviewNote: null },
       }));
+      // 3.19.0 (Д4): коментарът към оценката е негов текст, а причината за затваряне е свободен текст за
+      // него. Самата оценка (1–5) остава — число без текст, част от статистиката на сървъра.
+      await c("ticketFreeText", () => tx.ticket.updateMany({
+        where: { creatorId: uid, OR: [{ feedbackComment: { not: null } }, { closeReason: { not: null } }] },
+        data: { feedbackComment: null, closeReason: null },
+      }));
     }
   }, { timeout: TX_TIMEOUT_MS });
   } catch (err) {
@@ -263,24 +321,38 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
       actorTag: requestedBy ? undefined : "SYSTEM",
       action: "DSR_ERASE_FAILED",
       targetId: uid,
-      metadata: { scope, via, guildId, note, step: failedStep || "transaction", registered: !!user },
+      // F2: бележката е текст на НАШИЯ админ (z.string().max(500), routes/adminOps.js) — нужна за отчетност
+      // по чл. 5(2) ОРЗД (кое искане е изпълнено); таблото я показва (AdminOpsTabs). В одита влиза САМО
+      // запечатана: DSR_ERASE_FAILED е в AUDIT_SEALED_TEXT_KEYS и writeAudit → scrubAuditMetadata я прави
+      // `enc1:…` вътре в своя try (sealText тук би хвърлил извън него при липсващ ключ). hasNote — за филтри.
+      metadata: { scope, via, guildId, note: note || null, hasNote: Boolean(note), step: failedStep || "transaction", registered: !!user },
     });
     return { ok: false, code: "ERASE_FAILED", error: "The erasure could not be completed. Nothing was deleted — please try again in a few minutes." };
+  }
+
+  // KB2/DC1: токенът вече е изтрит (commit) — казваме на бота да свали белия клиент на всеки такъв
+  // сървър (WHITELABEL_UPDATE → bootCustomClient вижда празен токен). Без чакане и без провал: същият
+  // път като jobs/dunning.js; при недостъпен бот остава периодичната му метла.
+  for (const serverId of ownedBotServerIds) {
+    Promise.resolve().then(() => reconcileWhitelabel(serverId)).catch(() => {});
   }
 
   // Транскриптите (archiveHtml) са ГОТОВ HTML със снимка на подписите и
   // текста от момента на затваряне — анонимизацията на редовете не ги
   // променя. Регенерираме ги от вече анонимизираните съобщения за всеки
-  // тикет, в който човекът е писал или който е отворил. Извън транзакцията:
+  // тикет, в който човекът е писал, който е отворил или на който е бил назначен. Извън транзакцията:
   // много редове, а провал тук не бива да връща анонимизацията назад.
-  counts.transcriptsRegenerated = await regenerateTranscriptsFor(uid);
+  Object.assign(counts, await regenerateTranscriptsFor(uid));
 
   await writeAudit({
     actorId: requestedBy || null,
     actorTag: requestedBy ? undefined : "SYSTEM",
     action: "DSR_ERASED",
     targetId: uid,
-    metadata: { scope, via, guildId, note, counts, registered: !!user },
+    // F2: бележката е текст на НАШИЯ админ (номер на заявка и т.н.) — нужна за отчетност по чл. 5(2) ОРЗД;
+    // таблото я показва отворена (AdminOpsTabs ← openAuditMetadata). В одита е САМО запечатана: DSR_ERASED е в
+    // AUDIT_SEALED_TEXT_KEYS и writeAudit → scrubAuditMetadata я прави `enc1:…`. Без лични данни на субекта в нея.
+    metadata: { scope, via, guildId, note: note || null, hasNote: Boolean(note), counts, registered: !!user },
   });
 
   return { ok: true, scope, counts, registered: !!user };

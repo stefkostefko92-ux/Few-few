@@ -59,8 +59,8 @@
 **Инженерна дисциплина:**
 - `.github/workflows/supreme.yml` (path-filtered CI: lint+test+build) +
   Dependabot; поправи заковаващия `undici` override (11 уязвимости)
-- 5-те най-ценни теста: stripe webhook (checkout/invoice/deleted), agency
-  seat, discordEntitlements grant/revoke, getServerTier, admin premium
+- 5-те най-ценни теста: stripe webhook (checkout/invoice/deleted),
+  White-label грант, discordEntitlements grant/revoke, getServerTier, admin premium
   (routes са на 0% покритие — supertest е инсталиран, неползван)
 
 **UX консистентност (Дизайнера, пакети 1–4):**

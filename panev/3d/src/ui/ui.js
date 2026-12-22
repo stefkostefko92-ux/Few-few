@@ -97,10 +97,6 @@ export function createUI(api) {
         api.setLook(v);
         sync();
       }),
-      segment(t.finish, [['electro', t.finishes.electro], ['hotdip', t.finishes.hotdip]], api.finish, (v) => {
-        api.setFinish(v);
-        sync();
-      }),
       actions(),
     );
   }

@@ -130,7 +130,9 @@ dict(**{'slug': 'ascensori',
                 '<img class="work-shot" src="/work/rilievi.webp" srcset="/work/rilievi-480.webp 480w, /work/rilievi.webp 960w" '
                 'sizes="(max-width:900px) 100vw, 860px" width="960" height="600" loading="lazy" decoding="async" alt="Schermata del portale Rilievi '
                 'Impianti">\n'
-                '<h2>Cosa possiamo costruire per la tua azienda</h2>\n'
+                '<h2>Supporto tecnico con AI per i quadri di manovra</h2>
+<p>ChatChat è la nostra piattaforma di supporto tecnico: il tecnico descrive il guasto e riceve una diagnosi costruita solo sui manuali caricati, con la pagina da cui arriva ogni passo. Un controllo a regole fisse elimina ciò che non ha una fonte; quando i dati non bastano, il sistema lo dice e propone un ticket. <a href="/case-study/chatchat/">Leggi il case study</a>.</p>
+<h2>Cosa possiamo costruire per la tua azienda</h2>\n'
                 "<p>Partiamo dai tuoi flussi reali: la commessa, il sopralluogo, l'ordine ai fornitori, il magazzino, la fattura. Un <a "
                 'href="/servizi/erp/">gestionale su misura</a> parte da <strong>€5.000</strong>, un <a href="/servizi/sviluppo-siti-web/">sito '
                 'aziendale</a> da <strong>€1.575 + IVA</strong>; le integrazioni con i sistemi che usi già passano dal <a '
@@ -180,7 +182,9 @@ dict(**{'slug': 'ascensori',
                 '<img class="work-shot" src="/work/rilievi.webp" srcset="/work/rilievi-480.webp 480w, /work/rilievi.webp 960w" '
                 'sizes="(max-width:900px) 100vw, 860px" width="960" height="600" loading="lazy" decoding="async" alt="Screenshot of the Rilievi '
                 'Impianti portal">\n'
-                '<h2>What we can build for your company</h2>\n'
+                '<h2>AI technical support for lift control panels</h2>
+<p>ChatChat is our technical support platform: the technician describes the fault and gets a diagnosis built only from the uploaded manuals, with the page each step comes from. A check with fixed rules removes anything without a source; when the data is not enough, the system says so and suggests a ticket. <a href="/en/case-studies/chatchat/">Read the case study</a>.</p>
+<h2>What we can build for your company</h2>\n'
                 '<p>We start from your real flows: the order, the survey, the supplier order, the warehouse, the invoice. A <a '
                 'href="/en/services/erp/">custom management system</a> starts at <strong>€5,000</strong>, a <a '
                 'href="/en/services/web-development/">business website</a> at <strong>€1,575 + VAT</strong>; integrations with the systems you '
@@ -228,7 +232,9 @@ dict(**{'slug': 'ascensori',
                 '<img class="work-shot" src="/work/rilievi.webp" srcset="/work/rilievi-480.webp 480w, /work/rilievi.webp 960w" '
                 'sizes="(max-width:900px) 100vw, 860px" width="960" height="600" loading="lazy" decoding="async" alt="Екран от портала Rilievi '
                 'Impianti">\n'
-                '<h2>Какво можем да изградим за вашата фирма</h2>\n'
+                '<h2>Техническа поддръжка с AI за асансьорни табла</h2>
+<p>ChatChat е нашата платформа за техническа поддръжка: техникът описва повредата и получава диагноза само от качените ръководства, със страницата, от която идва всяка стъпка. Проверка с твърди правила маха всичко без източник; когато данните не стигат, системата го казва и предлага тикет. <a href="/bg/keys-studii/chatchat/">Прочетете кейс студията</a>.</p>
+<h2>Какво можем да изградим за вашата фирма</h2>\n'
                 '<p>Започваме от реалните ви процеси: поръчката, огледа, заявката към доставчика, склада, фактурата. <a '
                 'href="/bg/uslugi/erp/">Управленска система по поръчка</a> започва от <strong>€5000</strong>, <a '
                 'href="/bg/uslugi/web-razrabotka/">фирмен сайт</a> — от <strong>€1890 с ДДС</strong>; интеграциите със системите, които вече '

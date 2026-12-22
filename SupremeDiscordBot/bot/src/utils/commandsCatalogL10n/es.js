@@ -78,7 +78,7 @@ export default {
     "/wyr": "¿Qué prefieres…? Publica una pregunta de dos opciones con botones de voto 🅰️/🅱️ de nuestro banco SFW.",
     "/tod": "Verdad o reto: una propuesta SFW aleatoria para ti de nuestro banco.",
     "/privacy info": "Muestra qué guarda Supreme Bot sobre ti (tickets, mensajes, solicitudes, instantáneas de roles) y dónde está la política de privacidad.",
-    "/privacy delete": "Elimina o anonimiza los datos que Supreme Bot tiene sobre ti en todos los servidores (botón de confirmación). El texto de los tickets se queda como registro del servidor; para el borrado completo, escribe a info@carbonstealth.eu.",
+    "/privacy delete": "Elimina los datos que Supreme Bot tiene sobre ti en todos los servidores, con dos botones. El primero elimina tu identidad (perfil, firma de autor en los mensajes de los tickets, sesiones, instantáneas de roles, intentos de verificación, membresías, datos del juego) y revoca tus claves API. El segundo hace lo mismo y además sustituye por [erased] el texto de tus mensajes en los tickets y tus respuestas en las solicitudes. En los servidores de los que eres propietario, también elimina el token, el nombre y el avatar del bot personalizado: el bot de marca blanca deja de funcionar. Tu ID de Discord se mantiene en algunos registros (consulta la política de privacidad).",
   },
   features: {
     "Create verification panel": ["Crear panel de verificación", "Botón / captcha matemático / reacción. Configura los roles que otorga, la antigüedad mínima de la cuenta y los tiempos de espera."],

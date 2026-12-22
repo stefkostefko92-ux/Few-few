@@ -6,6 +6,8 @@ import api from "../utils/api.js";
 import { logServerEvent, fetchRemovalCause } from "../utils/serverEventLog.js";
 import { WARNING } from "../utils/colors.js";
 import { closeTicket } from "../utils/ticketLifecycle.js";
+import { anotherBotIn, guildWith } from "../services/guildScope.js";
+import { PermissionFlagsBits } from "discord.js";
 import { t, resolveLangForGuild } from "../i18n/index.js";
 
 const AUDIT_RETRY_MS = 1000;
@@ -16,7 +18,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // затова при липса изчакваме ~1 s и проверяваме пак, а накрая питаме и списъка с банове.
 async function isBanned(guild, userId) {
   try {
-    const b = await guild.bans.fetch(userId);
+    const b = await guildWith(guild, PermissionFlagsBits.BanMembers).bans.fetch(userId);
     return !!b;
   } catch {
     return false; // 10026 Unknown Ban (не е баннат) или не можем да разберем → пазим както преди
@@ -44,7 +46,11 @@ export default {
       let cause = await fetchRemovalCause(member.guild, member.id, 5000);
       // В4: записът още липсва, а има какво да се снима → второ четене след ~1 s; и ако пак мълчи —
       // списъкът с банове (guild.bans.fetch). Частичен член няма роли, не плащаме за проверката.
-      const worthChecking = !member.partial && [...member.roles.cache.values()].some((r) => r.id !== member.guild.id && !r.managed);
+      // При два наши бота и частичният изчаква: иначе записва „напуснал“, преди другият да е видял изгонването (Д18.20).
+      const worthChecking = member.partial
+        ? anotherBotIn(member.guild.id, member.client)
+        : [...member.roles.cache.values()].some((r) => r.id !== member.guild.id && !r.managed);
+      const dedupe = `member_remove:${member.id}`;
       if (!cause && worthChecking) {
         await sleep(AUDIT_RETRY_MS);
         cause = await fetchRemovalCause(member.guild, member.id, 5000 + AUDIT_RETRY_MS);
@@ -56,6 +62,7 @@ export default {
         await logServerEvent(member.client, member.guild, {
           category: "members",
           action: "member_kick",
+          dedupe,
           targetId: member.id,
           targetTag,
           actorId: kick.executorId,
@@ -66,6 +73,7 @@ export default {
         await logServerEvent(member.client, member.guild, {
           category: "members",
           action: "member_leave",
+          dedupe,
           targetId: member.id,
           targetTag,
           actorId: member.id,

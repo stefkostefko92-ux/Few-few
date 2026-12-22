@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tumšs) vai gaišs"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Uztur iestatījumus, atļauto sarakstu un filtrus sinhronizētus katrā Chrome, kurā esat pierakstījies"
+    "message": "Uztur iestatījumus, atļauto sarakstu un filtrus sinhronizētus katrā $1, kurā esat pierakstījies"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Noņem video reklāmas pakalpojumā YouTube. Izslēdziet, ja video netiek atskaņoti."
@@ -532,7 +532,7 @@
     "message": "Tiek lejupielādēts no $1, kad to ieslēdzat"
   },
   "opt_lists_error": {
-    "message": "Chrome noraidīja šo sarakstu kombināciju ($1). Izslēdziet dažus."
+    "message": "$2 noraidīja šo sarakstu kombināciju ($1). Izslēdziet dažus."
   },
   "opt_badge_recommended": {
     "message": "ieteicams jūsu valodai"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Blakus katram Google, Bing un DuckDuckGo rezultātam rāda, cik izsekotāju šī vietne vidēji ielādē vienā lapā (WhoTracks.me dati). Darbojas šajā ierīcē; nekas netiek sūtīts."
+  },
+  "ytBypassTitle": {
+    "message": "Reklāmas YouTube atļautas līdz $1"
+  },
+  "ytBypassText": {
+    "message": "Ar ieslēgtu bloķēšanu video neatskaņojās, tāpēc kādu laiku YouTube rāda reklāmas. Bloķēšana atgriezīsies pati."
+  },
+  "ytBypassClipTitle": {
+    "message": "Reklāmas šajā video atļautas līdz $1"
+  },
+  "ytBypassClipText": {
+    "message": "Ar ieslēgtu bloķēšanu tas neatskaņojās. Visiem pārējiem video bloķēšana paliek ieslēgta."
+  },
+  "ytBypassRetry": {
+    "message": "Mēģināt vēlreiz tagad"
+  },
+  "opt_ytlog": {
+    "message": "YouTube notikumi"
+  },
+  "opt_ytlog_desc": {
+    "message": "Kas pēdējā laikā noticis ar YouTube atskaņošanu (pēdējie 50 notikumi), glabāts tikai šajā ierīcē: bez adresēm un video nosaukumiem. Ja klipi vairs neielādējas, iekopējiet tos savā ziņā mums."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopēt"
+  },
+  "opt_ytlog_empty": {
+    "message": "Pagaidām nekā."
   }
 }

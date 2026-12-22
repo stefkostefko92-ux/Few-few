@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (gelap) atau terang"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Sinkronkan setelan, daftar yang diizinkan, dan filter di setiap Chrome tempat Anda login"
+    "message": "Sinkronkan setelan, daftar yang diizinkan, dan filter di setiap $1 tempat Anda login"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Hapus iklan video di YouTube. Nonaktifkan jika video tidak mau diputar."
@@ -532,7 +532,7 @@
     "message": "Diunduh dari $1 saat Anda mengaktifkannya"
   },
   "opt_lists_error": {
-    "message": "Chrome menolak kombinasi daftar ini ($1). Nonaktifkan beberapa di antaranya."
+    "message": "$2 menolak kombinasi daftar ini ($1). Nonaktifkan beberapa di antaranya."
   },
   "opt_badge_recommended": {
     "message": "direkomendasikan untuk bahasa Anda"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Menampilkan di samping setiap hasil Google, Bing, dan DuckDuckGo berapa banyak pelacak yang dimuat situs itu rata-rata per halaman (data WhoTracks.me). Berfungsi di perangkat ini; tidak ada yang dikirim."
+  },
+  "ytBypassTitle": {
+    "message": "Iklan diizinkan di YouTube hingga $1"
+  },
+  "ytBypassText": {
+    "message": "Sebuah video tidak mau diputar saat pemblokiran aktif, jadi iklan diputar di YouTube untuk sementara. Pemblokiran akan kembali dengan sendirinya."
+  },
+  "ytBypassClipTitle": {
+    "message": "Iklan diizinkan di video ini hingga $1"
+  },
+  "ytBypassClipText": {
+    "message": "Video ini tidak mau diputar saat pemblokiran aktif. Pemblokiran tetap aktif untuk semua video lainnya."
+  },
+  "ytBypassRetry": {
+    "message": "Coba lagi sekarang"
+  },
+  "opt_ytlog": {
+    "message": "Peristiwa YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Apa yang terjadi pada pemutaran YouTube belakangan ini (50 peristiwa terakhir), disimpan hanya di perangkat ini: tanpa alamat, tanpa judul video. Jika klip berhenti dimuat, salin ke pesan Anda untuk kami."
+  },
+  "opt_ytlog_copy": {
+    "message": "Salin"
+  },
+  "opt_ytlog_empty": {
+    "message": "Belum ada apa-apa."
   }
 }

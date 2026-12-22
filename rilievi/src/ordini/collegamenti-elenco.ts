@@ -190,7 +190,6 @@ const BASE: readonly Collegamento[] = [
           op1Manuale: 'MANUALI',
         },
       },
-      { luogo: 'sg', voci: { automatico: 'AUTOMATICHE', semiautomatico: 'SEMIAUTOMATICHE' } },
       { luogo: 'so', voci: { automatico: 'AUTOMATICHE', semiautomatico: 'SEMIAUTOMATICHE' } },
     ],
   },

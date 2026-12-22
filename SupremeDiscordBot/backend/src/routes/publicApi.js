@@ -21,6 +21,7 @@ import { VALID_SCOPES } from "../lib/apiKeyAuth.js";
 import { bruteForceGuard, recordFailure, recordSuccess } from "../lib/bruteForce.js";
 import { ipKey, ipLimiterOptions } from "../lib/ipKey.js";
 import { parsePaging, parseEnum, parseDate, parseExpiresInDays, publicTicket } from "../lib/publicApiQuery.js";
+import { openTicket, openApplication } from "../lib/textAtRest.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // API KEY MANAGEMENT (dashboard-authed)
@@ -173,7 +174,7 @@ async function authenticateApiKey(req, res, next) {
   // Тарифен гейт при ПОЛЗВАНЕ, не само при издаване: ключ, издаден по време на
   // 14-дневния trial (или преди изтичане на абонамента), иначе продължаваше да
   // работи вечно — платена функция, раздавана безплатно. Проверката е върху
-  // ЕФЕКТИВНИЯ tier (собствен план + активен trial + agency seat).
+  // ЕФЕКТИВНИЯ tier (собствен план + активен trial + безплатен White-label грант).
   const tier = await getServerTier(apiKey.serverId);
   if (!planHasFeature(tier.plan, "integrations.restApi")) {
     return res.status(403).json({
@@ -249,7 +250,7 @@ api.get("/me", async (req, res, next) => {
       where: { id: req.serverId },
       select: { id: true, name: true, icon: true },
     });
-    // Ефективен tier (agency/trial не са в суровата колона).
+    // Ефективен tier (грант/trial не са в суровата колона): преместен сървър е "whitelabel".
     const { isPremium, plan } = await getServerTier(req.serverId);
     res.json({
       // `icon` е адрес, не суров хеш — виж lib/discordCdn.js.
@@ -296,6 +297,8 @@ api.get("/tickets/:id", requireScope("tickets:read"), async (req, res, next) => 
       where: { id: req.params.id, serverId: req.serverId },
     });
     if (!ticket) return res.status(404).json({ error: "Not found" });
+    // К2.4 — feedbackComment/closeReason при покой са запечатани; навън излизат открити. Отваря ги
+    // самият publicTicket() (защита в дълбочина) — тук не се отваря втори път.
     res.json(publicTicket(ticket));
   } catch (err) { next(err); }
 });
@@ -328,7 +331,8 @@ api.get("/applications", requireScope("applications:read"), async (req, res, nex
       }),
       prisma.application.count({ where }),
     ]);
-    res.json({ data: items, total, limit, offset });
+    // К2.4: answers/reviewNote са запечатани при покой — навън излизат отворени.
+    res.json({ data: items.map(openApplication), total, limit, offset });
   } catch (err) { next(err); }
 });
 

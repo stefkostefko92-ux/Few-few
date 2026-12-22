@@ -3,6 +3,7 @@ export default {
   "error.blacklisted": "❌ Ti è stato vietato l'uso di questo bot.",
   "error.formExpired": "❌ Questo modulo non è più attivo. Ricomincia da capo.",
   "error.componentExpired": "❌ Questo pulsante non funziona più: il pannello a cui appartiene è stato modificato o rimosso. Chiedi a un amministratore di ripubblicarlo.",
+  "error.menuInactive": "⌛ Questo menu non è più attivo. Se non hai finito, ricomincia dal server.",
   "error.ticketCreateFailed": "❌ Impossibile aprire il ticket: il nostro servizio è temporaneamente non disponibile. Riprova tra poco.",
   "error.categoryNotFound": "❌ Categoria non trovata.",
   "error.serviceUnavailable.title": "⚠️ Servizio temporaneamente non disponibile",
@@ -10,6 +11,7 @@ export default {
   "error.serviceUnavailable.button": "Controlla lo stato",
 
   "ticket.opened": "✅ Il tuo ticket è stato creato: {{channel}}",
+  "ticket.openedNoWelcome": "⚠️ Il tuo ticket è aperto: {{channel}}, ma non sono riuscito a scriverci. Descrivi lì la tua richiesta e chiedi a un amministratore di controllare i miei permessi nella categoria dei ticket (View Channel, Send Messages, Embed Links).",
   "ticket.closedConfirm": "✅ Ticket chiuso.",
   "ticket.claimedConfirm": "👋 Ticket preso in carico da {{user}}",
   "ticket.claimStaffOnly": "❌ Solo un membro dello staff può prendere in carico un ticket.",
@@ -37,6 +39,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Hai già inviato questo modulo il numero massimo di volte.",
   "form.alreadyActive": "⚠️ Hai già una sessione attiva per questo modulo. Completala prima.",
   "form.dmFailed": "❌ Non sono riuscito a inviarti un DM. Abilita i DM dai membri del server e riprova.",
+  "form.startFailed": "❌ Non è stato possibile avviare il modulo — il problema è nostro, non dei tuoi DM. Riprova tra poco.",
   "form.noQuestions": "❌ Questo modulo non ha domande configurate.",
   "form.cancelled": "❌ Sessione del modulo annullata.",
   "form.timeout": "⏰ La sessione del modulo è scaduta. Ricomincia da capo.",
@@ -44,6 +47,7 @@ export default {
   "form.tooShort": "⚠️ Risposta troppo corta (minimo {{min}} caratteri). Riprova.",
   "form.tooLong": "⚠️ Risposta troppo lunga (massimo {{max}} caratteri). Riprova.",
   "form.invalidFormat": "⚠️ {{reason}}",
+  "form.invalidFormatDefault": "La risposta non corrisponde al formato previsto. Riprova.",
   "form.questionTitle": "📋 {{form}} — Domanda {{num}}/{{total}}",
   "form.requiredLabel": "*(obbligatorio)*",
   "form.optionalLabel": "*(facoltativo — scrivi `skip` per saltare)*",
@@ -51,6 +55,7 @@ export default {
   "form.submittedTitle": "✅ Modulo inviato!",
   "form.submittedBody": "Grazie per aver completato il modulo. La tua risposta è stata registrata.",
   "form.selectPlaceholder": "Scegli un'opzione...",
+  "form.useMenu": "👆 Scegli dal menu qui sopra oppure scrivi una delle opzioni esattamente come appare.",
   "form.notAvailable": "❌ Questo modulo non è più disponibile. Riprova.",
   "form.invalidAnswersModal": "❌ Alcune risposte non corrispondono al formato previsto: **{{fields}}**. Premi il pulsante del pannello e riprova.",
   "form.submitFailed": "❌ Si è verificato un problema durante l'invio del modulo. Riprova.",
@@ -72,6 +77,7 @@ export default {
 
 
   "premium.required": "❌ Questa funzione richiede Premium.",
+  "premium.grantFreeUntil": "White-label gratuito fino al {{date}} — il piano Agency è terminato.",
 
 
   "welcome.title": "👋 Grazie per aver aggiunto Supreme Bot!",
@@ -471,7 +477,13 @@ export default {
   "tkt.unclaimedTitle": "🔓 Ticket rilasciato",
   "tkt.useButtonForForm": "❌ Questo pannello richiede un modulo: apri il ticket con il pulsante del pannello.",
   "tkt.userAdded": "✅ {{user}} è stato aggiunto al ticket.",
+  "tkt.userAddedTitle": "👤 Membro aggiunto",
+  "tkt.userAddedBody": "{{user}} è stato aggiunto a questo ticket.",
+  "tkt.userAddedBodyBy": "{{user}} è stato aggiunto a questo ticket da {{by}}.",
   "tkt.userRemoved": "✅ {{user}} è stato rimosso dal ticket.",
+  "tkt.userRemovedTitle": "👤 Membro rimosso",
+  "tkt.userRemovedBody": "{{user}} è stato rimosso da questo ticket.",
+  "tkt.userRemovedBodyBy": "{{user}} è stato rimosso da questo ticket da {{by}}.",
   "tkt.viewFullTranscript": "📜 Vedi la trascrizione completa",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
   "giveaway.rolesRequired": "❌ Per partecipare ti servono questi ruoli: {{roles}}",
@@ -482,6 +494,7 @@ export default {
   "verify.noRolesGiven": "⚠️ La tua risposta era corretta, ma non è stato possibile assegnarti alcun ruolo. Contatta lo staff.",
   "verify.logNoRoles": "⚠️ {{user}} ha superato la verifica sul pannello **{{panel}}**, ma NESSUN ruolo è stato assegnato (ruolo sopra il bot, permessi pericolosi o Manage Roles mancante). Il membro resta bloccato.",
   "app.review.noPermission": "❌ Per esaminare le candidature ti serve il permesso Gestisci server o un ruolo di gestore candidature.",
+  "app.review.checkFailed": "⚠️ Al momento non riesco a verificare i tuoi permessi. Riprova tra poco.",
   "app.review.discussExists": "💬 Il canale di discussione è già aperto: {{channel}}",
   "app.review.discussOpened": "✅ Canale di discussione aperto: {{channel}}",
   "app.review.approveTitle": "Approva candidatura",

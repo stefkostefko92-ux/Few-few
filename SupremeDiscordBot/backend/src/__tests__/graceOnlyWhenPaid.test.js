@@ -62,7 +62,6 @@ const post = (event) => request(app)
 
 let evt = 0;
 async function cancelWithPriorStatus(stripeStatus) {
-  prismaMock.agency.findFirst.mockResolvedValue(null);
   prismaMock.server.findFirst.mockResolvedValue({
     id: "s1", plan: "premium", isPremium: true, stripeStatus,
     stripeSubscriptionId: "sub_1", stripeCustomerId: "cus_1",
@@ -142,7 +141,6 @@ describe("насрочена ранна отмяна съкращава дост
   // items не дадат нищо. При насрочен ранен край достъпът се даваше до
   // ПО-КЪСНАТА дата, тоест раздавахме повече от обещаното.
   async function cancelWith(subOverride) {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({
       id: "s1", plan: "premium", isPremium: true, stripeStatus: "active",
       stripeSubscriptionId: "sub_1", stripeCustomerId: "cus_1",

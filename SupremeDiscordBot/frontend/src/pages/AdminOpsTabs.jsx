@@ -12,19 +12,22 @@ import {
 import {
   getAdminSystem, getAdminSecurity, getAdminSupportInvite, setAdminSupportInvite, adminUnblock, adminRevokeApiKey, getAdminBilling, adminReconcileBilling,
   getAdminFleet, adminReconcileFleet, getAdminFleetBots, adminFleetAction, adminFleetBranding, adminFleetRemoveToken, getDsrRequests, getDsrSummary, dsrErase, adminResetUserMfa,
-  getAdminGameSeason, createAdminGameSeason, updateAdminGameSeason, deleteAdminGameSeason,
+  getAdminGameSeason, createAdminGameSeason, updateAdminGameSeason, deleteAdminGameSeason, sendAdminNotice,
 } from "../api";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Modal from "../components/Modal";
 import { useToast } from "../contexts/ToastContext";
 import { toUtcInput, fromUtcInput } from "../utils/utcDateInput";
+import { dateTime } from "../utils/timeAgo";
+// Конзолата е само на английски; от каталога взимаме английската стойност (F5: „Send again anyway“).
+import { DASHBOARD_EN } from "../i18n/dashboard";
 
 const adminErr = (err) => {
   const d = err?.response?.data;
   if (d?.code === "MFA_STEP_UP") return "Confirm your second factor (dialog opened), then repeat the action.";
   return d?.error || "Action failed. Please try again.";
 };
-export const fmt = (d) => (d ? new Date(d).toLocaleString() : "—");
+export const fmt = (d) => (d ? dateTime(d) : "—");
 const ago = (d) => {
   if (!d) return "never";
   const ms = Date.now() - new Date(d).getTime();
@@ -138,6 +141,163 @@ export function SupportInviteCard() {
   );
 }
 
+// ═══ CUSTOMER NOTICES (К17.3) ═════════════════════════════════════════════════
+// Служебно известие по имейл до собствениците на сървъри: промени в подизпълнителите,
+// инциденти със сигурността, съществени промени в условията и плановете. Без маркетинг.
+// „Count“ праща dryRun (само брои получателите); „Send“ праща наистина, след потвърждение.
+// Изключена поща (няма Brevo ключ) → 503 MAIL_DISABLED; с dryRun броят пак идва.
+const NOTICE_AUDIENCES = [
+  { value: "paying_owners", label: "Paying owners (effective paid plan, grants included)" },
+  { value: "all_owners", label: "All owners (every server owner with a confirmed email)" },
+];
+// KB1 (3.18.0) — пращането вече тече във фонов режим (договор с маршрута в routes/adminOps.js):
+//   202 { status: "started", hash } → започна, не пращай пак;
+//   409 { code: "DUPLICATE_NOTICE" } → същото известие вече е пратено в последните 24 ч;
+//   504 / мрежова грешка / изтекло време → може още да се праща — първо одитът, после нов опит.
+// Преди: 504 от nginx изглеждаше като обща грешка и вторият клик пращаше писмата пак.
+export const NOTICE_OUTCOMES = {
+  started: "Sending has started. Do not send it again: the result will appear in the audit log.",
+  duplicate: "This notice was already sent in the last 24 hours, so it was not sent again. Check the audit log.",
+  timeout: "The request timed out, but the notice may still be sending. Check the audit log before you try again.",
+};
+/** Успешен отговор на „Send“: 202 „started“ или стар синхронен отговор с броячи („sent“). */
+export const noticeSentKind = (r) => (r?.status === "started" ? "started" : "sent");
+/** Грешка при „Send“ → един от двата случая по договора, иначе null (обща грешка). */
+export function noticeErrorKind(e) {
+  const res = e?.response;
+  if (res?.status === 409 && res?.data?.code === "DUPLICATE_NOTICE") return "duplicate";
+  if (res?.status === 504) return "timeout";
+  // Без отговор: мрежата прекъсна или времето на заявката изтече — сървърът може още да праща.
+  if (e && !res && (e.code === "ECONNABORTED" || e.code === "ETIMEDOUT" || e.code === "ERR_NETWORK" || /network error|timeout/i.test(e.message || ""))) return "timeout";
+  return null;
+}
+export function CustomerNoticeCard() {
+  const toast = useToast();
+  const [subject, setSubject] = useState("");
+  const [text, setText] = useState("");
+  const [audience, setAudience] = useState("paying_owners");
+  const [counted, setCounted] = useState(null); // последният резултат от „Count“ или „Send“
+  const [mailOff, setMailOff] = useState(false);
+  const [confirmSend, setConfirmSend] = useState(false);
+  const [confirmForce, setConfirmForce] = useState(false); // F5: съзнателно повторно пращане след 409 DUPLICATE_NOTICE
+  const [outcome, setOutcome] = useState(null); // KB1: { kind: started|duplicate|timeout, hash? } след „Send“
+  const body = (dryRun) => ({ subject: subject.trim(), text: text.trim(), audience, dryRun });
+  const done = (r, dryRun) => {
+    setCounted({ ...r, dryRun });
+    if (!dryRun) toast.success(`Sent ${r.sent ?? 0} of ${r.recipients ?? 0} (${r.failed ?? 0} failed, ${r.skippedNoEmail ?? 0} without email).`);
+  };
+  const fail = (e) => {
+    setConfirmSend(false);
+    if (e?.response?.status === 503 && e?.response?.data?.code === "MAIL_DISABLED") {
+      setMailOff(true);
+      // С dryRun сървърът връща и броя — показваме го, за да не се губи.
+      if (e.response.data.recipients != null) setCounted({ ...e.response.data, dryRun: true });
+      return;
+    }
+    toast.error(adminErr(e));
+  };
+  // „Send“: 409 DUPLICATE_NOTICE и 504/изтекло време не са обща грешка — казват какво да се прави.
+  const failSend = (e) => {
+    const kind = noticeErrorKind(e);
+    if (!kind) return fail(e);
+    setConfirmSend(false);
+    setOutcome({ kind });
+    toast.error(NOTICE_OUTCOMES[kind]);
+  };
+  const sent = (r) => {
+    setConfirmSend(false);
+    setMailOff(false);
+    const kind = noticeSentKind(r);
+    if (kind === "started") {
+      // 202: броячите още не са известни — без „Sent 0 of 0“; резултатът е в одита.
+      setCounted(null);
+      setOutcome({ kind, hash: typeof r?.hash === "string" ? r.hash : null });
+      toast.success(NOTICE_OUTCOMES.started);
+      return;
+    }
+    setOutcome(null);
+    done(r, false);
+  };
+  const count = useMutation({ mutationFn: () => sendAdminNotice(body(true)), onSuccess: (r) => { setMailOff(false); done(r, true); }, onError: fail });
+  const send = useMutation({ mutationFn: () => sendAdminNotice(body(false)), onSuccess: sent, onError: failSend });
+  // F5: след 409 DUPLICATE_NOTICE — същото тяло с force: true, само след ConfirmDialog (необратимо).
+  const sendForce = useMutation({
+    mutationFn: () => sendAdminNotice({ ...body(false), force: true }),
+    onSuccess: (r) => { setConfirmForce(false); sent(r); },
+    onError: (e) => { setConfirmForce(false); failSend(e); },
+  });
+  const ready = subject.trim().length > 0 && text.trim().length > 0;
+  const busy = count.isPending || send.isPending || sendForce.isPending;
+  return (
+    <Section title="Customer notices" icon={FileText}>
+      <p className="text-sm text-cs-muted leading-relaxed max-w-2xl">
+        Email to server owners with a confirmed Discord email, through the EU provider. Only for service notices: changes of sub-processors, security incidents that affect data, material changes to the Terms, EULA, DPA and plans. No marketing. Main Owner only — you will be asked for your second factor.
+      </p>
+      <form onSubmit={(e) => { e.preventDefault(); setConfirmSend(true); }} className="mt-4 space-y-3 max-w-2xl">
+        <div>
+          <label className="cs-label" htmlFor="notice-subject">Subject</label>
+          <input id="notice-subject" className="cs-input" maxLength={150} autoComplete="off" value={subject} onChange={(e) => setSubject(e.target.value)} />
+          <p className="text-xs text-cs-dim mt-1 tabular-nums">{subject.length}/150</p>
+        </div>
+        <div>
+          <label className="cs-label" htmlFor="notice-text">Text</label>
+          <textarea id="notice-text" className="cs-input min-h-[10rem]" maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} />
+          <p className="text-xs text-cs-dim mt-1 tabular-nums">{text.length}/5000</p>
+        </div>
+        <div>
+          <label className="cs-label" htmlFor="notice-audience">Audience</label>
+          <select id="notice-audience" className="cs-input" value={audience} onChange={(e) => { setAudience(e.target.value); setCounted(null); }}>
+            {NOTICE_AUDIENCES.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="cs-btn-secondary" disabled={busy || !ready} onClick={() => count.mutate()}>{count.isPending ? "Counting…" : "Count"}</button>
+          <button type="submit" className="cs-btn-primary" disabled={busy || !ready || mailOff}>{send.isPending ? "Sending…" : "Send"}</button>
+        </div>
+        <div role="status" aria-live="polite" className="text-sm [overflow-wrap:anywhere]">
+          {counted && (
+            <p className="text-cs-text">
+              {counted.dryRun ? "Would reach" : "Reached"} <span className="font-mono">{counted.recipients ?? 0}</span> owners
+              {!counted.dryRun && <> · sent {counted.sent ?? 0} · failed {counted.failed ?? 0}</>}
+              {counted.skippedNoEmail != null && <> · {counted.skippedNoEmail} without confirmed email</>}.
+            </p>
+          )}
+          {outcome && (
+            <p className={`mt-1 ${outcome.kind === "started" ? "text-success" : "text-warning"}`}>
+              {NOTICE_OUTCOMES[outcome.kind]}
+              {outcome.hash && <> Reference: <span className="font-mono text-xs">{outcome.hash.slice(0, 12)}</span>.</>}
+            </p>
+          )}
+          {mailOff && <p className="text-warning mt-1">Email is switched off (MAIL_DISABLED): no provider key or sender is set. “Count” still works; “Send” stays disabled until the key is added.</p>}
+        </div>
+        {outcome?.kind === "duplicate" && (
+          <button type="button" className="cs-btn-secondary" disabled={busy || !ready || mailOff} onClick={() => setConfirmForce(true)}>
+            {DASHBOARD_EN["admin.notices.sendAgainAnyway"]}
+          </button>
+        )}
+      </form>
+      <ConfirmDialog
+        open={confirmSend}
+        title="Send this notice?"
+        message={`The email goes to ${counted && !counted.dryRun ? "" : counted?.recipients != null ? `${counted.recipients} ` : ""}${audience === "all_owners" ? "all owners" : "paying owners"} and cannot be recalled. Use “Count” first to see the number.`}
+        confirmLabel="Send notice"
+        loading={send.isPending}
+        onConfirm={() => send.mutate()}
+        onCancel={() => setConfirmSend(false)}
+      />
+      <ConfirmDialog
+        open={confirmForce}
+        title="Send this notice again?"
+        message={`This notice was already sent in the last 24 hours. Sending it again emails ${audience === "all_owners" ? "all owners" : "paying owners"} a second time and cannot be recalled.`}
+        confirmLabel={DASHBOARD_EN["admin.notices.sendAgainAnyway"]}
+        loading={sendForce.isPending}
+        onConfirm={() => sendForce.mutate()}
+        onCancel={() => setConfirmForce(false)}
+      />
+    </Section>
+  );
+}
+
 // ═══ SYSTEM ═══════════════════════════════════════════════════════════════════
 export function SystemTab() {
   const { data, isLoading, isError, error: loadError, refetch, isFetching } = useQuery({ queryKey: ["admin-system"], queryFn: getAdminSystem, refetchInterval: 30000 });
@@ -158,6 +318,7 @@ export function SystemTab() {
         <Tile label="MFA enforced" value={d.config?.mfaEnforced ? "yes" : "NO"} ok={!!d.config?.mfaEnforced} sub="staff must enroll + verify" />
       </div>
       <SupportInviteCard />
+      <CustomerNoticeCard />
       <Section title="Scheduled jobs — last heartbeat" icon={Activity}
         right={<button onClick={() => refetch()} className="cs-btn-secondary text-xs flex items-center gap-1"><RefreshCw className={`w-3 h-3 ${isFetching ? "animate-spin" : ""}`} /> Refresh</button>}>
         <div className="overflow-x-auto"><table className="cs-table"><thead><tr><th>Job</th><th>Last OK</th><th>Last failure</th></tr></thead><tbody>
@@ -308,13 +469,6 @@ export function BillingTab() {
           ))}
         </tbody></table></div>
       </Section>
-      {d.agencies?.length > 0 && (
-        <Section title="Legacy agencies" icon={Server}>
-          <div className="overflow-x-auto"><table className="cs-table"><thead><tr><th>Agency</th><th>Owner</th><th>Plan</th><th>Seats</th><th>Source</th><th>Status</th><th>Active</th></tr></thead><tbody>
-            {d.agencies.map((a) => <tr key={a.id}><td className="font-mono text-[11px]">{a.id}</td><td className="font-mono text-[11px]">{a.ownerUserId}</td><td>{a.plan}</td><td>{a._count?.servers ?? "?"}/{a.seatLimit}</td><td>{a.planSource}</td><td className="font-mono text-xs">{a.stripeStatus || "—"}</td><td><Bool v={a.active} /></td></tr>)}
-          </tbody></table></div>
-        </Section>
-      )}
     </div>
   );
 }
@@ -335,7 +489,7 @@ export function FleetTab() {
         <Tile label="Main bot" value={d.bot?.gateway || "DOWN"} ok={d.bot?.gateway === "connected"} sub={d.bot?.uptime ? `up ${Math.floor(d.bot.uptime / 3600)} h` : d.bot?.error} />
         <Tile label="Brand bots running" value={`${bb.ready ?? 0}/${bb.total ?? 0}`} ok={bb.down === 0} sub={bb.down ? `${bb.down} down — check customer tokens` : "all ready"} />
         <Tile label="Servers with token" value={d.withToken?.length ?? 0} sub="candidates for a brand bot" />
-        <Tile label="Entitled now" value={(d.withToken || []).filter((s) => ["whitelabel", "agency5", "agency10"].includes(s.plan) || s.agencyId).length} sub="white-label / agency plan" />
+        <Tile label="Entitled now" value={(d.withToken || []).filter((s) => s.plan === "whitelabel" || (s.grantPlan === "whitelabel" && s.grantUntil && new Date(s.grantUntil) > Date.now())).length} sub="white-label plan or free grant" />
       </div>
       <Section title="White-label fleet" icon={Bot}
         right={<button onClick={() => reconcile.mutate()} disabled={reconcile.isPending} className="cs-btn-secondary text-xs flex items-center gap-1"><RefreshCw className={`w-3 h-3 ${reconcile.isPending ? "animate-spin" : ""}`} /> Reconcile brand bots now</button>}>
@@ -387,7 +541,7 @@ function FleetBots() {
               <td className="min-w-[10rem]">{b.name} <div className="font-mono text-[11px] text-cs-dim">{b.id}</div></td>
               <td className="min-w-[9rem]">{b.customBotName || b.live?.tag || "—"}{b.live?.ping != null && <div className="text-[11px] tabular-nums text-cs-dim">{b.live.ping} ms</div>}</td>
               <td><span className={cls}>{state}</span>{b.customBotPausedAt && <div className="text-[11px] tabular-nums text-cs-dim">since {fmt(b.customBotPausedAt)}</div>}</td>
-              <td className="font-mono text-xs">{b.plan}{b.agencyId ? " · agency" : ""}</td>
+              <td className="font-mono text-xs">{b.plan}{b.grantPlan && b.grantUntil && new Date(b.grantUntil) > Date.now() ? " · grant" : ""}</td>
               <td className="text-xs">{fmt(b.accessUntil)}</td>
               <td className="text-right whitespace-nowrap">
                 {b.customBotPausedAt
@@ -489,7 +643,7 @@ export function ComplianceTab() {
                   <Trash2 className="w-4 h-4" /> Erase data
                 </button>
               </div>
-              <p className="text-xs text-cs-dim">identity: profile, message author signature, sessions, API keys, role snapshots, verification attempts, memberships. full: additionally replaces the user's ticket message text and application answers with “[erased]” — the server operator loses that text. Staff accounts and accounts with active paid subscriptions are refused. Every erasure is audited as DSR_ERASED with your note.</p>
+              <p className="text-xs text-cs-dim">identity: profile, message author signature, sessions (OAuth and dashboard login), role snapshots, verification attempts, memberships; revokes the user's API keys. full: additionally replaces the user's ticket message text and application answers with “[erased]” — the server operator loses that text. Staff accounts and accounts with active paid subscriptions are refused. Every erasure is audited as DSR_ERASED with your note.</p>
             </div>
           </div>
         )}

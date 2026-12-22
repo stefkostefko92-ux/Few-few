@@ -36,8 +36,8 @@ const manifestAt = (base) =>
     .then((res) => (res.ok ? res.json() : null))
     .catch(() => null));
 
-// `names`: the sets to load now. The bright finish needs zinc and edge at boot; the hot-dip grains
-// load when that finish is first chosen.
+// `names`: the sets to load now. Every part needs zinc and edge at boot; the clips' forged grain
+// loads with the first assembly.
 export async function loadSets(base, names = ['zinc', 'edge']) {
   const out = Object.fromEntries(names.map((n) => [n, flatSet()]));
   const manifest = await manifestAt(base);

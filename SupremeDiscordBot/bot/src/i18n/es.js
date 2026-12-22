@@ -5,6 +5,7 @@ export default {
   "error.blacklisted": "❌ Se te ha vetado el uso de este bot.",
   "error.formExpired": "❌ Este formulario ya no está activo. Empieza de nuevo.",
   "error.componentExpired": "❌ Este botón ya no funciona: el panel al que pertenece se cambió o se eliminó. Pide a un administrador que lo vuelva a publicar.",
+  "error.menuInactive": "⌛ Este menú ya no está activo. Si no has terminado, empieza de nuevo desde el servidor.",
   "error.ticketCreateFailed": "❌ No se pudo abrir tu ticket: nuestro servicio no está disponible temporalmente. Inténtalo de nuevo en un momento.",
   "error.categoryNotFound": "❌ Categoría no encontrada.",
   "error.serviceUnavailable.title": "⚠️ Servicio temporalmente no disponible",
@@ -12,6 +13,7 @@ export default {
   "error.serviceUnavailable.button": "Ver estado",
 
   "ticket.opened": "✅ Tu ticket ha sido creado: {{channel}}",
+  "ticket.openedNoWelcome": "⚠️ Tu ticket está abierto: {{channel}}, pero no pude escribir en él. Escribe allí tu solicitud y pide a un administrador que revise mis permisos en la categoría de tickets (View Channel, Send Messages, Embed Links).",
   "ticket.closedConfirm": "✅ Ticket cerrado.",
   "ticket.claimedConfirm": "👋 Ticket reclamado por {{user}}",
   "ticket.claimStaffOnly": "❌ Solo los miembros del equipo de soporte pueden reclamar tickets.",
@@ -39,6 +41,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Ya has enviado este formulario el número máximo de veces.",
   "form.alreadyActive": "⚠️ Ya tienes una sesión de formulario activa. Complétala primero.",
   "form.dmFailed": "❌ No he podido enviarte un MD. Activa los mensajes directos de los miembros del servidor e inténtalo de nuevo.",
+  "form.startFailed": "❌ No se ha podido iniciar el formulario — el fallo es nuestro, no de tus MD. Inténtalo de nuevo en un momento.",
   "form.noQuestions": "❌ Este formulario no tiene preguntas configuradas.",
   "form.cancelled": "❌ Sesión del formulario cancelada.",
   "form.timeout": "⏰ La sesión del formulario ha caducado. Empieza de nuevo.",
@@ -46,6 +49,7 @@ export default {
   "form.tooShort": "⚠️ Respuesta demasiado corta (mínimo {{min}} caracteres). Inténtalo de nuevo.",
   "form.tooLong": "⚠️ Respuesta demasiado larga (máximo {{max}} caracteres). Inténtalo de nuevo.",
   "form.invalidFormat": "⚠️ {{reason}}",
+  "form.invalidFormatDefault": "La respuesta no coincide con el formato esperado. Inténtalo de nuevo.",
   "form.questionTitle": "📋 {{form}} — Pregunta {{num}}/{{total}}",
   "form.requiredLabel": "*(obligatoria)*",
   "form.optionalLabel": "*(opcional — escribe `skip` para saltarla)*",
@@ -53,6 +57,7 @@ export default {
   "form.submittedTitle": "✅ ¡Formulario enviado!",
   "form.submittedBody": "Gracias por completar el formulario. Tus respuestas han quedado registradas.",
   "form.selectPlaceholder": "Elige una opción...",
+  "form.useMenu": "👆 Elige en el menú de arriba o escribe una de las opciones tal como aparece.",
   "form.notAvailable": "❌ Este formulario ya no está disponible. Inténtalo de nuevo.",
   "form.invalidAnswersModal": "❌ Algunas respuestas no coinciden con el formato esperado: **{{fields}}**. Pulsa el botón del panel e inténtalo de nuevo.",
   "form.submitFailed": "❌ Algo ha fallado al enviar el formulario. Inténtalo de nuevo.",
@@ -74,6 +79,7 @@ export default {
 
 
   "premium.required": "❌ Esta función requiere Premium.",
+  "premium.grantFreeUntil": "White-label gratis hasta el {{date}}: el plan Agency ha finalizado.",
 
 
   "welcome.title": "👋 ¡Gracias por añadir Supreme Bot!",
@@ -473,7 +479,13 @@ export default {
   "tkt.unclaimedTitle": "🔓 Ticket liberado",
   "tkt.useButtonForForm": "❌ Este panel requiere un formulario: abre el ticket con el botón del panel.",
   "tkt.userAdded": "✅ {{user}} ha sido añadido al ticket.",
+  "tkt.userAddedTitle": "👤 Miembro añadido",
+  "tkt.userAddedBody": "{{user}} ha sido añadido a este ticket.",
+  "tkt.userAddedBodyBy": "{{user}} ha sido añadido a este ticket por {{by}}.",
   "tkt.userRemoved": "✅ {{user}} ha sido eliminado del ticket.",
+  "tkt.userRemovedTitle": "👤 Miembro eliminado",
+  "tkt.userRemovedBody": "{{user}} ha sido eliminado de este ticket.",
+  "tkt.userRemovedBodyBy": "{{user}} ha sido eliminado de este ticket por {{by}}.",
   "tkt.viewFullTranscript": "📜 Ver transcripción completa",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
   "giveaway.rolesRequired": "❌ Necesitas estos roles para participar: {{roles}}",
@@ -484,6 +496,7 @@ export default {
   "verify.noRolesGiven": "⚠️ Tu respuesta fue correcta, pero no se pudo darte ningún rol. Contacta con el equipo.",
   "verify.logNoRoles": "⚠️ {{user}} superó la verificación en el panel **{{panel}}**, pero NO se pudo dar ningún rol (rol por encima del bot, permisos peligrosos o falta Manage Roles). El miembro sigue bloqueado.",
   "app.review.noPermission": "❌ Necesitas el permiso Gestionar servidor o un rol de gestor de solicitudes para revisar solicitudes.",
+  "app.review.checkFailed": "⚠️ Ahora mismo no puedo comprobar tus permisos. Inténtalo de nuevo en un momento.",
   "app.review.discussExists": "💬 El canal de discusión ya está abierto: {{channel}}",
   "app.review.discussOpened": "✅ Canal de discusión abierto: {{channel}}",
   "app.review.approveTitle": "Aprobar solicitud",

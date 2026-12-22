@@ -773,6 +773,10 @@ html.dark textarea::placeholder {
 html.dark select.input:not([multiple]):not([size]) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
+/* Златото остава злато и в тъмен режим — текстът върху него също остава тъмен. */
+html.dark .btn-gold {
+  color: #0f172a;
+}
 html.dark .btn-secondary {
   background-color: #1e293b;
   color: #e2e8f0;

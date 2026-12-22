@@ -51,6 +51,7 @@ export interface PartiDati {
   calcoliArgano: Righe;
   calcoliLimitatore: Righe;
   verbali: Righe;
+  prese: Righe;
   buoni: Righe;
   preventivi: Righe;
   listino: unknown[];
@@ -74,6 +75,7 @@ export function componiDati(parti: PartiDati, esportatoIl: Date): Record<Sezione
     calcoliArgano: parti.calcoliArgano,
     calcoliLimitatore: parti.calcoliLimitatore,
     verbali: parti.verbali,
+    prese: parti.prese,
     buoni: parti.buoni,
     preventivi: parti.preventivi,
     listino: parti.listino,
@@ -220,6 +222,11 @@ export async function esportaAzienda(
       ),
       verbali: aPagine(
         (id) => prisma.verbale.findMany({ where, orderBy: perData, take: PAGINA, ...dopo(id) }),
+        PAGINA,
+      ),
+      prese: aPagine(
+        (id) =>
+          prisma.presaImpianto.findMany({ where, orderBy: perData, take: PAGINA, ...dopo(id) }),
         PAGINA,
       ),
       buoni: aPagine(

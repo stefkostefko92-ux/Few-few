@@ -8,12 +8,13 @@
 //   • бутонът е `welcome_rules:<guildId>` — от друг сървър не праща нищо;
 //   • ЛС-то е изключено в таблото → нищо не тръгва, човекът получава бележка;
 //   • дросел 60 s на човек и сървър — бутонът не става ЛС-спам;
-//   • затворени ЛС (50007) → лична бележка как да ги отвори.
+//   • затворени ЛС (50007, 50278 — utils/discordErrors.js) → лична бележка как да ги отвори.
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from "discord.js";
 import api from "./api.js";
 import { interpolate } from "./variables.js";
 import { t, resolveLang } from "../i18n/index.js";
 import { BRAND } from "./colors.js";
+import { isDmClosedError } from "./discordErrors.js";
 
 export const WELCOME_RULES_PREFIX = "welcome_rules:";
 const THROTTLE_MS = 60_000;
@@ -99,7 +100,7 @@ export async function handleWelcomeRules(interaction) {
     });
   } catch (err) {
     recent.delete(`${guildId}:${userId}`);
-    return done(err?.code === 50007 ? "welcomer.rules.dmClosed" : "welcomer.rules.failed");
+    return done(isDmClosedError(err) ? "welcomer.rules.dmClosed" : "welcomer.rules.failed");
   }
   return done("welcomer.rules.sent");
 }

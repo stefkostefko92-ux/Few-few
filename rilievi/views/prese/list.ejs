@@ -1,0 +1,50 @@
+<%
+  // Листовете „Scheda presa impianto“ на фирмата — най-новите отгоре.
+  const showAzienda = aziende.length > 0;
+  const base = '/prese' + (aziendaFilter ? '?azienda=' + encodeURIComponent(aziendaFilter) : '');
+%><%- include('../partials/top', { titleKey: 'prese.list' }) %>
+<div class="page-head">
+  <div>
+    <h1><%= t('prese.list') %></h1>
+    <p class="page-head__sub"><%= t('prese.listSub') %></p>
+  </div>
+  <% if (can('interventi:write')) { %><a class="btn btn--primary" href="/prese/nuova"><%- include('../partials/icon', { name: 'plus' }) %><%= t('prese.new') %></a><% } %>
+</div>
+<% if (showAzienda) { %><%- include('../partials/azienda-filter', { action: '/prese' }) %><% } %>
+<% if (page.rows.length === 0) { %>
+<div class="empty">
+  <p><strong><%= t('prese.empty') %></strong></p>
+  <% if (can('interventi:write')) { %><p class="muted"><%= t('prese.emptyHint') %></p><% } %>
+</div>
+<% } else { %>
+<div class="table-scorre">
+<table class="table table--stack">
+  <caption class="visually-hidden"><%= t('prese.list') %></caption>
+  <thead>
+    <tr>
+      <th scope="col"><%= t('prese.colonna.data') %></th>
+      <th scope="col"><%= t('prese.colonna.cliente') %></th>
+      <th scope="col"><%= t('prese.colonna.indirizzo') %></th>
+      <th scope="col"><%= t('prese.colonna.matricola') %></th>
+      <th scope="col"><%= t('prese.colonna.esito') %></th>
+      <% if (showAzienda) { %><th scope="col"><%= t('scheda.field.azienda') %></th><% } %>
+      <th scope="col"><%= t('prese.statoPresa.label') %></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% for (const row of page.rows) { %><tr>
+      <td class="date" data-label="<%= t('prese.colonna.data') %>"><a class="row-link" href="/prese/<%= row.id %>"><%= fmt.day(row.data) %></a></td>
+      <td data-label="<%= t('prese.colonna.cliente') %>"><%= row.cliente || '—' %></td>
+      <td class="wide" data-label="<%= t('prese.colonna.indirizzo') %>"><%= row.indirizzo || '—' %></td>
+      <td data-label="<%= t('prese.colonna.matricola') %>"><%= row.matricola || '—' %></td>
+      <td data-label="<%= t('prese.colonna.esito') %>"><%= row.esito ? t('prese.opzione.esito.' + row.esito) : '—' %></td>
+      <% if (showAzienda) { %><td data-label="<%= t('scheda.field.azienda') %>"><%= row.azienda.name %></td><% } %>
+      <td data-label="<%= t('prese.statoPresa.label') %>"><span class="stato<%= row.confermatoAt ? ' stato--chiuso' : '' %>"><%= t(row.confermatoAt ? 'prese.statoPresa.chiusa' : 'prese.statoPresa.bozza') %></span></td>
+    </tr>
+    <% } %>
+  </tbody>
+</table>
+</div>
+<%- include('../partials/pager', { base, page: page.page, pages: page.pages }) %>
+<% } %>
+<%- include('../partials/bottom') %>

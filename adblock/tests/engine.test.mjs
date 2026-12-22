@@ -1,9 +1,11 @@
 // Engine: печени директиви (единственият източник), всички scriptlet-и, ReDoS guard, няма канал на живо.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT, ok, done, makeWorld, loadEngine, mkAnchor } from "./_harness.mjs";
+import { encodeUboData } from "../tools/ubo_data.mjs";
+import { readShippedUbo } from "./_ubo.mjs";
 const g = globalThis;
 
 // ---------- 1) печени директиви: билд от тестов списък в temp (репото не се пипа) ----------
@@ -172,7 +174,7 @@ function bake(lines) {
   const chunk = { "mt.de": [["no-setTimeout-if", ".call(null)", "10"]], "job.mt.de": [["#@", "no-setTimeout-if", ".call(null)", "10"]] };
   const run = (host) => {
     const { win } = makeWorld(host);
-    Object.defineProperty(globalThis.document, "__tbabScriptletChunk", { value: chunk, configurable: true });
+    Object.defineProperty(globalThis.document, "__tbabScriptletChunk", { value: encodeUboData(chunk), configurable: true });
     loadEngine(join(ROOT, "scriptlets", "ubo_engine.js")); // 6.0: the chunk build runs the chunk
     return win.setTimeout(function () { (function () {}).call(null); }, 10);
   };
@@ -183,7 +185,7 @@ function bake(lines) {
   // and ubo_engine.js has no globals, no entities and no popup guard of its own.
   {
     const { win } = makeWorld("mt.de");
-    Object.defineProperty(globalThis.document, "__tbabScriptletChunk", { value: chunk, configurable: true });
+    Object.defineProperty(globalThis.document, "__tbabScriptletChunk", { value: encodeUboData(chunk), configurable: true });
     loadEngine(); // main.js first
     const untouched = !!Object.getOwnPropertyDescriptor(globalThis.document, "__tbabScriptletChunk");
     const notByMain = win.setTimeout(function () { (function () {}).call(null); }, 10) === 42;
@@ -203,7 +205,7 @@ function bake(lines) {
   const chunk = { "www.shop.de": [["no-setTimeout-if", "wwwOnly", "10"]], "shop.de": [["no-setTimeout-if", "parent", "20"]] };
   const run = (host) => {
     const { win } = makeWorld(host);
-    Object.defineProperty(globalThis.document, "__tbabScriptletChunk", { value: chunk, configurable: true });
+    Object.defineProperty(globalThis.document, "__tbabScriptletChunk", { value: encodeUboData(chunk), configurable: true });
     loadEngine(join(ROOT, "scriptlets", "ubo_engine.js"));
     return [win.setTimeout(function () { return "wwwOnly"; }, 10), win.setTimeout(function () { return "parent"; }, 20)];
   };
@@ -215,17 +217,17 @@ function bake(lines) {
     const { win } = makeWorld("www.twice.de");
     let fn = win.setTimeout, n = 0;
     Object.defineProperty(win, "setTimeout", { configurable: true, get() { return fn; }, set(v) { n++; fn = v; } });
-    Object.defineProperty(globalThis.document, "__tbabScriptletChunk", { value: data, configurable: true });
+    Object.defineProperty(globalThis.document, "__tbabScriptletChunk", { value: encodeUboData(data), configurable: true });
     loadEngine(join(ROOT, "scriptlets", "ubo_engine.js"));
     return { n, works: win.setTimeout(function () { return "x"; }, 5) === 0 };
   };
   const one = writes({ "www.twice.de": [["no-setTimeout-if", "x", "5"]] });
   const two = writes({ "www.twice.de": [["no-setTimeout-if", "x", "5"]], "twice.de": [["no-setTimeout-if", "x", "5"]] });
   ok(`www: the same rule under www.<site> and <site> runs once (writes: ${one.n} listed once, ${two.n} listed twice)`, one.n > 0 && two.n === one.n && two.works);
-  // the shipped chunks: www.youtube.com is ours (youtube_main.js), the other www hosts are kept
-  const chunks = readdirSync(join(ROOT, "scriptlets", "ubo")).filter((f) => /^c\d+\.js$/.test(f)).map((f) => readFileSync(join(ROOT, "scriptlets", "ubo", f), "utf8")).join("\n");
-  ok("www: the chunks keep www.reddit.com, www.amazon.com, www.facebook.com, www.tiktok.com, but not www.youtube.com (youtube_main.js owns it)",
-    ['"www.reddit.com"', '"www.amazon.com"', '"www.facebook.com"', '"www.tiktok.com"'].every((k) => chunks.includes(k)) && !chunks.includes('"www.youtube.com"') && chunks.includes('"youtube.com"'));
+  // the shipped data: www.youtube.com is ours (youtube_main.js), the other www hosts are kept
+  const shipped = readShippedUbo();
+  ok("www: the uBO data keeps www.reddit.com, www.amazon.com, www.facebook.com, www.tiktok.com, but not www.youtube.com (youtube_main.js owns it)",
+    ["www.reddit.com", "www.amazon.com", "www.facebook.com", "www.tiktok.com"].every((k) => shipped.lookup(k)) && !shipped.lookup("www.youtube.com") && !!shipped.lookup("youtube.com"));
 }
 
 // ---------- 6.2.0: set-constant on a chain survives the page assigning the parent object later ----------

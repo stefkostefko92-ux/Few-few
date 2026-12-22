@@ -142,6 +142,7 @@
       "esitoMancante": "Prima di firmare indica com'è l'impianto alla partenza: apri «Modifica» e scegli l'esito."
     },
     "confermato": "Firmato e confermato il {at} da {name}",
+    "pagina": "Pagina {n} di {tot}",
     "chiuso": "Rapporto firmato e confermato: non si può più modificare.",
     "pdf": "Scarica PDF",
     "email": {

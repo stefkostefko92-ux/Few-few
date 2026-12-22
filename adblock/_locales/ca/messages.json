@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (fosc) o clar"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Manté sincronitzats la configuració, la llista de llocs permesos i els filtres a tots els Chrome on hàgiu iniciat la sessió"
+    "message": "Manté sincronitzats la configuració, la llista de llocs permesos i els filtres a tots els $1 on hàgiu iniciat la sessió"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Elimina els anuncis de vídeo a YouTube. Desactiveu-ho si els vídeos no es reprodueixen."
@@ -532,7 +532,7 @@
     "message": "Es baixa de $1 quan l’activeu"
   },
   "opt_lists_error": {
-    "message": "Chrome ha rebutjat aquesta combinació de llistes ($1). Desactiveu-ne algunes."
+    "message": "$2 ha rebutjat aquesta combinació de llistes ($1). Desactiveu-ne algunes."
   },
   "opt_badge_recommended": {
     "message": "recomanada per a la vostra llengua"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Mostra al costat de cada resultat de Google, Bing i DuckDuckGo quants rastrejadors carrega aquest lloc en una pàgina mitjana (dades de WhoTracks.me). Funciona en aquest dispositiu; no s’envia res."
+  },
+  "ytBypassTitle": {
+    "message": "Anuncis permesos a YouTube fins a les $1"
+  },
+  "ytBypassText": {
+    "message": "Un vídeo no es reproduïa amb el bloqueig activat, així que durant una estona es mostren anuncis a YouTube. El bloqueig torna tot sol."
+  },
+  "ytBypassClipTitle": {
+    "message": "Anuncis permesos en aquest vídeo fins a les $1"
+  },
+  "ytBypassClipText": {
+    "message": "No es reproduïa amb el bloqueig activat. El bloqueig continua actiu per a tots els altres vídeos."
+  },
+  "ytBypassRetry": {
+    "message": "Torna-ho a provar ara"
+  },
+  "opt_ytlog": {
+    "message": "Esdeveniments de YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Què ha passat darrerament amb la reproducció de YouTube (els últims 50 esdeveniments), desat només en aquest dispositiu: sense adreces ni títols de vídeos. Si els vídeos deixen de carregar, copia’ls al teu missatge per a nosaltres."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copia"
+  },
+  "opt_ytlog_empty": {
+    "message": "Encara no hi ha res."
   }
 }

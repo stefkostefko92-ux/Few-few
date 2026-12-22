@@ -109,7 +109,7 @@
       },
       "calcoli": {
         "title": "Calcolo dell'argano e del limitatore",
-        "text": "Il calcolo dell'argano sul modello RT-E MOD 10411-1 (velocità, funi, aderenza, pressione specifica) e i limiti della velocità di intervento V1 del limitatore (impianti elettrici a fune), secondo la norma che la UNI 10411-1:2024 o la UNI 10411-11:2024 indica per la modifica scelta. Ogni foglio riporta i dati usati e va controllato e firmato da un tecnico abilitato."
+        "text": "Il calcolo dell'argano (velocità, funi, aderenza, pressione specifica) e i limiti della velocità di intervento V1 del limitatore (impianti elettrici a fune), secondo la norma che la UNI 10411-1:2024 o la UNI 10411-11:2024 indica per la modifica scelta. Ogni foglio riporta i dati usati e va controllato e firmato da un tecnico abilitato."
       },
       "dati": {
         "title": "I dati restano tuoi",

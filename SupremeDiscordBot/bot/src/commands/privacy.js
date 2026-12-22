@@ -20,10 +20,15 @@ import api from "../utils/api.js";
 import { friendlyError } from "../utils/friendlyError.js";
 import { BRAND, DANGER } from "../utils/colors.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
+import { claim, trackComponents } from "../utils/liveComponents.js";
 
 const DASHBOARD_URL = process.env.DASHBOARD_URL || "https://supremebot.carbonstealth.eu";
 const PRIVACY_URL = `${DASHBOARD_URL}/privacy`;
 const PRIVACY_EMAIL = "info@carbonstealth.eu";
+// Едно изречение на две места — преди и след изтриването; същото като в политиката и таблото (гейт: Д18.18).
+const BLOCK_AND_NOTES =
+  "Notes our team wrote about you are deleted. If you are blocked from Supreme Bot, we keep the block, its dates and its reason until the block ends, to prevent abuse. " +
+  `You can object at ${PRIVACY_EMAIL}.`;
 // Охлаждане по потребител (10 min) — изтриването е идемпотентно, но всяко
 // повикване пише одитен ред; без дросел командата е усилвател на шум.
 const COOLDOWN_MS = 10 * 60 * 1000;
@@ -53,7 +58,8 @@ export default {
               `Supreme Bot stores only what the servers you use need: tickets you opened, messages inside those tickets, applications you submitted, ` +
               `verification attempts, (if the server enables it) a snapshot of your roles so they can be restored if you rejoin, ` +
               `(if you are on a server's staff) your place in its round-robin ticket list, ` +
-              `and (if the server enables the Server Season game) your game progress — XP, sparks, companions, purchases, quest contributions and trivia answers. Ordinary messages are never read for the game; only a message that mentions the bot in the counting channel is read, to get the number.\n\n` +
+              `and (if the server enables the Server Season game) your game progress — XP, sparks, companions, purchases, quest contributions and trivia answers. Ordinary messages are never read for the game; only a message that mentions the bot in the counting channel is read, to get the number. ` +
+              `We also store any block on your account (dates and reason) and any internal note our team wrote about you.\n\n` +
               `Full details: ${PRIVACY_URL}`
             )
             .addFields(
@@ -66,7 +72,7 @@ export default {
               { name: "Round-robin staff lists", value: String(c.roundRobinLists ?? 0), inline: true },
               { name: "Game (servers · companions · purchases)", value: `${c.gameProfiles ?? 0} · ${c.companions ?? 0} · ${c.purchases ?? 0}`, inline: true },
               { name: "Game (quest contributions · trivia answers)", value: `${c.questContributions ?? 0} · ${c.triviaAnswers ?? 0}`, inline: true },
-              { name: "Delete your data", value: `\`/privacy delete\` here offers two buttons: delete your data, or also erase the text of your ticket messages and application answers. The dashboard (Privacy settings) deletes your account data (identity only). For a full copy of your data, use "Export your data" there. Questions: ${PRIVACY_EMAIL}` },
+              { name: "Delete your data", value: `\`/privacy delete\` here offers two buttons: delete your data, or also erase the text of your ticket messages and application answers. The dashboard (Privacy settings) deletes your account data (identity only). For a full copy of your data, use "Export your data" there. If you cannot sign in (for example, because you are blocked), ask for a copy at ${PRIVACY_EMAIL}. Questions: ${PRIVACY_EMAIL}` },
             )],
         });
       } catch (err) {
@@ -87,39 +93,51 @@ export default {
         new ButtonBuilder().setCustomId(fullId).setLabel("Also erase the text of my ticket messages").setStyle(ButtonStyle.Danger),
         new ButtonBuilder().setCustomId(cancelId).setLabel("Cancel").setStyle(ButtonStyle.Secondary),
       );
-      await interaction.editReply({
+      // Преди съобщението: общият обработчик върви пръв и иначе отговаря „бутонът вече не работи“ (Д3.6).
+      const release = trackComponents([confirmId, fullId, cancelId]);
+      const msg = await interaction.editReply({
         embeds: [new EmbedBuilder()
           .setTitle("⚠️ Delete your data?")
           .setColor(DANGER)
           .setDescription(
-            "This anonymises your profile and the author signature on your ticket messages, deletes your sessions, API keys, role snapshots, " +
-            "verification attempts and membership records across **all servers** that use Supreme Bot. It cannot be undone.\n\n" +
+            // 17.12.2026 (ревюто на Разбивача): ключовете се отменят (revokedAt), не се трият — dsr.js.
+            "This anonymises your profile and the author signature on your ticket messages, deletes your sessions, role snapshots, " +
+            "verification attempts and membership records, and revokes your API keys, across **all servers** that use Supreme Bot. It cannot be undone.\n\n" +
+            // LG5 (3.18.0): dsr.js (К16.2) трие белия бот на притежаваните сървъри — казваме го преди необратимото.
+            "For servers you own, it also erases the custom bot token, name and avatar — the white-label bot stops.\n\n" +
             "**Yes, delete my data** keeps the text of your ticket messages as the server's record, under an anonymous name. " +
             "**Also erase the text of my ticket messages** does all of the above and also replaces the text of every ticket message you wrote, " +
             "and your answers in applications, with a removal marker; transcripts are rebuilt without them.\n\n" +
-            "Payment records are kept as the law requires. Active paid subscriptions must be cancelled first (Discord → User Settings → Subscriptions)."
+            `${BLOCK_AND_NOTES}\n\n` +
+            // KD (3.18.0): същото изречение като в таблото (privacy.retainedBody) и в политиката.
+            "Billing records are not deleted automatically: we keep them for at least 7 years, as accounting law requires. For former Agency plans, the invoices are kept in our Stripe account, not in Supreme's database. " +
+            "Active paid subscriptions must be cancelled first (Discord → User Settings → Subscriptions)."
           )],
         components: [row],
-      });
+      }).catch((err) => { release(); throw err; });
 
       let click;
       try {
-        const msg = await interaction.fetchReply();
         click = await msg.awaitMessageComponent({
           componentType: ComponentType.Button,
           filter: (i) => i.user.id === interaction.user.id && [confirmId, fullId, cancelId].includes(i.customId),
           time: 60_000,
         });
+        claim(click);
       } catch {
         return interaction.editReply({ content: "⏱️ Timed out — nothing was deleted.", embeds: [], components: [] });
+      } finally {
+        release();
       }
 
       if (click.customId === cancelId) {
-        return click.update({ content: "Cancelled — nothing was deleted.", embeds: [], components: [] });
+        const cancelled = { content: "Cancelled — nothing was deleted.", embeds: [], components: [] };
+        return click.update(cancelled).catch(() => interaction.editReply(cancelled));
       }
 
       const scope = click.customId === fullId ? "full" : "identity";
-      await click.deferUpdate();
+      // Провал тук е само липсваща отметка в Discord — човекът вече е потвърдил изтриването.
+      await click.deferUpdate().catch((err) => console.warn(`[privacy] deferUpdate: ${err?.code ?? ""} ${err?.message}`));
       try {
         const { data } = await api.post("/bot/dsr/erase", { userId: interaction.user.id, guildId: interaction.guildId ?? null, scope });
         recent.set(interaction.user.id, Date.now());
@@ -129,8 +147,11 @@ export default {
           content:
             `✅ Done. Anonymised profile: ${data.registered ? "yes" : "n/a"} · message signatures: ${c.messageTags ?? 0} · ` +
             (data.scope === "full" ? `message text: ${c.messageContent ?? 0} · application answers: ${c.applicationAnswers ?? 0} · ` : "") +
-            `role snapshots: ${c.roleSnapshots ?? 0} · verification attempts: ${c.verificationAttempts ?? 0} · memberships: ${c.memberships ?? 0}.\n` +
-            `A non-identifying reference is kept only so other people's tickets stay intact. Questions: ${PRIVACY_EMAIL}`,
+            `role snapshots: ${c.roleSnapshots ?? 0} · verification attempts: ${c.verificationAttempts ?? 0} · memberships: ${c.memberships ?? 0} · ` +
+            // LG5: броят идва от backend-а (dsr.js, стъпка ownedCustomBots → counts.ownedCustomBots).
+            `custom bots: ${c.ownedCustomBots ?? 0}.\n` +
+            // 17.12.2026: пълният списък на колоните, които dsr.js оставя (гейт: backend dsrRetainedDisclosure.test.js).
+            `Your Discord ID remains as a plain number: on your profile record (name, avatar and email removed), in tickets you opened, were assigned or closed, in the author field of ticket messages, in applications you submitted or reviewed, on server items you created (polls, giveaways, scheduled and sticky messages, saved replies, webhooks, knowledge-base articles), on your revoked API keys, in audit and billing records, and as owner ID of servers you own. ${BLOCK_AND_NOTES}`,
           embeds: [], components: [],
         });
       } catch (err) {

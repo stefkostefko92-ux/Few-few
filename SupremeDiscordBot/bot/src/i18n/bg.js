@@ -3,6 +3,7 @@ export default {
   "error.blacklisted": "❌ Забранен ти е достъпът до този бот.",
   "error.formExpired": "❌ Този формуляр вече не е активен. Моля, започни отначало.",
   "error.componentExpired": "❌ Този бутон вече не работи — панелът, към който принадлежи, е променен или премахнат. Помолете администратор да го публикува наново.",
+  "error.menuInactive": "⌛ Това меню вече не е активно. Ако не си завършил, започни отново от сървъра.",
   "error.ticketCreateFailed": "❌ Тикетът не можа да се отвори — услугата ни е временно недостъпна. Опитайте пак след малко.",
   "error.categoryNotFound": "❌ Категорията не е намерена.",
   "error.serviceUnavailable.title": "⚠️ Услугата временно е недостъпна",
@@ -10,6 +11,7 @@ export default {
   "error.serviceUnavailable.button": "Провери статус",
 
   "ticket.opened": "✅ Билетът ти е създаден: {{channel}}",
+  "ticket.openedNoWelcome": "⚠️ Тикетът ти е отворен: {{channel}}, но не успях да пиша в него. Опиши заявката си там и помоли администратор да провери правата ми в категорията за тикети (View Channel, Send Messages, Embed Links).",
   "ticket.closedConfirm": "✅ Билетът е затворен.",
   "ticket.claimedConfirm": "👋 Билетът е поет от {{user}}",
   "ticket.claimStaffOnly": "❌ Само член на екипа може да поеме билет.",
@@ -37,6 +39,7 @@ export default {
   "form.maxSubmissionsReached": "❌ Вече си подал този формуляр максималния брой пъти.",
   "form.alreadyActive": "⚠️ Вече имаш активна сесия за този формуляр. Моля, завърши я първо.",
   "form.dmFailed": "❌ Не успях да ти изпратя лично съобщение. Разреши лични съобщения от членове на сървъра и опитай отново.",
+  "form.startFailed": "❌ Формулярът не можа да започне — грешката е при нас, не в личните ти съобщения. Опитай пак след малко.",
   "form.noQuestions": "❌ Този формуляр няма зададени въпроси.",
   "form.cancelled": "❌ Сесията на формуляра е отменена.",
   "form.timeout": "⏰ Времето за формуляра изтече. Моля, започни отначало.",
@@ -44,6 +47,7 @@ export default {
   "form.tooShort": "⚠️ Отговорът е твърде кратък (минимум {{min}} символа). Опитай отново.",
   "form.tooLong": "⚠️ Отговорът е твърде дълъг (максимум {{max}} символа). Опитай отново.",
   "form.invalidFormat": "⚠️ {{reason}}",
+  "form.invalidFormatDefault": "Отговорът не е в очаквания формат. Опитай отново.",
   "form.questionTitle": "📋 {{form}} — Въпрос {{num}}/{{total}}",
   "form.requiredLabel": "*(задължителен)*",
   "form.optionalLabel": "*(незадължителен — напиши `skip` за да пропуснеш)*",
@@ -51,6 +55,7 @@ export default {
   "form.submittedTitle": "✅ Формулярът е изпратен!",
   "form.submittedBody": "Благодарим, че попълни формуляра. Отговорите ти бяха записани.",
   "form.selectPlaceholder": "Избери опция...",
+  "form.useMenu": "👆 Избери от менюто по-горе или напиши някоя от опциите точно както е изписана.",
   "form.notAvailable": "❌ Този формуляр вече не е наличен. Опитай отново.",
   "form.invalidAnswersModal": "❌ Някои отговори не отговарят на очаквания формат: **{{fields}}**. Натисни бутона на панела и опитай отново.",
   "form.submitFailed": "❌ Възникна проблем при изпращането на формуляра. Опитай отново.",
@@ -72,6 +77,7 @@ export default {
 
 
   "premium.required": "❌ Тази функция изисква Premium.",
+  "premium.grantFreeUntil": "Безплатен White-label до {{date}} — планът Agency приключи.",
 
 
   "welcome.title": "👋 Благодарим, че добави Supreme Bot!",
@@ -471,7 +477,13 @@ export default {
   "tkt.unclaimedTitle": "🔓 Тикетът е освободен",
   "tkt.useButtonForForm": "❌ Този панел изисква формуляр — отвори тикета с бутона на панела.",
   "tkt.userAdded": "✅ {{user}} е добавен към тикета.",
+  "tkt.userAddedTitle": "👤 Добавен човек",
+  "tkt.userAddedBody": "{{user}} е добавен към този тикет.",
+  "tkt.userAddedBodyBy": "{{user}} е добавен към този тикет от {{by}}.",
   "tkt.userRemoved": "✅ {{user}} е премахнат от тикета.",
+  "tkt.userRemovedTitle": "👤 Премахнат човек",
+  "tkt.userRemovedBody": "{{user}} е премахнат от този тикет.",
+  "tkt.userRemovedBodyBy": "{{user}} е премахнат от този тикет от {{by}}.",
   "tkt.viewFullTranscript": "📜 Виж пълния препис",
   // Поток Т, фаза 2 (раздавания, верификация, преглед на кандидатури)
   "giveaway.rolesRequired": "❌ За да участваш, са ти нужни тези роли: {{roles}}",
@@ -482,6 +494,7 @@ export default {
   "verify.noRolesGiven": "⚠️ Отговорът ти е верен, но не можа да ти бъде дадена нито една роля. Свържи се с екипа.",
   "verify.logNoRoles": "⚠️ {{user}} премина верификацията на панел **{{panel}}**, но НИТО ЕДНА роля не можа да бъде дадена (роля над бота, опасни права или липсва Manage Roles). Човекът остава заключен.",
   "app.review.noPermission": "❌ За преглед на кандидатури ти трябва правото Manage Server или роля „мениджър на кандидатури“.",
+  "app.review.checkFailed": "⚠️ В момента не мога да проверя правата ти. Опитай отново след малко.",
   "app.review.discussExists": "💬 Каналът за обсъждане вече е отворен: {{channel}}",
   "app.review.discussOpened": "✅ Каналът за обсъждане е отворен: {{channel}}",
   "app.review.approveTitle": "Одобряване на кандидатура",

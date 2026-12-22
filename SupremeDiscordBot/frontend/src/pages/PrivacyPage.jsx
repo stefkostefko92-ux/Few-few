@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   const COUNTRY    = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="Privacy Policy" updated="16 December 2026">
+    <LegalPage title="Privacy Policy" updated="22 December 2026">
       <Seo
         title="Privacy Policy — Supreme Bot"
         description="Privacy Policy for Supreme Bot: what data we process, EU data residency, GDPR rights, subprocessors, and retention periods."
@@ -66,7 +66,7 @@ export default function PrivacyPage() {
                 <Td>Discord OAuth2 access token, refresh token, expiry</Td>
                 <Td>Fetch your server list; authenticate API calls to Discord on your behalf</Td>
                 <Td>Art. 6(1)(b) — contract performance</Td>
-                <Td>Token TTL (~7 days), automatically renewed; deleted on logout</Td>
+                <Td>Token TTL (~7 days), automatically renewed; deleted when you log out and when you delete your account</Td>
               </Tr>
               <Tr>
                 <Td>Session data</Td>
@@ -80,7 +80,7 @@ export default function PrivacyPage() {
                 <Td>Discord guild IDs, guild names, channel IDs, role IDs, panel/form settings</Td>
                 <Td>Provide the bot management service</Td>
                 <Td>Art. 6(1)(b) — contract performance</Td>
-                <Td>Until server is removed or account deleted</Td>
+                <Td>Until the operator removes it. After the bot is removed from the server, its settings, panels and forms are purged (section 8); the server record itself (server ID, name, owner's Discord ID and other settings) is kept. Deleting your own account does not delete a server you own, except its custom bot token, name and avatar</Td>
               </Tr>
               <Tr>
                 <Td>Round-robin staff list (optional)</Td>
@@ -122,7 +122,7 @@ export default function PrivacyPage() {
                 <Td>Text answers submitted by Discord users in application forms</Td>
                 <Td>Provide application management feature</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator determines the legal basis (typically Art. 6(1)(f))</Td>
-                <Td>Until server operator deletes or account is removed; replaced with “[erased]” when the applicant uses the second button of <code>/privacy delete</code></Td>
+                <Td>Encrypted in the database. Until the server operator deletes them, or the server's data is purged 30 days after the bot is removed; replaced with “[erased]” when the applicant uses the second button of <code>/privacy delete</code></Td>
               </Tr>
               <Tr>
                 <Td>Welcome rules button (optional)</Td>
@@ -160,18 +160,32 @@ export default function PrivacyPage() {
                 <Td>While the game is enabled in that server; battle records 30 days; purged 30 days after the bot is removed from the server; deleted on your request (<code>/privacy delete</code>) — trivia wins and companion catches are anonymised so server statistics stay consistent</Td>
               </Tr>
               <Tr>
+                <Td>Operator integrations (webhooks, public API, exports)</Td>
+                <Td>Discord user IDs and ticket data that the server operator sends out or reads: webhook events carry the Discord user IDs of the ticket creator, the assignee and the staff member who closed, reopened or deleted it and, depending on the event, the applicant, reviewer, verified member or giveaway winners, and free text (close reason, review note), which is delivered in clear to the endpoint the operator chose; the public API and the data exports return tickets, applications and member data of that server, including Discord user IDs. The webhook address and its secret are stored encrypted</Td>
+                <Td>Let the server operator connect the server to their own tools</Td>
+                <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator decides what is sent and to whom, and determines the legal basis</Td>
+                <Td>Until the operator deletes the webhook or the API key; purged 30 days after the bot is removed from the server. The recipients the operator chooses are not our sub-processors, we do not control what they do with the data, and they may be outside the EU/EEA</Td>
+              </Tr>
+              <Tr>
+                <Td>Request logs and rate-limit counters</Td>
+                <Td>IP address, time, method, path and status of each request to the dashboard and the API (secrets in the query string are masked or left out). The browser (user agent) and the referrer are not recorded</Td>
+                <Td>Security, abuse prevention, fault diagnosis and rate limiting</Td>
+                <Td>Art. 6(1)(f) — legitimate interest (security)</Td>
+                <Td>Request logs are kept until the logs of the service reach 30 MB (3 × 10 MB), then the oldest are overwritten. Rate-limit counters in Redis expire at the end of their window</Td>
+              </Tr>
+              <Tr>
                 <Td>Billing data</Td>
                 <Td>Discord entitlement ID, SKU ID, subscription ID, status and period end; for legacy subscriptions: Stripe customer ID, subscription ID, payment status, invoice amounts</Td>
                 <Td>Process payments; manage subscription state; provide invoices</Td>
                 <Td>Art. 6(1)(b) — contract; Art. 6(1)(c) — legal obligation (tax records)</Td>
-                <Td>7 years (legal obligation for financial records)</Td>
+                <Td>Billing records are not deleted automatically: we keep them for at least 7 years, as accounting law requires. For former Agency plans, the invoices are kept in our Stripe account, not in Supreme&apos;s database.</Td>
               </Tr>
               <Tr>
                 <Td>Custom bot token</Td>
                 <Td>Discord bot token (Premium white-label feature)</Td>
                 <Td>Operate your custom branded bot instance</Td>
                 <Td>Art. 6(1)(b) — contract performance</Td>
-                <Td>Until removed by user or account deleted</Td>
+                <Td>Deleted at once when you remove it, and when you delete your account (for servers you own). Otherwise deleted no later than 30 days after the right to the white-label bot ends (our daily job starts on day 28). Removing the bot from the server does not delete it while that right is active, so the bot works again when you add it back. Servers that lost the white-label right (for example former Agency seats) have their custom bot stopped, and the token is deleted 28 days after our job first sees the server without the right, even if the bot has not been removed from the server; for servers that lost the right before version 3.18.0, that clock starts at the first run of the job</Td>
               </Tr>
               <Tr>
                 <Td>Audit logs</Td>
@@ -179,6 +193,13 @@ export default function PrivacyPage() {
                 <Td>Security audit trail; fraud prevention; compliance</Td>
                 <Td>Art. 6(1)(f) — legitimate interest (security)</Td>
                 <Td>2 years (records tied to GDPR requests or abuse reports are kept longer where legally required)</Td>
+              </Tr>
+              <Tr>
+                <Td>Platform blocks and team notes</Td>
+                <Td>Whether you are blocked from Supreme Bot, the dates and the reason; internal notes our team writes about your account</Td>
+                <Td>Prevent abuse; handle support</Td>
+                <Td>Art. 6(1)(f) — legitimate interest (security, support)</Td>
+                <Td>Block, dates and reason: until the block ends (a block without an end date: until our team lifts it). Notes: until our team removes them or you ask for erasure. A block does not stop <code>/privacy info</code> and <code>/privacy delete</code>. If a block keeps you out of the dashboard, ask for a copy of your data at {EMAIL}</Td>
               </Tr>
               <Tr>
                 <Td>Error / diagnostic data</Td>
@@ -206,9 +227,14 @@ export default function PrivacyPage() {
       <S title="4. How We Store and Protect Your Data">
         <p><strong>4.1 Infrastructure.</strong> Data is stored in PostgreSQL databases and Redis
         cache. All data at rest is stored on servers located within the EU. Daily database backups are
-        encrypted (AES-256) and kept for 30 days on our server in the EU. A snapshot taken just
-        before each software update is stored there too: only the server administrator can read
-        it, it is not encrypted separately, and the last five are kept (see section 8).</p>
+        encrypted (AES-256) and kept for 30 days on our server in the EU. The snapshots taken just
+        before each software update and before a backup is restored are encrypted the same way,
+        stored in the same place and also deleted after 30 days (see section 8).</p>
+
+        <p><strong>4.1a Redis is only a cache.</strong> Redis keeps forms in progress and
+        rate-limit counters as a cache and does not write them to disk. When Redis restarts, forms in
+        progress and the counters are lost; users start the form again and the counters start
+        from zero. We accept this and do not keep a copy.</p>
 
         <p><strong>4.2 Encryption.</strong> All data in transit is protected by TLS 1.2+. Custom
         Discord bot tokens and Discord OAuth2 tokens are encrypted at rest using AES-256-GCM
@@ -218,10 +244,20 @@ export default function PrivacyPage() {
         authorised personnel on a need-to-know basis. Administrative actions are logged in the
         audit trail.</p>
 
-        <p><strong>4.3a Transcripts at rest.</strong> Ticket transcripts are encrypted
-        with AES-256-GCM before they are stored; bot tokens, OAuth tokens, webhook secrets and
-        two-factor secrets are encrypted the same way. Individual ticket messages are kept in the
-        database without this extra layer until the retention rules in section 8 delete them.</p>
+        <p><strong>4.3a Text at rest.</strong> Ticket transcripts are encrypted
+        with AES-256-GCM before they are stored. Ticket messages (the text, the earlier text of
+        edited messages and the attachment links), application answers and review notes, the
+        ticket close reason and the feedback comment are encrypted in the database with
+        AES-256-GCM too; the key is kept in the server's environment, not in the database. Bot
+        tokens, OAuth tokens, webhook addresses and secrets and two-factor secrets are encrypted
+        the same way. Notes that our own team writes about a user (admin notes, block reasons)
+        and verification answers are not encrypted. The retention rules in section 8 delete the
+        text.</p>
+
+        <p><strong>4.3c Transcript links.</strong> A transcript link opens without signing in
+        for anyone who has it. The bot posts the link in the archive channel the server operator
+        sets. The link expires 30 days after it is created. Server staff get a new link from the
+        dashboard when they need one.</p>
 
         <p><strong>4.3b The bot's working memory.</strong> Like other bots built on the same
         Discord library, the bot keeps recent messages (up to 200 per channel) in memory for the
@@ -241,7 +277,8 @@ export default function PrivacyPage() {
       <S title="5. Third-Party Processors">
         <p>
           We engage the following sub-processors to provide the Service. Each processes data under
-          a Data Processing Agreement with appropriate GDPR safeguards. Where Discord sells a
+          a Data Processing Agreement with appropriate GDPR safeguards. Brevo is in use from the day
+          the email key is set (not before version 3.18.0). Emails are sent as plain text and each recipient is marked as not consenting to tracking, so any open and click statistics are anonymised. Where Discord sells a
           subscription as seller of record, it acts as an independent controller under its own
           privacy policy:
         </p>
@@ -286,6 +323,13 @@ export default function PrivacyPage() {
                 <Td>Within EEA; PCI DSS Level 1</Td>
               </Tr>
               <Tr>
+                <Td>Brevo (Sendinblue&nbsp;SAS)</Td>
+                <Td>Service notices by email (from the day the email key is set)</Td>
+                <Td>Email address (the one Discord confirmed), subject and text of the notice</Td>
+                <Td>France (EU)</Td>
+                <Td>Within EEA; plain-text emails; any open and click statistics are anonymised</Td>
+              </Tr>
+              <Tr>
                 <Td>Functional Software, Inc. (Sentry)</Td>
                 <Td>Error monitoring (optional)</Td>
                 <Td>Pseudonymised stack traces and request metadata (no request bodies, cookies or authentication headers)</Td>
@@ -295,6 +339,12 @@ export default function PrivacyPage() {
             </tbody>
           </table>
         </div>
+        <p className="mt-3">
+          <strong>Email is for service notices only.</strong> Once email is switched on, we use the
+          confirmed address only to tell you about changes to our sub-processors, security
+          incidents that affect your data, and material changes to the Terms, the EULA, the DPA
+          and the plans. We send no marketing.
+        </p>
         <p className="mt-3">
           <strong>No artificial intelligence.</strong> The Service does not use artificial
           intelligence or machine-learning models and does not send ticket content, messages or any
@@ -385,23 +435,32 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong>What deletion (erasure) actually does:</strong> when you delete your account we
-          anonymize your profile (username and avatar) and erase your sessions and OAuth tokens.
-          For referential integrity we keep a non-identifying internal reference so other users'
-          records (e.g. tickets they opened) remain intact — this is pseudonymized data, not a full
-          re-identifiable profile. Records we are legally required to keep, in particular invoice
-          and transaction data (7 years for tax law), are retained for that period and then purged.
-          If you have an active Premium subscription, please cancel it before requesting deletion,
-          since billing must be wound down first — this is a permitted limitation under Article
-          17(3)(b) and (e) GDPR.
+          replace your username and avatar with a placeholder and erase your email address,
+          sessions, OAuth tokens and two-factor data, and we revoke your API keys. Your Discord user
+          ID is not deleted. It remains as a plain number in records that belong to other people or
+          that we must keep: your profile record (with the placeholder name), the tickets you opened,
+          were assigned or closed, the author field of ticket messages (shown with the placeholder, not your
+          username), the applications you submitted or reviewed, server items you created (polls,
+          giveaways, scheduled and sticky messages, saved replies, webhooks, knowledge-base articles),
+          your revoked API keys, audit log entries, invoice and transaction records (kept for at least
+          7 years, as accounting law requires), and as owner ID of the servers you own. Anyone who
+          knows your Discord ID can match it to those
+          records. Notes our team wrote about you are deleted; if you asked us by email, a reference to
+          your request stays, encrypted, in the audit log. If you are blocked from Supreme Bot, we
+          keep the block, its dates and its reason until the block ends, to prevent abuse. You can
+          object at {EMAIL}. For servers you own, the custom bot token, name and avatar are erased; the
+          servers and their data stay with the server. Erasure is refused while a paid subscription
+          is active, so cancel it first: a Discord subscription in Discord (User Settings →
+          Subscriptions), a legacy Stripe subscription in the dashboard.
         </p>
         <p>
           <strong>In Discord, without the dashboard:</strong> any user can run{" "}
           <code>/privacy info</code> to see what the bot stores about them and{" "}
           <code>/privacy delete</code> to erase it across every server that uses Supreme Bot. The
           first button removes your identity (profile, author signature on ticket messages,
-          sessions, API keys, role snapshots, verification attempts, memberships, game data, your ID in round-robin staff lists) and
-          rebuilds the transcripts without it. The second button does the same and also replaces
-          the text of your ticket messages and your application answers with “[erased]”. Billing
+          sessions, role snapshots, verification attempts, memberships, game data, your ID in round-robin staff lists and, for servers you own, the custom bot token, name and avatar),
+          revokes your API keys and rebuilds the transcripts without your name. The second button does the same and also replaces
+          the text of your ticket messages and your application answers with “[erased]”. Your Discord ID remains in the records described above. Billing
           records required by law are kept. Server operators can also delete a closed ticket, with
           its messages, transcript and Discord channel or thread, from the dashboard.
         </p>
@@ -421,17 +480,20 @@ export default function PrivacyPage() {
         <p>We retain personal data only as long as necessary for the stated purpose:</p>
         <ul>
           <li><strong>Account data</strong> — Until you request deletion (you can delete your account at any time from the dashboard);</li>
-          <li><strong>Discord OAuth2 tokens</strong> — Encrypted at rest; automatically refreshed; expired sessions are cleaned up regularly and revoked on logout or account deletion;</li>
+          <li><strong>Discord OAuth2 tokens</strong> — Encrypted at rest; automatically refreshed; expired sessions are cleaned up regularly and deleted when you log out and when you delete your account;</li>
           <li><strong>Ticket transcripts and messages</strong> — The period the server operator chooses: 7, 14 or 30 days after ticket closure on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it they are purged together with the close reason and the feedback comment; the ticket record (number, creator's Discord ID, status and rating) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once the 30-day export window has passed. The operator can delete a closed ticket at any time, together with its channel or thread in Discord;</li>
-          <li><strong>A server's data after the bot is removed</strong> — Tickets and their messages, forms, panels and game data are purged 30 days later, unless the server still holds an active paid subscription or is within its export window;</li>
-          <li><strong>Database backups</strong> — Daily encrypted backups are deleted after 30 days. A snapshot taken before each software update is kept until it is among the last five, so on a service that is rarely updated one can outlive 30 days. Data deleted in the live system (by a retention period or on request) leaves these backups only when they rotate out;</li>
+          <li><strong>A server's data after the bot is removed</strong> — Tickets and their messages, applications, forms, panels, API keys, webhooks and game data are purged 30 days later, unless the server still holds an active paid subscription or is within its export window. At the same time the custom bot token, name and avatar (if the server has no active white-label right), the round-robin staff list and the welcome texts are cleared. The server record (server ID, name, owner's Discord ID and other settings) is kept, as are audit log entries and billing records for their own periods;</li>
+          <li><strong>Custom bot token</strong> — Deleted, together with the bot's name and avatar, no later than 30 days after the right to the white-label bot ends (our daily job starts on day 28). Removing the bot from the server does not delete it while that right is active, so the bot works again when you add it back. Servers that lost the white-label right (for example former Agency seats) have their custom bot stopped, and the token is deleted 28 days after our job first sees the server without the right, even if the bot has not been removed from the server; deleted at once when you remove it or delete your account;</li>
+          <li><strong>Database backups</strong> — Daily backups and the snapshots taken before a software update or a restore are encrypted and deleted once they are 30 days old. Deletion runs once a day, so a copy can last about a day longer. Old daily backups are deleted only after a new daily backup has succeeded, so that a failing backup never leaves us without one. Data deleted in the live system (by a retention period or on request) leaves these backups only when they rotate out;</li>
           <li><strong>Server structure backups</strong> — Until deleted by the server operator; 90 days after the bot is removed, then deleted;</li>
           <li><strong>Verification attempts</strong> — 90 days;</li>
           <li><strong>Sticky-role snapshots</strong> — 180 days, or earlier when restored, on a ban, when the feature is turned off, or on request;</li>
-          <li><strong>Application data</strong> — Until deleted by the server operator;</li>
+          <li><strong>Application data</strong> — Until deleted by the server operator or purged with the server's data (see above); encrypted in the database;</li>
           <li><strong>Server Season game data</strong> — While the game is enabled in the server; purged 30 days after the bot leaves the server; deleted (or anonymised where a record is shared, e.g. a trivia win) on your <code>/privacy delete</code> request;</li>
-          <li><strong>Billing records</strong> — 7 years (tax and accounting legal obligation);</li>
+          <li><strong>Billing records</strong> are not deleted automatically: we keep them for at least 7 years, as accounting law requires. For former Agency plans, the invoices are kept in our Stripe account, not in Supreme&apos;s database.</li>
           <li><strong>Audit logs</strong> — 2 years (records tied to GDPR requests or abuse reports are retained longer where legally required);</li>
+          <li><strong>Platform blocks and team notes</strong> — The block, its dates and its reason: until the block ends (without an end date: until our team lifts it). Notes: until our team removes them or you ask for erasure;</li>
+          <li><strong>Request logs</strong> — Until the logs of the service reach 30 MB (3 × 10 MB), then the oldest are overwritten; rate-limit counters in Redis expire at the end of their window;</li>
           <li><strong>Error logs (Sentry)</strong> — 30 days;</li>
           <li><strong>Session cookies</strong> — 7 days from last login.</li>
         </ul>
@@ -498,8 +560,8 @@ export default function PrivacyPage() {
           We may update this Privacy Policy periodically. Material changes that affect your
           rights will be communicated via the dashboard notification or Support Server at least
           14 days before taking effect. The "Last updated" date at the top of this page reflects
-          the most recent revision. Continued use of the Service after the effective date
-          constitutes acceptance.
+          the most recent revision. If you do not agree with a change, you can stop using the
+          Service and delete your account before it takes effect.
         </p>
         <p>
           Where required by GDPR, we will obtain fresh consent for any material changes to

@@ -5,8 +5,8 @@
 бутониери по спирки), търсене (№ на асансьора, матрикула, адрес, марка, работна карта, бележки), печат
 A4 и PDF. Модулите: при табло Pelazza / MoviLift / DMG (Pitagora 4.0) / Mastech (NG120 или QI Touch — втори избор) /
 Elettroquadri (geared, gearless или oleodinamico — сам по вида на уредбата) (поръчката), „Vuoi compilare la scheda ordine
-bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на DMG), „Argano da sostituire?“ (листът с данни за аргано) и „Sospensioni da cambiare?“ /
-„Operatore da cambiare?“ (листът на 2SG за оператора и окачванията — начертан наново от нас) и отметката „AMI 100 Mono RTBS“ в
+bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на DMG), „Argano da sostituire?“ (листът с данни за аргано), „Sospensioni da cambiare?“ /
+„Vuoi cambiare operatore?“ → „Vuoi compilare il modulo d'ordine?“ → „2SG“ (един лист на 2SG за оператора и окачванията — начертан наново от нас) и отметката „AMI 100 Mono RTBS“ в
 решенията при намалено горно пространство или яма (листът AMI 100 Mono RTBS — начертан от нас) се попълва самият модул и излиза
 като отделен PDF — празният лист с данните върху него. Редът на разделите на картата се избира за всяка фирма (настройките на администратора ѝ);
 кои раздели влизат в печата и PDF-а — за всяка карта (в края на формата). Снимки и клипове — във
@@ -23,7 +23,7 @@ bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на 
 
 ## Версията
 
-**6.4 от 2 декември 2026** (3.0 — 12 ноември; 3.1 — поправките от одита преди пазара; 4.0 — проверката във VIES,
+**8.2 от 22 декември 2026** (3.0 — 12 ноември; 3.1 — поправките от одита преди пазара; 4.0 — проверката във VIES,
 връщанията и споровете през Revolut, алармите в Discord, публичните `/prezzi` и `/segnalazioni` с модерирането,
 условията 2026-11-13; 4.1 — продажбата с български ДДС при номер извън VIES, кредитните известия, условията
 2026-11-14, външният монитор на `/health`; 4.2 — пощата казва защо писмо не е тръгнало, „Richiedi la firma“ работи и
@@ -54,7 +54,7 @@ bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на 
 структура, думи и облик (виж „Документите на асистенцията, направени наново“); 6.1 — „Annota“ и на страницата на картата
 (снимката, направена там със „Scatta foto“; виж „Анотациите върху снимка“); 6.2 — адресът на гестионала и „Apri nel
 gestionale“ в картата (виж „Адресът на гестионала — връзката с ERP Ascensori, етап 0“); 6.3 — офертите в API-то с
-отделно право на ключа и новият оглед с попълнена матрикула (виж „Офертите в API-то — връзката с ERP Ascensori, етап 2“); 6.4 — новата карта от импианта на гестионала: техническите данни от връзката и „Cerca nel gestionale“ (виж „Импиантът от гестионала — връзката с ERP Ascensori, етап 3“); собственикът: „Смени версията на софтуера ни и започни да я тълкуваш като versione 3.0.
+отделно право на ключа и новият оглед с попълнена матрикула (виж „Офертите в API-то — връзката с ERP Ascensori, етап 2“); 6.4 — новата карта от импианта на гестионала: техническите данни от връзката и „Cerca nel gestionale“ (виж „Импиантът от гестионала — връзката с ERP Ascensori, етап 3“); 6.5 — „Scrivi tutto in maiuscolo“ най-горе в картата и бележката под полето на модула, в което свързаният текст не се събира (виж „Само главни букви“ и „Текстът, отрязан до полето на модула“); 7.0 — „Calcolo argano“ по листа „Dati per RT“ и ъгълът на обхват от котите (виж „Листът „Dati per RT“ и ъгълът на обхват“); 7.1 — изчисленията цитират само нормите (виж „Източникът на формулите не се назовава“); 7.2 — един лист 2SG за оператора и окачванията с общ избор най-горе в раздела (виж „Един лист 2SG за оператора и окачванията“); 7.3 — схемата на котите на ъгъла на обхват във формата и в PDF-а (виж „Листът „Dati per RT“ и ъгълът на обхват“); 8.0 — „Scheda presa impianto“ в „Documenti“ (виж „Scheda presa impianto“); 8.1 — бележката под ъгъла на обхват в изчислението за аргано (`argano.esito.avvolgimento`, думите на собственика); 8.2 — PDF-ите на документите и офертата с целия текст (виж „Целият текст в PDF-ите“) и дългата бележка, която се връща цяла след грешка във формата (`rimostrato`); собственикът: „Смени версията на софтуера ни и започни да я тълкуваш като versione 3.0.
 След всеки patch вдигаш цифрата след 3, при големи добавяния вдигаш цялостното ниво“). MAJOR.MINOR в ЕДНО място —
 `src/versione.ts` (`VERSIONE_SOFTWARE`); `package.json` и `package-lock.json` го следват като `MAJOR.MINOR.0`
 (тестът `tests/versione.test.ts`). **Всеки patch** (поправка или малка промяна, която стига до хората) — второто
@@ -128,7 +128,8 @@ src/
   schede/            fields.ts (ЕДИНСТВЕНИЯТ списък полета и условията им) + fields-quadro.ts +
                      fields-argano.ts + fields-centralina.ts + fields-serrature.ts (разделите им) +
                      field-conditions.ts + field-options.ts · field-parsers.ts (zod по вид) ·
-                     validation.ts + validation-campi.ts (проверката на всяко поле) · stampa.ts (разделите и модулите в печата) · misure.ts (мерките по
+                     validation.ts + validation-campi.ts (проверката на всяко поле) · maiuscole.ts (отметката
+                     „Scrivi tutto in maiuscolo“: кои полета се вдигат, без база) · stampa.ts (разделите и модулите в печата) · misure.ts (мерките по
                      спирки) · search.ts · service.ts +
                      list.ts (списъкът и търсенето) · ordine.ts (редът на разделите, без база) ·
                      format.ts · pdf.ts + pdf-head.ts (заглавната лента, табелата) + pdf-layout.ts +
@@ -139,7 +140,7 @@ src/
                      (черновата, zod — без подписи) · service.ts (номерът — брояч на фирмата в
                      транзакцията; черновата с `base`; одитът) · conferma.ts (подписите и потвърждението —
                      един UPDATE; проверката на печата) · sigillo.ts (отпечатъкът SHA-256, печатът HMAC) ·
-                     pdf.ts + pdf-parti.ts (една страница A4; pdf-parti — общото с другите PDF-и)
+                     pdf.ts + pdf-parti.ts (A4, обичайно една страница; pdf-parti — общото с другите PDF-и)
   cartelli/          табелата „Avviso di fermo impianto“: modelli.ts (петте шаблона от assets/cartelli —
                      SHA-256, картата в пиксели, изчистването на примерните данни) · vista.ts
                      (картинката на табелата — самият PDF, WebP) · anteprima.ts (голият шаблон —
@@ -167,15 +168,27 @@ src/
                      транзакцията с `FOR SHARE`; черновата с `base`; одитът) · conferma.ts (двата подписа и
                      потвърждението — един UPDATE) · sigillo.ts (отпечатък и печат, свой етикет) · pdf.ts
                      (A4, „Copia azienda“ / „Copia installatore“)
+  prese/             „Scheda presa impianto“: campi-tipi.ts (видовете, скалите, изходите, приоритетите) + campi.ts
+                     (ЕДИНСТВЕНИЯТ списък — разделите от campi-generali.ts, campi-tecniche.ts, campi-chiusura.ts) ·
+                     dati.ts (колоните ↔ `dati`, с недоверие) · form.ts (разборът — zod; стойностите на формата) ·
+                     da-scheda.ts (попълването от картата — без база) · service.ts (запис с `base`, картата в
+                     транзакцията с `FOR SHARE`, одитът) · conferma.ts (двата подписа и потвърждението — един
+                     UPDATE) · sigillo.ts (отпечатък и печат, свой етикет) · vista.ts (листът за страницата) ·
+                     pdf.ts + pdf-pagina.ts (A4, PDF/A, повече страници)
   argano/            изчислението за аргано по „RT-E MOD 10411-1“: calcolo.ts (формулите на листовете
-                     „Macchina“ и „Funi“, без база) · dati.ts (входът — zod, формата) · tabelle.ts
+                     „Macchina“ и „Funi“, без база) · dati.ts (входът — zod, формата) + lettura.ts (четецът на
+                     формата, общ) + dati-rt.ts (листът „Dati per RT“ и котите на ъгъла) · avvolgimento.ts
+                     (ъгълът на обхват от котите и 40 × d, без база) · anteprima.ts (прегледът му във формата) ·
+                     dati-righe.ts (входът по раздели за PDF-а) · tabelle.ts
                      (въжетата TELCAL/DONATI, мерките на компенсацията) · fune.ts (въжето за показване:
                      формация, нишки, клас, cordatura) · da-scheda.ts (попълването от
                      „Modulo rilievi dati argani“) · righe.ts (резултатите като редове — страница и PDF) ·
                      formato.ts · service.ts (четене, запис върху `base`, одит) · pdf.ts (A4) ·
                      pdf-testata.ts (общото на PDF-ите на изчисленията: шрифтът, главата на фирмата,
                      долният ред) · impianto.ts (уредбата без карта — zod) · liberi.ts (изчислението
-                     без карта) · elenco.ts (списъкът и търсенето на страницата в менюто)
+                     без карта) · elenco.ts (списъкът и търсенето на страницата в менюто); прегледът на
+                     ъгъла — routes/calcolo-argano-anteprima.ts; схемата на котите — schema-avvolgimento.ts
+                     (формите — за canvas и PDF, без база) + pdf-schema.ts (векторно в PDF-а)
   limitatore/        изчислението за ограничителя по листа „Limitatore“ на „RT-E MOD 10411-1“ vers. 1.36 и бележката
                      „Paracadute e intervento limitatore in base al collaudo“: norme.ts (нормата по годината,
                      допустимият парашут, V1 мин./макс., контактът — без база) · fune.ts (ограничителите PFB,
@@ -256,14 +269,16 @@ views/               EJS: partials/ (горна и долна лента, таб
                      account/, audit/; снимките — schede/_allegati*.ejs, allegato-elimina.ejs; скицникът —
                      schede/_schizzo.ejs (листът като SVG), _schizzo-foglio.ejs, _schizzo-editor.ejs
 locales/it/          common · auth · schede · users · aziende · requests · site · mail · allegati · schizzi ·
-                     interventi · cartelli · argano · limitatore · verbali · buoni · preventivi · clienti · pagamenti ·
+                     interventi · cartelli · argano · limitatore · verbali · prese · buoni · preventivi · clienti · pagamenti ·
                      vies · rimborsi · allarmi · prezzi · segnalazioni (.json) — единственият
 public/              css/ (портал: base, buttons, shell, layout, plate, forms, pages, data, sheet, misure,
-                     moduli, allegati, foto-stampa, schizzi, schizzo-editor, interventi, rapporto, verbali, buoni, preventivi, cartelli, argano, print;
+                     moduli, allegati, foto-stampa, schizzi, schizzo-editor, interventi, rapporto, verbali, prese, buoni, preventivi, cartelli, argano, avvolgimento, print;
                      витрина: site, shaft,
                      site-hero, site-parts,
                      site-request),
-                     js/app.js + js/valori.js + js/moduli.js + js/collegati-luoghi.js (едно място на
+                     js/maiuscole.js (главните букви при писане) + js/taglio.js (бележката за отрязания
+                     текст) — само във формата на картата, първи, преди останалите; js/app.js + js/valori.js +
+                     js/moduli.js + js/collegati-luoghi.js (едно място на
                      връзката: четене, следване, запис) + js/collegati.js (последните четири — само във
                      формата на картата, в този ред) + js/allegati.js (галерията) + js/carica.js
                      (качването, умаляването на снимките в браузъра) — формата и страницата на картата
@@ -280,7 +295,9 @@ public/              css/ (портал: base, buttons, shell, layout, plate, fo
                      (дръжките) · schizzo-selezione.js ·
                      schizzo-azioni.js · schizzo-valore.js (лентата за стойност) · schizzo-menu.js
                      (менютата — и от клавиатурата) · schizzo-comandi.js (лентите, клавиатурата,
-                     отваряне/затваряне); css/schizzo-barre.css — лентите и менютата;
+                     отваряне/затваряне); css/schizzo-barre.css — лентите и менютата; js/argano.js +
+                     js/avvolgimento.js + js/avvolgimento-schema.js (схемата на котите на canvas) — само във
+                     формата на изчислението за аргано;
                      img/ (og.png и apple-touch-icon.png — `npm run brand:images`; site/ — снимките на
                      витрината, `npm run render:encode`; brand/ и favicon-32/192.png — логата,
                      `npm run brand:logo`), indexnow-key.txt
@@ -509,7 +526,7 @@ approvazioneSchede` — включва го ADMIN в раздел „Scheda“ �
   (`operatoreModulo`, enum `OperatoreModulo`; при „Altro“ — кой, на ръка, `operatoreModuloAltro`); листът
   на 2SG се отваря от „2SG“ (`apertura` на слота `so` в registry.ts), не от „Sì“ на оператора — миграцията
   `20261110140000_operatore_modulo_ordine` даде „Sì“ и „2SG“ на картите с „Sì“ на оператора, за да остане
-  листът им отворен;
+  листът им отворен (от 7.2 веригата започва и от окачванията — виж „Един лист 2SG за оператора и окачванията“);
   бележки в „Quadro“, „Argano“ (`fields-argano.ts`) и „Serrature, sospensioni o operatore“ (така от 24
   октомври) — винаги; при „Argano da sostituire? No“ — „Tipo argano esistente“ (на ръка) и „Kit controllo
   ganasce da installare?“ с вида си на ръка при „Sì“; „Controllo su quadro manovra da installare?“ (с вида
@@ -528,6 +545,21 @@ approvazioneSchede` — включва го ADMIN в раздел „Scheda“ �
   (`single`: радио; пази се като списък от един — колоната остава масив и предишният код я чете, старите
   карти с два избора се показват както са записани, а във формата е отметнат първият; два пратени
   избора са грешка `option`).
+- **Един лист 2SG за оператора и окачванията** (собственикът, 19 декември 2026 — „Modifica modulo ordine operatore e
+  sospensioni. Inserire la scelta nella parte iniziale e compilare un modulo unico per 2sg e non 2 moduli separati, se
+  si cambia operatore e sospensioni“; изборът му: „Двата въпроса, после един избор“; версия 7.2). Разделът „Serrature,
+  sospensioni o operatore“ (`fields-serrature.ts`) започва с изборите: „Sospensioni da cambiare?“ (само автоматични) и
+  броят им, „Vuoi cambiare operatore?“ (полуавтоматични и автоматични), веднага след тях ЕДИН въпрос „Vuoi compilare
+  il modulo d'ordine?“ (`operatoreOrdine` — `when: { field: 'operatore', also: ['sospensioni'] }`: стига „Sì“ на
+  едното; окачванията на полуавтоматични не се броят — полето им е скрито, `conditionMet` гледа само видимите) →
+  „2SG“ / „Altro“ (`operatoreModulo`) и под тях листът; бравите, шейната и останалото — после. Окачванията вече не
+  отварят листа сами (`sospensioni` е без `modulo`). В `registry.ts` — един слот (`so`, `apertura` „MODULO_2SG“,
+  `path: 'ordine-2sg'`); слотът `sg`, `ModuloSlot.cede`, `data-gemelli` и `public/js/moduli-gemelli.js` са махнати,
+  а полетата `sg-…` от стара страница не се четат. Миграцията `20261219120000_modulo_2sg_unico` дава „Sì“ и „2SG“ на
+  картите с „Sì“ на окачванията при автоматични врати (`updatedAt` не мърда): JSON-ът в колоната е същият, затова
+  листът им остава отворен с писаното. Карта с „Altro“ на оператора и „Sì“ на окачванията става „2SG“ — листът ѝ
+  беше отворен от окачванията, а текстът на „Altro“ остава в колоната си, скрит. Тестове: `tests/operatore.test.ts`,
+  `tests/integration/modulo-2sg.test.ts`, e2e `porte.mjs`.
 - **Бележка в края на раздела** (собственикът, 11 ноември 2026 — „In Funi e tiranti metti campo di testo Note funi,
   tiranti e contrappeso … In Impianto metti campo di testo Note impianto“): textarea до 4000 знака, винаги видима,
   в търсенето — `noteImpianto` (Impianto), `ubicazioneNote`, `tipologiaNote`, `funiNote`, `limitatoreNote`,
@@ -564,16 +596,9 @@ approvazioneSchede` — включва го ADMIN в раздел „Scheda“ �
   полетата, които зависят от него, преди бележките на раздела (`moduliDopo`, `ordini/form.ts`).
   „Argano da sostituire?“ + „Sì“ →
   „Modulo rilievi dati argani“ (Word-ът на собственика, за всеки вид аргано — без марка и без
-  доставчик); „Sospensioni da cambiare?“ + „Sì“ → брой и листът на 2SG за оператора на кабината и
-  окачванията, а „Operatore da cambiare?“ + „Sì“ (полуавтоматични и автоматични врати) → целият същият лист
-  (същата колона `ordineSospensioni`, втори слот: префикс `so`, свой PDF). При автоматични двата въпроса
-  се виждат заедно — листът е един: с „Sì“ на окачванията е техният слот, слотът на оператора отстъпва
-  (`ModuloSlot.cede`: `slotAperto` на сървъра, обвивка `field--wide` с `data-when-not` в браузъра — тя е
-  клетката на грида, затова е широка; PDF-ът му — 404). Двата слота на един модул в една колона са един
-  лист на две места (`data-gemelli="<колона>:<модул>"`): когато на екрана се смени кое се вижда,
-  `public/js/moduli-gemelli.js` пренася в новото всичко писано и отметнато в старото (и знаците
-  `data-auto`/`data-touched`/`data-scritto`) — нищо написано не се губи при „Sì“/„No“ на окачванията; в
-  печата на картата колоната излиза веднъж. Листът на 2SG е начертан наново от нас като векторен A4
+  доставчик); листът на 2SG за оператора на кабината и окачванията — ЕДИН (виж „Един лист 2SG за оператора
+  и окачванията“ по-долу): колона `ordineSospensioni`, един слот с префикс `so`, отваря го „2SG“ на
+  `operatoreModulo`, PDF `/ordine-2sg`. Листът на 2SG е начертан наново от нас като векторен A4
   (собственикът, 30 октомври 2026 — „non generi un pdf … basato sulla scansione“): същите полета, надписи
   и ред като хартиения им модул; `scripts/moduli/2sg.mjs` (общото — `scripts/moduli/foglio.mjs`) чертае
   листа и пише координатите в картата, ключовете на полетата са старите — записаните карти пазят
@@ -599,7 +624,7 @@ approvazioneSchede` — включва го ADMIN в раздел „Scheda“ �
   (`/schede/:id/ordine-quadro`, `/ordine-quadro-movilift`, `/ordine-quadro-dmg-pitagora`,
   `/ordine-bottoniere-dmg`, `/ordine-quadro-mastech-ng120`,
   `/ordine-quadro-mastech-qi-touch`, `/ordine-quadro-elettroquadri-geared`, `…-gearless`,
-  `…-oleodinamico`, `/dati-argano`, `/sospensioni-2sg`, `/operatore-2sg`, `/ami100-mono-rtbs`; затворен
+  `…-oleodinamico`, `/dati-argano`, `/ordine-2sg` (до 7.1 — `/sospensioni-2sg` и `/operatore-2sg`, сега 404), `/ami100-mono-rtbs`; затворен
   модул → 404). В печата
   и PDF-а на картата влизат САМО модулите, които картата иска — всеки поотделно (таблото, аргано, 2SG:
   отметките `riepilogoOrdini` в края на формата, пазят се в `moduliStampati`; `riepilogoOrdini` в базата е
@@ -671,7 +696,9 @@ approvazioneSchede` — включва го ADMIN в раздел „Scheda“ �
     само четенето при изтекъл план, и ново искане след оттегляне при изтекъл план (`cambioRevocatoAt` ≥
     `abbonamentoFino`) не го вдига (`auth/memberships.ts`); оттегляне отпреди нов платен план не тежи; известията
     за края тръгват (`abbonamenti/scadenze.ts`).
-  - **Бекъпите преди деплой** — последните 5 и никое над 14 дни (`deploy.sh`, `BACKUP_DAYS`; `tests/deploy-predeploy.test.ts`).
+  - **Бекъпите преди деплой** — последните 5 и никое над 14 дни (`deploy.sh`, `BACKUP_DAYS`; `tests/deploy-predeploy.test.ts`);
+    и между два деплоя: дневният `backup.sh` трие всяко над 14 дни (`PRE_DEPLOY_DAYS`; `tests/deploy-backup.test.ts` —
+    16 декември 2026: деплоят ги чистеше само когато върви, а обещанието на A.11 важи всеки ден).
     Копието извън сървъра — на втори сървър на netcup (`RILIEVI_OFFSITE`, DEPLOY.md, т. 6) — S.1 и политиката го казват.
   - **Прочитането на правилата — без IP и браузър** (`accettaRegole`; минимизация, чл. 5(1)(c)).
   - **JSON-LD на `/prezzi`**: цената е за целия период — `referenceQuantity` и `billingDuration` в месеци, без
@@ -767,6 +794,33 @@ moduli:geat` (`scripts/moduli/geat.mjs` проверява всяко име, в
   влиза и при 5 pt, свършва с „…“ (и на плоските листове). Тестът `tests/moduli-campi-testo.test.ts` чете
   облика на всяко текстово поле на MoviLift, DMG и GEAT (кратка и дълга стойност) и сверява мастилото на
   всеки ред (fontkit) с правоъгълника, който го реже.
+- **Само главни букви** (собственикът, 16 декември 2026 — „дай възможност при създаване на scheda най-отгоре с чекбокс
+  да може да се избере да се пише само с главни букви“; изборите му: „Пази се с картата“, „Картата и модулите“):
+  отметката „Scrivi tutto in maiuscolo“ (`maiuscole`, `views/schede/form.ejs` — над разделите, в нова и в записана
+  карта) се пази с картата (`Scheda.maiuscole`, миграция `20261216120000_scheda_maiuscole` — само добавя, по
+  подразбиране `false`). Отметната — сървърът вдига текстовете ПРЕДИ проверката (`inMaiuscolo` в
+  `schede/maiuscole.ts`, `POST /schede` и `/schede/:id`; и без JavaScript): текстовите полета и бележките на картата
+  (`FIELDS` с вид text/textarea), текстовите колони на мерките по спирки (`misuraOf`) и текстовите полета на всеки
+  модул (`nameOf(префикс, ключ)` по `SLOTS`) — с `toLocaleUpperCase('it-IT')` („più“ → „PIÙ“). Избор, „Sì/No“, радио,
+  число, дата и имейл (ключ с „mail“) — никога: стойностите им са ключове, не текст. Записаното е с главни букви —
+  страницата, печатът и PDF-ът (и PDF-ите на модулите) го показват както е; махната отметка не сваля написаното.
+  В браузъра `public/js/maiuscole.js` (първият скрипт на формата — слушателят му в capture фаза върви преди
+  collegati.js и moduli.js) вдига всяко текстово поле на формата, докато се пише (курсорът остава на мястото си;
+  поле, което още следва източника си — `data-auto`, — продължава да го следва), а при отметката — и вече
+  написаното; класът `form--maiuscole` (forms.css) показва с главни и каквото страницата попълва сама. Тестове:
+  `tests/maiuscole.test.ts`, `tests/integration/maiuscole.test.ts`, e2e `maiuscole.mjs` (заедно с бележката по-долу).
+- **Текстът, отрязан до полето на модула** (собственикът, 16 декември 2026 — „погледни tipo di argano защо понякога не
+  излизат всичките букви и цифри“; изборът му: „Предупреждение, PDF-ът не се пипа“). Причината: свързаните данни
+  пишат текста на картата в полето на модула до неговия `maxLength`, а някои полета на формулярите на доставчиците
+  са къси по самия PDF — „Argano“ на MoviLift (acro Testo61) е 11 знака, а „Tipo argano esistente“ (`arganoTipo`)
+  приема 120; също адресът на QF Fixtures на DMG (31) и марката на централата на MoviLift и Elettroquadri (27).
+  Срязването (`prefill.ts`, `collegati.ts`, `moduli.js`, `collegati-luoghi.js`) остава — PDF-ът на доставчика не се
+  пипа, — но вече не е мълчаливо: под полето на модула излиза „Il modulo ha spazio per {n} caratteri: qui c'è solo
+  l'inizio di «…»“ (`ordini.taglio`) с целия текст, за да се напише по-кратък. На сървъра — `tagliatiDi` в
+  `ordini/collegati.ts` (полето на модула е началото на по-дълъг свързан текст, без главни/малки; затворен модул,
+  празно поле и писаното от човека — нищо), бележката в `views/schede/_modulo.ejs` (`aria-describedby`); в браузъра —
+  `public/js/taglio.js` (`window.rilieviTaglio`, вика се при попълването в moduli.js и collegati-luoghi.js; писане в
+  полето маха бележката). Тест: `tests/collegati-tagli.test.ts`.
 - **Свързаните данни** (`ordini/collegamenti-elenco.ts` + `collegamenti-aggiunti.ts` + `-scheda`, `-quadri`,
   `-pulsantiere` — ЕДИНСТВЕНИЯТ списък, другите файлове са продължението му: новите връзки са в края; видовете места и
   проверката при старт — `collegamenti.ts`; правилата — `collegati.ts`): едно и също нещо от уредбата
@@ -1076,11 +1130,15 @@ moduli:geat` (`scripts/moduli/geat.mjs` проверява всяко име, в
   `deploy.sh` спира, не създава нов). Граница: печатът доказва „нищо не е пипано след подписа“, не „клиентът
   е видял точно това“ — подпис, пренесен с малко отместване от друг лист или нарисуван от друг, минава, както
   на хартия. Самоличността на клиента би искала код до него (OTP), което собственикът отложи.
-  PDF-ът на рапорта е винаги една страница: текстовете на главата се съкращават с „…“ по мярка (`unaRiga`, `inRighe` —
-  pdfkit не го прави при `continued`), а при много попълнени редове размерът на точките намалява на стъпки
-  (`fineFoglio` ≤ `FONDO_PAGINA`, тестът проверява най-пълния лист). Листът се рисува веднъж, преливащият —
-  още веднъж: размерът идва от височината на колоните, мерена без рисуване (`misuraColonna` — същата
-  формула като `drawColonna`); DejaVu се чете веднъж за процеса.
+  **Целият текст в PDF-ите** (прегледът от 22 декември 2026, 8.2): печатът и страницата за подпис носят целия текст, а
+  PDF-ът го режеше с „…“ — клиентът получаваше по-малко от подписаното. Стойност, бележка, име и клауза на рапорта,
+  протокола, бона, „Scheda presa impianto“ и офертата вече НЕ се съкращават: дългото продължава на следваща страница
+  (`scorri`/`dividi` в `interventi/pdf-parti.ts`), клетката расте, името на фирмата и на подписалия — цели
+  (`nomeAzienda`, `drawFirme`). `unaRiga` остава само за надписи и наши редове. Съдържанието на печатите не е пипано —
+  старите подписани листове излизат цели при ново изтегляне. Рапортът: най-големият размер от `SIZES`, с който е една
+  страница; ако няма такъв — обичайният 8,5 pt на няколко страници с „Pagina n di N“ (`misuraFoglio`). Тестът
+  `tests/pdf-testo-intero.test.ts` пълни всяко поле до тавана му с номерирани думи и ги търси в PDF-а (pdftotext) —
+  ново поле в документ влиза и там. DejaVu се чете веднъж за процеса.
 - **Табелата „Avviso di fermo impianto“** (`src/cartelli/`, `routes/cartelli.ts` +
   `impostazioni-cartello.ts`; собственикът, 30 октомври 2026 — пет готови табели без лого, „usa questi come
   bozze“): в „Assistenza elevatori“ → „Cartelli fermo impianto“. Табелата пази само датата, адреса, града,
@@ -1148,6 +1206,36 @@ moduli:geat` (`scripts/moduli/geat.mjs` проверява всяко име, в
   „Copia installatore“ под заглавието, долу на всяка страница и в заглавието на файла), само при непокътнат печат.
   Права — тези на асистенцията (`interventi:read`/`interventi:write`). Без номер и без изтриване (както рапорта); в
   износа и в изтриването на фирмата.
+- **„Scheda presa impianto“** (`src/prese/`, `routes/prese.ts` + `prese-nuova.ts` + `prese-firma.ts`, `views/prese/`,
+  `public/css/prese.css`; собственикът, 20 декември 2026 — „Compare the two files and select whichever is the better one to
+  create a new tab called Scheda presa impianto“; изборите му: „B + 3 da A“, „Menu Documenti“, „Col dito, poi bloccata“;
+  версия 8.0). Листът, с който фирмата поема поддръжката на уредба: основата е по-пълният от двата листа на собственика
+  (B), с три неща от другия (A) — изходът „Non preso in carico“, предаването от предишния поддържащ (completa / parziale /
+  non avvenuta / non applicabile) и документите за смяната пред Comune. Без страница „Fonti“ и без твърдение за UNI EN ISO
+  8100 (тестът го пази); долу на всяка страница — „Documento operativo interno - non sostituisce verifiche periodiche,
+  collaudi o certificazioni“ (`prese.avvertenza`). Меню „Documenti“ → „Schede presa impianto“ (до протоколите), „Nuovo“ →
+  „Scheda presa impianto“ и бутон на картата. От картата (`/prese/nuova?scheda=<id>`, търсенето `?cerca=` — общото с
+  табелата и протокола) идват адресът, матрикулата, № на асансьора, фабричният №, годината, производителят, органът за
+  проверки, товарът, хората, спирките, въжетата и MRL (`da-scheda.ts`), датата е днешната; без карта — празен. Полетата —
+  ЕДИН списък (`prese/campi.ts`, 12 раздела: уредба, клиент, идентификация, документи, конфигурация, компоненти, шахта,
+  безопасност, проби, аномалии, поддръжка, затваряне); в колони са само датата, клиентът, адресът, матрикулата, № и изходът
+  (списъкът, търсенето), другото е в `dati` (JSON, четен с недоверие — `dati.ts`): известните ключове, само попълнените,
+  ключ не се маха и не се преименува (канонът на отпечатъка). Контролите — скала OK / anomalia / non verificabile / non
+  applicabile с бележка (`c-<ключ>-e`, `c-<ключ>-n`), приложенията — само „Sì“; аномалиите — до 20 реда (зона, аномалия,
+  приоритет P0–P3, действие, срок), формата показва попълнените и още два (поне шест), останалите — под „Altre righe“.
+  Изходът (`ESITI`: completata, documentiMancanti, riserve, sospesa, nonPresa) — без него не се подписва (страницата за
+  подпис връща към формата, CHECK `PresaImpianto_esito_check`); при riserve/sospesa/nonPresa — задължителна синтеза.
+  Подписите — като протокола: техникът и собственикът/администраторът с пръст на отделна страница върху окончателния лист
+  (`informativa` на фирмата, копие по имейл по избор), отпечатък `rilievi/presa/v1` и печат HMAC `rilievi/presa/sigillo/v1`
+  (`INTERVENTI_SEAL_KEY`), повторен подпис — във всички документи (`firmeGiaUsate` гледа и `PresaImpianto`, `LOCK_FIRME`);
+  CHECK `PresaImpianto_firme_check` (чернова без подпис и име). Отговорникът на фирмата и референтът/портиерът подписват на
+  ръка — празни полета в PDF-а. След потвърждението листът е само за четене (формата и POST-ът пренасочват); PDF/A A4
+  (`/prese/:id/pdf`, повече страници, таблиците повтарят главата си) и имейл (`/prese/:id/invia`, `mailLimiter`, адресът не
+  се пази, одит `PRESA_EMAIL` — само при тръгнало писмо) — само при непокътнат печат; нарушен — „Il sigillo non corrisponde
+  al contenuto firmato“. Права — на асистенцията (`interventi:read`/`write`), чужд лист — 404. Без номер и без изтриване. В
+  износа (`prese` в `dati.json`, PDF/A в `documenti/prese/`), в изтриването на фирмата, в числата и проверката на кода на
+  MASTER (`/master/verifica`), в черновите без мрежа (`bozze.js`, `sw.js`). Миграция `20261220120000_presa_impianto` (само
+  добавя). Тестове: `tests/prese.test.ts`, `tests/integration/prese.test.ts`.
 - **„Buono di lavoro“** (`src/buoni/`, `routes/buoni*.ts`, `views/buoni/`; собственикът, 12 ноември 2026 — „Alcune
   firme possono essere lasciate vuote per poi farle a mano sul foglio“; „da scheda o libero“; кодът и клаузата —
   „impostabili per azienda“; от 6.0 — наш документ: „Lavori, materiali, verifiche nostre“, виж „Документите на
@@ -1475,6 +1563,62 @@ moduli:geat` (`scripts/moduli/geat.mjs` проверява всяко име, в
   добавя): `schedaId` по избор, `aziendaId` на всяко изчисление (досегашните — от картата си),
   `indirizzo`/`matricola`/`numeroImpianto`/`searchText` и `CalcoloArgano_impianto_check` — без карта
   не се пази без адрес.
+- **Източникът на формулите не се назовава** (собственикът, 19 декември 2026 — „Не искам никъде да пише, че формулите
+  идват от ексел таблица“; версия 7.1): страницата, PDF-ът, подсказките, редовете с резултата, витрината и новините
+  цитират само нормите (UNI 10411-1:2024, UNI 10411-11:2024) — никога работната книга, по която са сверени
+  изчисленията, и никога Excel. Подзаглавието на „Calcolo argano“ е дословно неговото. Тестът
+  `tests/calcoli-fonte.test.ts` (нито „RT-E“ в италианските текстове, нито „Excel“ в текстовете на изчисленията и
+  в редовете) и проверките в `argano-pdf.test.ts` и `integration/calcolo-argano.test.ts`. Коментарите в кода и
+  тестовите еталони назовават източника — те са за нас.
+- **Листът „Dati per RT“ и ъгълът на обхват** (собственикът, 19 декември 2026 — „I quadranti gialli sono gli unici che
+  si dovranno variare … la formula non la renderei visibile“; файловете му „Calcolo avvolgimento frizione“ и „Dati per
+  RT“; изборите: в „Calcolo argano“, листът замества досегашната подредба, A — едно поле, „arcotangente“ с π; версия
+  7.0). **Формата** (`views/argano/calcolo.ejs`): `_dati-rt.ejs` — „Dati da libretto“ и „Dati da rilevare sull'impianto“
+  в реда на листа (полетата на изчислението — товар, маси, скорост, ход, машината, окачването, броят на въжетата — стоят
+  там; новите — година на колаудо, марка, спирки, капацитет, въжетата по книжката, градусите на канала, огледаната
+  шайба, ръката dx/sx, огледаното предавателно число, гнезда, диаметър на въжетата, огледаният ъгъл, мотор
+  AC1/AC2/Inverter, мощности, обороти, полюси, напрежение на спирачката, rinvio — по избор, `dati-rt.ts`, `LIMITI_RT`);
+  после „Nuovo argano“ (задвижването, оборотите или VVVF, `_rapporto.ejs`, D1 с подсказка, каналът, `_avvolgimento.ejs`,
+  ъгълът, забавянето, предупрежденията), въжетата, компенсацията (веригата/въжето, тегло и шайба на обтегача — листът
+  ги има там). Огледаното попълва в браузъра полетата на новото аргано (D1, предавателното число, оборотите,
+  задвижването, D2), докато в тях не е писано (`argano.js`, `SEGUE`); сървърът ги предлага от „Modulo rilievi dati
+  argani“ и от картата (`prefillArgano(valori, scheda)`: марка, година, спирки, капацитет). **Ъгълът**
+  (`avvolgimento.ts`): само при машина горе; B = калата − r1 − r2, L = √(A² + B²), α = π − atan(B/A) + atan((r1 − r2)/L),
+  в градуси α·180/π; пази се закръглен до 0,01 (`angoloDaQuote`), а котите — в `dati.avvolgimento` (`{a, calata, d2}`).
+  Котите се четат, щом A или калатата са писани (D2 сам — не: идва попълнен от rinvio); тогава трите са задължителни, а
+  невъзможна геометрия или ъгъл извън 90–360° е грешка `geometria` на A; написаният на ръка ъгъл тогава не се чете.
+  Записаното се приема само цяло (`datiRtCoerenti`: котите — само при машина горе и ъгълът точно техният).
+  **Формулата не стига до браузъра:** прегледът (`anteprima.ts`) е на сървъра — при рисуването на страницата и през
+  `GET /calcolo-argano/avvolgimento.json` (`schede:write`, `anteprimaLimiter` 300/мин. на акаунт, zod, `no-store`,
+  CLIENTE — 403); числата идват готови, на италиански. `avvolgimento.js` (300 ms) пише ъгъла в полето „само за четене“
+  и показва B, r1, r2, радианите и градусите; без коти полето е пак на ръка (написаното се връща). **40 × d**
+  (`avvisiPulegge`, `MINIMO_D_SU_D`): D1 и D2 (котата D2, иначе rinvio) под 40 пъти въжето (от таблиците, на ръка, иначе
+  огледаното) — предупреждение под „Nuovo argano“ при всяка машина, записът не спира; D/d на rinvio е и ред в
+  резултатите (`rapportoRinvio`), а ъгълът от котите — раздел „Angolo di avvolgimento“ преди сцеплението. PDF-ът —
+  входът по раздели в две колони (`dati-righe.ts`; въжетата и компенсацията — един раздел, без повтореното в
+  резултатите), без формулата; пълен лист без компенсация — две страници, с компенсация предупреждението и подписът
+  отиват цели на трета. Всичко е JSON в `CalcoloArgano.dati` — без миграция; изчисление отпреди 7.0 се чете и смята
+  както е. Тестове: `tests/argano-avvolgimento.test.ts` (еталоните — сметнати отделно от кода, в Python; спрямо Excel-а се сменя само π), `argano-dati-rt.test.ts`,
+  `argano-anteprima.test.ts`, `argano-righe.test.ts`, `argano-pdf.test.ts`, `integration/calcolo-argano.test.ts`, e2e
+  `argano.mjs` (`checkAvvolgimento`).
+  **Схемата на котите** (собственикът, 20 декември 2026 — „I have not seen the drawing of the avvolgimento. I want it the
+  same way you see it in the Excel file, so people can understand which measure what is actually“; версия 7.3): чертеж до
+  котите във формата (`_avvolgimento.ejs`) и в PDF-а — вдясно от редовете на раздела „Angolo di avvolgimento“. Наш,
+  начертан наново — същата информация като чертежа в листа на собственика, не копие: шайбата на сцеплението горе (D1,
+  r1), отклоняващата — по-ниско и встрани (D2, r2), въжето — отвесно нагоре вляво, около D1, допирателно към D2 и
+  отвесно надолу вдясно; A — отвесно между центровете, B — хоризонтално, калатата — между двете спускащи се въжета, α —
+  дъгата при центъра на D1 до допирната точка; „Schema non in scala“. Без формула и без думата Excel (тестът го пази).
+  Формите — ЕДНО място: `src/argano/schema-avvolgimento.ts` (`schemaAvvolgimento(t)` — линии, кръгове, дъги, точки и
+  надписи в кутия 100 × 64, y надолу; без база). Страницата ги носи като JSON в `data-schema` на `<canvas>`
+  (`routes/calcolo-argano-vista.ts`); `public/js/avvolgimento-schema.js` само ги рисува в цветовете на темата (`--fg`,
+  `--muted` — светла, тъмна, „Personalizzato“) и осветява мярката на полето във фокус (`CAMPI_SCHEMA`: A, калатата,
+  D2 → и r2 и отклоняващата, D1 → и r1 и шайбата, ъгълът → α). PDF-ът — `src/argano/pdf-schema.ts` (pdfkit, векторно;
+  дъгите — криви на Безие по ≤ 90°; 150 pt широк). Никога SVG. Без JavaScript платното показва описанието с думи
+  (`argano.schema.descrizione`, и `aria-label`); размерът — CSS `aspect-ratio: 100 / 64`, без inline стил. Пълният лист
+  остава на две страници. Тестове: `tests/argano-schema.test.ts` (въжето — една непрекъсната линия, допирателна към
+  двете шайби; A, B, калатата и α от геометрията; надписите в PDF-а — в кутията, без застъпване и без да пипат линия),
+  `argano-pdf.test.ts`, `integration/calcolo-argano.test.ts` (JSON-ът в страницата = `schemaAvvolgimento`), e2e
+  `argano.mjs` (`checkSchema` — нарисувано, осветява A при фокус).
 - **Изчислението за ограничителя** (`src/limitatore/`, `routes/calcolo-limitatore*.ts`; собственикът, 30 ноември
   2026 — „Искам да премахнеш напълно calcolo limitatore и да то пресъздадем отначало базирайки се на тези два
   файла“: листът „Limitatore“ на „RT-E MOD 10411-1“ vers. 1.36 (с „Dati Generali“ и „TABELLE“) и бележката

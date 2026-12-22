@@ -454,6 +454,14 @@ describe("Р4.2 — бутонът „Send me the rules“", () => {
     expect(answered(i).at(-1).content).toMatch(/Your DMs are closed for this server/);
   });
 
+  it("3.18.2: няма общ сървър (Discord 50278) → също „DMs are closed“, не общата грешка", async () => {
+    apiGet.mockResolvedValue({ data: { welcomerDmEnabled: true, welcomerDmMessage: "Rules" } });
+    const i = mkI();
+    i.user.send.mockRejectedValueOnce(Object.assign(new Error("Cannot send messages to this user"), { code: 50278 }));
+    await wr.handleWelcomeRules(i);
+    expect(answered(i).at(-1).content).toMatch(/Your DMs are closed for this server/);
+  });
+
   it("бутон от друг сървър или изключено ЛС → нищо не се праща", async () => {
     apiGet.mockResolvedValue({ data: { welcomerDmEnabled: true, welcomerDmMessage: "Rules" } });
     const foreign = mkI({ customId: "welcome_rules:g2" });
@@ -481,7 +489,8 @@ const normalizeSends = (src) => src
   .replace(/\s*\n\s*\./g, ".")
   .replace(/\.send\?\.\(/g, ".send(")
   .replace(/\?\.(?=[\w$])/g, ".");
-const DM_CALL = /\b(?:[\w]+\.)*(?:user|users|owner|creator|assignee)\.send\(|createDM\(/g;
+// `dmFor(serverId, userId, …)` е ЛС през бранд бота (services/guildScope.js) — брои се при викащия.
+const DM_CALL = /\b(?:[\w]+\.)*(?:user|users|owner|creator|assignee)\.send\(|createDM\(|(?<!function )\bdmFor\(/g;
 const DM_ALLOWED = {
   "utils/welcomeRules.js": { n: 1, why: "членът натисна „Send me the rules“" },
   "utils/bait.js": { n: 1, why: "изборно от оператора, изключено по подразбиране (v64); предупреждава преди действието в капана" },
@@ -489,6 +498,7 @@ const DM_ALLOWED = {
   "utils/ticketLifecycle.js": { n: 2, why: "изборни ЛС на панела при затваряне и за оценка — към човека, за когото е тикетът (сам го е отворил или екипът от негово име)" },
   "utils/formSession.js": { n: 2, why: "формуляр в ЛС — членът натисна бутона" },
   "index.js": { n: 3, why: "назначен тикет към екипа; решение по кандидатура към кандидата; служебни известия на бекенда към собственика/екипа" },
+  "services/guildScope.js": { n: 1, why: "dmFor — общият път за горните две на index.js; само с получател от маршрута" },
   "events/guildCreate.js": { n: 1, why: "резервен път към собственика, който току-що добави бота (няма канал за писане)" },
 };
 
@@ -628,8 +638,7 @@ describe("Р2.1 — /privacy delete с „Also erase the text of my ticket messa
       id: "int1", guildId: "g1", user: { id: userId },
       options: { getSubcommand: () => "delete" },
       deferReply: vi.fn(async () => {}),
-      editReply: vi.fn(async (b) => b),
-      fetchReply: vi.fn(async () => ({
+      editReply: vi.fn(async () => ({
         awaitMessageComponent: vi.fn(async ({ filter }) => {
           const rows = i.editReply.mock.calls[0][0].components.map((r) => (r.toJSON ? r.toJSON() : r));
           const btn = rows.flatMap((r) => r.components).find((b) => b.label === pickLabel);

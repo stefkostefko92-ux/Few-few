@@ -30,21 +30,24 @@ export function createMemberCacheWarmer({
   isEnabled = isEnabledFromBackend,
   pauseMs = DEFAULT_PAUSE_MS,
 } = {}) {
-  const warmed = new Set();
-  const inflight = new Set();
+  // Ключът е ОБЕКТЪТ на сървъра, не ID-то: кешът на членовете е отделен за всеки клиент. С ID главният
+  // бот „затопляше“ и бранд бота, а след смяна на токена новият клиент никога не се затопляше —
+  // запазването на роли спираше мълчаливо (3.19.0).
+  const warmed = new WeakSet();
+  const inflight = new WeakSet();
 
   async function fetchOne(guild) {
-    if (warmed.has(guild.id) || inflight.has(guild.id)) return false;
-    inflight.add(guild.id);
+    if (warmed.has(guild) || inflight.has(guild)) return false;
+    inflight.add(guild);
     try {
       await guild.members.fetch(); // ← единственото разрешено извикване без аргумент (виж горе)
-      warmed.add(guild.id);
+      warmed.add(guild);
       return true;
     } catch (err) {
       console.warn(`[member-cache] ${guild.id}: ${err?.message} — ще опитам при следващия обход`);
       return false;
     } finally {
-      inflight.delete(guild.id);
+      inflight.delete(guild);
     }
   }
 
@@ -53,7 +56,7 @@ export function createMemberCacheWarmer({
     /** Един сървър (guildCreate / „настройката се включи“): само ако запазването на роли е включено. */
     async warmGuild(guild) {
       try {
-        if (!guild?.id || warmed.has(guild.id) || !(await isEnabled(guild.id))) return false;
+        if (!guild?.id || warmed.has(guild) || !(await isEnabled(guild.id))) return false;
       } catch { return false; }
       return fetchOne(guild);
     },
@@ -66,7 +69,7 @@ export function createMemberCacheWarmer({
       }
       let n = 0;
       for (const guild of client.guilds.cache.values()) {
-        if (!ids.has(guild.id) || warmed.has(guild.id)) continue;
+        if (!ids.has(guild.id) || warmed.has(guild)) continue;
         if (await fetchOne(guild)) n++;
         if (pauseMs) await sleep(pauseMs);
       }
@@ -79,9 +82,8 @@ export function createMemberCacheWarmer({
       timer.unref?.();
       return timer;
     },
-    forget(guildId) { warmed.delete(guildId); },
   };
 }
 
-// Общ екземпляр за главния бот и white-label клиентите (кешът е на guild, не на клиент).
+// Общ екземпляр за главния бот и white-label клиентите.
 export const memberCacheWarmer = createMemberCacheWarmer();
