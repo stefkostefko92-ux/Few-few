@@ -4184,7 +4184,7 @@
           "wshobson/agents — структура и trigger-rich описания",
           "Наследява SEO/GEO/AEO проучването на Правния Разбирач"
         ],
-        "lessons": 273
+        "lessons": 274
       },
       "evolution": [
         {
@@ -4660,9 +4660,20 @@
           "date": "2026-12-17",
           "event": "v26.7 — учене",
           "detail": "Научи: За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R… (+1 още)"
+        },
+        {
+          "version": "26.8.0",
+          "date": "2026-12-22",
+          "event": "v26.8 — учене",
+          "detail": "Научи: Google autocomplete на български се чете с WebFetch от suggestqueries.google.com/comple…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-22",
+          "type": "learning",
+          "summary": "Научи: „Google autocomplete на български се чете с WebFetch от suggestqueries.google.com/comple…\""
+        },
         {
           "date": "2026-12-21",
           "type": "quarantine",
