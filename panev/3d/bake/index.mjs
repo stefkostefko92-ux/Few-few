@@ -2,7 +2,7 @@
 // then writes WebP maps + tex/manifest.json into dist/. Usage: node bake/index.mjs [--force]
 // [--only=zinc] [--out=dist/tex]. Sets whose sources did not change are skipped.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
@@ -50,6 +50,13 @@ mkdirSync(outDir, { recursive: true });
 const manifestPath = join(outDir, 'manifest.json');
 const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
 const hash = sourceHash();
+// A set removed from sets/ leaves the output too, or it would still be published with the site.
+for (const name of Object.keys(manifest)) {
+  if (existsSync(join(here, 'sets', `${name}.mjs`))) continue;
+  for (const file of Object.values(manifest[name].files)) rmSync(join(outDir, file), { force: true });
+  delete manifest[name];
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 1));
+}
 for (const f of readdirSync(join(here, 'sets')).filter((n) => n.endsWith('.mjs')).sort()) {
   const url = pathToFileURL(join(here, 'sets', f)).href;
   const set = (await import(url)).default;

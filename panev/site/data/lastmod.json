@@ -1,15 +1,15 @@
 {
  "https://panevascensori.it/": {
-  "hash": "d1a42f3dfb688c9c",
-  "date": "2026-12-16"
+  "hash": "5ced9e8e6e17948b",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/": {
-  "hash": "416f3a532ca001e9",
-  "date": "2026-12-16"
+  "hash": "d77642a6535fc513",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/": {
-  "hash": "69aad5c49c46fa78",
-  "date": "2026-12-17"
+  "hash": "6cd53a816def0540",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/prodotti": {
   "hash": "0fa0c63d05523713",
@@ -192,7 +192,7 @@
   "date": "2026-12-16"
  },
  "https://panevascensori.it/docs/catalogo-staffe-panev-2026.pdf": {
-  "hash": "0559b6f127bd0097",
-  "date": "2026-11-24"
+  "hash": "364e7cbf7a655f59",
+  "date": "2026-12-22"
  }
 }
