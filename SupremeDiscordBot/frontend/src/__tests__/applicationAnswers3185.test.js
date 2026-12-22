@@ -13,19 +13,19 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { answerRows, answerText } from "../utils/answerRows.js";
+import { newQuestion, questionPayload } from "../utils/formEditor.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = (p) => readFileSync(join(here, "..", p), "utf8");
 const LANGS = ["bg", "en", "de", "es", "fr", "it", "nl", "pl"];
 
 describe("Т1 — редакторът пази ID-тата на въпросите", () => {
-  it("formToState копира q.id, а handleSubmit го праща (…q)", () => {
+  it("formToState копира q.id, а заявката го носи", () => {
     const page = src("pages/FormsPage.jsx");
     const toState = page.slice(page.indexOf("function formToState"), page.indexOf("const defaultForm"));
     expect(toState).toMatch(/questions:\s*f\.questions\.map\(\(q\)\s*=>\s*\(\{\s*id:\s*q\.id,/);
-    const submit = page.slice(page.indexOf("const handleSubmit"), page.indexOf("const addQuestion"));
-    expect(submit).toMatch(/questions:\s*form\.questions\.map\(\(\{\s*_choicesText,\s*choices:\s*_c,\s*\.\.\.q\s*\}\)/);
-    expect(submit).toMatch(/\.\.\.q,/);
+    expect(page).toMatch(/questions:\s*questionPayload\(form\.questions\)/);
+    expect(questionPayload([{ ...newQuestion(), id: "q-1", label: "Име" }])[0].id).toBe("q-1");
   });
 });
 

@@ -224,6 +224,27 @@ function exportAnchor(server) {
     .sort((a, b) => b - a)[0];
 }
 
+/**
+ * Стойността за `paidAccessEndedAt`, когато платеният достъп свършва (3.19.0, Д13): истинският край, а не
+ * моментът, в който сме го научили. Никога в бъдещето (прозорецът щеше да се удължи с неплатено време) и
+ * никога по-рано от вече записаното (по-късен край през друг доставчик се пази).
+ */
+export function paidAccessEnd(server, endedAt, now = new Date()) {
+  const end = endedAt instanceof Date && endedAt < now ? endedAt : now;
+  const saved = server?.paidAccessEndedAt;
+  return saved && saved > end ? saved : end;
+}
+
+/**
+ * Записът при край на платен достъп (3.19.0, Д13) — само ако е имало такъв: „deleted“ месец след „unpaid“ не
+ * отваря прозореца наново, а никога неплатен няма какво да изнася по това право. Остатъкът след отмяна
+ * (`accessUntil`) също е платен достъп: който го нулира, иначе губеше датата, от която тече прозорецът (Д18.10).
+ */
+export function accessEndPatch(server, endedAt = null) {
+  if (server.isPremium || (server.plan && server.plan !== "free")) return { paidAccessEndedAt: paidAccessEnd(server, endedAt) };
+  return server.accessUntil ? { paidAccessEndedAt: paidAccessEnd(server, server.accessUntil) } : {};
+}
+
 /** Още ли е в прозореца за експорт този сървър? Котва: край на платения период. */
 export function inExportWindow(server, now = Date.now()) {
   const anchor = exportAnchor(server);
@@ -642,17 +663,35 @@ export async function recentStripeDiscordConflict(serverId, client = prisma) {
 }
 
 export async function syncServerPaidFlag(serverId, tx = prisma) {
-  const server = await tx.server.findUnique({
-    where: { id: serverId },
-    select: {
-      isPremium: true, plan: true, planSource: true, stripeSubscriptionId: true,
-      stripeStatus: true, accessUntil: true, archiveRetentionDays: true,
-      grantPlan: true, grantUntil: true,
-    },
-  });
+  const server = await tx.server.findUnique({ where: { id: serverId }, select: { ...PAID_FLAG_SELECT, archiveRetentionDays: true } });
   if (!server) return false;
+  const shouldBe = paidFlagFor(server);
 
-  const now = new Date();
+  const data = {};
+  if (server.isPremium !== shouldBe) data.isPremium = shouldBe;
+  // Ретенцията на транскрипти е premium (null = безсрочно). При СВАЛЯНЕ я връщаме
+  // на базовите 30 дни ТУК, синхронно — иначе сваленият сървър пазеше транскрипти
+  // безсрочно до неделния клийнъп (до 7 дни прозорец). (Кодаджията одит 07.08.2026)
+  // 3.17.0 (Р3.4): операторът избира срока — Free {7,14,30}, платен и {90,180,365,безсрочно}.
+  // При сваляне само платеният избор (null или над 30) става 30; 7/14/30 остават.
+  if (!shouldBe && (server.archiveRetentionDays === null || server.archiveRetentionDays > 30)) data.archiveRetentionDays = 30;
+  // Преходът към платено НЕ пипа срока (K2, решение на собственика 16.12.2026): от 3.17.0
+  // операторът го избира, а „без срок“ е избор в таблото, не страничен ефект от плащането.
+  // Заварените платени сървъри с 30 (преди 3.17.0 срокът не се избираше) оправя еднократно v63.
+
+  if (Object.keys(data).length) {
+    await tx.server.update({ where: { id: serverId }, data });
+  }
+  return shouldBe;
+}
+
+export const PAID_FLAG_SELECT = Object.freeze({
+  isPremium: true, plan: true, planSource: true, stripeSubscriptionId: true,
+  stripeStatus: true, accessUntil: true, grantPlan: true, grantUntil: true,
+});
+
+/** Какво трябва да пише в `isPremium` за този ред — едно правило за синхрона и за скрипта за поправка. */
+export function paidFlagFor(server, now = new Date()) {
   const ownPaid = !!server.plan && server.plan !== "free";
   // В3 — активният грант е платено състояние (безплатно за клиента, но с правата
   // на платения план): isPremium=true и ретенцията не се реже на 30.
@@ -673,24 +712,7 @@ export async function syncServerPaidFlag(serverId, tx = prisma) {
     && LIVE_OWN_SUB_STATUSES.has(status)
     && (!!server.stripeSubscriptionId || !!server.planSource);
 
-  const shouldBe = ownPaid || granted || graceActive || ownSubLive;
-
-  const data = {};
-  if (server.isPremium !== shouldBe) data.isPremium = shouldBe;
-  // Ретенцията на транскрипти е premium (null = безсрочно). При СВАЛЯНЕ я връщаме
-  // на базовите 30 дни ТУК, синхронно — иначе сваленият сървър пазеше транскрипти
-  // безсрочно до неделния клийнъп (до 7 дни прозорец). (Кодаджията одит 07.08.2026)
-  // 3.17.0 (Р3.4): операторът избира срока — Free {7,14,30}, платен и {90,180,365,безсрочно}.
-  // При сваляне само платеният избор (null или над 30) става 30; 7/14/30 остават.
-  if (!shouldBe && (server.archiveRetentionDays === null || server.archiveRetentionDays > 30)) data.archiveRetentionDays = 30;
-  // Преходът към платено НЕ пипа срока (K2, решение на собственика 16.12.2026): от 3.17.0
-  // операторът го избира, а „без срок“ е избор в таблото, не страничен ефект от плащането.
-  // Заварените платени сървъри с 30 (преди 3.17.0 срокът не се избираше) оправя еднократно v63.
-
-  if (Object.keys(data).length) {
-    await tx.server.update({ where: { id: serverId }, data });
-  }
-  return shouldBe;
+  return ownPaid || granted || graceActive || ownSubLive;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

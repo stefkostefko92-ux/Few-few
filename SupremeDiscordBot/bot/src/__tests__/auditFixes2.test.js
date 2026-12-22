@@ -163,7 +163,7 @@ describe("В2 — /setup sync: групов панел се редактира �
       if (url === "/bot/panel/p3") return { data: p3 };
       throw new Error(`unexpected GET ${url}`);
     });
-    const ia = { ...fakeIa(), client: { channels: { cache: new Map([["c1", channel]]), fetch: vi.fn() } },
+    const ia = { ...fakeIa(), client: { guilds: { cache: new Map([["g1", { channels: { cache: new Map([["c1", channel]]), fetch: vi.fn() } }]]) } },
       guild: { channels: { cache: new Map([["c1", channel]]) } },
       options: { getSubcommand: () => "sync" } };
     await setupCmd.execute(ia);

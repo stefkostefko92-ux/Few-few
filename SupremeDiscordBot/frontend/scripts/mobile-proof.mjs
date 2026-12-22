@@ -1056,6 +1056,80 @@ for (const view of VIEWS.filter((v) => !VIEWS_ONLY.length || VIEWS_ONLY.includes
     await page.keyboard.press("Escape");
   } else note(false, `${view.tag}: бутонът „${DICT["forms.new"]}“ липсва на „Формуляри“ (напомняне)`);
 
+  // ─── Разклонения и проверка на отговора (3.19.0, Д15) ────────────────────
+  // Рекламираха се, но в таблото нямаше как да се настроят. Тук е целият път: опции → нов въпрос
+  // отдолу → „Да“ води към него → записът носи връзката още първия път; отказан шаблон отваря точния
+  // въпрос с обяснение и фокус; на Free полетата са заключени.
+  {
+    const saves = [];
+    let premium = true;
+    await page.route(`**/api/forms/${SID}`, async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      saves.push(JSON.parse(route.request().postData()));
+      return saves.length === 1
+        ? route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "x", code: "INVALID_REGEX", question: 1 }) })
+        : route.fulfill({ status: 201, contentType: "application/json", body: "{}" });
+    });
+    await page.route(`**/api/servers/${SID}`, (route) => route.fulfill({ status: 200, contentType: "application/json",
+      body: JSON.stringify({ ...fixtureFor("GET", `/api/servers/${SID}`), isPremium: premium }) }));
+    const openNew = async () => {
+      await page.goto(`${base}/dashboard/${SID}/forms`, { waitUntil: "load" }).catch(() => {});
+      await page.waitForTimeout(900);
+      await page.getByRole("button", { name: new RegExp(`^${DICT["forms.new"]}$`) }).first().click();
+      await page.waitForTimeout(500);
+      return page.locator("[role=dialog]").first();
+    };
+    const dialog = await openNew();
+    const label = () => dialog.getByPlaceholder(DICT["forms.ph.question"]);
+    const typeOf = () => dialog.locator('select:has(option[value="MULTI_SELECT"])');
+    const branchOf = (choice) => dialog.getByLabel(DICT["forms.branch.aria"].replace("{choice}", choice));
+    await dialog.getByPlaceholder(DICT["forms.ph.staffApp"]).fill("Whitelist");
+    await label().fill("Играл ли си преди?");
+    await typeOf().selectOption("SELECT");
+    await dialog.getByPlaceholder(DICT["forms.choicesPh"]).fill("Да\nНе");
+    note(await dialog.getByText(DICT["forms.branch.noTargets"]).isVisible().catch(() => false), `${view.tag}: последен въпрос → казва, че няма накъде да води`);
+    await dialog.getByRole("button", { name: DICT["forms.addQuestion"] }).click();
+    await label().fill("Discord ID");
+    const pattern = dialog.getByPlaceholder("^[0-9]{17,20}$");
+    await pattern.fill("(a+)+");
+    note(await dialog.getByText(DICT["forms.check.unsafe"]).isVisible().catch(() => false), `${view.tag}: опасен шаблон → обяснение, докато се пише`);
+    await pattern.fill("^[0-9]+$");
+    note(await dialog.getByText(DICT["forms.check.unsafe"]).count() === 0, `${view.tag}: поправен шаблон → обяснението изчезва`);
+    await dialog.getByRole("button", { name: /Играл ли си преди/ }).first().click();
+    await branchOf("Да").selectOption({ label: "2. Discord ID" });
+    await dialog.getByPlaceholder(DICT["forms.choicesPh"]).fill("Да!\nНе");
+    note((await branchOf("Да!").inputValue().catch(() => "")) !== "", `${view.tag}: преименувана опция пази целта си`);
+    await branchOf("Да!").scrollIntoViewIfNeeded().catch(() => {});
+    await shot(page, join(SHOTS, `${view.tag}-forms-branches.png`));
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    note(overflow <= 1, `${view.tag}: разклоненията не преливат (${overflow}px)`);
+    const save = dialog.getByRole("button", { name: DICT["forms.create"] });
+    await save.click();
+    await page.waitForTimeout(500);
+    const [first] = saves;
+    note(!!first && first.questions[0].branches["Да!"] === first.questions[1].tempId && !!first.questions[1].tempId,
+      `${view.tag}: първото „Запази“ носи връзката към новия въпрос`);
+    note(await dialog.getByText(DICT["forms.check.invalid"], { exact: true }).isVisible().catch(() => false), `${view.tag}: отказан шаблон → обяснение до полето на точния въпрос`);
+    note(await pattern.evaluate((el) => el === document.activeElement).catch(() => false), `${view.tag}: отказан шаблон → фокусът е в полето му`);
+    await shot(page, join(SHOTS, `${view.tag}-forms-pattern-error.png`));
+    await save.click();
+    await page.waitForTimeout(500);
+    note(saves.length === 2 && await page.locator("[role=dialog]").count() === 0, `${view.tag}: приет запис → редакторът се затваря`);
+
+    premium = false;
+    const free = await openNew();
+    note(await free.getByPlaceholder("^[0-9]{17,20}$").isDisabled().catch(() => false), `${view.tag}: Free → шаблонът се вижда заключен`);
+    await free.locator('select:has(option[value="MULTI_SELECT"])').selectOption("SELECT");
+    await free.getByPlaceholder(DICT["forms.choicesPh"]).fill("Да");
+    await free.getByRole("button", { name: DICT["forms.addQuestion"] }).click();
+    await free.getByRole("button", { name: new RegExp(DICT["forms.untitledQuestion"]) }).first().click();
+    note(await free.getByLabel(DICT["forms.branch.aria"].replace("{choice}", "Да")).isDisabled().catch(() => false), `${view.tag}: Free → разклонението се вижда заключено`);
+    await shot(page, join(SHOTS, `${view.tag}-forms-rules-free.png`));
+    await page.unroute(`**/api/forms/${SID}`);
+    await page.unroute(`**/api/servers/${SID}`);
+    await page.keyboard.press("Escape");
+  }
+
   // ─── Долният блок на страничната лента: името и менюто за език ──────────
   // Собственикът, снимка 17.09.2026: името се режеше до една буква („Z"), а
   // списъкът с езици — отляво („ски", „ch", „ol"). Причина: с четвъртата икона

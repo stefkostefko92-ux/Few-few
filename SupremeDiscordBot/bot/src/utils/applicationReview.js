@@ -305,6 +305,7 @@ export function createReminderLedger({ ttlMs = 6 * 60 * 60 * 1000, max = 5000, n
       if (exp <= now()) { sent.delete(k); return false; }
       return true;
     },
+    unmark(id, n) { sent.delete(key(id, n)); },
     mark(id, n) {
       const k = key(id, n);
       if (!k) return;

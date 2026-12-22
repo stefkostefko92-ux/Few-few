@@ -57,8 +57,7 @@ function fakeInteraction(sub, { click, clicker } = {}) {
     user: { id: "123456789012345678" },
     options: { getSubcommand: () => sub },
     deferReply: vi.fn(async () => {}),
-    editReply: vi.fn(async (b) => b),
-    fetchReply: vi.fn(async () => ({
+    editReply: vi.fn(async () => ({
       awaitMessageComponent: vi.fn(async ({ filter }) => {
         if (!click) throw new Error("timeout");
         const btn = { user: clicker || i.user, customId: click(i), update: vi.fn(async (b) => b), deferUpdate: vi.fn(async () => {}) };

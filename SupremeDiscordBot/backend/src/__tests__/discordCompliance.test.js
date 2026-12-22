@@ -102,7 +102,10 @@ describe("Developer Terms §3(b)/§12(a) — white-label токените", () =
     const eula = read("frontend/src/pages/EulaPage.jsx");
     expect(eula).toContain("8.6 Service Provider relationship");
     expect(eula).toMatch(/Section 12\(a\)/);
-    expect(eula).toMatch(/deletes it and any related API Data within 30 days/);
+    // Срокът е на едно място — 8.4 (3.19.0, Д18.19); 8.6 сочи към него.
+    const flat = eula.replace(/\s+/g, " ");
+    expect(flat).toMatch(/deletes it as described in Section 8\.4\. Other API Data of your server is kept and deleted as described in Section 8 of the Privacy Policy/);
+    expect(flat).toMatch(/8\.4 Termination\..*?delete your bot token, together with the bot's name and avatar, from its live systems within 30 days after your White-label right ends/);
   });
 });
 

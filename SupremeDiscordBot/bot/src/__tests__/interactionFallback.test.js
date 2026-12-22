@@ -98,10 +98,11 @@ describe("вътрешните маршрути резолвват канали 
 
   it("има помощник guildChannel, който минава през guild.channels", () => {
     expect(INDEX).toContain("async function guildChannel(");
-    const i = INDEX.indexOf("async function guildChannel(");
-    const body = INDEX.slice(i, i + 600);
-    expect(body).toContain("guild.channels");
-    expect(body).not.toContain("client.channels.fetch");
+    const SCOPE = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../services/guildScope.js"), "utf-8")
+      .split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
+    expect(SCOPE).toContain("guild.channels");
+    expect(SCOPE).not.toMatch(/\.channels\.fetch\((?!channelId\))/);
+    expect(SCOPE).not.toMatch(/\bc(lient)?\.channels\b/);
   });
 
   it("НИТО един маршрут със serverId не резолвва глобално", () => {

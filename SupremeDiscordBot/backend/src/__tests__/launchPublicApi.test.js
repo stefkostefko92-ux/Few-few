@@ -7,7 +7,6 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createPrismaMock } from "./testUtils/prismaMock.js";
-import { parsePaging, parseEnum, parseDate, parseExpiresInDays } from "../lib/publicApiQuery.js";
 
 const prismaMock = createPrismaMock();
 vi.mock("../lib/prisma.js", () => ({ prisma: prismaMock }));
@@ -18,6 +17,7 @@ vi.mock("../middleware/auth.js", () => ({
 }));
 vi.mock("../lib/premium.js", async (orig) => ({ ...(await orig()), requirePremium: () => (_q, _s, n) => n() }));
 
+const { parsePaging, parseEnum, parseDate, parseExpiresInDays } = await import("../lib/publicApiQuery.js");
 const { apiKeyManagementRouter } = await import("../routes/publicApi.js");
 const SID = "222222222222222222";
 const app = () => { const a = express(); a.use(express.json()); a.use("/api/servers", apiKeyManagementRouter); a.use((e, _q, r, _n) => r.status(500).json({ error: e.message })); return a; };
@@ -89,6 +89,7 @@ describe("publicTicket — отваря текста при покой сам", 
         feedbackComment: sealText("Благодаря!"), closeReason: sealText("Решено"),
         messages: [{ id: "m1", content: sealText("здравей"), originalContent: null, attachments: [] }],
         archiveHtml: "enc1:транскрипт", archiveToken: "тайна-връзка", archiveUrl: "https://x/a",
+        archiveTokenExpiresAt: new Date(Date.now() + 60_000),
       };
       const out = publicTicket(row);
       expect(out).toMatchObject({ id: "t1", feedbackComment: "Благодаря!", closeReason: "Решено", archiveUrl: "https://x/a" });
@@ -96,6 +97,16 @@ describe("publicTicket — отваря текста при покой сам", 
       expect(out).not.toHaveProperty("archiveHtml");
       expect(out).not.toHaveProperty("archiveToken");
       expect(JSON.stringify(out)).not.toContain("enc1:");
+    } finally { restore(); }
+  });
+
+  it("Д17.5: изтекла връзка към архива → null, не мъртъв линк; ключът остава", async () => {
+    try {
+      const { publicTicket } = await import("../lib/publicApiQuery.js");
+      const row = { id: "t1", archiveToken: "x", archiveUrl: "/archive/ticket/t1?t=x" };
+      expect(publicTicket({ ...row, archiveTokenExpiresAt: new Date(Date.now() - 1000) }).archiveUrl).toBeNull();
+      expect(publicTicket({ ...row, archiveTokenExpiresAt: null }).archiveUrl).toBeNull();
+      expect(publicTicket({ ...row, archiveTokenExpiresAt: new Date(Date.now() + 60_000) }).archiveUrl).toBe(row.archiveUrl);
     } finally { restore(); }
   });
 

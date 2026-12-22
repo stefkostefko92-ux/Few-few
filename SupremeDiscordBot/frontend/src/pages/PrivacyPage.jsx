@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   const COUNTRY    = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="Privacy Policy" updated="17 December 2026">
+    <LegalPage title="Privacy Policy" updated="22 December 2026">
       <Seo
         title="Privacy Policy — Supreme Bot"
         description="Privacy Policy for Supreme Bot: what data we process, EU data residency, GDPR rights, subprocessors, and retention periods."
@@ -185,7 +185,7 @@ export default function PrivacyPage() {
                 <Td>Discord bot token (Premium white-label feature)</Td>
                 <Td>Operate your custom branded bot instance</Td>
                 <Td>Art. 6(1)(b) — contract performance</Td>
-                <Td>Deleted at once when you remove it, and when you delete your account (for servers you own). Otherwise deleted no later than 30 days after the right to the white-label bot ends or the bot is removed from the server (our daily job starts on day 28). Servers that lost the white-label right (for example former Agency seats) have their custom bot stopped, and the token is deleted 28 days after our job first sees the server without the right, even if the bot has not been removed from the server; for servers that lost the right before version 3.18.0, that clock starts at the first run of the job</Td>
+                <Td>Deleted at once when you remove it, and when you delete your account (for servers you own). Otherwise deleted no later than 30 days after the right to the white-label bot ends (our daily job starts on day 28). Removing the bot from the server does not delete it while that right is active, so the bot works again when you add it back. Servers that lost the white-label right (for example former Agency seats) have their custom bot stopped, and the token is deleted 28 days after our job first sees the server without the right, even if the bot has not been removed from the server; for servers that lost the right before version 3.18.0, that clock starts at the first run of the job</Td>
               </Tr>
               <Tr>
                 <Td>Audit logs</Td>
@@ -193,6 +193,13 @@ export default function PrivacyPage() {
                 <Td>Security audit trail; fraud prevention; compliance</Td>
                 <Td>Art. 6(1)(f) — legitimate interest (security)</Td>
                 <Td>2 years (records tied to GDPR requests or abuse reports are kept longer where legally required)</Td>
+              </Tr>
+              <Tr>
+                <Td>Platform blocks and team notes</Td>
+                <Td>Whether you are blocked from Supreme Bot, the dates and the reason; internal notes our team writes about your account</Td>
+                <Td>Prevent abuse; handle support</Td>
+                <Td>Art. 6(1)(f) — legitimate interest (security, support)</Td>
+                <Td>Block, dates and reason: until the block ends (a block without an end date: until our team lifts it). Notes: until our team removes them or you ask for erasure. A block does not stop <code>/privacy info</code> and <code>/privacy delete</code>. If a block keeps you out of the dashboard, ask for a copy of your data at {EMAIL}</Td>
               </Tr>
               <Tr>
                 <Td>Error / diagnostic data</Td>
@@ -316,7 +323,7 @@ export default function PrivacyPage() {
                 <Td>Within EEA; PCI DSS Level 1</Td>
               </Tr>
               <Tr>
-                <Td>Brevo (Sendinblue SAS)</Td>
+                <Td>Brevo (Sendinblue&nbsp;SAS)</Td>
                 <Td>Service notices by email (from the day the email key is set)</Td>
                 <Td>Email address (the one Discord confirmed), subject and text of the notice</Td>
                 <Td>France (EU)</Td>
@@ -438,7 +445,10 @@ export default function PrivacyPage() {
           your revoked API keys, audit log entries, invoice and transaction records (kept for at least
           7 years, as accounting law requires), and as owner ID of the servers you own. Anyone who
           knows your Discord ID can match it to those
-          records. For servers you own, the custom bot token, name and avatar are erased; the
+          records. Notes our team wrote about you are deleted; if you asked us by email, a reference to
+          your request stays, encrypted, in the audit log. If you are blocked from Supreme Bot, we
+          keep the block, its dates and its reason until the block ends, to prevent abuse. You can
+          object at {EMAIL}. For servers you own, the custom bot token, name and avatar are erased; the
           servers and their data stay with the server. Erasure is refused while a paid subscription
           is active, so cancel it first: a Discord subscription in Discord (User Settings →
           Subscriptions), a legacy Stripe subscription in the dashboard.
@@ -472,8 +482,8 @@ export default function PrivacyPage() {
           <li><strong>Account data</strong> — Until you request deletion (you can delete your account at any time from the dashboard);</li>
           <li><strong>Discord OAuth2 tokens</strong> — Encrypted at rest; automatically refreshed; expired sessions are cleaned up regularly and deleted when you log out and when you delete your account;</li>
           <li><strong>Ticket transcripts and messages</strong> — The period the server operator chooses: 7, 14 or 30 days after ticket closure on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it they are purged together with the close reason and the feedback comment; the ticket record (number, creator's Discord ID, status and rating) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once the 30-day export window has passed. The operator can delete a closed ticket at any time, together with its channel or thread in Discord;</li>
-          <li><strong>A server's data after the bot is removed</strong> — Tickets and their messages, applications, forms, panels, API keys, webhooks and game data are purged 30 days later, unless the server still holds an active paid subscription or is within its export window. At the same time the custom bot token, name and avatar, the round-robin staff list and the welcome texts are cleared. The server record (server ID, name, owner's Discord ID and other settings) is kept, as are audit log entries and billing records for their own periods;</li>
-          <li><strong>Custom bot token</strong> — Deleted, together with the bot's name and avatar, no later than 30 days after the right to the white-label bot ends or the bot is removed from the server (our daily job starts on day 28). Servers that lost the white-label right (for example former Agency seats) have their custom bot stopped, and the token is deleted 28 days after our job first sees the server without the right, even if the bot has not been removed from the server; deleted at once when you remove it or delete your account;</li>
+          <li><strong>A server's data after the bot is removed</strong> — Tickets and their messages, applications, forms, panels, API keys, webhooks and game data are purged 30 days later, unless the server still holds an active paid subscription or is within its export window. At the same time the custom bot token, name and avatar (if the server has no active white-label right), the round-robin staff list and the welcome texts are cleared. The server record (server ID, name, owner's Discord ID and other settings) is kept, as are audit log entries and billing records for their own periods;</li>
+          <li><strong>Custom bot token</strong> — Deleted, together with the bot's name and avatar, no later than 30 days after the right to the white-label bot ends (our daily job starts on day 28). Removing the bot from the server does not delete it while that right is active, so the bot works again when you add it back. Servers that lost the white-label right (for example former Agency seats) have their custom bot stopped, and the token is deleted 28 days after our job first sees the server without the right, even if the bot has not been removed from the server; deleted at once when you remove it or delete your account;</li>
           <li><strong>Database backups</strong> — Daily backups and the snapshots taken before a software update or a restore are encrypted and deleted once they are 30 days old. Deletion runs once a day, so a copy can last about a day longer. Old daily backups are deleted only after a new daily backup has succeeded, so that a failing backup never leaves us without one. Data deleted in the live system (by a retention period or on request) leaves these backups only when they rotate out;</li>
           <li><strong>Server structure backups</strong> — Until deleted by the server operator; 90 days after the bot is removed, then deleted;</li>
           <li><strong>Verification attempts</strong> — 90 days;</li>
@@ -482,6 +492,7 @@ export default function PrivacyPage() {
           <li><strong>Server Season game data</strong> — While the game is enabled in the server; purged 30 days after the bot leaves the server; deleted (or anonymised where a record is shared, e.g. a trivia win) on your <code>/privacy delete</code> request;</li>
           <li><strong>Billing records</strong> are not deleted automatically: we keep them for at least 7 years, as accounting law requires. For former Agency plans, the invoices are kept in our Stripe account, not in Supreme&apos;s database.</li>
           <li><strong>Audit logs</strong> — 2 years (records tied to GDPR requests or abuse reports are retained longer where legally required);</li>
+          <li><strong>Platform blocks and team notes</strong> — The block, its dates and its reason: until the block ends (without an end date: until our team lifts it). Notes: until our team removes them or you ask for erasure;</li>
           <li><strong>Request logs</strong> — Until the logs of the service reach 30 MB (3 × 10 MB), then the oldest are overwritten; rate-limit counters in Redis expire at the end of their window;</li>
           <li><strong>Error logs (Sentry)</strong> — 30 days;</li>
           <li><strong>Session cookies</strong> — 7 days from last login.</li>

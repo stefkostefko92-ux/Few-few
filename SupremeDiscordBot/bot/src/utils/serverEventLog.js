@@ -14,7 +14,9 @@
 // autorole, verification и т.н.
 
 import api from "./api.js";
-import { AuditLogEvent } from "discord.js";
+import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
+import { firstSeenBy } from "./messageDedupe.js";
+import { anotherBotIn, guildWith } from "../services/guildScope.js";
 import { SUCCESS, DANGER, WARNING, INFO, MUTED } from "./colors.js";
 
 // ─── Per-guild конфиг кеш (като ticketCaches) ────────────────────────────────
@@ -231,7 +233,7 @@ export async function isEventCategoryEnabled(serverId, category) {
 
 // ─── Отрицателен кеш за недостъпен лог канал (З6) ───────────────────────────
 const DEAD_CHANNEL_TTL = 5 * 60 * 1000;
-const deadLogChannels = new Map(); // `${guildId}:${channelId}` → expiresAt
+const deadLogChannels = new Map(); // `${clientId}:${guildId}:${channelId}` → expiresAt (недостъпен за единия бот ≠ за другия)
 
 // Unknown Channel / Missing Access / Missing Permissions — тоест „няма да стане и
 // след секунда“. 429 и 5xx са временни и НЕ влизат тук.
@@ -252,6 +254,16 @@ function markChannelDead(key, now = Date.now()) {
   if (deadLogChannels.size > 2000) for (const [k, v] of deadLogChannels) if (v <= now) deadLogChannels.delete(k);
 }
 
+const POST_PERMS = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks];
+/** true само ако ЗНАЕМ, че няма право; непознат канал или права → опитваме и Discord казва. */
+function cannotPost(channel, guild) {
+  const me = guild.members?.me;
+  const perms = me && typeof channel?.permissionsFor === "function" ? channel.permissionsFor(me) : null;
+  if (!perms) return false;
+  const needed = channel.isThread?.() ? [POST_PERMS[0], PermissionFlagsBits.SendMessagesInThreads, POST_PERMS[2]] : POST_PERMS;
+  return !needed.every((p) => perms.has(p));
+}
+
 /**
  * Логни едно server-event: (а) прати embed в конфигурирания лог канал,
  * (б) прати payload към backend за DB запис. Fail-safe — никога не хвърля.
@@ -267,6 +279,8 @@ function markChannelDead(key, now = Date.now()) {
  * @param {string} [evt.targetTag]
  * @param {string} [evt.channelId]
  * @param {object} [evt.metadata]
+ * @param {string} [evt.dedupe]  по какво двата ни бота разпознават едно и също събитие, когато го описват
+ *   различно (кеширано и некеширано съобщение, „изгонен“ и „напуснал“)
  */
 export async function logServerEvent(client, guild, evt) {
   try {
@@ -285,9 +299,18 @@ export async function logServerEvent(client, guild, evt) {
     // З6: канал, до който не можем да стигнем (изтрит, без права), се помни 5 мин.
     // Иначе всяко събитие в сървъра означаваше REST заявка и/или 403 — а 401/403/429
     // се броят към лимита от 10 000 невалидни заявки за 10 мин (Cloudflare бан).
-    const deadKey = `${guild.id}:${targetChannelId}`;
+    const me = client.user?.id || "main";
+    const deadKey = `${me}:${guild.id}:${targetChannelId}`;
     if (targetChannelId && isChannelDead(deadKey)) return;
     if (targetChannelId) {
+      // Бот без право да пише в лога не „заявява“ събитието — нека го запише другият ни бот (Д18.16).
+      if (cannotPost(client.channels.cache?.get?.(targetChannelId), guild)) {
+        markChannelDead(deadKey);
+        console.warn(`[event-log] no permission to post in log channel ${targetChannelId} (category ${category}) for guild ${guild.id}`);
+        return;
+      }
+      const same = evt.dedupe || `${action}:${targetId || ""}:${channelId || ""}`;
+      if (!firstSeenBy(`log:${guild.id}:${same}`, me)) return;
       try {
         let fetchErr = null;
         const logChannel = client.channels.cache.get(targetChannelId)
@@ -320,6 +343,15 @@ export async function logServerEvent(client, guild, evt) {
   }
 }
 
+const OTHER_BOT_HEAD_START_MS = 1000;
+/** Ботът без съдържанието на съобщението пуска другия ни бот пръв — той може да го има в кеша си (Д18.20). */
+export async function yieldToOtherBot(client, guild) {
+  if (anotherBotIn(guild.id, client)) await new Promise((r) => setTimeout(r, OTHER_BOT_HEAD_START_MS));
+}
+
+// Който от двата ни бота чуе събитието пръв, го записва — а правото за одитния дневник може да е на другия.
+const auditGuild = (guild) => guildWith(guild, PermissionFlagsBits.ViewAuditLog);
+
 /**
  * Best-effort извличане на актьора (и reason) от audit log-а за дадено събитие.
  * Ползва се САМО за moderation/server-инициирани действия (ban, kick, server
@@ -348,7 +380,7 @@ export async function logServerEvent(client, guild, evt) {
  */
 export async function fetchRemovalCause(guild, targetId, maxAgeMs = 5000) {
   try {
-    const logs = await guild.fetchAuditLogs({ limit: 15 });
+    const logs = await auditGuild(guild).fetchAuditLogs({ limit: 15 });
     const now = Date.now();
     const entry = logs.entries.find(
       (e) =>
@@ -372,7 +404,7 @@ export async function fetchRemovalCause(guild, targetId, maxAgeMs = 5000) {
 
 export async function fetchAuditActor(guild, type, targetId, maxAgeMs = 5000) {
   try {
-    const logs = await guild.fetchAuditLogs({ type, limit: 5 });
+    const logs = await auditGuild(guild).fetchAuditLogs({ type, limit: 5 });
     const now = Date.now();
     const entry = logs.entries.find(
       (e) => e.target?.id === targetId && now - e.createdTimestamp <= maxAgeMs,
@@ -403,7 +435,7 @@ export async function fetchAuditActor(guild, type, targetId, maxAgeMs = 5000) {
 export async function fetchVoiceMoveActor(guild, toChannelId, maxAgeMs = 5000) {
   if (!toChannelId) return null;
   try {
-    const logs = await guild.fetchAuditLogs({ type: AuditLogEvent.MemberMove, limit: 5 });
+    const logs = await auditGuild(guild).fetchAuditLogs({ type: AuditLogEvent.MemberMove, limit: 5 });
     const now = Date.now();
     const entry = logs.entries.find(
       (e) => e.extra?.channel?.id === toChannelId && now - e.createdTimestamp <= maxAgeMs,
@@ -429,7 +461,7 @@ export async function fetchVoiceMoveActor(guild, toChannelId, maxAgeMs = 5000) {
 export async function fetchVoiceDisconnectActor(guild, targetId, maxAgeMs = 5000) {
   if (!targetId) return null;
   try {
-    const logs = await guild.fetchAuditLogs({ type: AuditLogEvent.MemberDisconnect, limit: 5 });
+    const logs = await auditGuild(guild).fetchAuditLogs({ type: AuditLogEvent.MemberDisconnect, limit: 5 });
     const now = Date.now();
     const entry = logs.entries.find((e) => e.target?.id === targetId && now - e.createdTimestamp <= maxAgeMs);
     if (!entry?.executor) return null;
