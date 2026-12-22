@@ -3205,7 +3205,7 @@
           "Sandi Metz „The Wrong Abstraction“ + Page-Jones connascence",
           "Google eng-practices (code review/readability); граница спрямо .claude/agents/kodadjiyata.md"
         ],
-        "lessons": 150
+        "lessons": 151
       },
       "evolution": [
         {
@@ -3297,9 +3297,20 @@
           "date": "2026-12-22",
           "event": "v23.6 — учене",
           "detail": "Научи: Вградените съобщения на zod (липсващо поле, твърде дълго) са на английски, освен ако сх… (+1 още)"
+        },
+        {
+          "version": "23.7.0",
+          "date": "2026-12-22",
+          "event": "v23.7 — учене",
+          "detail": "Научи: В продукт без ESLint (напр. chatchat) цикломатичната сложност и влагането се мерят само…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-22",
+          "type": "learning",
+          "summary": "Научи: „В продукт без ESLint (напр. chatchat) цикломатичната сложност и влагането се мерят само…\""
+        },
         {
           "date": "2026-12-22",
           "type": "learning",
