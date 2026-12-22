@@ -14059,7 +14059,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 254
+        "lessons": 255
       },
       "evolution": [
         {
@@ -14421,9 +14421,20 @@
           "date": "2026-12-17",
           "event": "v25.1 — учене",
           "detail": "Научи: Discord има два кода за „не мога да пиша на този потребител“ — 50007 (CannotSendMessage… (+21 още)"
+        },
+        {
+          "version": "25.2.0",
+          "date": "2026-12-22",
+          "event": "v25.2 — учене",
+          "detail": "Научи: discord.js 14 GuildChannelManager.fetch(id) хвърля GuildChannelUnowned, ако каналът е о…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-22",
+          "type": "learning",
+          "summary": "Научи: „discord.js 14 GuildChannelManager.fetch(id) хвърля GuildChannelUnowned, ако каналът е о…\" · 1 в карантина"
+        },
         {
           "date": "2026-12-22",
           "type": "quarantine",
