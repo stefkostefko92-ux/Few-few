@@ -3,6 +3,8 @@
 // банкноти и монети — образци на ЕЦБ). Файловете са в public/kak-da/ и се генерират от
 // scripts/howto-mockups/*.js. Това е чисто добавъчен слой — не пипа базата.
 
+import { SITE } from "@/lib/site";
+
 export type Illustration = { src: string; alt: string };
 
 const MAP: Record<string, Illustration[]> = {
@@ -790,4 +792,9 @@ const MAP: Record<string, Illustration[]> = {
 
 export function getIllustrations(slug: string): Illustration[] {
   return MAP[slug] ?? [];
+}
+
+/** Пълните адреси на илюстрациите — за sitemap-а (търсене на изображения). */
+export function illustrationUrls(slug: string): string[] {
+  return getIllustrations(slug).map((i) => `${SITE.url}${i.src}`);
 }
