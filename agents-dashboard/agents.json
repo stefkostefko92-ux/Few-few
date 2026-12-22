@@ -5456,7 +5456,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 338
+        "lessons": 339
       },
       "evolution": [
         {
@@ -6004,9 +6004,20 @@
           "date": "2026-12-17",
           "event": "v36.4 — учене",
           "detail": "Научи: В SupremeDiscordBot bot/src/i18n терминът за ЛС в form.* е de „DM/DMs“ (du), es „MD“ (t… (+14 още)"
+        },
+        {
+          "version": "36.5.0",
+          "date": "2026-12-22",
+          "event": "v36.5 — учене",
+          "detail": "Научи: В SupremeDiscordBot bot/src/i18n/fr.js регистърът е по раздели - form.* и ticket.* са н…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-22",
+          "type": "learning",
+          "summary": "Научи: „В SupremeDiscordBot bot/src/i18n/fr.js регистърът е по раздели - form.* и ticket.* са н…\""
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
