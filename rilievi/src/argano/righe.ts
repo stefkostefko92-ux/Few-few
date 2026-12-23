@@ -1,6 +1,6 @@
 import type { Translator } from '../i18n.js';
 import type { RisultatoAvvolgimento } from './avvolgimento.js';
-import { CAVI_KG_M, type RisultatoArgano } from './calcolo.js';
+import { caviKgM, type RisultatoArgano } from './calcolo.js';
 import type { DatiArgano } from './dati.js';
 import { numero, percentuale } from './formato.js';
 import { caratteristicheFune } from './fune.js';
@@ -173,12 +173,15 @@ export function righeRisultato(
     valore: numero(massa, 1),
     unita: 'kg',
   });
+  // Теглото на метър — както е написано: „0,425“ не става „0,43“.
+  const alMetro = caviKgM(d);
+  const cifre = Math.max(2, (String(alMetro).split('.')[1] ?? '').length);
   const macchina: Riga[] = [
     { ...kg('argano.r.macCabina', m.cabina), valore: mm(m.cabina) },
     { ...kg('argano.r.macContrappeso', m.contrappeso), valore: mm(m.contrappeso) },
     { ...kg('argano.r.macPortata', m.portata), valore: mm(m.portata) },
     ...(m.funi ? [kg('argano.r.massaFuni', m.funi)] : []),
-    kg('argano.r.macCavi', m.cavi, { massa: numero(CAVI_KG_M, 2) }),
+    kg('argano.r.macCavi', m.cavi, { massa: numero(alMetro, cifre) }),
     ...(m.compensazione ? [kg('argano.r.macCompensazione', m.compensazione)] : []),
     ...(m.tenditore ? [kg('argano.r.macTenditore', m.tenditore)] : []),
     m.taglia === 1
@@ -232,7 +235,10 @@ export function righeRisultato(
       key: 'macchina',
       titolo: t('argano.r.macchina'),
       righe: macchina,
-      esito: { ok: true, testo: t('argano.esito.macchina') },
+      esito: {
+        ok: true,
+        testo: t(d.massaCavi === undefined ? 'argano.esito.macchina' : 'argano.esito.macchinaCavi'),
+      },
     },
   ];
 }

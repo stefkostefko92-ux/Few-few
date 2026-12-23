@@ -22,9 +22,11 @@ const BETA = 1.83;
 /**
  * Кабелите на кабината в статичния товар върху машината, kg на метър ход: средното на клиента (23 декември
  * 2026 — „peso cavi ≅ 18“ при ход 28,17 m, „1 cavo a 20 conduttori“). Само за тази оценка; сцеплението
- * взима кабелите както във файла.
+ * взима кабелите както във файла. Важи, докато човекът не напише теглото им сам (`massaCavi`).
  */
 export const CAVI_KG_M = 0.64;
+
+export const caviKgM = (d: DatiArgano) => d.massaCavi ?? CAVI_KG_M;
 
 const TAGLIA = { '1:1': 1, '1:2': 2, '1:4': 4 } as const;
 
@@ -121,7 +123,7 @@ function caricoMacchina(
     contrappeso: decimo(d.massaContrappeso),
     portata: decimo(d.portata),
     funi: d.macchina === 'basso' ? 0 : decimo(m.funi),
-    cavi: decimo(CAVI_KG_M * d.corsa),
+    cavi: decimo(caviKgM(d) * d.corsa),
     compensazione: decimo(m.compensazione),
     tenditore: decimo(d.compensazione === 'nessuna' ? 0 : d.massaTenditore),
   };

@@ -84,6 +84,7 @@
       "portata": "Portata (kg)",
       "massaCabina": "Massa totale cabina (kg)",
       "massaContrappeso": "Massa totale contrappeso (kg)",
+      "massaCavi": "Massa cavi flessibili (kg/m)",
       "velocita": "Velocità preesistente (m/s)",
       "corsa": "Corsa (m)",
       "sospensione": "Sospensione",
@@ -148,6 +149,7 @@
       "avvolgimentoD2": "D2 — diametro puleggia di rinvio (mm)"
     },
     "hint": {
+      "massaCavi": "Tutti i cavi insieme, per il carico statico sulla macchina. Vuoto: 0,64 kg/m, media per un cavo a 20 conduttori.",
       "velocita": "Quella dell'impianto prima della modifica: la nuova velocità si confronta con questa.",
       "giriMotore": "Per 1 o 2 velocità: la velocità dopo la modifica si calcola dai giri.",
       "velocitaVvvf": "Con inverter: dai giri e dalla frequenza necessari per questa velocità.",
@@ -324,7 +326,8 @@
         "no": "Pressione specifica oltre il limite: serve una puleggia più grande o più funi."
       },
       "avvolgimento": "L’angolo viene ricavato dalle quote ed è quello utilizzato per la verifica di aderenza. La correttezza del risultato è pertanto subordinata all’esattezza delle quote di riferimento.",
-      "macchina": "Valore stimato: la massa dei cavi flessibili è una media per un cavo a 20 conduttori lungo quanto la corsa. Il tecnico la controlla sull'impianto."
+      "macchina": "Valore stimato: la massa dei cavi flessibili è una media per un cavo a 20 conduttori lungo quanto la corsa. Il tecnico la controlla sull'impianto.",
+      "macchinaCavi": "Valore stimato: la massa dei cavi flessibili è quella al metro inserita, per la lunghezza della corsa. Il tecnico la controlla sull'impianto."
     },
     "scheda": {
       "titolo": "Caratteristiche della fune scelta",

@@ -234,15 +234,19 @@ describe('the machine calculation of a scheda', () => {
       compAltroD: '11',
       compAltroMassa: '0,42',
       diametroTenditore: '400',
+      massaCavi: '0,425',
     });
     assert.equal(saved.status, 303);
     const row = await prisma.calcoloArgano.findUniqueOrThrow({ where: { schedaId: scheda.id } });
+    assert.equal((row.dati as { massaCavi: unknown }).massaCavi, 0.425);
     assert.deepEqual((row.dati as { compAltro: unknown }).compAltro, { d: 11, massa: 0.42 });
     const page = (await browser.get(pagina(scheda.id))).body;
     assert.match(page, /<option value="sZ" selected>Crociata destra \(sZ\)</);
     assert.match(page, /<option value="altro" selected>Altra misura \(dati a mano\)</);
     assert.match(page, /data-solo="compMisura" data-solo-valore="altro">/, 'shown');
     assert.match(page, /id="f-compAltroMassa"[^>]*value="0,42"/);
+    assert.match(page, /id="f-massaCavi"[^>]*value="0,425"/);
+    assert.match(page, /Cavi flessibili \(0,425 kg\/m per la corsa\)/);
     assert.match(page, /data-scheda-fune>/, 'the card of the chosen rope');
     assert.match(page, /<dd data-dato="formazione">6×19 \+ FC, 114 fili<\/dd>/);
     assert.match(page, /2 × Funi 11 mm \(Dati a mano\)/);
