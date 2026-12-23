@@ -729,6 +729,10 @@
       "ai-djiyata",
       "diskordjiyata",
       "kodadjiyata"
+    ],
+    "bff6d375980a4732389af5bd9aaca75599973984": [
+      "ai-djiyata",
+      "kodadjiyata"
     ]
   },
   "runs": [
@@ -3659,6 +3663,22 @@
       "verdict": "поправки",
       "costUsd": 1.54,
       "date": "2026-12-17"
+    },
+    {
+      "pr": 687,
+      "sha": "bff6d375980a4732389af5bd9aaca75599973984",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.44,
+      "date": "2026-12-23"
+    },
+    {
+      "pr": 687,
+      "sha": "bff6d375980a4732389af5bd9aaca75599973984",
+      "agent": "ai-djiyata",
+      "verdict": "поправки",
+      "costUsd": 1.82,
+      "date": "2026-12-23"
     }
   ]
 }
