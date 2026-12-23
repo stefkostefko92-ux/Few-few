@@ -1,0 +1,53 @@
+<%#
+  Една интеграция: състоянието ѝ с думи, един главен бутон „Провери“ и ключовете, прибрани, щом всичко работи.
+-%>
+<%
+  const def = item.definition;
+  const errs = errorsFor === item.code ? integrationErrors : {};
+  const fieldId = (name) => 'i-' + item.code + '-' + name;
+  const failed = item.unreadable || (item.lastCheckAt && !item.lastCheckOk);
+  const state = failed ? 'error' : item.source === 'none' ? 'off' : item.lastCheckAt ? 'connected' : 'unchecked';
+  const tone = { error: ' tag-revoked', off: '', connected: ' tag-active', unchecked: ' tag-pending' }[state];
+  const open = state === 'off' || failed || Object.keys(errs).length > 0;
+-%>
+<section class="panel stack integration" id="<%= item.code %>" aria-labelledby="h-<%= item.code %>">
+  <div class="ht"><h3 id="h-<%= item.code %>"><%= def.label[lang] %></h3><%- tipText(def.label[lang], def.help[lang]) %></div>
+  <p class="int-state"><span class="tag<%= tone %>"><%= t('admin.panel.int.' + state) %></span>
+    <span class="hint"><%= t('admin.integration.source.' + item.source) %><% if (item.lastCheckAt) { %> · <%= bgDateTime(item.lastCheckAt) %><% } %></span></p>
+  <% if (item.unreadable) { %><p class="callout" role="alert"><%= t('admin.integration.unreadable') %></p><% } %>
+  <% if (item.lastCheckAt && !item.lastCheckOk && item.lastCheckError) { %>
+    <p class="error" role="alert"><%= tOr('admin.integration.checkErrors.' + item.lastCheckError, item.lastCheckError) %></p>
+  <% } %>
+  <% if (Object.keys(errs).length) { %>
+    <div class="error-box" role="alert"><ul><% Object.entries(errs).forEach(([name, code]) => { const f = def.fields.find((x) => x.name === name); %><li><a href="#<%= fieldId(name) %>"><%= f ? f.label[lang] : name %></a>: <%= tOr('admin.integration.errors.' + code, t('auth.errors.invalid')) %></li><% }) %></ul></div>
+  <% } %>
+  <form method="post" action="/admin/integratsii/<%= item.code %>/proverka">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button type="submit"<%- item.source === 'none' ? ' class="button-secondary"' : '' %>><%= item.code === 'smtp' ? t('admin.integration.checkSmtp', { email: masterEmail }) : item.code === 'peppol' ? t('admin.integration.checkPeppol') : t('admin.integration.checkRevolut') %></button>
+  </form>
+  <details class="dz dz-quiet"<%- open ? ' open' : '' %>>
+    <summary><%= t('admin.panel.keys') %></summary>
+    <form method="post" action="/admin/integratsii/<%= item.code %>" class="stack" autocomplete="off">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% def.fields.forEach((f) => { const value = item.values[f.name]; const invalid = errs[f.name] ? ' aria-invalid="true"' : ''; %>
+        <% if (f.kind === 'checkbox') { %>
+          <div class="tf tf-check"><label class="check"><input type="checkbox" id="<%= fieldId(f.name) %>" name="<%= f.name %>"<%= value ? ' checked' : '' %>> <%= f.label[lang] %><% if (f.help) { %><span class="hint"><%= f.help[lang] %></span><% } %></label><%- tip('admin.integration.fields.' + item.code + '.' + f.name, { name: f.label[lang] }) %></div>
+        <% } else if (f.kind === 'select') { %>
+          <div class="tf"><label><%= f.label[lang] %><select id="<%= fieldId(f.name) %>" name="<%= f.name %>"<%- invalid %>><% f.options.forEach((o) => { %><option value="<%= o %>"<%= value === o ? ' selected' : '' %>><%= t('admin.integration.options.' + o) %></option><% }) %></select></label><%- tip('admin.integration.fields.' + item.code + '.' + f.name, { name: f.label[lang] }) %></div>
+        <% } else if (f.kind === 'secret') { const hint = item.hints[f.name]; %>
+          <div class="tf"><label><%= f.label[lang] %>
+            <input type="password" id="<%= fieldId(f.name) %>" name="<%= f.name %>" class="mono" autocomplete="new-password" spellcheck="false"<%- invalid %> aria-describedby="<%= fieldId(f.name) %>-h">
+            <span class="hint" id="<%= fieldId(f.name) %>-h"><%= hint ? t('admin.integration.secretSet', { hint }) : t('admin.integration.secretEmpty') %><% if (f.help) { %> <%= f.help[lang] %><% } %></span>
+          </label><%- tip('admin.integration.fields.' + item.code + '.' + f.name, { name: f.label[lang] }) %></div>
+          <% if (hint) { %><div class="tf tf-check"><label class="check"><input type="checkbox" name="clear_<%= f.name %>"> <%= t('admin.integration.clearSecret') %></label><%- tip('admin.integration.clearSecret') %></div><% } %>
+        <% } else { %>
+          <div class="tf"><label><%= f.label[lang] %><input id="<%= fieldId(f.name) %>" name="<%= f.name %>" value="<%= value ?? '' %>"<%- f.kind === 'number' ? ' inputmode="numeric"' : '' %><% if (f.placeholder) { %> placeholder="<%= f.placeholder %>"<% } %> spellcheck="false"<%- invalid %>><% if (f.help) { %><span class="hint"><%= f.help[lang] %></span><% } %></label><%- tip('admin.integration.fields.' + item.code + '.' + f.name, { name: f.label[lang] }) %></div>
+        <% } %>
+      <% }) %>
+      <% if (item.code === 'revolut') { %>
+        <p class="hint"><%= t('admin.integration.webhookUrl') %> <code class="mono"><%= webhookUrl %></code></p>
+      <% } %>
+      <div><button type="submit" class="button-secondary"><%= t('admin.save') %></button></div>
+    </form>
+  </details>
+</section>

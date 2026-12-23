@@ -48,7 +48,6 @@ export const ADMIN_RESOURCES: AdminResource[] = [
     search: ['email', 'name'],
     hidden: ['passwordHash', 'totpSecretEnc'],
     orderBy: { createdAt: 'desc' },
-    editor: 'user',
   },
   {
     model: 'Session',
@@ -116,7 +115,7 @@ export const ADMIN_RESOURCES: AdminResource[] = [
     model: 'VerificationRejection',
     slug: 'verification-rejections',
     group: 'accounts',
-    label: { bg: 'Откази по ЕИК', en: 'Refusals by UIC' },
+    label: { bg: 'Откази по ЕИК', en: 'Refusals by EIK' },
     columns: ['eik', 'reason', 'rejectedAt'],
     search: ['eik'],
     hidden: [],
@@ -265,7 +264,8 @@ export const ADMIN_RESOURCES: AdminResource[] = [
       'revokedAt',
     ],
     search: ['organizationId'],
-    hidden: ['tokenHash'],
+    // Имейлът на поканения се крие, както в другите покани — вижда се в картата на фирмата.
+    hidden: ['tokenHash', 'email'],
     orderBy: { createdAt: 'desc' },
   },
   {

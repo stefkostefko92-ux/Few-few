@@ -1,3 +1,5 @@
+export { isIsoDate } from '../time.js';
+
 /**
  * Графикът на повтарящите се фактури (SPEC 51) — само дати „ГГГГ-ММ-ДД“, без часови зони. Денят от
  * месеца е котва: 31-во число пада на последния ден на по-късия месец и се връща към 31 след него.
@@ -37,6 +39,18 @@ export function nextAfter(
   let next = advance(iso, frequency, anchorDay);
   while (next <= today) next = advance(next, frequency, anchorDay);
   return next;
+}
+
+/** Датите от графика от `iso` включително до `until` (без нея) — периодите, прескочени при продължаване. */
+export function runsBetween(
+  iso: string,
+  frequency: Frequency,
+  anchorDay: number,
+  until: string,
+): string[] {
+  const runs: string[] = [];
+  for (let run = iso; run < until; run = advance(run, frequency, anchorDay)) runs.push(run);
+  return runs;
 }
 
 /** Ключът на периода — с него Document(recurringId, recurringPeriod) е уникален. */
@@ -90,6 +104,17 @@ export function periodLabel(iso: string, frequency: Frequency, lang: 'bg' | 'en'
   return String(y);
 }
 
+/** Името на период по ключа му (`periodKey`); null — не е ключ. */
+export function periodKeyLabel(key: string, lang: 'bg' | 'en'): string | null {
+  const month = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(key);
+  if (month) return periodLabel(`${key}-01`, 'MONTHLY', lang);
+  const quarter = /^(\d{4})-Q([1-4])$/.exec(key);
+  if (quarter) {
+    return periodLabel(`${quarter[1]}-${pad(Number(quarter[2]) * 3)}-01`, 'QUARTERLY', lang);
+  }
+  return /^\d{4}$/.test(key) ? key : null;
+}
+
 /** `{период}` / `{period}` в текста → името на периода. Други скоби остават. */
 export function fillPeriod(text: string, label: string): string {
   return text.replace(/\{(период|period)\}/g, label);
@@ -100,11 +125,4 @@ export function addDays(iso: string, days: number): string {
   const date = new Date(`${iso}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
-}
-
-/** Точна дата „ГГГГ-ММ-ДД“ — V8 приема „2026-02-30“ и я прехвърля в март; тук не. */
-export function isIsoDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }

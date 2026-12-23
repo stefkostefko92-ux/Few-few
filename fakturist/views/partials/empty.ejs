@@ -1,0 +1,10 @@
+<%# Празен списък със следваща стъпка: text, detail (по избор), next { href, label } (по избор), iconName (по избор). -%>
+<div class="empty">
+<% if (locals.iconName) { %>  <span class="empty-ico" aria-hidden="true"><%- icon(iconName) %></span>
+<% } -%>
+  <p class="empty-text"><%= text %></p>
+<% if (locals.detail) { %>  <p class="muted"><%= detail %></p>
+<% } -%>
+<% if (locals.next) { %>  <p><a class="button" href="<%= next.href %>"><%= next.label %></a></p>
+<% } -%>
+</div>

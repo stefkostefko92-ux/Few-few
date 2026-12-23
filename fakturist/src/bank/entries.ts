@@ -7,6 +7,14 @@ export interface BankEntry {
   counterpartyIban?: string | undefined;
   remittance: string;
   bankRef?: string | undefined;
+  /** Референцията, с която се смята ключът на реда, когато е различна от `bankRef` (виж camt.ts). */
+  keyRef?: string | undefined;
+}
+
+export interface BankReadResult {
+  entries: BankEntry[];
+  /** Редове с нечетима сума, дата или посока — показват се, не изчезват тихо. */
+  skipped: number;
 }
 
 export class BankFormatError extends Error {

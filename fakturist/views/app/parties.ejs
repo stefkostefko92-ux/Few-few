@@ -1,19 +1,15 @@
 <%- include('../partials/app-head', { title: t('app.catalog.parties') }) %>
-<p><a href="/app/o/<%= org.id %>">← <%= org.legalName %></a></p>
-<div class="head-row">
-  <h1><%= t('app.catalog.parties') %></h1>
-  <a class="button" href="/app/o/<%= org.id %>/kontragenti/nov"><%= t('app.catalog.newParty') %></a>
-</div>
+<%- include('../partials/page-head', { back: { href: '/app/o/' + org.id, label: org.legalName }, key: 'app.catalog.parties', actions: [{ href: '/app/o/' + org.id + '/kontragenti/nov', label: t('app.catalog.newParty') }] }) %>
 <% if (saved) { %><p class="ok" role="status"><%= t('app.catalog.saved.' + saved) %></p><% } %>
 <form method="get" class="search-row" role="search">
-  <label><span class="sr-only"><%= t('app.catalog.search') %></span><input type="search" name="q" value="<%= q %>" placeholder="<%= t('app.catalog.searchParties') %>"></label>
+  <div class="tf tf-inline"><label><span class="sr-only"><%= t('app.catalog.search') %></span><input type="search" name="q" value="<%= q %>" placeholder="<%= t('app.catalog.searchParties') %>"></label><%- tip('app.catalog.search') %></div>
   <% if (archived) { %><input type="hidden" name="arhiv" value="1"><% } %>
   <button type="submit" class="button-secondary"><%= t('app.catalog.search') %></button>
 </form>
 <p><a href="/app/o/<%= org.id %>/kontragenti<%= archived ? '' : '?arhiv=1' %>"><%= archived ? t('app.catalog.showActive') : t('app.catalog.showArchived') %></a></p>
-<% if (parties.length === 0) { %><p class="muted"><%= t('app.catalog.noneParties') %></p><% } else { %>
+<% if (parties.length === 0) { %><%- include('../partials/empty', { text: t('app.catalog.noneParties'), iconName: 'parties', next: q || archived ? { href: '/app/o/' + org.id + '/kontragenti', label: t('app.catalog.showActive') } : { href: '/app/o/' + org.id + '/kontragenti/nov', label: t('app.catalog.newParty') } }) %><% } else { %>
 <div class="table-wrap"><table class="stack-table">
-  <thead><tr><th scope="col"><%= t('app.catalog.name') %></th><th scope="col"><%= t('auth.eik') %></th><th scope="col"><%= t('app.catalog.vat') %></th><th scope="col"><%= t('app.catalog.city') %></th><th scope="col"><span class="sr-only"><%= t('app.catalog.actions') %></span></th></tr></thead>
+  <thead><tr><th scope="col" aria-label="<%= t('app.catalog.name') %>"><%= t('app.catalog.name') %><%- tip('app.catalog.name') %></th><th scope="col" aria-label="<%= t('auth.eik') %>"><%= t('auth.eik') %><%- tip('auth.eik') %></th><th scope="col" aria-label="<%= t('app.catalog.vat') %>"><%= t('app.catalog.vat') %><%- tip('app.catalog.vat') %></th><th scope="col" aria-label="<%= t('app.catalog.city') %>"><%= t('app.catalog.city') %><%- tip('app.catalog.city') %></th><th scope="col"><span class="sr-only"><%= t('app.catalog.actions') %></span></th></tr></thead>
   <tbody>
   <% parties.forEach((p) => { %>
     <tr>

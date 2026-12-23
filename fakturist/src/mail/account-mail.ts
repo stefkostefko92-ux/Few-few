@@ -4,22 +4,36 @@ import { prisma } from '../db.js';
 import { BRAND } from '../brand.js';
 import { decryptUserToken } from '../auth/keys.js';
 import { accountMail, lockedMail, type AccountMailKind } from './account-templates.js';
+import type { Factor } from '../auth/lockout.js';
 import type { MailMessage } from './mailer.js';
 import { mailSignature } from './locale.js';
 
 const Payload = z.object({ tokenId: z.string().min(1), tokenEnc: z.string().min(1) });
 
-const LockedPayload = z.object({ until: z.string().datetime() });
+const LockedPayload = z.object({
+  until: z.string().datetime(),
+  // Писмата, записани преди отделния брояч на кода, са без поле — те са за паролата.
+  factor: z.enum(['password', 'code']).default('password'),
+});
 
 /** Писмото „профилът е заключен временно“ (SPEC 46) — без връзка, само предупреждение. */
-export async function queueLockedMail(userId: string, toEmail: string, until: Date): Promise<void> {
+export async function queueLockedMail(
+  userId: string,
+  toEmail: string,
+  until: Date,
+  factor: Factor = 'password',
+): Promise<void> {
   await prisma.notification.create({
-    data: { kind: 'account.locked', toEmail, payload: { userId, until: until.toISOString() } },
+    data: {
+      kind: 'account.locked',
+      toEmail,
+      payload: { userId, until: until.toISOString(), factor },
+    },
   });
 }
 
 export async function composeLockedMail(toEmail: string, payload: unknown): Promise<MailMessage> {
-  const { until } = LockedPayload.parse(payload);
+  const { until, factor } = LockedPayload.parse(payload);
   const user = await prisma.user.findUnique({
     where: { email: toEmail },
     select: { name: true, locale: true },
@@ -33,6 +47,7 @@ export async function composeLockedMail(toEmail: string, payload: unknown): Prom
   const signature = await mailSignature(locale);
   const mail = lockedMail({
     locale,
+    factor,
     name: user?.name ?? '',
     until: time,
     link: `${config().PUBLIC_BASE_URL}/zabravena-parola${locale === 'en' ? '?lang=en' : ''}`,

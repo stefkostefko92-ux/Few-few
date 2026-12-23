@@ -1,5 +1,13 @@
-import { at, child, children, textAt, type XmlNode } from '../xml/parse.js';
-import { compact, isoDate, NotAnInvoice, num, numAt, type ReadResult } from './read-common.js';
+import { at, child, children, textAt, trueAt, type XmlNode } from '../xml/parse.js';
+import {
+  compact,
+  isoDate,
+  NotAnInvoice,
+  num,
+  numAt,
+  unitPrice,
+  type ReadResult,
+} from './read-common.js';
 
 /**
  * UN/CEFACT CII D16B (CrossIndustryInvoice, EN 16931 и Peppol) → входът по модела на EN 16931.
@@ -45,7 +53,7 @@ function party(node: XmlNode | undefined) {
 function allowanceCharge(node: XmlNode, withVat: boolean) {
   const tax = child(node, 'CategoryTradeTax');
   return compact({
-    isCharge: textAt(node, 'ChargeIndicator/Indicator') === 'true',
+    isCharge: trueAt(node, 'ChargeIndicator/Indicator'),
     amount: numAt(node, 'ActualAmount'),
     baseAmount: numAt(node, 'BasisAmount'),
     percent: numAt(node, 'CalculationPercent'),
@@ -79,8 +87,10 @@ function line(node: XmlNode) {
     note: textAt(doc, 'IncludedNote/Content'),
     quantity: num(quantity?.text),
     unitCode: quantity?.attrs['unitCode'],
-    netPrice: numAt(agreement, 'NetPriceProductTradePrice/ChargeAmount'),
-    priceBaseQuantity: numAt(agreement, 'NetPriceProductTradePrice/BasisQuantity'),
+    ...unitPrice(
+      numAt(agreement, 'NetPriceProductTradePrice/ChargeAmount'),
+      numAt(agreement, 'NetPriceProductTradePrice/BasisQuantity'),
+    ),
     name: textAt(product, 'Name'),
     description: textAt(product, 'Description'),
     sellerItemId: textAt(product, 'SellerAssignedID'),
@@ -134,12 +144,14 @@ export function readCii(root: XmlNode): ReadResult {
       .map((n) => textAt(n, 'Content'))
       .filter((n): n is string => Boolean(n)),
     invoicingPeriod: period(child(settlement, 'BillingSpecifiedPeriod')),
-    precedingInvoices: children(settlement, 'InvoiceReferencedDocument').map((ref) =>
-      compact({
-        number: textAt(ref, 'IssuerAssignedID'),
-        issueDate: date(ref, 'FormattedIssueDateTime'),
-      }),
-    ),
+    precedingInvoices: children(settlement, 'InvoiceReferencedDocument')
+      .map((ref) =>
+        compact({
+          number: textAt(ref, 'IssuerAssignedID'),
+          issueDate: date(ref, 'FormattedIssueDateTime'),
+        }),
+      )
+      .filter((ref) => ref !== undefined),
     seller: party(child(agreement, 'SellerTradeParty')) ?? {},
     buyer: party(child(agreement, 'BuyerTradeParty')) ?? {},
     delivery: delivery

@@ -1,63 +1,79 @@
-<%- include('../partials/app-head', { title: t('admin.title') }) %>
-<h1><%= t('admin.title') %></h1>
+<%- include('../partials/app-head', { title: t('admin.dashboard') }) %>
+<%- include('../partials/page-head', { key: 'admin.dashboard', title: t('admin.dashboard'), lead: t('admin.panel.dashboardLead') }) %>
 <%- include('_nav') %>
-<% if (verificationsWaiting > 0) { %><p class="callout" role="status"><%= t('admin.verification.waitingCount', { count: verificationsWaiting }) %> <a href="/admin/proverki"><%= t('admin.open') %></a></p><% } %>
-<% if (staleTransfers > 0) { %><p class="callout" role="status"><%= t('admin.staleTransfers', { count: staleTransfers }) %> <a href="/admin/r/payments"><%= t('admin.open') %></a></p><% } %>
-<section class="sum vault" aria-label="<%= t('admin.kpi.revenue') %>">
-  <canvas class="ribbon" aria-hidden="true"></canvas>
-  <div class="sum-in">
-    <div>
-      <p class="lab"><%= t('admin.kpi.revenue') %></p>
-      <p class="nominal"><%= revenue %></p>
-    </div>
-    <div>
-      <p class="lab"><%= t('admin.kpi.issued') %></p>
-      <p class="fig"><%= issuedThisMonth %></p>
-    </div>
-    <div>
-      <p class="lab"><%= t('admin.kpi.companies') %> · <%= t('admin.kpi.firms') %></p>
-      <p class="fig"><%= companies %> · <%= firms %></p>
-    </div>
-  </div>
-  <canvas class="ribbon" aria-hidden="true"></canvas>
-</section>
-<% if (review.total > 0) { %>
-<section aria-labelledby="h-review">
-  <h2 id="h-review"><%= t('admin.ownership.reviewTitle') %> <span class="tag tag-pending"><%= review.total %></span></h2>
-  <p class="muted"><%= t('admin.ownership.reviewHelp') %></p>
-  <div class="table-wrap"><table class="stack-table">
-    <thead><tr><th scope="col"><%= t('auth.legalName') %></th><th scope="col"><%= t('auth.eik') %></th><th scope="col"><%= t('admin.ownership.firm') %></th><th scope="col"><%= t('admin.ownership.acceptedAt') %></th></tr></thead>
-    <tbody>
-    <% review.items.forEach((item) => { %>
-      <tr>
-        <td data-label="<%= t('auth.legalName') %>"><a href="/admin/r/organizations/<%= item.organizationId %>"><%= item.legalName %></a></td>
-        <td class="mono" data-label="<%= t('auth.eik') %>"><%= item.eik || '—' %></td>
-        <td data-label="<%= t('admin.ownership.firm') %>"><%= item.firmName %></td>
-        <td class="mono" data-label="<%= t('admin.ownership.acceptedAt') %>"><%= item.acceptedAt.toISOString().slice(0, 16).replace('T', ' ') %></td>
-      </tr>
-    <% }) %>
-    </tbody>
-  </table></div>
-</section>
-<% } %>
-<% ['accounts', 'documents', 'billing', 'platform'].forEach((group) => { %>
-<section>
-  <h2><%= t('admin.groups.' + group) %></h2>
-  <ul class="tiles">
-    <% counts.filter((c) => c.resource.group === group).forEach((c) => { %>
-      <li><a href="/admin/r/<%= c.resource.slug %>"><span><%= c.resource.label[lang] %></span><span class="mono"><%= c.count %></span></a></li>
-    <% }) %>
+<%
+  const dmy = (ymd) => ymd.split('-').reverse().join('.');
+  const rec = (slug, id) => '/admin/r/' + slug + '/' + encodeURIComponent(id);
+  const rows = [
+    { key: 'admin.panel.qVerifications', count: queue.verifications.count, href: '/admin/proverki', tone: queue.verifications.items.some((v) => v.overdue) ? 'late' : '',
+      note: queue.verifications.due ? t('admin.panel.oldestDue', { date: dmy(queue.verifications.due) }) : '',
+      items: queue.verifications.items.map((v) => ({ href: '/admin/proverki/' + v.id, text: v.organization.legalName, meta: t(v.overdue ? 'admin.panel.lateSince' : 'admin.panel.dueBy', { date: dmy(v.due) }), late: v.overdue })) },
+    { key: 'admin.panel.qTransfers', count: queue.transfers.count, href: '/admin/r/payments', tone: queue.transfers.stale ? 'late' : '',
+      note: queue.transfers.stale ? t('admin.staleTransfers', { count: queue.transfers.stale }) : '',
+      items: queue.transfers.items.map((p) => ({ href: rec('payments', p.id), text: p.organization.legalName + ' · ' + money(p.amountCents, p.currency), meta: (p.reference || '') + ' · ' + bgDate(p.createdAt) })) },
+    { key: 'admin.panel.qOwners', count: queue.owners.total, href: queue.owners.items.length ? rec('organizations', queue.owners.items[0].organizationId) : '/admin/r/organizations', tone: '',
+      note: t('admin.ownership.reviewTitle'),
+      items: queue.owners.items.map((o) => ({ href: rec('organizations', o.organizationId), text: o.legalName, meta: (o.firmName && o.firmName !== '—' ? o.firmName + ' · ' : '') + bgDate(o.acceptedAt) })) },
+    { key: 'admin.panel.qMandates', count: queue.mandates.count, href: '/admin/r/mandates', tone: '',
+      items: queue.mandates.items.map((m) => ({ href: rec('mandates', m.id), text: m.client.legalName, meta: m.firm.legalName + ' · ' + bgDate(m.createdAt) })) },
+    { key: 'admin.panel.qReviews', count: queue.reviews.count, href: '/admin/r/payments', tone: 'late',
+      items: queue.reviews.items.map((p) => ({ href: rec('payments', p.id), text: p.organization.legalName, meta: p.reference || '' })) },
+    { key: 'admin.panel.qMails', count: queue.mails.count, href: '/admin/r/notifications', tone: 'late',
+      items: queue.mails.items.map((n) => ({ href: rec('notifications', n.id), text: n.kind, meta: bgDateTime(n.createdAt) })) },
+    { key: 'admin.panel.qIntegrations', count: queue.integrations.count, href: '/admin/nastroyki#integrations', tone: 'late',
+      items: queue.integrations.items.map((i) => ({ href: '/admin/nastroyki#' + i.code, text: i.code, meta: i.lastCheckAt ? bgDateTime(i.lastCheckAt) : '' })) },
+  ];
+  const waiting = rows.filter((r) => r.count > 0);
+-%>
+<section class="queue" aria-labelledby="h-queue">
+  <div class="ht"><h2 id="h-queue"><%= t('admin.panel.waiting') %></h2><%- tip('admin.panel.waiting') %></div>
+<% if (waiting.length === 0) { -%>
+  <%- include('../partials/empty', { text: t('admin.panel.nothing'), detail: t('admin.panel.nothingDetail'), iconName: 'shieldCheck' }) %>
+<% } else { -%>
+  <ul class="q-list">
+<% waiting.forEach((row) => { row.title = t(row.key); -%>
+    <%- include('_queue', { row }) %>
+<% }) -%>
   </ul>
+<% } -%>
 </section>
-<% }) %>
-<section>
-  <h2><%= t('admin.recent') %></h2>
-  <div class="table-wrap"><table>
+
+<section aria-labelledby="h-numbers">
+  <div class="ht"><h2 id="h-numbers"><%= t('admin.panel.numbers') %></h2><%- tip('admin.panel.numbers') %></div>
+  <div class="sum vault">
+    <canvas class="ribbon" aria-hidden="true"></canvas>
+    <dl class="sum-in">
+      <div><dt class="lab"><%= t('admin.kpi.revenue') %><%- tip('admin.kpi.revenue') %></dt><dd class="nominal"><%= revenue %></dd></div>
+      <div><dt class="lab"><%= t('admin.kpi.issued') %><%- tip('admin.kpi.issued') %></dt><dd class="fig"><%= issuedThisMonth %></dd></div>
+      <div><dt class="lab"><%= t('admin.kpi.companies') %><%- tip('admin.kpi.companies') %></dt><dd class="fig"><%= companies %></dd></div>
+      <div><dt class="lab"><%= t('admin.kpi.firms') %><%- tip('admin.kpi.firms') %></dt><dd class="fig"><%= firms %></dd></div>
+    </dl>
+    <canvas class="ribbon" aria-hidden="true"></canvas>
+  </div>
+</section>
+
+<section aria-labelledby="h-recent">
+  <div class="ht"><h2 id="h-recent"><%= t('admin.recent') %></h2><%- tip('admin.recent') %></div>
+  <div class="table-wrap"><table class="recent">
     <tbody>
     <% recent.forEach((e) => { %>
-      <tr><td class="mono muted"><%= e.at.toISOString().replace('T', ' ').slice(0, 19) %></td><td class="mono"><%= e.action %></td><td class="mono muted"><%= e.targetType || '' %> <%= e.targetId || '' %></td></tr>
+      <tr><td class="mono muted"><%= bgDateTime(e.at) %></td><td title="<%= e.action %>"><%= tOr('audit.actions.' + e.action, e.action) %></td><td class="muted"><%= e.targetType ? tOr('audit.targets.' + e.targetType, e.targetType) : '' %> <span class="mono"><%= (e.targetId || '').slice(-8) %></span></td></tr>
     <% }) %>
     </tbody>
   </table></div>
 </section>
+
+<details class="registry">
+  <summary><%= t('admin.panel.registry', { count: counts.length }) %></summary>
+<% ['accounts', 'documents', 'billing', 'platform'].forEach((group) => { %>
+  <section>
+    <div class="ht"><h2><%= t('admin.groups.' + group) %></h2><%- tip('admin.groups.' + group) %></div>
+    <ul class="tiles">
+      <% counts.filter((c) => c.resource.group === group).forEach((c) => { %>
+        <li><a href="/admin/r/<%= c.resource.slug %>"><span><%= c.resource.label[lang] %></span><span class="mono"><%= c.count %></span></a></li>
+      <% }) %>
+    </ul>
+  </section>
+<% }) %>
+</details>
 <%- include('../partials/app-foot') %>

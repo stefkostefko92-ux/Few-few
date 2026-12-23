@@ -2,7 +2,7 @@ import { calculate, type VatBreakdown } from '../einvoice/calculate.js';
 import { toCents } from '../einvoice/decimal.js';
 import { InvoiceInputSchema, type InvoiceInput } from '../einvoice/model.js';
 import { sofiaToday } from '../time.js';
-import { encodeCp1251 } from './cp1251.js';
+import { encodeCp1251, fitsCp1251 } from './cp1251.js';
 import {
   amountCells,
   AMOUNT_WIDTH,
@@ -13,6 +13,7 @@ import {
   DOCUMENT_KIND,
   EU_SERVICES_ART_21_2,
   exemptionReasonFor,
+  outsideEu,
   PLACE_ABROAD_ART_69_2,
   text,
   ZERO_RATE_SPECIAL,
@@ -71,6 +72,8 @@ export interface JournalResult {
   records: number;
   totals: Record<AmountField, bigint>;
   manual: Array<{ number: string; reason: ManualReason }>;
+  /** Записите със знак извън windows-1251 — във файла той е „?“. */
+  unreadable: string[];
 }
 
 /**
@@ -124,8 +127,15 @@ function amounts(
     } else if (group.category === 'K') {
       put('02-15', base);
     } else if (group.category === 'G') {
-      // Износът е по чл. 28 — в глава трета от ЗДДС.
-      put('02-14', base);
+      if (PLACE_ABROAD_ART_69_2.test(reason)) {
+        // Услуга с място извън страната. Получател от България или ЕС обикновено е друг случай (20 % или
+        // чл. 21, ал. 2) — за ръчно, не наслуки.
+        if (!outsideEu(buyerCountry)) return { manual: 'category' };
+        put('02-18', base);
+      } else {
+        // Износът е по чл. 28 — в глава трета от ЗДДС.
+        put('02-14', base);
+      }
     } else if (group.category === 'Z') {
       // Нулевата ставка по чл. 140, 146, ал. 1 и 173 има свое поле; другата по глава трета — 02-14.
       put(ZERO_RATE_SPECIAL.test(reason) ? '02-16' : '02-14', base);
@@ -167,8 +177,9 @@ function amounts(
 }
 
 /**
- * Записите за периода `ггггмм`: издадените в него (анулиран в същия период — без стойности) и
- * анулираните в него документи от по-ранен период (същите стойности с обратен знак). Кредитното
+ * Записите за периода `ггггмм`: издадените в него (анулиран до края му — без стойности) и
+ * анулираните в него документи от по-ранен период (същите стойности с обратен знак). Документ с по-късна
+ * дата на издаване, анулиран преди нея, още не е вписван — няма какво да се обръща. Кредитното
  * известие намалява основата — стойностите му са с минус (сборовете на дневника са сборовете на
  * справка-декларацията; приложението иска еднакъв знак в един запис).
  */
@@ -178,10 +189,11 @@ export function salesJournal(input: {
   documents: readonly JournalDocument[];
 }): JournalResult {
   const { vatNumber, period } = input;
-  const inPeriod = (date: Date) => sofiaToday(date).slice(0, 7).replace('-', '') === period;
+  const cancelMonth = (date: Date) => sofiaToday(date).slice(0, 7).replace('-', '');
   const issueDay = (date: Date) => date.toISOString().slice(0, 7).replace('-', '');
   const lines: string[] = [];
   const manual: JournalResult['manual'] = [];
+  const unreadable: string[] = [];
   const totals = Object.fromEntries(AMOUNT_FIELDS.map((f) => [f, 0n])) as Record<
     AmountField,
     bigint
@@ -190,10 +202,14 @@ export function salesJournal(input: {
   type Row = { doc: JournalDocument; mode: 'normal' | 'blank' | 'reverse' };
   const rows = input.documents
     .flatMap((doc): Row[] => {
-      const issued = issueDay(doc.issueDate) === period;
-      const cancelledHere = doc.cancelledAt !== null && inPeriod(doc.cancelledAt);
-      if (issued) return [{ doc, mode: cancelledHere ? 'blank' : 'normal' }];
-      if (cancelledHere && doc.status === 'CANCELLED') return [{ doc, mode: 'reverse' }];
+      const issued = issueDay(doc.issueDate);
+      const cancelled = doc.cancelledAt ? cancelMonth(doc.cancelledAt) : null;
+      if (issued === period) {
+        return [{ doc, mode: cancelled !== null && cancelled <= period ? 'blank' : 'normal' }];
+      }
+      if (cancelled === period && issued < period && doc.status === 'CANCELLED') {
+        return [{ doc, mode: 'reverse' }];
+      }
       return [];
     })
     .sort(
@@ -255,6 +271,7 @@ export function salesJournal(input: {
     // Дължината — по знаци (= байтовете в cp1251), не по UTF-16 единици.
     const size = [...record].length;
     if (size !== RECORD_LENGTH) throw new Error(`Запис с дължина ${size}`);
+    if (!fitsCp1251(record)) unreadable.push(number);
     lines.push(record);
   }
   return {
@@ -262,5 +279,6 @@ export function salesJournal(input: {
     records: lines.length,
     totals,
     manual,
+    unreadable,
   };
 }
