@@ -127,3 +127,13 @@ test("картата не заповядва „пусни ги“ на аген
   assert.match(cardFor("pravniyat-razbirach"), /нямаш Bash — поискай изхода им/);
   assert.match(cardFor("kasadjiyata"), /пусни ги, преди да съдиш/);
 });
+
+// Тестовите задачи на екип са точно пет; случаи, отстъпили мястото си на нов агент, живеят тук.
+test("рутинг: достъпността остава при Правния, таблото GEAT — при GEAT, не при Асансьорчика", () => {
+  assert.equal(route("одит на достъпността по eaa и wcag").agent, "pravniyat-razbirach");
+  for (const task of ["асансьорът с таблото GEAT спря", "какъв параметър се слага на таблата GEAT в асансьора"]) {
+    const r = route(task);
+    assert.equal(r.agent, "geat", task);
+    assert.equal(r.agentTie, false, task);
+  }
+});
