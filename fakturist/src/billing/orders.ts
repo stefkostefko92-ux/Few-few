@@ -110,14 +110,22 @@ export async function activatePayment(input: {
   paidAt: Date;
   confirmedById?: string | null;
   expectedAmountCents?: number;
+  now?: Date;
 }): Promise<{ activated: boolean; invoiceId: string | null }> {
   const supplierOrgId = await setting('billing.supplierOrgId');
   if (!supplierOrgId) throw new BillingError('noSupplier');
   const settings = await issueSettings();
   return prisma.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<Array<{ id: string }>>`
-      SELECT "id" FROM "Payment" WHERE "id" = ${input.paymentId} FOR UPDATE`;
-    if (rows.length !== 1) throw new BillingError('notFound');
+    // Първо фирмата, после плащането (редът на createOrder): две нейни поръчки, платени едновременно, минават
+    // една след друга, вместо втората да падне на „един активен абонамент“.
+    const target = await tx.payment.findUnique({
+      where: { id: input.paymentId },
+      select: { organizationId: true },
+    });
+    if (!target) throw new BillingError('notFound');
+    await tx.$queryRaw`
+      SELECT "id" FROM "Organization" WHERE "id" = ${target.organizationId} FOR NO KEY UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${input.paymentId} FOR UPDATE`;
     const payment = await tx.payment.findUniqueOrThrow({ where: { id: input.paymentId } });
     if (payment.status !== 'PENDING' && payment.status !== 'CANCELLED') {
       return { activated: false, invoiceId: null };
@@ -181,6 +189,7 @@ export async function activatePayment(input: {
       planCode: plan.code,
       interval,
       paidAt: input.paidAt,
+      now: input.now ?? new Date(),
     });
     await tx.subscription.updateMany({
       where: { organizationId: customer.id, status: 'ACTIVE' },

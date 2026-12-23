@@ -89,7 +89,7 @@ test('„Данни на фирмата“: отказът пази въведе
 test('грешка във вида на PDF не скрива „Данни на фирмата“ от собственика', async () => {
   const res = await http.post(owner, `/app/o/${orgId}/nastroyki/pdf`, { accent: 'не-цвят' });
   assert.equal(res.status, 400);
-  assert.match(await res.text(), /action="[^"]*\/nastroyki\/danni"/);
+  assert.match(await res.text(), /action="[^"]*\/nastroyki\/danni#danni"/);
 });
 
 test('контрагент: „UK“ и „ZZ“ не са държави по ISO 3166-1; GB минава', async () => {

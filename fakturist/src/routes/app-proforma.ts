@@ -90,6 +90,7 @@ export function appProformaRouter(): Router {
       proforma,
       canWrite: roleCan(access.role, 'documents.issue'),
       ok: code(req.query['ok']),
+      buyerNotSaved: req.query['kontragent'] === 'ne',
       err: code(req.query['err']),
     });
   });

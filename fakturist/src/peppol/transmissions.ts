@@ -90,6 +90,7 @@ export async function requeueFailed(
       nextAttemptAt: new Date(),
       lastError: null,
       sentAt: null,
+      failedAt: null,
       senderPartyId: participant.partyId,
       receiverPartyId: input.receiverPartyId,
       ...(keep ? {} : { providerDocumentId: randomUUID() }),
@@ -201,13 +202,16 @@ export async function applyTransmissionEvent(input: {
   });
   if (!row) return false;
   const message = input.message?.slice(0, 500) ?? null;
-  // Известията идват и в друг ред: „нов опит“ не връща окончателно състояние, а грешка след доставка важи
-  // само ако е по-нова от нея. Условието е в самия запис — две едновременни известия не се презаписват.
+  // Известията идват и в друг ред: „нов опит“ не връща окончателно състояние, а между доставка и грешка важи
+  // по-новото. Условието е в самия запис — две едновременни известия не се презаписват.
   const change: Prisma.PeppolTransmissionUpdateManyArgs =
     input.topic === 'InvoiceSent'
       ? {
-          where: { status: { not: 'SENT' } },
-          data: { status: 'SENT', sentAt: input.at, lastError: null },
+          where: {
+            status: { not: 'SENT' },
+            OR: [{ failedAt: null }, { failedAt: { lte: input.at } }],
+          },
+          data: { status: 'SENT', sentAt: input.at, failedAt: null, lastError: null },
         }
       : input.topic === 'InvoiceSentRetry'
         ? {
@@ -216,9 +220,18 @@ export async function applyTransmissionEvent(input: {
           }
         : {
             where: {
-              OR: [{ status: { not: 'SENT' } }, { sentAt: null }, { sentAt: { lte: input.at } }],
+              AND: [
+                {
+                  OR: [
+                    { status: { not: 'SENT' } },
+                    { sentAt: null },
+                    { sentAt: { lte: input.at } },
+                  ],
+                },
+                { OR: [{ failedAt: null }, { failedAt: { lte: input.at } }] },
+              ],
             },
-            data: { status: 'FAILED', lastError: message ?? GENERIC_ERROR },
+            data: { status: 'FAILED', failedAt: input.at, lastError: message ?? GENERIC_ERROR },
           };
   await prisma.$transaction(async (tx) => {
     const updated = await tx.peppolTransmission.updateMany({

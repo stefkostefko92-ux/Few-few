@@ -6,9 +6,19 @@ import type { Interval } from './billing-core.js';
 /**
  * Периодът на платена поръчка. Удължава се само ПЛАТЕН период на същия план (безплатният, вкл. 100-годишният
  * на кантората, не се удължава). Гледат се и изтеклите (`PAST_DUE`): банков превод, направен преди края, но
- * потвърден след него, продължава от стария край — платените дни не се губят (одит 2, №5).
+ * потвърден след него, продължава от стария край — платените дни не се губят (одит 2, №5). Потвърден толкова
+ * късно, че целият период вече е минал (ревю, 23.12.2026) — тръгва от потвърждението: клиентът е платил за него.
  */
 export async function nextPeriod(
+  tx: Prisma.TransactionClient,
+  input: { organizationId: string; planCode: string; interval: Interval; paidAt: Date; now: Date },
+): Promise<{ start: Date; end: Date }> {
+  const period = await paidPeriod(tx, input);
+  if (period.end > input.now) return period;
+  return { start: input.now, end: addPeriod(input.now, input.interval) };
+}
+
+async function paidPeriod(
   tx: Prisma.TransactionClient,
   input: { organizationId: string; planCode: string; interval: Interval; paidAt: Date },
 ): Promise<{ start: Date; end: Date }> {

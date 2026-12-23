@@ -28,7 +28,7 @@ import {
   mandateRef,
 } from './issue-parts.js';
 import { ID } from '../ids.js';
-import { deductAdvance } from './advance.js';
+import { checkAdvanceLines, deductAdvance } from './advance.js';
 import { assertIssuable, rejectFutureDate } from './issue-checks.js';
 import { precedingDocument, withPrecedingDates } from './preceding.js';
 import { nraBreakdown, recordNraEvent } from '../nra/queue.js';
@@ -125,6 +125,7 @@ export async function issueInTx(
   const effective = options.advanceNumber
     ? await deductAdvance(tx, org.id, request, options.advanceNumber, options.replaces?.documentId)
     : request;
+  await checkAdvanceLines(tx, org.id, effective, options.replaces?.documentId);
   const { seriesId: _series, ...rest } = effective;
   // „5“ и „0000000005“ са един и същ номер — в XML-а и във връзката отива десетразрядният.
   const precedingInvoices = await withPrecedingDates(

@@ -67,13 +67,14 @@ function addressOf(buyer: unknown, vatNumber: string | null) {
 
 /**
  * След издаване: получателят става контрагент, ако такъв още няма (същият ЕИК, или същото име без ЕИК).
- * Невалидни данни (напр. чуждестранен адрес без град) просто не се пазят — документът вече е издаден.
+ * Връща false, когато данните не стават за контрагент (напр. адрес без град) — документът вече е издаден и
+ * страницата му го казва, вместо отметката да остане тихо неизпълнена (одит 6, №30).
  */
 export async function saveBuyerAsParty(input: {
   organizationId: string;
   actorId: string;
   buyer: unknown;
-}): Promise<void> {
+}): Promise<boolean> {
   try {
     const parsed = PartyForm.safeParse({
       kind: 'CUSTOMER',
@@ -86,7 +87,7 @@ export async function saveBuyerAsParty(input: {
       postalCode: field(input.buyer, 'postalCode'),
       email: field(input.buyer, 'email'),
     });
-    if (!parsed.success) return;
+    if (!parsed.success) return false;
     const data = parsed.data;
     const existing = await prisma.party.findFirst({
       where: {
@@ -95,7 +96,7 @@ export async function saveBuyerAsParty(input: {
       },
       select: { id: true },
     });
-    if (existing) return;
+    if (existing) return true;
     await prisma.$transaction(async (tx) => {
       const party = await tx.party.create({
         data: {
@@ -121,7 +122,9 @@ export async function saveBuyerAsParty(input: {
         details: { fromDocument: true },
       });
     });
+    return true;
   } catch (error) {
     logger.warn({ err: errorMessage(error) }, 'получателят не се запази като контрагент');
+    return false;
   }
 }

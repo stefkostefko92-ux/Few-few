@@ -222,6 +222,8 @@ test('№4: закъсняло „нов опит“ не отменя греш�
   await hook('InvoiceSentError', tx.providerDocumentId, new Date(now));
   await hook('InvoiceSentRetry', tx.providerDocumentId, new Date(now - MINUTE));
   assert.equal((await row(tx.id)).status, 'FAILED');
+  await hook('InvoiceSent', tx.providerDocumentId, new Date(now - MINUTE));
+  assert.equal((await row(tx.id)).status, 'FAILED', 'по-старо „изпратено“ не отменя грешката');
   await hook('InvoiceSent', tx.providerDocumentId, new Date(now));
   assert.equal((await row(tx.id)).sentAt?.getTime(), now, 'часът на доставката е от известието');
   await hook('InvoiceSentError', tx.providerDocumentId, new Date(now - MINUTE));

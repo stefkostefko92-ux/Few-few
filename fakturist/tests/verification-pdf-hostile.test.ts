@@ -197,3 +197,65 @@ test('обикновените файлове минават: дописан, п
   const page = `1 0 obj<</Filter/DCTDecode>>stream\n${'x'.repeat(100_000)}\nendstream\nendobj\n`;
   assert.equal(await reason(L(`%PDF-1.4\n${page.repeat(100)}`)), 'ok', '10 MB');
 });
+
+test('паметта: малък файл, който се разгъва, не изяжда контейнера (512 MB за целия сървър)', async () => {
+  const { runPdfScan } = await import('../src/verification/pdf-runner.js');
+  const MB = 1024 * 1024;
+  const fill = (unit: string, size: number) => unit.repeat(Math.floor(size / unit.length));
+  const objects = (unit: string) => {
+    const data = deflateSync(L(fill(unit, 8 * MB - 10)));
+    const one = (n: number) =>
+      Buffer.concat([
+        L(
+          `${n} 0 obj<</Type/ObjStm/N 1/First 4/Filter/FlateDecode/Length ${data.length}>>stream\n`,
+        ),
+        data,
+        L('\nendstream endobj\n'),
+      ]);
+    return Buffer.concat([L('%PDF-1.7\n'), one(1), one(2), one(3)]);
+  };
+  const files: Array<[string, Buffer]> = [
+    ['имена в обектни потоци', objects('/A ')],
+    ['кодирани имена в обектни потоци', objects('/#41 ')],
+    ['низове в един речник', L(`%PDF-1.4\n1 0 obj<<${fill('()', 9 * MB)}>>endobj\n`)],
+    ['имена в един речник', L(`%PDF-1.4\n1 0 obj<<${fill('/#41', 9 * MB)}>>endobj\n`)],
+    ['дребни обекти', L(`%PDF-1.4\n${fill('1 0 obj<<>>', 9 * MB)}`)],
+  ];
+  await runPdfScan(SMALL, null);
+  for (const [name, file] of files) {
+    const base = process.memoryUsage.rss();
+    let peak = base;
+    const watch = setInterval(() => (peak = Math.max(peak, process.memoryUsage.rss())), 5);
+    await runPdfScan(file, 'FKT-7K3M-Q9PX');
+    clearInterval(watch);
+    const grown = Math.round((peak - base) / MB);
+    assert.ok(grown < 200, `${name}: +${grown} MB`);
+  }
+});
+
+test('вграден файл и мултимедия — отказ и без незадължителното /Type/EmbeddedFile', async () => {
+  const withObjects = (page: string, rest: string) =>
+    L(
+      `%PDF-1.7\n1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n3 0 obj\n<</Type/Page/Parent 2 0 R${page}>>\nendobj\n${rest}trailer\n<</Root 1 0 R>>\n%%EOF\n`,
+    );
+  const attached =
+    '5 0 obj\n<</F(invoice.exe)/EF<</F 6 0 R>>>>\nendobj\n6 0 obj\n<</Length 9>>\nstream\nMZ-canary\nendstream\nendobj\n';
+  const annotation = (dictionary: string) => `4 0 obj\n<<${dictionary}>>\nendobj\n`;
+  const cases: Array<[string, Buffer]> = [
+    ['/FS с /EF', withObjects('/Annots[4 0 R]', `${annotation('/Subtype/X/FS 5 0 R')}${attached}`)],
+    ['/AF с /EF', withObjects('/AF[5 0 R]', attached)],
+    ['/E#46', withObjects('/AF[5 0 R]', attached.replace('/EF', '/E#46'))],
+    ['прикачен файл', withObjects('/Annots[4 0 R]', annotation('/Subtype/FileAttachment/FS(a)'))],
+    ['филм', withObjects('/Annots[4 0 R]', annotation('/Subtype/Movie/A true'))],
+    ['звук', withObjects('/Annots[4 0 R]', annotation('/Subtype/Sound'))],
+    ['медия', withObjects('/AA<</O<</S/Rendition/OP 0>>>>', '')],
+    ['3D', withObjects('/Annots[4 0 R]', annotation('/Subtype/3D'))],
+  ];
+  for (const [name, file] of cases) assert.equal(await reason(file), 'activeContent', name);
+  // Обикновена връзка и шрифт с подобно име остават.
+  const link = annotation('/Subtype/Link/A<</S/URI/URI(https://example.test/)>>');
+  assert.equal(
+    await reason(withObjects('/Annots[4 0 R]/Resources<</Font<</EF1 7 0 R>>>>', link)),
+    'ok',
+  );
+});

@@ -103,11 +103,26 @@
   align-items: center;
   gap: 0.3rem 0.55rem;
 }
+/* Мястото на „?“ (1.15rem и междината) е запазено — дългото заглавие се пренася, но не го избутва на нов ред. */
 .ht > :is(h1, h2, h3) {
+  max-width: calc(100% - 1.7rem);
   margin-block: 0;
 }
 :is(th, dt, legend) > .tip {
   margin-inline-start: 0.35rem;
+}
+/*
+ * „?“ след текст, който се пренася: мястото му (0.35 + 1.15rem) е запазено отдясно, а самият той не заема ширина на
+ * реда — така остава до последната дума и никога не пада сам на нов ред.
+ */
+:is(dt, legend):has(> .tip) {
+  padding-inline-end: 1.5rem;
+}
+:is(dt, legend) > .tip {
+  margin-inline-end: -1.5rem;
+}
+legend:has(> .tip) {
+  padding-inline-end: 1.9rem;
 }
 
 /* Търсене и филтър: етикетът е само за екранни четци — „?“ е до полето. */

@@ -265,6 +265,7 @@
   },
   "view": {
     "issued": "The document has been issued.",
+    "buyerNotSaved": "The buyer was not saved to Contacts: there the EIK is Bulgarian only, the VAT number is from the EU, and the address and city are required. Add it by hand:",
     "download": "Download",
     "ubl": "UBL 2.1 (XML)",
     "cii": "CII (XML)",

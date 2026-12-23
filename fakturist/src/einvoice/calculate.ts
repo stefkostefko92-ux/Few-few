@@ -131,13 +131,17 @@ function groupKey(category: VatCategory, rate: Dec | null): string {
   return `${category}|${rate ? round(rate, 2).v.toString() : '-'}`;
 }
 
+/** Сумите не зависят от номера и доставчика — смятат се и преди издаването. */
+export type CalculationInput = Omit<InvoiceInput, 'number' | 'seller'> &
+  Partial<Pick<InvoiceInput, 'number' | 'seller'>>;
+
 /**
  * Изчислява документа по правилата на EN 16931-1 (раздел 6.5 и правилата BR-CO-10…BR-CO-17):
  * нетна сума на ред = закръглено(количество × цена / базово количество) − отстъпки + надбавки;
  * разбивката по ДДС групира по категория и ставка; данъкът на групата = закръглено(основа × ставка / 100).
  * Закръгля се само крайната стойност на всяка сума („half up“ далеч от нулата).
  */
-export function calculate(input: InvoiceInput): Calculated {
+export function calculate(input: CalculationInput): Calculated {
   const lines: CalculatedLine[] = input.lines.map((line, index) => {
     const baseQuantity =
       line.priceBaseQuantity !== undefined ? dec(line.priceBaseQuantity) : dec('1');

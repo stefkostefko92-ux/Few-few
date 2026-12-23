@@ -238,6 +238,36 @@ test('№9: собственик „за проверка“ — писмото 
   assert.match(plain.text, /вече може да издава/);
 });
 
+test('писмата за заявка на кантора водят до нейната страница за клиента, не до фирмата', async () => {
+  const firm = await company('firmlink@example.test', 'accountant');
+  const client = await clientOf(firm.organizationId);
+  const mandate = await prisma.clientMandate.findFirstOrThrow({ where: { clientId: client.id } });
+  const { requestId } = await submitVerification({
+    organizationId: client.id,
+    actorId: firm.userId,
+    viaFirmId: firm.organizationId,
+    mandateId: mandate.id,
+    applicant: 'PROXY',
+    representativeName: 'Иван Петров Иванов',
+    signing: 'HANDWRITTEN',
+    files: [{ originalName: 'palnomoshtno.png', buffer: PNG }],
+  });
+  await decideVerification({
+    requestId,
+    actorId: masterId,
+    decision: 'needsMore',
+    note: 'Липсва подпис',
+  });
+  const page = new RegExp(`/app/o/${firm.organizationId}/klienti/${client.id}/palnomoshtno`);
+  for (const kind of ['verification.received', 'verification.needsMore']) {
+    const mail = (await mails(kind)).find((m) => m.toEmail === 'firmlink@example.test');
+    assert.ok(mail, kind);
+    const { text } = await composeVerificationMail(mail.kind, mail.toEmail, mail.payload);
+    assert.match(text, page, kind);
+    assert.doesNotMatch(text, new RegExp(`/app/o/${client.id}/proverka`), kind);
+  }
+});
+
 test('№13: клиент на кантора без собственик — напомнянето и изтриването стигат до кантората', async () => {
   const firm = await company('firm13@example.test', 'accountant');
   await prisma.organization.update({

@@ -287,6 +287,7 @@
   "eAddressValue": "The address where the company receives e-invoices, usually its VAT number.",
   "emailVerifiedAt": "When the person opened the link in the confirmation email. Empty means not yet.",
   "endOn": "Until when the template issues documents. Empty means it has no end.",
+  "failedAt": "When the access point reported that the document was not delivered. Empty means there is no such error.",
   "failedCodes": "How many times in a row a wrong app code was entered. Too many lock the account for a while.",
   "failedLogins": "How many times in a row a wrong password was entered. Five lock the account for a while.",
   "features": "The codes of the features included in the plan.",

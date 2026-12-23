@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addPeriod } from '../src/billing/plan-invoice.js';
-import { sofiaToday } from '../src/time.js';
+import { sofiaMonthStart, sofiaToday } from '../src/time.js';
 
 /** Одит 2, №12: месецът и денят на платения период са по софийска дата; 31-во число не се губи. */
 const next = (iso: string, anchorDay?: number) =>
@@ -33,4 +33,12 @@ test('котвата: удължен от 28.02 при започнат на 31-
     '2032-02-29',
     'годишен, започнат на 29.02',
   );
+});
+
+test('„този месец“ започва в 00:00 в София — и през зимата, и през лятото', () => {
+  const start = (iso: string) => sofiaMonthStart(new Date(iso)).toISOString();
+  assert.equal(start('2026-12-23T10:00:00Z'), '2026-11-30T22:00:00.000Z');
+  assert.equal(start('2026-07-15T10:00:00Z'), '2026-06-30T21:00:00.000Z');
+  assert.equal(start('2026-12-31T22:30:00Z'), '2026-12-31T22:00:00.000Z', '00:30 на 1 януари');
+  assert.equal(start('2027-03-31T20:59:00Z'), '2027-02-28T22:00:00.000Z', '23:59 на 31 март');
 });

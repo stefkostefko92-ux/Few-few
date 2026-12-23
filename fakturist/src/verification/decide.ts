@@ -97,7 +97,11 @@ export async function decideVerification(input: {
       await notify(tx, 'verification.approved', to, orgId, { ...base, ownerReview });
     } else if (input.decision === 'needsMore') {
       await setVerification(tx, orgId, 'REQUIRED', now);
-      await notify(tx, 'verification.needsMore', to, orgId, { ...base, note: note! });
+      await notify(tx, 'verification.needsMore', to, orgId, {
+        ...base,
+        firmId: request.viaFirmId,
+        note: note!,
+      });
     } else {
       await setVerification(tx, orgId, 'REJECTED', now);
       if (request.organization.eik) {

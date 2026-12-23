@@ -195,6 +195,8 @@ test('CSV: колона за посока „Дт/Кт“ — разходът �
     ['Дебит/Кредит', 'Дебит', 'Кредит'],
     ['D/C', 'D', 'C'],
     ['DBIT/CRDT', 'DBIT', 'CRDT'],
+    ['Посока', 'Изходящ', 'Входящ'],
+    ['Direction', 'OUT', 'IN'],
   ] as const) {
     const result = read(header, debit, credit);
     assert.deepEqual(sums(result), ['5000 EUR'], header);
@@ -202,4 +204,11 @@ test('CSV: колона за посока „Дт/Кт“ — разходът �
   }
   const unknown = read('Дт/Кт', '?', '');
   assert.deepEqual([unknown.entries.length, unknown.skipped], [0, 2]);
+});
+
+test('ревю: „0.500“ и „0,500“ са половин евро, „1.500“ — хиляда и петстотин', () => {
+  assert.equal(parseAmount('0.500'), 50n);
+  assert.equal(parseAmount('0,500'), 50n);
+  assert.equal(parseAmount('-0.500'), -50n);
+  assert.equal(parseAmount('1.500'), 150000n);
 });

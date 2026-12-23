@@ -7,6 +7,7 @@
 %>
 <%- include('../partials/page-head', { back: { href: '/app/o/' + org.id + '/proformi', label: t('app.proforma.title') }, key: 'app.view.number', title: proforma.number, tag: { text: t('app.proforma.statuses.' + proforma.status), tone: proforma.status === 'INVOICED' ? 'active' : proforma.status === 'OPEN' ? 'pending' : proforma.status === 'CANCELLED' ? 'revoked' : '' }, actions: open_ ? [{ href: '/app/o/' + org.id + '/nov?ot-proforma=' + proforma.id, label: t('app.proforma.issueInvoice') }, pdf] : [pdf] }) %>
 <% if (ok) { %><p class="ok" role="status"><%= tOr('app.proforma.ok.' + ok, t('app.catalog.saved.updated')) %></p><% } %>
+<% if (locals.buyerNotSaved) { %><p class="callout" role="status"><%= t('app.view.buyerNotSaved') %> <a href="/app/o/<%= org.id %>/kontragenti/nov"><%= t('app.catalog.newParty') %></a></p><% } %>
 <% if (err) { %><p class="error" role="alert"><%= tOr('app.proforma.err.' + err, t('auth.errors.invalid')) %></p><% } %>
 <div class="deed"><div><p class="deed-kind"><%= t('app.proforma.one') %></p><p class="lab"><%= t('app.view.payable') %></p><p class="nominal"><%= sum(proforma.payableCents) %></p></div></div>
 <p class="callout"><%= t('app.proforma.notTax') %></p>

@@ -89,7 +89,7 @@ async function disputeMail(
       return [
         bgText
           ? `Фирма: ${org.legalName} (ЕИК ${org.eik})${d.planCode ? `, план ${d.planCode}` : ''}.`
-          : `Company: ${org.legalName} (UIC ${org.eik})${d.planCode ? `, plan ${d.planCode}` : ''}.`,
+          : `Company: ${org.legalName} (EIK ${org.eik})${d.planCode ? `, plan ${d.planCode}` : ''}.`,
       ];
     }
     if (d.paymentId) {

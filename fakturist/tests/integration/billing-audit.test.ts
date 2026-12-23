@@ -19,7 +19,17 @@ const DAY = 86_400_000;
 let masterId = '';
 let n = 0;
 
-const EIKS = ['131063188', '121604974', '175000168', '175000175', '175074752', '200000002'];
+const EIKS = [
+  '131063188',
+  '121604974',
+  '175000168',
+  '175000175',
+  '175074752',
+  '200000002',
+  '200000015',
+  '200000034',
+  '200000041',
+];
 async function company(): Promise<string> {
   const eik = EIKS[n]!;
   n += 1;
@@ -98,10 +108,8 @@ test('№4: платени и старата, и новата поръчка →
 test('№5: удължаване, платено преди края, но потвърдено след него → от стария край', async () => {
   const orgId = await company();
   const first = await order(orgId, 'pro', 'MONTH');
-  await activatePayment({
-    paymentId: first.paymentId,
-    paidAt: new Date(Date.now() - 32 * DAY),
-  });
+  const start = new Date(Date.now() - 32 * DAY);
+  await activatePayment({ paymentId: first.paymentId, paidAt: start, now: start });
   const before = await active(orgId);
   const renewal = await order(orgId, 'pro', 'MONTH');
   assert.equal(await expireSubscriptions(), 1);
@@ -117,7 +125,8 @@ test('№5: удължаване, платено преди края, но по�
   // Платено СЛЕД края — от плащането, старият период не се брои.
   const lateOrg = await company();
   const a = await order(lateOrg, 'pro', 'MONTH');
-  await activatePayment({ paymentId: a.paymentId, paidAt: new Date(Date.now() - 40 * DAY) });
+  const old = new Date(Date.now() - 40 * DAY);
+  await activatePayment({ paymentId: a.paymentId, paidAt: old, now: old });
   const b = await order(lateOrg, 'pro', 'MONTH');
   await expireSubscriptions();
   const paidAt = new Date();
@@ -160,12 +169,10 @@ test('№6: неизползваното включва и прихванато�
 test('№12: платен на 31-во и удължен → 28.02, 31.03, 30.04 (котвата е от началото на веригата)', async () => {
   const orgId = await company();
   const ends: string[] = [];
+  const paidAt = new Date('2026-01-31T10:00:00Z');
   for (let i = 0; i < 3; i += 1) {
     const next = await order(orgId, 'pro', 'MONTH');
-    await activatePayment({
-      paymentId: next.paymentId,
-      paidAt: new Date('2026-01-31T10:00:00Z'),
-    });
+    await activatePayment({ paymentId: next.paymentId, paidAt, now: paidAt });
     ends.push(sofiaToday((await active(orgId)).currentPeriodEnd));
   }
   assert.deepEqual(ends, ['2026-02-28', '2026-03-31', '2026-04-30']);
@@ -194,4 +201,35 @@ test('№14: счупен запис не спира изтичането на �
     await prisma.$executeRawUnsafe('DROP FUNCTION test_expiry_fail()');
   }
   assert.equal((await active(rows[0]!.organizationId)).id, rows[0]!.id, 'счупеният остава');
+});
+
+test('две поръчки на една фирма, платени едновременно: и двете приключват без грешка от базата', async () => {
+  const orgId = await company();
+  const first = await order(orgId, 'pro', 'MONTH');
+  const second = await order(orgId, 'pro', 'MONTH');
+  const paidAt = new Date();
+  const results = await Promise.all(
+    [first, second].map(({ paymentId }) => activatePayment({ paymentId, paidAt })),
+  );
+  assert.deepEqual(
+    results.map((result) => result.activated),
+    [true, true],
+  );
+  assert.equal(
+    await prisma.subscription.count({ where: { organizationId: orgId, status: 'ACTIVE' } }),
+    1,
+  );
+  const now = await active(orgId);
+  assert.ok(now.currentPeriodEnd.getTime() - paidAt.getTime() > 55 * DAY, 'двата платени месеца');
+});
+
+test('превод, потвърден след като платеният период е минал, дава цял период от днес', async () => {
+  const orgId = await company();
+  const { paymentId } = await order(orgId, 'pro', 'MONTH');
+  const now = new Date();
+  await activatePayment({ paymentId, paidAt: new Date(now.getTime() - 50 * DAY), now });
+  const current = await active(orgId);
+  assert.equal(current.currentPeriodStart.toISOString(), now.toISOString());
+  await expireSubscriptions();
+  assert.equal((await active(orgId)).planCode, 'pro', 'не изтича веднага');
 });

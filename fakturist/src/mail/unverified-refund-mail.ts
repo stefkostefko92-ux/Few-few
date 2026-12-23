@@ -19,7 +19,7 @@ export function unverifiedRefundMail(
     : {
         subject: `Fakturist — a paying company is terminated, refund the unused part: ${legalName}`,
         paragraphs: [
-          `${legalName} is terminated because its verification did not pass (refused, expired deadline for documents or released UIC), and it has a paid plan.`,
+          `${legalName} is terminated because its verification did not pass (refused, expired deadline for documents or released EIK), and it has a paid plan.`,
           `Under point 11 of the terms we refund what was paid for the unused period — about ${amount} (of ${paid}${paidOn ? ` paid on ${paidOn}` : ''}, in proportion to the time left).`,
           `Check the amount and refund it in Revolut Business or by bank transfer (${link}). Fakturist does not touch the payment on its own.`,
         ],

@@ -115,7 +115,7 @@ export const ADMIN_RESOURCES: AdminResource[] = [
     model: 'VerificationRejection',
     slug: 'verification-rejections',
     group: 'accounts',
-    label: { bg: 'Откази по ЕИК', en: 'Refusals by UIC' },
+    label: { bg: 'Откази по ЕИК', en: 'Refusals by EIK' },
     columns: ['eik', 'reason', 'rejectedAt'],
     search: ['eik'],
     hidden: [],

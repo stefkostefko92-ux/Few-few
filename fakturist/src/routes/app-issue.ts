@@ -10,6 +10,7 @@ import { isPdfLanguage } from '../documents/pdf-labels.js';
 import { AnnulError, isAnnulReason, replaceable, type AnnulReason } from '../documents/annul.js';
 import { kickOutbox } from '../mail/outbox.js';
 import { buyerFromParty, saveBuyerAsParty } from '../catalog/document-prefill.js';
+import { ADVANCE_IN_PROFORMA } from '../documents/advance.js';
 import { annulProtocolPdf } from '../documents/annul-protocol.js';
 import { createProforma, ProformaRequestSchema } from '../proforma/proforma.js';
 import { param } from './app-shared.js';
@@ -29,10 +30,6 @@ function advanceOf(body: unknown): { advanceNumber?: string } {
   return /^\d{1,10}$/.test(value) ? { advanceNumber: value } : {};
 }
 
-/**
- * Издаването от формата (views/app/document-new.ejs): нов документ, предварително попълнен от контрагент
- * (`?party=`) или — „Анулирай и издай нов“ (`?zamenya=`, SPEC 47) — от анулирания документ.
- */
 /** Фирмата (или кантората, през която е достъпът) още не може да издава (SPEC 101). */
 async function notIssuable(access: {
   organizationId: string;
@@ -49,6 +46,23 @@ async function notIssuable(access: {
   return orgs.some((org) => !canIssue(org.verificationStatus));
 }
 
+/** Към адреса на издадения документ: отметката „Запази получателя“ не е изпълнена — страницата го казва. */
+const BUYER_NOT_SAVED = '&kontragent=ne';
+
+/** true — запазен, вече го има или не е поискано. */
+async function saveBuyer(req: Request, organizationId: string): Promise<boolean> {
+  if (bodyString(req, 'saveBuyer') !== 'on') return true;
+  return saveBuyerAsParty({
+    organizationId,
+    actorId: req.principal!.user.id,
+    buyer: (req.body as { buyer?: unknown }).buyer,
+  });
+}
+
+/**
+ * Издаването от формата (views/app/document-new.ejs): нов документ, предварително попълнен от контрагент
+ * (`?party=`) или — „Анулирай и издай нов“ (`?zamenya=`, SPEC 47) — от анулирания документ.
+ */
 export function appIssueRouter(): Router {
   const router = Router();
 
@@ -152,16 +166,10 @@ export function appIssueRouter(): Router {
         ...advanceOf(req.body),
         ...(token ? { submission: { userId, token } } : {}),
       });
-      if (bodyString(req, 'saveBuyer') === 'on') {
-        await saveBuyerAsParty({
-          organizationId: access.organizationId,
-          actorId: req.principal!.user.id,
-          buyer: (req.body as { buyer?: unknown }).buyer,
-        });
-      }
+      const buyerSaved = await saveBuyer(req, access.organizationId);
       // Писмата към шкафчето (и известията за анулирането) тръгват веднага след транзакцията.
       if (result.delivery || replaces) kickOutbox();
-      res.redirect(303, issuedPath(result.id));
+      res.redirect(303, issuedPath(result.id) + (buyerSaved ? '' : BUYER_NOT_SAVED));
     } catch (error) {
       const issues = formIssues(error);
       // Втората от две едновременни заявки пада на ключа или на свършеното от първата (авансът „вече е
@@ -218,8 +226,8 @@ async function createProformaFromForm(req: Request, res: Response, access: OrgAc
     ...(formToIssueRequest(req.body) as Record<string, unknown>),
     typeCode: '380',
   });
-  if (!parsed.success) {
-    const issues = schemaIssues(parsed.error);
+  if (!parsed.success || advanceOf(req.body).advanceNumber) {
+    const issues = parsed.success ? [ADVANCE_IN_PROFORMA] : schemaIssues(parsed.error);
     return renderNewDocument(req, res, access.organizationId, issues, req.body, 400);
   }
   try {
@@ -231,14 +239,11 @@ async function createProformaFromForm(req: Request, res: Response, access: OrgAc
       isPdfLanguage(language) ? language : 'bg',
       submissionToken(bodyString(req, 'issueToken')),
     );
-    if (bodyString(req, 'saveBuyer') === 'on') {
-      await saveBuyerAsParty({
-        organizationId: access.organizationId,
-        actorId: req.principal!.user.id,
-        buyer: (req.body as { buyer?: unknown }).buyer,
-      });
-    }
-    res.redirect(303, `/app/o/${access.organizationId}/proformi/${created.id}?ok=created`);
+    const buyerSaved = await saveBuyer(req, access.organizationId);
+    res.redirect(
+      303,
+      `/app/o/${access.organizationId}/proformi/${created.id}?ok=created${buyerSaved ? '' : BUYER_NOT_SAVED}`,
+    );
   } catch (error) {
     const issues = formIssues(error);
     if (!issues) throw error;

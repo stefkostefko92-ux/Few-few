@@ -16,8 +16,9 @@ import { hiddenObject, orphanStream } from './pdf-tokens.js';
  *   снимка `/JS` се среща случайно (около веднъж на 16 милиона байта).
  * Обхождането е линейно (одитът от 22.12.2026, №1): всяко повторение в израз е с граница, а всеки знак се
  * минава постоянен брой пъти. Никакво рендиране и никаква мрежа.
+ * Паметта също е с граница (Разбивача, 23.12.2026: 24 KB файл заемаше 800 MB): частите се подават една по една,
+ * а имената се разкодират на място в буфер — без низ за всяко име и без сбор от всички части.
  */
-export type PdfInspection = { ok: true; text: string } | { ok: false };
 
 const OBJECT_STREAM_MAX = 8 * 1024 * 1024;
 const OBJECT_BUDGET = 32 * 1024 * 1024;
@@ -29,11 +30,36 @@ const CODE_STREAMS_MAX = 2000;
 const HEADER = /(?<!\d)\d{1,10}[\0\t\n\f\r ]{1,16}\d{1,5}[\0\t\n\f\r ]{0,16}obj[\0\t\n\f\r ]*<</g;
 const FLATE = new Set(['FlateDecode', 'Fl']);
 
-/** `/J#61vaScript` е същото като `/JavaScript` — разкодира имената, преди да търси. */
-export function decodeNames(text: string): string {
-  return text.replace(/\/[^\s/<>[\]()%{}]*/g, (name) =>
-    name.replace(/#([0-9A-Fa-f]{2})/g, (_m, hex: string) => String.fromCharCode(parseInt(hex, 16))),
-  );
+const SLASH = 0x2f;
+const HASH = 0x23;
+/** Знаците, на които свършва име: празните (както `\s` в latin1) и `< > [ ] ( ) % { }`. */
+const NAME_END = new Set([9, 10, 11, 12, 13, 32, 0xa0, ...Buffer.from('<>[]()%{}', 'latin1')]);
+
+function hexDigit(byte: number | undefined): number {
+  if (byte === undefined) return -1;
+  if (byte >= 0x30 && byte <= 0x39) return byte - 0x30;
+  const lower = byte | 0x20;
+  return lower >= 0x61 && lower <= 0x66 ? lower - 0x57 : -1;
+}
+
+/** `/J#61vaScript` е същото като `/JavaScript` — разкодира имената в самия буфер и връща текста. */
+function decodeNames(bytes: Buffer): string {
+  let inName = false;
+  let size = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    let byte = bytes[i]!;
+    if (byte === SLASH) inName = true;
+    else if (NAME_END.has(byte)) inName = false;
+    else if (inName && byte === HASH) {
+      const [high, low] = [hexDigit(bytes[i + 1]), hexDigit(bytes[i + 2])];
+      if (high >= 0 && low >= 0) {
+        byte = high * 16 + low;
+        i += 2;
+      }
+    }
+    bytes[size++] = byte;
+  }
+  return bytes.toString('latin1', 0, size);
 }
 
 /** Краят на литерален низ `( … )` с вложени скоби и `\`; `at` е на отварящата скоба. */
@@ -57,15 +83,22 @@ type Dictionary = {
 /**
  * Речникът, започнал преди `from`, до края му (след `>>`); null — няма край и файлът е нечетим (затова и без
  * таван на размера: `/Contents` на подпис с времеви печат е стотици килобайти, а обхождането е линейно).
+ * `scratch` е колкото файла — всяко махнато парче е поне един знак и оставя най-много един интервал.
  */
-function readDictionary(raw: string, from: number): Dictionary | null {
-  const parts: string[] = [];
+function readDictionary(
+  file: Buffer,
+  raw: string,
+  from: number,
+  scratch: Buffer,
+): Dictionary | null {
+  let size = 0;
   let depth = 1;
   let comment = false;
   let kept = from;
   let i = from;
   const drop = (to: number) => {
-    parts.push(raw.slice(kept, i), ' ');
+    size += file.copy(scratch, size, kept, i);
+    scratch[size++] = 0x20;
     kept = i = to;
   };
   while (i < raw.length) {
@@ -88,8 +121,8 @@ function readDictionary(raw: string, from: number): Dictionary | null {
       drop(end + 1);
     } else if (c === '>' && raw[i + 1] === '>') {
       if (--depth === 0) {
-        parts.push(raw.slice(kept, i));
-        return { end: i + 2, text: decodeNames(parts.join('')), comment };
+        size += file.copy(scratch, size, kept, i);
+        return { end: i + 2, text: decodeNames(scratch.subarray(0, size)), comment };
       }
       i += 2;
     } else i++;
@@ -147,30 +180,36 @@ function streamEnd(raw: string, dictionary: string, start: number): number {
   return raw.indexOf('endstream', start);
 }
 
-/** Съдържанието на обектен поток — изцяло или null. */
-function objectStream(bytes: Buffer, dictionary: Dictionary, budget: number): string | null {
+/** Съдържанието на обектен поток — изцяло (в собствен буфер) или null. */
+function objectStream(bytes: Buffer, dictionary: Dictionary, budget: number): Buffer | null {
   const filters = filterNames(dictionary.text);
   if (dictionary.comment || filters === null || filters.length > 1) return null;
   if (!plainParameters(dictionary.text)) return null;
-  if (filters.length === 0) return bytes.toString('latin1');
+  if (filters.length === 0) return Buffer.from(bytes);
   if (!FLATE.has(filters[0]!) || budget <= 0) return null;
   try {
-    return inflateSync(bytes, {
-      maxOutputLength: Math.min(budget, OBJECT_STREAM_MAX),
-    }).toString('latin1');
+    return inflateSync(bytes, { maxOutputLength: Math.min(budget, OBJECT_STREAM_MAX) });
   } catch {
     return null;
   }
 }
 
 /**
- * Текстът за търсене на активно съдържание: структурата на файла (без данните на потоците) +
- * разархивираните обектни потоци, с разкодирани имена. `{ ok: false }` — файлът не може да се провери
- * изцяло (виж горе).
+ * Подава на `visit` текста за търсене на активно съдържание, част по част: структурата на файла (без данните
+ * на потоците) и разархивираните обектни потоци, с разкодирани имена. false — файлът не може да се провери
+ * изцяло (виж горе) и видяното дотук не важи.
  */
-export function inspectPdfObjects(file: Buffer): PdfInspection {
+export function inspectPdfObjects(file: Buffer, visit: (text: string) => void): boolean {
   const raw = file.toString('latin1');
-  const parts: string[] = [];
+  const scratch = Buffer.allocUnsafe(file.length);
+  let encrypted = false;
+  const part = (bytes: Buffer) => {
+    const text = decodeNames(bytes);
+    encrypted ||= /\/Encrypt(?![A-Za-z0-9])/.test(text);
+    visit(text);
+  };
+  const structurePart = (from: number, to: number) =>
+    part(scratch.subarray(0, file.copy(scratch, 0, from, to)));
   let budget = OBJECT_BUDGET;
   let position = 0;
   /** Началото на структурата след последния поток и мястото на неговата дума `stream`. */
@@ -180,8 +219,8 @@ export function inspectPdfObjects(file: Buffer): PdfInspection {
     HEADER.lastIndex = position;
     const header = HEADER.exec(raw);
     if (!header) break;
-    const dictionary = readDictionary(raw, header.index + header[0].length);
-    if (!dictionary) return { ok: false };
+    const dictionary = readDictionary(file, raw, header.index + header[0].length, scratch);
+    if (!dictionary) return false;
     objects += 1;
     position = dictionary.end;
     const keyword = /^[\0\t\n\f\r ]*stream(?:\r\n|\n)/.exec(
@@ -190,29 +229,27 @@ export function inspectPdfObjects(file: Buffer): PdfInspection {
     if (!keyword) continue;
     const dataStart = dictionary.end + keyword[0].length;
     const dataEnd = streamEnd(raw, dictionary.text, dataStart);
-    if (dataEnd < 0) return { ok: false };
-    if (orphanStream(raw, structure, dictionary.end)) return { ok: false };
-    if (hiddenObject(raw, dataStart, dataEnd)) return { ok: false };
-    parts.push(raw.slice(structure, dataStart));
+    if (dataEnd < 0) return false;
+    if (orphanStream(raw, structure, dictionary.end)) return false;
+    if (hiddenObject(raw, dataStart, dataEnd)) return false;
+    structurePart(structure, dataStart);
     structure = position = dataEnd;
     if (!/\/(First|ObjStm)(?![A-Za-z0-9])/.test(dictionary.text)) continue;
     const content = objectStream(file.subarray(dataStart, dataEnd), dictionary, budget);
-    if (content === null) return { ok: false };
+    if (content === null) return false;
     budget -= content.length;
-    parts.push(content);
+    part(content);
   }
   // Без нито един обект това не е документ, а нещо с надпис „%PDF-“.
-  if (objects === 0 || orphanStream(raw, structure, raw.length)) return { ok: false };
-  parts.push(raw.slice(structure));
-  const text = decodeNames(parts.join('\n'));
-  if (/\/Encrypt(?![A-Za-z0-9])/.test(text)) return { ok: false };
-  return { ok: true, text };
+  if (objects === 0 || orphanStream(raw, structure, raw.length)) return false;
+  structurePart(structure, raw.length);
+  return !encrypted;
 }
 
-/** Текстът за търсене на кода на проверката (сигнал, не защита): суровият файл + всеки FlateDecode поток. */
-export function searchablePdfText(file: Buffer): string {
+/** Има ли го кодът на проверката (сигнал, не защита) — в суровия файл или в някой FlateDecode поток. */
+export function pdfContains(file: Buffer, code: string): boolean {
+  if (file.includes(code, 0, 'latin1')) return true;
   const raw = file.toString('latin1');
-  const parts = [raw];
   const pattern = /\/FlateDecode[\s\S]{0,400}?stream\r?\n/g;
   let budget = OBJECT_BUDGET;
   for (let seen = 0; seen < CODE_STREAMS_MAX && budget > 0; seen++) {
@@ -226,12 +263,12 @@ export function searchablePdfText(file: Buffer): string {
     const limit = Math.min(budget, OBJECT_STREAM_MAX);
     try {
       const out = inflateSync(file.subarray(start, end), { maxOutputLength: limit });
+      if (out.includes(code, 0, 'latin1')) return true;
       budget -= out.length;
-      parts.push(out.toString('latin1'));
     } catch {
       // Повреден или над тавана — кодът не се намира там, но работата се брои.
       budget -= Math.min(limit, (end - start) * DEFLATE_RATIO);
     }
   }
-  return parts.join('\n');
+  return false;
 }

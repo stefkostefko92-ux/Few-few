@@ -1,4 +1,4 @@
-import { inspectPdfObjects, searchablePdfText } from './pdf-objects.js';
+import { inspectPdfObjects, pdfContains } from './pdf-objects.js';
 import { analyzePdfSignatures, type PdfSignatureReport } from './pdf-signature.js';
 
 /**
@@ -9,8 +9,13 @@ export type PdfScan =
   | { ok: false; reason: 'activeContent' | 'unreadablePdf' }
   | { ok: true; signatures: PdfSignatureReport; codeFound: boolean | null };
 
+/**
+ * Скрипт, пускане, форма, външен документ, вграден файл и мултимедия. Вграденият файл се познава по `/EF` —
+ * без него няма вграждане, а `/Type/EmbeddedFile` е по избор (Разбивача, 23.12.2026). Връзките (`/URI`) остават:
+ * четецът пита, преди да отвори, а в почти всеки истински документ има поне една.
+ */
 const ACTIVE =
-  /\/(JavaScript|JS|Launch|EmbeddedFiles?|RichMedia|XFA|SubmitForm|ImportData|GoToE|GoToR)(?![A-Za-z0-9])/;
+  /\/(JavaScript|JS|Launch|EmbeddedFiles?|EF|FileAttachment|RichMedia|Rendition|Movie|Sound|3D|XFA|SubmitForm|ImportData|GoToE|GoToR)(?![A-Za-z0-9])/;
 
 /** Подписаната част на първия подпис (байтовете от ByteRange) — там трябва да е кодът. */
 function signedPart(file: Buffer): Buffer | null {
@@ -24,14 +29,17 @@ function signedPart(file: Buffer): Buffer | null {
 }
 
 export function scanPdf(file: Buffer, code: string | null): PdfScan {
-  const inspection = inspectPdfObjects(file);
-  if (!inspection.ok) return { ok: false, reason: 'unreadablePdf' };
-  if (ACTIVE.test(inspection.text)) return { ok: false, reason: 'activeContent' };
+  let active = false;
+  const readable = inspectPdfObjects(file, (text) => {
+    active ||= ACTIVE.test(text);
+  });
+  if (!readable) return { ok: false, reason: 'unreadablePdf' };
+  if (active) return { ok: false, reason: 'activeContent' };
   const signatures = analyzePdfSignatures(file);
   let codeFound: boolean | null = null;
   if (code) {
     const part = signatures.problem ? file : (signedPart(file) ?? file);
-    codeFound = searchablePdfText(part).includes(code);
+    codeFound = pdfContains(part, code);
   }
   return { ok: true, signatures, codeFound };
 }

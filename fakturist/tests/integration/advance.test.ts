@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { prepareTestDatabase, truncateAll } from './harness.js';
 import { startHttp, type HttpClient, type Session } from './http.js';
+import type { InvoiceInput } from '../../src/einvoice/index.js';
 
 prepareTestDatabase();
 delete process.env['SMTP_HOST'];
@@ -11,6 +12,7 @@ const { seedPlans } = await import('../../src/billing/seed-plans.js');
 const { createServer } = await import('../../src/server.js');
 const { sofiaToday } = await import('../../src/time.js');
 const { templateOf } = await import('../../src/recurring/recurring.js');
+const { issueDocument } = await import('../../src/documents/issue.js');
 
 /**
  * Приспадане на аванс в окончателната фактура (В9; казусът — Данъчника, 14.11.2026): ред с количество −1
@@ -74,6 +76,24 @@ const issue = (extra: Record<string, string>) =>
     'lines[0][rate]': '20',
     ...extra,
   });
+/** Редът за приспадане, както остава във формата на „Анулирай и издай нов“ или написан на ръка. */
+const deduction = (number: string, price: string) => ({
+  'lines[1][name]': `Приспадане на аванс по фактура № ${number} от ${today.split('-').reverse().join('.')}`,
+  'lines[1][quantity]': '-1',
+  'lines[1][unitCode]': 'C62',
+  'lines[1][netPrice]': price,
+  'lines[1][category]': 'S',
+  'lines[1][rate]': '20',
+});
+const newAdvance = async (price: string) => {
+  const created = await issue({
+    typeCode: '386',
+    'lines[0][name]': 'Аванс',
+    'lines[0][netPrice]': price,
+  });
+  assert.equal(created.status, 303);
+  return latest();
+};
 const latest = () =>
   prisma.document.findFirstOrThrow({
     where: { organizationId: orgId },
@@ -202,4 +222,105 @@ test('аванс с известие — без автоматично прис�
   const final = await issue({ 'advance[number]': second.number! });
   assert.equal(final.status, 400);
   assert.match(await final.text(), /има издадено известие/);
+});
+
+test('един аванс не намалява ДДС два пъти: ред от анулирания документ или на ръка се брои', async () => {
+  const paid = await newAdvance('100.00');
+  assert.equal((await issue({ 'advance[number]': paid.number! })).status, 303);
+  const first = await latest();
+
+  // „Анулирай и издай нов“ с пренесения ред, но с изчистени „Към фактура №“ и „Аванс по фактура №“.
+  const replaced = await issue({
+    replaces: first.id,
+    annulReason: 'requisite',
+    ...deduction(paid.number!, '100.00'),
+  });
+  assert.equal(replaced.status, 303, await replaced.clone().text());
+  const second = await latest();
+  assert.equal(second.taxExclusiveCents, 200_00n);
+
+  const again = await issue({ 'advance[number]': paid.number! });
+  assert.equal(again.status, 400);
+  assert.match(await again.text(), /вече е приспаднат/);
+  const byHand = await issue({
+    ...deduction(paid.number!, '100.00'),
+    'preceding[number]': paid.number!,
+  });
+  assert.equal(byHand.status, 400);
+  assert.match(await byHand.text(), /се приспада повече от основата му \(100\.00 EUR\)/);
+
+  // И без препратка фактурата държи аванса: той не се анулира и не се коригира с известие.
+  const annul = await issue({
+    typeCode: '386',
+    replaces: paid.id,
+    annulReason: 'requisite',
+    'lines[0][netPrice]': '100.00',
+  });
+  assert.equal(annul.status, 400);
+  const note = await issue({
+    typeCode: '381',
+    'preceding[number]': paid.number!,
+    'preceding[reason]': 'грешна сума',
+    'lines[0][netPrice]': '10.00',
+  });
+  assert.equal(note.status, 400);
+});
+
+test('аванс на части в две фактури минава до основата му; с кредитно известие — до остатъка', async () => {
+  const paid = await newAdvance('100.00');
+  assert.equal((await issue(deduction(paid.number!, '60.00'))).status, 303);
+  assert.equal((await issue(deduction(paid.number!, '50.00'))).status, 400);
+  assert.equal((await issue(deduction(paid.number!, '40.00'))).status, 303);
+
+  const reduced = await newAdvance('100.00');
+  const credit = await issue({
+    typeCode: '381',
+    'preceding[number]': reduced.number!,
+    'preceding[reason]': 'намален аванс',
+    'lines[0][netPrice]': '30.00',
+  });
+  assert.equal(credit.status, 303);
+  assert.equal((await issue(deduction(reduced.number!, '100.00'))).status, 400);
+  assert.equal((await issue(deduction(reduced.number!, '70.00'))).status, 303);
+  // Аванс от предишна програма не е в базата — редът на ръка минава.
+  assert.equal((await issue(deduction('0000777777', '70.00'))).status, 303);
+});
+
+test('известие към две фактури: личи и при втората — авансът не се приспада и не се анулира', async () => {
+  assert.equal((await issue({})).status, 303);
+  const invoice = await latest();
+  const paid = await newAdvance('100.00');
+  const owned = await prisma.membership.findFirstOrThrow({ where: { organizationId: orgId } });
+  const access = {
+    organizationId: orgId,
+    role: 'OWNER' as const,
+    viaFirmId: null,
+    mandateId: null,
+  };
+  const { number: _number, seller: _seller, ...rest } = invoice.input as unknown as InvoiceInput;
+  await issueDocument(access, owned.userId, {
+    ...rest,
+    seriesId,
+    typeCode: '381',
+    notes: ['върната стока'],
+    precedingInvoices: [{ number: invoice.number! }, { number: paid.number! }],
+  });
+  const final = await issue({ 'advance[number]': paid.number! });
+  assert.equal(final.status, 400);
+  assert.match(await final.text(), /има издадено известие/);
+  const annul = await issue({
+    typeCode: '386',
+    replaces: paid.id,
+    annulReason: 'requisite',
+    'lines[0][netPrice]': '100.00',
+  });
+  assert.equal(annul.status, 400);
+});
+
+test('проформа с „Приспадни аванс“ — отказ на полето, не проформа за цялата сума', async () => {
+  const paid = await newAdvance('100.00');
+  const refused = await issue({ typeCode: 'proforma', 'advance[number]': paid.number! });
+  assert.equal(refused.status, 400);
+  assert.match(await refused.text(), /Аванс се приспада само във фактура/);
+  assert.equal(await prisma.proforma.count({ where: { organizationId: orgId } }), 0);
 });

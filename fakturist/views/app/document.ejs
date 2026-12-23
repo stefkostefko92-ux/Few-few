@@ -13,6 +13,7 @@
 %>
 <%- include('../partials/page-head', { back: { href: '/app/o/' + document.organizationId, label: t('app.view.back') }, key: 'app.view.number', title: document.number || '—', tag: { text: t('app.statuses.' + document.status), tone: cancelled ? 'revoked' : document.status === 'ISSUED' ? 'active' : 'pending' }, actions }) %>
 <% if (issued) { %><p class="ok" role="status"><%= t('app.view.issued') %></p><% } %>
+<% if (locals.buyerNotSaved) { %><p class="callout" role="status"><%= t('app.view.buyerNotSaved') %> <a href="/app/o/<%= document.organizationId %>/kontragenti/nov"><%= t('app.catalog.newParty') %></a></p><% } %>
 <% if (locals.warnings && warnings.length) { %>
   <div class="callout" role="note">
     <p><strong><%= t('app.view.check') %></strong></p>
@@ -59,7 +60,7 @@
 </dl>
 <% if (locals.payable) { const plain = (c) => (c / 100n).toString() + '.' + (c % 100n).toString().padStart(2, '0'); %>
 <section class="panel" id="plashtane" aria-labelledby="plashtane-h">
-  <div class="ht"><h2 id="plashtane-h"><%= t('app.payment.title') %> <span class="tag<%= payTone %>"><%= t('app.payment.states.' + document.paymentState) %></span></h2><%- tip('app.payment.title') %></div>
+  <div class="ht"><h2 id="plashtane-h"><%= t('app.payment.title') %></h2><%- tip('app.payment.title') %><span class="tag<%= payTone %>"><%= t('app.payment.states.' + document.paymentState) %></span></div>
   <% if (paymentResult) { %><p class="<%= paymentResult === 'ok' || paymentResult === 'removed' ? 'ok' : 'error' %>" role="status"><%= tOr('app.payment.result.' + paymentResult, t('auth.errors.invalid')) %></p><% } %>
   <dl class="facts">
     <div><dt><%= t('app.payment.paid') %><%- tip('app.payment.paid') %></dt><dd class="mono"><%= money(document.paidCents) %></dd></div>

@@ -8,7 +8,7 @@ import { InvoiceInputSchema } from '../einvoice/index.js';
 import { sofiaToday } from '../time.js';
 import { fillPeriod, isIsoDate } from './schedule.js';
 import { dueRequired } from './due.js';
-import { ADVANCE_LINE_PREFIX } from '../documents/advance.js';
+import { ADVANCE_LINE_PREFIX } from '../documents/references.js';
 
 /**
  * Повтарящи се фактури (SPEC 51): шаблонът се прави от издадена фактура (380) — получателят, редовете,

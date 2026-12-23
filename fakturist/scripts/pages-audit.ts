@@ -45,6 +45,8 @@ interface Finding {
   console: string[];
   brokenImages: number;
   cyrillic: string[];
+  /** „?“, паднал сам на нов ред — без думата, която обяснява, или застъпил съседа си. */
+  lonelyTips: string[];
   /** Нарушенията от axe: `правило × брой: селектор`. */
   axe: string[];
 }
@@ -519,7 +521,34 @@ async function inspect(
       if (description && cyr.test(description)) found.push(`<meta description>: ${description}`);
     }
     const cyrillic = [...new Set(found)].slice(0, 80);
-    return { overflow, brokenImages, cyrillic };
+    // Краят на текста преди „?“ и самият „?“ — на един ред: припокриват се по височина.
+    const lonely: string[] = [];
+    for (const tip of document.querySelectorAll<HTMLElement>('.tip')) {
+      const box = tip.getBoundingClientRect();
+      const before = tip.previousSibling;
+      const next = tip.nextElementSibling?.getBoundingClientRect();
+      if (
+        box.width > 0 &&
+        next &&
+        next.width > 0 &&
+        next.left < box.right - 1 &&
+        next.right > box.left + 1 &&
+        next.top < box.bottom - 1 &&
+        next.bottom > box.top + 1
+      )
+        lonely.push(`застъпва: ${tip.getAttribute('aria-label') ?? ''}`);
+      const placed = getComputedStyle(tip).display === 'grid';
+      const line = /flex|grid/.test(getComputedStyle(tip.parentElement ?? tip).display);
+      if (placed && !line) continue; // нарочно на свой ред
+      if (box.width === 0 || !before || !(before.textContent ?? '').trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(before);
+      const lines = [...range.getClientRects()].filter((line) => line.width > 1);
+      if (lines.length > 0 && lines.every((line) => line.bottom <= box.top + 1))
+        lonely.push(tip.getAttribute('aria-label') ?? '');
+    }
+    const lonelyTips = [...new Set(lonely)];
+    return { overflow, brokenImages, cyrillic, lonelyTips };
   }, locale);
 }
 
@@ -790,6 +819,7 @@ async function main() {
         f.overflow > 0 ||
         f.brokenImages ||
         f.cyrillic.length ||
+        f.lonelyTips.length ||
         f.axe.length,
     );
     console.log(`страници: ${findings.length} · с находки: ${problems.length} · ${OUT}`);

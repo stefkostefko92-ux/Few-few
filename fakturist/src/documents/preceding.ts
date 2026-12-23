@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { InvoiceInputSchema, type InvoiceInput, type Issue } from '../einvoice/index.js';
 import { NOTE_TYPES } from '../einvoice/codes.js';
 import { IssueRejected } from './issue-parts.js';
+import { referrers } from './references.js';
 import { sameBuyer } from './same-buyer.js';
 
 /** Видовете, към които се издава известие: фактура и авансова фактура (и старите 384). */
@@ -157,13 +158,11 @@ export async function precedingDocument(
       checkTarget(own, input, index);
       // Приспаднатият аванс не се коригира с известие: окончателната фактура вече е приспаднала цялата
       // му основа (src/documents/advance.ts) — поправката е известие към окончателната.
-      const deducted =
+      const related =
         own.typeCode === '386'
-          ? await tx.document.count({
-              where: { organizationId, precedingId: own.id, typeCode: '380', status: 'ISSUED' },
-            })
-          : 0;
-      if (deducted > 0) {
+          ? await referrers(tx, organizationId, { id: own.id, number: ref.number })
+          : [];
+      if (related.some((document) => document.typeCode === '380')) {
         reject(`precedingInvoices.${index}.number`, {
           bg: 'Авансът вече е приспаднат в окончателна фактура — издайте известието към нея.',
           en: 'The advance is already deducted in a final invoice — issue the note against that invoice.',

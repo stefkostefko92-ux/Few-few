@@ -252,6 +252,7 @@ export function appRouter(): Router {
       money: (cents: bigint) => money(cents, document.currency, res.locals.lang),
       eur: (cents: bigint) => money(cents, 'EUR', res.locals.lang),
       issued: req.query['issued'] === '1',
+      buyerNotSaved: req.query['kontragent'] === 'ne',
       // Предупрежденията на издаването — веднага след него, докато документът още може да се замени.
       warnings: req.query['issued'] === '1' ? await issuedWarnings(document) : [],
       payToken: newSubmissionToken(),

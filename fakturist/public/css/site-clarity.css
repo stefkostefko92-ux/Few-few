@@ -95,10 +95,15 @@
 }
 .plan-feats li {
   break-inside: avoid;
-  padding: 0.2rem 0;
+  padding: 0.2rem 1.5rem 0.2rem 0;
 }
 .plan-feats .tip {
-  margin-inline-start: 0.35rem;
+  margin-inline: 0.35rem -1.5rem;
+}
+/* Статусът („Предстои …“) — на свой ред: „?“ не заема ширина и иначе би го застъпил. */
+.plan-feats .tip + * {
+  display: table;
+  margin-top: 0.15rem;
 }
 @media (min-width: 60rem) {
   .plan {
@@ -113,30 +118,37 @@
 .cmp-title {
   margin-bottom: 1.25rem;
 }
-.compare thead .tip,
-.compare tbody th > .tip,
-.mini th > .tip {
-  margin-inline-start: 0.35rem;
-}
 .compare .plan-name {
   display: inline-block;
 }
 .mini th > .tip {
   font-family: var(--font-sans);
 }
+/* „?“ не заема ширина на реда, мястото му е запазено — остава до последната дума (виж tip.css). */
+:is(.compare tbody th, .mini th, .codes th):has(> .tip) {
+  padding-inline-end: 1.9rem;
+}
+:is(.compare tbody th, .mini th, .codes th) > .tip {
+  margin-inline-end: -1.5rem;
+}
+/* `!important`, защото `.num` нулира отстъпа отдясно по същия начин (site-process.css). */
+.calc thead th:has(> .tip) {
+  padding-inline-end: 1.5rem !important;
+}
+.calc thead th > .tip {
+  margin-inline-end: -1.5rem;
+}
+/* В тесните колони на сравнението „?“ стои под името — във всички колони еднакво. */
+@media (max-width: 59.99rem) {
+  .compare thead .tip {
+    display: grid;
+    margin: 0.3rem 0 0;
+  }
+}
 .f-head {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-}
-.ledger dt > .tip,
-.trio dt > .tip,
-.roles dt > .tip,
-.trust-trio dt > .tip,
-.ln dt > .tip,
-.calc th > .tip,
-.codes th > .tip {
-  margin-inline-start: 0.35rem;
 }
 
 .find {

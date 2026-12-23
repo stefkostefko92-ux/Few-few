@@ -77,8 +77,14 @@ const COLUMNS = {
 } as const;
 type Column = keyof typeof COLUMNS;
 
-const CREDIT = ['кт', 'к', 'кредит', 'c', 'ct', 'kt', 'cr', 'crdt', 'credit', '+'];
-const DEBIT = ['дт', 'д', 'дебит', 'd', 'dt', 'dr', 'dbit', 'debit', '-'];
+const CREDIT = [
+  ...['кт', 'к', 'кредит', 'c', 'ct', 'kt', 'cr', 'crdt', 'credit', '+'],
+  ...['входящ', 'входяща', 'входящо', 'постъпление', 'приход', 'in', 'incoming'],
+];
+const DEBIT = [
+  ...['дт', 'д', 'дебит', 'd', 'dt', 'dr', 'dbit', 'debit', '-'],
+  ...['изходящ', 'изходяща', 'изходящо', 'плащане', 'разход', 'out', 'outgoing'],
+];
 
 export function decodeCsv(buffer: Buffer): string {
   let text: string;
@@ -174,8 +180,9 @@ export function parseAmount(raw: string | undefined): bigint | null {
     .replace(/[A-Za-z€]/g, '')
     .replace(/^\+/, '');
   if (!v) return null;
-  // Само точки, всяка следвана от точно 3 цифри („1.080“, „1.080.500“) — разделители за хилядни.
-  if (!v.includes(',') && /^-?\d{1,3}(\.\d{3})+$/.test(v)) v = v.split('.').join('');
+  // Само точки, всяка следвана от точно 3 цифри („1.080“, „1.080.500“) — разделители за хилядни. Хилядите не
+  // започват с нула: „0.500“ е половин евро.
+  if (!v.includes(',') && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(v)) v = v.split('.').join('');
   const lastComma = v.lastIndexOf(',');
   const lastDot = v.lastIndexOf('.');
   if (lastComma > -1 && lastDot > -1) {
@@ -183,7 +190,10 @@ export function parseAmount(raw: string | undefined): bigint | null {
     const thousands = decimal === ',' ? '.' : ',';
     v = v.split(thousands).join('').replace(decimal, '.');
   } else if (lastComma > -1) {
-    v = v.length - lastComma - 1 <= 2 ? v.replace(',', '.') : v.split(',').join('');
+    v =
+      v.length - lastComma - 1 <= 2 || /^-?0,\d+$/.test(v)
+        ? v.replace(',', '.')
+        : v.split(',').join('');
   }
   if (!isDecimalText(v)) return null;
   return toCents(round(dec(v), 2));

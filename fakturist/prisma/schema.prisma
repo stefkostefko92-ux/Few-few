@@ -1252,6 +1252,8 @@ model PeppolTransmission {
   nextAttemptAt      DateTime                 @default(now())
   lastError          String?
   sentAt             DateTime?
+  /// Часът на последната грешка при доставчика — по-старо „изпратено“ не я отменя.
+  failedAt           DateTime?
   createdById        String?
   createdAt          DateTime                 @default(now())
   updatedAt          DateTime                 @updatedAt
