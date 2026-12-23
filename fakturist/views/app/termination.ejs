@@ -1,6 +1,6 @@
 <%- include('../partials/app-head', { title: t('app.termination.title') }) %>
 <% const day = (d) => d ? new Intl.DateTimeFormat(lang === 'bg' ? 'bg-BG' : 'en-GB', { dateStyle: 'long', timeZone: 'Europe/Sofia' }).format(d) : ''; %>
-<h1><%= t('app.termination.title') %></h1>
+<%- include('../partials/page-head', { back: { href: '/app/o/' + org.id, label: org.legalName }, key: 'app.termination.title', lead: t('app.termination.intro', { days: graceDays }) }) %>
 <% if (ok) { %><p class="ok" role="status"><%= t('app.termination.ok.' + ok) %></p><% } %>
 <% if (error) { %><p class="error" role="alert"><%= tOr('app.termination.err.' + error, t('auth.errors.invalid')) %></p><% } %>
 <% if (org.terminatedAt) { %>
@@ -10,16 +10,16 @@
 </div>
 <% if (canExport) { %><p><a class="button" href="/app/o/<%= org.id %>/iznos.zip" target="_blank" rel="noopener"><%= t('app.termination.download') %></a></p><% } %>
 <% if (canManage) { %>
-<h2><%= t('app.termination.cancelTitle') %></h2>
+<div class="ht"><h2><%= t('app.termination.cancelTitle') %></h2><%- tip('app.termination.cancelTitle') %></div>
 <p><%= t('app.termination.cancelText') %></p>
 <form method="post" action="/app/o/<%= org.id %>/prekratyavane/otmeni" class="panel stack narrow-form">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <label><%= t('app.termination.password') %><input type="password" name="password" autocomplete="current-password" required></label>
+  <div class="tf"><label><%= t('app.termination.password') %><input type="password" name="password" autocomplete="current-password" required></label><%- tip('app.termination.password') %></div>
   <div><button type="submit"><%= t('app.termination.cancel') %></button></div>
 </form>
 <% } %>
 <% } else { %>
-<p><%= t('app.termination.intro', { days: graceDays }) %></p>
+<div class="ht"><h2><%= t('app.termination.effects') %></h2><%- tip('app.termination.effects') %></div>
 <ul>
   <li><%= t('app.termination.what.readOnly') %></li>
   <li><%= t('app.termination.what.export') %></li>
@@ -29,12 +29,21 @@
   <li><%= t('app.termination.what.kept') %></li>
 </ul>
 <% if (canManage) { %>
-<form method="post" action="/app/o/<%= org.id %>/prekratyavane" class="panel stack narrow-form">
+<section class="panel danger-zone" aria-labelledby="danger-h">
+  <div class="ht"><h2 id="danger-h"><%= t('app.termination.danger') %></h2><%- tip('app.termination.danger') %></div>
+  <p><%= t('app.termination.deadline', { date: day(new Date(Date.now() + graceDays * 86400000)), days: graceDays }) %></p>
+  <p><a class="button button-secondary" href="/app/o/<%= org.id %>/iznos.zip" target="_blank" rel="noopener"><%= t('app.termination.download') %></a></p>
+  <details class="confirm">
+  <summary><%= t('app.termination.submit') %></summary>
+  <form method="post" action="/app/o/<%= org.id %>/prekratyavane" class="confirm-box stack">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <label class="check"><input type="checkbox" name="confirm" required><span><%= t('app.termination.confirm', { name: org.legalName }) %></span></label>
-  <label><%= t('app.termination.password') %><input type="password" name="password" autocomplete="current-password" required></label>
+  <p><%= t('app.termination.confirmWhat', { date: day(new Date(Date.now() + graceDays * 86400000)) }) %></p>
+  <div class="tf tf-check"><label class="check"><input type="checkbox" name="confirm" required><span><%= t('app.termination.confirm', { name: org.legalName }) %></span></label><%- tip('app.termination.confirm', { params: { name: org.legalName } }) %></div>
+  <div class="tf"><label><%= t('app.termination.password') %><input type="password" name="password" autocomplete="current-password" required></label><%- tip('app.termination.password') %></div>
   <div><button type="submit" class="button-danger"><%= t('app.termination.submit') %></button></div>
 </form>
+  </details>
+</section>
 <% } else { %><p class="muted"><%= t('app.termination.ownerOnly') %></p><% } %>
 <% } %>
 <%- include('../partials/app-foot') %>

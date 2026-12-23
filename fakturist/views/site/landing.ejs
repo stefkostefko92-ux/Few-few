@@ -43,6 +43,12 @@
     </aside>
 
     <div class="prose">
+<%# Функция „проверява се“ (src/features.ts) не се продава като налична. -%>
+<% const reviewCode = { vatLedgers: 'vat-ledgers', saft: 'saf-t' }[page];
+   if (reviewCode && features.some((f) => f.code === reviewCode && f.status === 'review')) { -%>
+      <p class="notice" role="status"><%= t('features.reviewNotice') %></p>
+<% } -%>
+      <%- include('../partials/site-terms', { terms: { freeInvoicing: ['en16931', 'ubl', 'cii', 'proforma', 'chain'], proforma: ['proforma', 'xml', 'vod'], vatLedgers: ['ledgers', 'vod', 'xml', 'mandate'], saft: ['saft', 'xml', 'ledgers'] }[page] }) %>
 <% for (const s of sections) { -%>
       <h2 id="<%= s.id %>"><%= s.title %></h2>
 <% for (const p of s.paragraphs) { -%>

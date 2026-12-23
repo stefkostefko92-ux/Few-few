@@ -171,29 +171,20 @@ table.lines td:nth-child(2) input {
 .tag-pending {
   color: var(--warn);
 }
-.head-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-}
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 .facts,
-.record,
-.kpis {
+.record {
   display: grid;
   gap: 0.5rem 1.5rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   margin: 1.5rem 0;
 }
 .facts div,
-.record div,
-.kpis div {
+.record div {
   border-top: 1px solid var(--rule);
   padding-top: 0.5rem;
   min-width: 0;
@@ -205,15 +196,6 @@ dt {
 dd {
   margin: 0.15rem 0 0;
   overflow-wrap: anywhere;
-}
-.kpis dd {
-  font-family: var(--font-serif);
-  color: var(--accent);
-  font-size: 2rem;
-  line-height: 1.1;
-  font-feature-settings: 'lnum', 'tnum';
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 .chain {
   color: var(--ink-2);

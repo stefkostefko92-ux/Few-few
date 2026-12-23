@@ -7,6 +7,9 @@ import { COMMON_UNITS, PAYMENT_MEANS, VAT_CATEGORIES } from '../einvoice/codes.j
 import { catalogForForm } from '../catalog/document-prefill.js';
 import { accessPoint, peppolAllowed } from '../peppol/settings.js';
 import { newSubmissionToken, submissionToken } from '../documents/submission.js';
+import { lostInForm } from '../documents/form-values.js';
+import { issueField } from '../documents/issue-fields.js';
+import { money } from '../http/view.js';
 import { sofiaToday } from '../time.js';
 import { ID } from '../ids.js';
 
@@ -82,13 +85,21 @@ export async function renderNewDocument(
     replacesId
       ? prisma.document.findFirst({
           where: { id: replacesId, organizationId },
-          select: { id: true, number: true, issueDate: true, typeCode: true },
+          select: {
+            id: true,
+            number: true,
+            issueDate: true,
+            typeCode: true,
+            currency: true,
+            payableCents: true,
+            input: true,
+          },
         })
       : Promise.resolve(null),
     proformaId
       ? prisma.proforma.findFirst({
           where: { id: proformaId, organizationId },
-          select: { id: true, number: true },
+          select: { id: true, number: true, currency: true, payableCents: true, input: true },
         })
       : Promise.resolve(null),
     prisma.peppolParticipant.findUnique({
@@ -106,6 +117,7 @@ export async function renderNewDocument(
       ? Object.keys(rawLines).length
       : 0;
   const today = sofiaToday();
+  const source = replacing ?? proforma;
   // Ключът се пази при повторно показване след грешка (нищо не е издадено) — иначе нов.
   const issueToken =
     submissionToken((form as Record<string, unknown>)['issueToken']) ?? newSubmissionToken();
@@ -116,7 +128,11 @@ export async function renderNewDocument(
     parties: catalog.parties,
     items: catalog.items,
     scripts: ['document-form'],
-    issues,
+    // Полето и редът на грешката — както ги вижда човекът; без тях остава само съобщението.
+    issues: issues?.map((issue) => ({ ...issue, ...issueField(issue.path, form) })) ?? null,
+    // Какво от записания документ формата не носи (отстъпка в сума, платено авансово…) и старата сума.
+    lost: source ? lostInForm(source.input) : [],
+    oldPayable: source ? money(source.payableCents, source.currency, res.locals.lang) : null,
     values: form,
     replacing,
     proforma,

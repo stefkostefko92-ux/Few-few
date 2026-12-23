@@ -1,16 +1,39 @@
 <%- include('../partials/app-head', { title: t('app.plan.title') }) %>
 <% const day = (d) => bgDate(d); %>
 <% const eur = (c) => (lang === 'bg' ? (c / 100).toFixed(2).replace('.', ',') + ' €' : '€' + (c / 100).toFixed(2)); %>
-<p><a href="/app/o/<%= org.id %>">← <%= org.legalName %></a></p>
-<h1><%= t('app.plan.title') %></h1>
+<%- include('../partials/page-head', { back: { href: '/app/o/' + org.id, label: org.legalName }, key: 'app.plan.title', lead: t('app.plan.lead') }) %>
 <% if (err) { %><p class="error" role="alert"><%= tOr('app.plan.err.' + err, t('auth.errors.invalid')) %></p><% } %>
 <section class="panel">
-  <h2><%= t('app.plan.current') %></h2>
+  <div class="ht"><h2><%= t('app.plan.current') %></h2><%- tip('app.plan.current') %></div>
   <% if (current) { %>
     <p><strong><%= lang === 'bg' ? current.plan.nameBg : current.plan.nameEn %></strong>
-    <% if (current.granted) { %> · <%= current.currentPeriodEnd.getUTCFullYear() < 2100 ? t('app.plan.granted', { date: day(current.currentPeriodEnd) }) : t('app.plan.grantedForever') %><% } else if (current.plan.priceMonthlyCents && current.currentPeriodEnd.getUTCFullYear() < 2100) { %> · <%= t('app.plan.until', { date: day(current.currentPeriodEnd) }) %><% } %></p>
+    <% if (current.granted) { %> · <%= current.currentPeriodEnd.getUTCFullYear() < 2100 ? t('app.plan.granted', { date: day(current.currentPeriodEnd) }) : t('app.plan.grantedForever') %><% } else if (current.currentPeriodEnd.getUTCFullYear() < 2100) { %> · <%= t('app.plan.until', { date: day(current.currentPeriodEnd) }) %><% } %></p>
   <% } else { %><p class="muted"><%= t('app.plan.none') %></p><% } %>
+  <dl class="usage">
+    <% const meters = [['documents', usage.documents.issued, usage.documents.limit], ['users', usage.users.taken, usage.users.limit]]; if (usage.clients) meters.push(['clients', usage.clients.taken, usage.clients.included]); %>
+    <% meters.forEach(([key, used, max]) => { %>
+    <div>
+      <dt><%= t('app.plan.meter.' + key) %><%- tip('app.plan.meter.' + key) %></dt>
+      <dd><strong><%= used %></strong> <span class="muted"><%= max === null ? t('app.plan.limit.none') : t('app.plan.limit.' + key, { max }) %></span>
+        <% if (max) { %><progress max="<%= max %>" value="<%= Math.min(used, max) %>" aria-label="<%= t('app.plan.meter.' + key) %>"></progress><% } %></dd>
+    </div>
+    <% }) %>
+  </dl>
 </section>
+
+<% if (usage.compare.length) { %>
+<section class="panel" aria-labelledby="compare-h">
+  <div class="ht"><h2 id="compare-h"><%= t('app.plan.gainTitle') %></h2><%- tip('app.plan.gainTitle') %></div>
+  <% usage.compare.forEach((p) => { %>
+  <details class="plan-gain">
+    <summary><strong><%= lang === 'bg' ? p.name.bg : p.name.en %></strong> — <%= p.monthlyCents === null ? t('app.plan.byContract') : t('app.plan.gainCount', { count: p.gains.length }) %></summary>
+    <ul>
+      <% p.gains.forEach((code) => { %><li><%= t('features.' + code + '.name') %></li><% }) %>
+    </ul>
+  </details>
+  <% }) %>
+</section>
+<% } %>
 
 <% const payable = options.filter((o) => Object.keys(o.quotes).length > 0); %>
 <% if (!methods.card && !methods.transfer) { %>
@@ -20,22 +43,22 @@
 <% } else { %>
 <form method="post" action="/app/o/<%= org.id %>/plan/poruchka" class="stack">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <fieldset class="choice">
-    <legend><%= t('app.plan.choose') %></legend>
+  <fieldset class="choice" aria-label="<%= t('app.plan.choose') %>">
+    <legend><%= t('app.plan.choose') %><%- tip('app.plan.choose') %></legend>
     <% let first = true; payable.forEach((o) => { ['MONTH', 'YEAR'].forEach((interval) => { const q = o.quotes[interval]; if (!q) return; %>
-      <label class="radio"><input type="radio" name="choice" value="<%= o.code %>:<%= interval %>"<%= first ? ' checked' : '' %> required>
+      <div class="tf tf-check"><label class="radio"><input type="radio" name="choice" value="<%= o.code %>:<%= interval %>"<%= first ? ' checked' : '' %> required>
         <span><strong><%= lang === 'bg' ? o.name.bg : o.name.en %></strong> · <%= t('app.plan.interval.' + interval) %><% if (o.current) { %> <span class="badge"><%= t('app.plan.yours') %></span><% } %><br>
         <% if (q.creditCents > 0) { %><span class="mono"><%= eur(q.listNetCents) %></span> − <span class="mono"><%= eur(q.creditCents) %></span> <span class="muted"><%= t('app.plan.credit') %></span> = <% } %><span class="mono"><%= eur(q.netCents) %></span> <span class="muted"><%= t('app.plan.net') %></span> + <span class="mono"><%= eur(q.vatCents) %></span> <span class="muted"><%= t('app.plan.vat') %></span> = <strong class="mono"><%= eur(q.totalCents) %></strong>
-        <% if (q.clientCompanies !== null) { %><br><span class="hint"><%= t('app.plan.clients', { count: q.clientCompanies }) %></span><% } %></span>
-      </label>
+        <% if (q.clientCompanies !== null) { %><br><span class="hint"><%= t(q.nextClient ? 'app.plan.clientsNext' : 'app.plan.clients', { count: q.clientCompanies }) %></span><% } %></span>
+      </label><%- tip('app.plan.interval.' + interval) %></div>
     <% first = false; }); }); %>
   </fieldset>
   <% if (payable.some((o) => Object.values(o.quotes).some((q) => q.creditCents > 0))) { %><p class="hint"><%= t('app.plan.creditHelp') %></p><% } %>
   <% if (current && options.some((o) => o.deferred.length > 0)) { %><p class="hint"><%= t('app.plan.downgradeHelp', { date: day(current.currentPeriodEnd) }) %></p><% } %>
-  <fieldset class="choice">
-    <legend><%= t('app.plan.method') %></legend>
-    <% if (methods.card) { %><label class="radio"><input type="radio" name="method" value="card" checked> <span><strong><%= t('app.plan.card') %></strong><br><span class="hint"><%= t('app.plan.cardHelp') %></span></span></label><% } %>
-    <% if (methods.transfer) { %><label class="radio"><input type="radio" name="method" value="transfer"<%= methods.card ? '' : ' checked' %>> <span><strong><%= t('app.plan.transfer') %></strong><br><span class="hint"><%= t('app.plan.transferHelp') %></span></span></label><% } %>
+  <fieldset class="choice" aria-label="<%= t('app.plan.method') %>">
+    <legend><%= t('app.plan.method') %><%- tip('app.plan.method') %></legend>
+    <% if (methods.card) { %><div class="tf tf-check"><label class="radio"><input type="radio" name="method" value="card" checked> <span><strong><%= t('app.plan.card') %></strong><br><span class="hint"><%= t('app.plan.cardHelp') %></span></span></label><%- tip('app.plan.card') %></div><% } %>
+    <% if (methods.transfer) { %><div class="tf tf-check"><label class="radio"><input type="radio" name="method" value="transfer"<%= methods.card ? '' : ' checked' %>> <span><strong><%= t('app.plan.transfer') %></strong><br><span class="hint"><%= t('app.plan.transferHelp') %></span></span></label><%- tip('app.plan.transfer') %></div><% } %>
   </fieldset>
   <p class="hint"><%= t('app.plan.terms') %> <a href="/<%= lang === 'bg' ? 'obshti-usloviya' : 'en/terms' %>"><%= t('app.plan.termsLink') %></a></p>
   <div><button type="submit"><%= t('app.plan.order') %></button></div>
@@ -43,16 +66,16 @@
 <% } %>
 
 <% if (history.length) { %>
-<h2><%= t('app.plan.history') %></h2>
+<div class="ht"><h2><%= t('app.plan.history') %></h2><%- tip('app.plan.history') %></div>
 <div class="table-wrap"><table class="stack-table">
-  <thead><tr><th scope="col"><%= t('app.plan.date') %></th><th scope="col"><%= t('app.plan.reference') %></th><th scope="col"><%= t('app.plan.status') %></th><th scope="col" class="num"><%= t('app.plan.total') %></th><th scope="col"><%= t('app.plan.invoice') %></th></tr></thead>
+  <thead><tr><th scope="col" aria-label="<%= t('app.plan.date') %>"><%= t('app.plan.date') %><%- tip('app.plan.date') %></th><th scope="col" aria-label="<%= t('app.plan.reference') %>"><%= t('app.plan.reference') %><%- tip('app.plan.reference') %></th><th scope="col" aria-label="<%= t('app.plan.status') %>"><%= t('app.plan.status') %><%- tip('app.plan.status') %></th><th scope="col" class="num" aria-label="<%= t('app.plan.total') %>"><%= t('app.plan.total') %><%- tip('app.plan.total') %></th><th scope="col" aria-label="<%= t('app.plan.invoice') %>"><%= t('app.plan.invoice') %><%- tip('app.plan.invoice') %></th></tr></thead>
   <tbody>
   <% history.forEach((p) => { %>
     <tr>
       <td data-label="<%= t('app.plan.date') %>"><%= day(p.paidAt || p.createdAt) %></td>
       <td data-label="<%= t('app.plan.reference') %>" class="mono"><a href="/app/o/<%= org.id %>/plan/<%= p.id %>"><%= p.reference || '—' %></a></td>
-      <td data-label="<%= t('app.plan.status') %>"><span class="tag<%= p.status === 'COMPLETED' ? ' tag-active' : p.status === 'PENDING' ? ' tag-pending' : '' %>"><%= t('app.plan.statuses.' + p.status) %></span></td>
-      <td data-label="<%= t('app.plan.total') %>" class="num mono"><%= eur(p.amountCents) %></td>
+      <td data-label="<%= t('app.plan.status') %>"><span class="tag<%= p.status === 'COMPLETED' ? ' tag-active' : p.status === 'PENDING' ? ' tag-pending' : '' %>"><%= t('app.plan.statuses.' + (p.status === 'FAILED' ? 'REFUNDING' : p.status)) %></span></td>
+      <td data-label="<%= t('app.plan.total') %>" class="num mono"><%= p.taken ? money(p.taken.cents, p.taken.currency) : eur(p.amountCents) %></td>
       <td data-label="<%= t('app.plan.invoice') %>"><% if (p.inboxEntryId) { %><a href="/app/o/<%= org.id %>/shkafche/<%= p.inboxEntryId %>"><%= p.invoiceDocument.number %></a><% } else if (p.invoiceDocument) { %><span class="mono"><%= p.invoiceDocument.number %></span><% } else { %>—<% } %></td>
     </tr>
   <% }) %>

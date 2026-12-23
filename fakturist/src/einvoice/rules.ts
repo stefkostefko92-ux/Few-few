@@ -1,5 +1,5 @@
 import { cmp, dec, isNegative, isZero } from './decimal.js';
-import { CREDIT_TRANSFER_MEANS, type VatCategory } from './codes.js';
+import { CREDIT_TRANSFER_MEANS, EAS_PEPPOL, isEas, type VatCategory } from './codes.js';
 import { EU_VAT } from './bg-ids.js';
 import { validateBg } from './rules-bg.js';
 import type { Calculated } from './calculate.js';
@@ -225,6 +225,19 @@ export function validateDocument(
         'buyer.electronicAddress',
         'В мрежата Peppol е нужен електронният адрес на получателя.',
         'Peppol requires the buyer electronic address.',
+      );
+    }
+  }
+
+  for (const side of ['seller', 'buyer'] as const) {
+    const scheme = input[side].electronicAddress?.scheme;
+    const peppol = options.profile === 'peppol';
+    if (scheme && !(peppol ? EAS_PEPPOL.has(scheme) : isEas(scheme))) {
+      fail(
+        peppol ? 'PEPPOL-EN16931-CL008' : 'BR-CL-25',
+        `${side}.electronicAddress.scheme`,
+        `Схемата „${scheme}“ на електронния адрес не е в списъка${peppol ? ' на Peppol' : ' EAS'}. За български ДДС номер е 9926.`,
+        `The electronic address scheme “${scheme}” is not in the ${peppol ? 'Peppol' : 'EAS'} code list. For a Bulgarian VAT number use 9926.`,
       );
     }
   }

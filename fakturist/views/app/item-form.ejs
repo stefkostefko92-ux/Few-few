@@ -4,22 +4,20 @@
   const err = (name) => (errors[name] ? tOr('app.catalog.errors.' + errors[name], t('auth.errors.invalid')) : '');
   const invalid = (name) => (errors[name] ? ' aria-invalid="true" aria-describedby="e-' + name + '"' : '');
 %>
-<p><a href="/app/o/<%= org.id %>/artikuli">← <%= t('app.catalog.items') %></a></p>
+<%- include('../partials/page-head', { back: { href: '/app/o/' + org.id + '/artikuli', label: t('app.catalog.items') }, key: 'app.catalog.editItem', title: item ? t('app.catalog.editItem') : t('app.catalog.newItem'), lead: item ? t('app.catalog.copyNote') : '' }) %>
 <section class="narrow wide-ish">
-  <h1><%= item ? t('app.catalog.editItem') : t('app.catalog.newItem') %></h1>
-  <% if (item) { %><p class="muted"><%= t('app.catalog.copyNote') %></p><% } %>
   <form method="post" class="stack" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <label<%- errors.name ? ' class="has-error"' : '' %>><%= t('app.catalog.name') %><input name="name" required value="<%= v('name') %>"<%- invalid('name') %>><% if (errors.name) { %><span class="field-error" id="e-name"><%= err('name') %></span><% } %></label>
+    <div class="tf"><label<%- errors.name ? ' class="has-error"' : '' %>><%= t('app.catalog.name') %><input name="name" maxlength="200" required value="<%= v('name') %>"<%- invalid('name') %>><% if (errors.name) { %><span class="field-error" id="e-name"><%= err('name') %></span><% } %></label><%- tip('app.catalog.name') %></div>
     <div class="row">
-      <label><%= t('app.doc.unit') %><select name="unitCode"><% units.forEach((u) => { %><option<%= v('unitCode') === u ? ' selected' : '' %>><%= u %></option><% }) %></select></label>
-      <label<%- errors.netPrice ? ' class="has-error"' : '' %>><%= t('app.catalog.netPrice') %><input name="netPrice" inputmode="decimal" class="mono" required value="<%= v('netPrice') %>"<%- invalid('netPrice') %>><% if (errors.netPrice) { %><span class="field-error" id="e-netPrice"><%= err('netPrice') %></span><% } %></label>
+      <div class="tf"><label><%= t('app.doc.unit') %><select name="unitCode"><% units.forEach((u) => { %><option value="<%= u %>"<%= v('unitCode') === u ? ' selected' : '' %>><%= t('app.units.' + u) %></option><% }) %></select></label><%- tip('app.doc.unit') %></div>
+      <div class="tf"><label<%- errors.netPrice ? ' class="has-error"' : '' %>><%= t('app.catalog.netPrice') %><input name="netPrice" inputmode="decimal" class="mono" required value="<%= v('netPrice') %>"<%- invalid('netPrice') %>><% if (errors.netPrice) { %><span class="field-error" id="e-netPrice"><%= err('netPrice') %></span><% } %></label><%- tip('app.catalog.netPrice') %></div>
     </div>
     <div class="row">
-      <label><%= t('app.doc.category') %><select name="vatCategory"><% categories.forEach((c) => { %><option<%= v('vatCategory') === c ? ' selected' : '' %>><%= c %></option><% }) %></select></label>
-      <label<%- errors.vatRate ? ' class="has-error"' : '' %>><%= t('app.doc.vatRate') %><input name="vatRate" inputmode="decimal" class="mono" value="<%= v('vatRate') %>"<%- invalid('vatRate') %>><% if (errors.vatRate) { %><span class="field-error" id="e-vatRate"><%= err('vatRate') %></span><% } %></label>
+      <div class="tf"><label><%= t('app.doc.category') %><select name="vatCategory"><% categories.forEach((c) => { %><option value="<%= c %>"<%= v('vatCategory') === c ? ' selected' : '' %>><%= t('app.vatCategories.' + c) %></option><% }) %></select></label><%- tip('app.doc.category') %></div>
+      <div class="tf"><label<%- errors.vatRate ? ' class="has-error"' : '' %>><%= t('app.doc.vatRate') %><input name="vatRate" inputmode="decimal" class="mono" value="<%= v('vatRate') %>"<%- invalid('vatRate') %>><% if (errors.vatRate) { %><span class="field-error" id="e-vatRate"><%= err('vatRate') %></span><% } %></label><%- tip('app.doc.vatRate') %></div>
     </div>
-    <label><%= t('app.catalog.sellerItemId') %><input name="sellerItemId" class="mono" value="<%= v('sellerItemId') %>"></label>
+    <div class="tf"><label><%= t('app.catalog.sellerItemId') %><input name="sellerItemId" maxlength="60" class="mono" value="<%= v('sellerItemId') %>"></label><%- tip('app.catalog.sellerItemId') %></div>
     <button type="submit"><%= t('app.catalog.save') %></button>
   </form>
 </section>

@@ -1,11 +1,10 @@
 <%- include('../partials/app-head', { title: t('admin.transfer.sentTitle') }) %>
-<p><a href="/admin/r/organizations/<%= org.id %>">← <%= org.legalName %></a></p>
-<h1><%= t('admin.transfer.sentTitle') %></h1>
+<%- include('../partials/page-head', { back: { href: '/admin/r/organizations/' + org.id, label: org.legalName }, key: 'admin.transfer.sentTitle', title: t('admin.transfer.sentTitle') }) %>
 <%- include('_nav') %>
 <section class="stack wide-ish">
-  <p class="ok" role="status"><%= t('admin.transfer.sent', { email, company: org.legalName, date: expiresAt.toISOString().slice(0, 10) }) %></p>
+  <p class="ok" role="status"><%= t('admin.transfer.sent', { email, company: org.legalName, date: bgDate(expiresAt) }) %></p>
   <p><%= mailReady ? t('admin.transfer.mailQueued') : t('admin.transfer.mailNotReady') %></p>
-  <label><%= t('admin.transfer.link') %><input class="mono" value="<%= link %>" readonly spellcheck="false"></label>
+  <div class="tf"><label><%= t('admin.transfer.link') %><input class="mono" value="<%= link %>" readonly spellcheck="false"></label><%- tip('admin.transfer.link') %></div>
   <p class="hint"><%= t('admin.transfer.linkOnce') %></p>
 </section>
 <%- include('../partials/app-foot') %>

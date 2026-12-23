@@ -61,8 +61,7 @@
   margin: 0;
   padding: 0;
 }
-.org-group-title,
-.an-title {
+.org-group-title {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -114,9 +113,6 @@
   color: var(--ink-2);
   font-size: 0.78rem;
   font-weight: 400;
-}
-.an-group + .an-group .an-title {
-  margin-top: 0.25rem;
 }
 /* Таблиците на регистъра нямат икона — текстът се подравнява с текста на главните връзки. */
 .admin-nav a.an-plain {

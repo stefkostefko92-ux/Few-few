@@ -50,6 +50,7 @@ const EN: Record<string, string> = {
   'ДДС в евро': 'VAT in EUR',
   'Обща сума': 'Total',
   'Платено авансово': 'Prepaid',
+  Закръгляне: 'Rounding',
   'За плащане': 'Amount due',
   // Плащане
   'Начин на плащане': 'Payment method',

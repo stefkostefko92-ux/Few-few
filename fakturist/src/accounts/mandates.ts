@@ -27,6 +27,26 @@ export async function decideMandate(input: {
     // Оттеглянето — под заключването на фирмата, като приемането на предаване от кантората
     // (`decideFirmHandover`): двете не се разминават (Разбивача, 25.11.2026).
     if (input.decision === 'revoke') await lockOrganization(tx, mandate.clientId);
+    // Собственик „за проверка“ или фирма със спор за собствеността не дава пълномощно — иначе забраната да
+    // издава пряко се заобикаля през кантора (Разбивача, Н2, 16.12.2026). Мастърът (clientOrgId null) — може.
+    if (input.decision === 'approve' && input.clientOrgId !== null) {
+      await lockOrganization(tx, mandate.clientId);
+      const client = await tx.organization.findUniqueOrThrow({
+        where: { id: mandate.clientId },
+        select: { ownerReviewPendingAt: true, ownershipLockedAt: true },
+      });
+      if (client.ownerReviewPendingAt || client.ownershipLockedAt) throw new HttpError(409);
+    }
+    // Към изтрита, прекратена или отказана фирма пълномощно не се потвърждава и от мастъра (SPEC 66, 105).
+    if (input.decision === 'approve') {
+      const client = await tx.organization.findUniqueOrThrow({
+        where: { id: mandate.clientId },
+        select: { deletedAt: true, terminatedAt: true, verificationStatus: true },
+      });
+      if (client.deletedAt || client.terminatedAt || client.verificationStatus === 'REJECTED') {
+        throw new HttpError(409, 'closed');
+      }
+    }
     const from = input.decision === 'approve' ? 'PENDING' : undefined;
     const updated = await tx.clientMandate.updateMany({
       where: {

@@ -1301,6 +1301,31 @@
 {"t":"handoff","ts":"2026-12-16T12:01:25.613Z","id":"rc3d5b0eb","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"850c1453"}
 {"t":"start","ts":"2026-12-16T12:31:36.492Z","id":"raab8f02d","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-16T12:31:36.492Z","id":"raab8f02d","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"901be7e2"}
+{"t":"start","ts":"2026-12-16T16:02:11.364Z","id":"r755e86d9","flow":"авто","lead":"seo","auto":true}
+{"t":"handoff","ts":"2026-12-16T16:02:11.365Z","id":"r755e86d9","from":"seo","to":"kodadjiyata","status":"има бележки","run":"d03c31e5"}
+{"t":"handoff","ts":"2026-12-16T16:05:01.769Z","id":"r755e86d9","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"1f00fd19"}
+{"t":"handoff","ts":"2026-12-16T16:13:58.865Z","id":"r755e86d9","from":"skorostnika","to":"kodadjiyata","status":"има бележки","run":"f0ee2768"}
+{"t":"handoff","ts":"2026-12-16T16:17:38.679Z","id":"r755e86d9","from":"danachnika","to":"dizayner","status":"има бележки","run":"19147e08"}
+{"t":"start","ts":"2026-12-22T20:45:31.340Z","id":"rebffb078","flow":"авто","lead":"kachestveniyat","auto":true}
+{"t":"handoff","ts":"2026-12-22T20:45:31.340Z","id":"rebffb078","from":"kachestveniyat","to":"kodadjiyata","status":"блокер","run":"aab50789"}
+{"t":"handoff","ts":"2026-12-22T20:46:35.066Z","id":"rebffb078","from":"kodadjiyata","to":"kachestveniyat","status":"блокер","run":"7be79791"}
+{"t":"handoff","ts":"2026-12-22T20:46:36.210Z","id":"rebffb078","from":"kodadjiyata","to":"друг","status":"блокер","run":"a2e393c2","toRaw":"главната сесия (поправки), после Изпитателя (тестовете от таблицата)"}
+{"t":"handoff","ts":"2026-12-22T20:47:05.667Z","id":"rebffb078","from":"kodadjiyata","to":"човек","status":"има бележки","run":"5cde7f8e"}
+{"t":"handoff","ts":"2026-12-22T20:47:12.896Z","id":"rebffb078","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"4316eca2"}
+{"t":"handoff","ts":"2026-12-22T20:48:35.163Z","id":"rebffb078","from":"kodadjiyata","to":"kachestveniyat","status":"блокер","run":"2b07ea5a"}
+{"t":"start","ts":"2026-12-23T04:59:13.840Z","id":"r1a1f3264","flow":"авто","lead":"letopisetsa","auto":true}
+{"t":"handoff","ts":"2026-12-23T04:59:13.840Z","id":"r1a1f3264","from":"letopisetsa","to":"човек","status":"има бележки","run":"1a34a4a6"}
+{"t":"handoff","ts":"2026-12-23T05:00:24.326Z","id":"r1a1f3264","from":"danachnika","to":"човек","status":"има бележки","run":"13834760"}
+{"t":"handoff","ts":"2026-12-23T05:01:44.114Z","id":"r1a1f3264","from":"dizayner","to":"оркестратор","status":"има бележки","run":"c0fabab5"}
+{"t":"handoff","ts":"2026-12-23T05:07:39.184Z","id":"r1a1f3264","from":"dizayner","to":"човек","status":"има бележки","run":"439f402d"}
+{"t":"handoff","ts":"2026-12-23T05:16:47.748Z","id":"r1a1f3264","from":"kasadjiyata","to":"човек","status":"има бележки","run":"df02e0fa"}
+{"t":"handoff","ts":"2026-12-23T05:18:33.779Z","id":"r1a1f3264","from":"dizayner","to":"човек","status":"има бележки","run":"99cf562f"}
+{"t":"handoff","ts":"2026-12-23T05:19:57.414Z","id":"r1a1f3264","from":"prodavacha","to":"човек","status":"има бележки","run":"86ed7096"}
+{"t":"handoff","ts":"2026-12-23T05:23:22.006Z","id":"r1a1f3264","from":"dizayner","to":"човек","status":"има бележки","run":"b941541c"}
+{"t":"handoff","ts":"2026-12-23T05:26:34.167Z","id":"r1a1f3264","from":"strazhata","to":"kachestveniyat","status":"има бележки","run":"5e41b0bf"}
+{"t":"start","ts":"2026-12-23T09:55:04.588Z","id":"rc3b16b26","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-23T09:55:04.589Z","id":"rc3b16b26","from":"kodadjiyata","to":"друг","status":"има бележки","run":"e83d8ba2","toRaw":"главната сесия"}
+{"t":"handoff","ts":"2026-12-23T09:58:36.786Z","id":"rc3b16b26","from":"skorostnika","to":"оркестратор","status":"има бележки","run":"16d3ab23"}
 {"t":"start","ts":"2026-12-16T16:07:37.415Z","id":"r7c47669b","flow":"авто","lead":"skorostnika","auto":true}
 {"t":"handoff","ts":"2026-12-16T16:07:37.416Z","id":"r7c47669b","from":"skorostnika","to":"човек","status":"наред","run":"9fc2d6b2"}
 {"t":"start","ts":"2026-12-16T17:04:27.395Z","id":"r9ba534b4","flow":"авто","lead":"pravniyat-razbirach","auto":true}
@@ -1385,3 +1410,7 @@
 {"t":"start","ts":"2026-12-22T13:50:40.899Z","id":"r840f1bb8","flow":"авто","lead":"seo","auto":true}
 {"t":"handoff","ts":"2026-12-22T13:50:40.900Z","id":"r840f1bb8","from":"seo","to":"друг","status":"има бележки","run":"25234add","toRaw":"водещия агент"}
 {"t":"handoff","ts":"2026-12-22T14:06:57.203Z","id":"r840f1bb8","from":"kodadjiyata","to":"оркестратор","status":"има бележки","run":"58507d87"}
+{"t":"start","ts":"2026-12-23T11:01:05.021Z","id":"r37686583","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-23T11:01:05.022Z","id":"r37686583","from":"kodadjiyata","to":"kachestveniyat","status":"блокер","run":"7c52295a"}
+{"t":"start","ts":"2026-12-23T11:01:34.666Z","id":"r347d6bdf","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-23T11:01:34.666Z","id":"r347d6bdf","from":"kodadjiyata","to":"човек","status":"блокер","run":"7c52295a"}

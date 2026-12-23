@@ -1,23 +1,18 @@
-import { Router, type Request } from 'express';
+import { Router } from 'express';
 import { prisma } from '../db.js';
 import { audit } from '../audit.js';
 import { HttpError, requireOrg } from '../auth/guards.js';
 import { roleCan } from '../auth/roles.js';
 import { orgHasFeature } from '../billing/entitlements.js';
-import { InvoiceInputSchema } from '../einvoice/index.js';
 import {
-  changeRecurring,
   createRecurring,
-  findRecurring,
-  isRecurringAction,
   RecurringError,
   RecurringFormSchema,
-  templateLines,
-  templateOf,
   updateRecurring,
 } from '../recurring/recurring.js';
-import { advance } from '../recurring/schedule.js';
-import { sofiaToday } from '../time.js';
+import { changeRecurring, isRecurringAction } from '../recurring/transitions.js';
+import { periodKeyLabel } from '../recurring/schedule.js';
+import { renderEditRecurring, renderNewRecurring } from './app-recurring-form.js';
 import { param } from './app-shared.js';
 
 /**
@@ -29,15 +24,16 @@ function code(value: unknown): string {
   return typeof value === 'string' && /^[a-zA-Z]{2,30}$/.test(value) ? value : '';
 }
 
-const iso = (date: Date | null) => (date ? date.toISOString().slice(0, 10) : '');
-
-async function issuer(req: Request) {
-  const access = await requireOrg(req, 'documents.issue');
-  const feature = await orgHasFeature(access.organizationId, 'recurring', {
-    viaFirmId: access.viaFirmId,
-  });
-  return { access, feature };
+/** Прескочените при „Продължи“ периоди от адреса — само валидни ключове, като имена на периоди. */
+function skipped(value: unknown, lang: 'bg' | 'en'): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .split(',')
+    .slice(0, MAX_SKIPPED)
+    .flatMap((key) => periodKeyLabel(key, lang) ?? [])
+    .join(', ');
 }
+const MAX_SKIPPED = 36;
 
 export function appRecurringRouter(): Router {
   const router = Router();
@@ -65,6 +61,7 @@ export function appRecurringRouter(): Router {
       templates,
       features: { recurring, reminders },
       canIssue: roleCan(access.role, 'documents.issue'),
+      skipped: skipped(req.query['propusnati'], res.locals['lang'] === 'en' ? 'en' : 'bg'),
       canSettings: roleCan(access.role, 'org.settings') && access.viaFirmId === null,
       ok: code(req.query['ok']),
       err: code(req.query['err']),
@@ -97,119 +94,55 @@ export function appRecurringRouter(): Router {
   });
 
   router.get('/app/o/:orgId/d/:docId/povtaryay', async (req, res) => {
-    const { access, feature } = await issuer(req);
-    const doc = await prisma.document.findFirst({
-      where: {
-        id: param(req, 'docId'),
-        organizationId: access.organizationId,
-        status: 'ISSUED',
-        typeCode: '380',
-      },
-      select: { id: true, number: true, issueDate: true, dueDate: true, input: true },
-    });
-    if (!doc) throw new HttpError(404);
-    const input = InvoiceInputSchema.safeParse(doc.input);
-    const today = sofiaToday();
-    const day = Number(today.slice(8, 10));
-    res.render('app/recurring-form', {
-      orgId: access.organizationId,
-      doc,
-      template: null,
-      lines: templateLines(templateOf(doc.input)),
-      feature,
-      values: {
-        name: input.success ? input.data.buyer.name : '',
-        frequency: 'MONTHLY',
-        nextRunOn: advance(today, 'MONTHLY', day),
-        endOn: '',
-        dueDays: doc.dueDate
-          ? String(Math.round((doc.dueDate.getTime() - doc.issueDate.getTime()) / 86_400_000))
-          : '',
-        sendTo: input.success ? (input.data.buyer.contact?.email ?? '') : '',
-      },
-      err: code(req.query['err']),
-    });
+    const access = await requireOrg(req, 'documents.issue');
+    await renderNewRecurring(res, access, param(req, 'docId'));
   });
 
   router.post('/app/o/:orgId/d/:docId/povtaryay', async (req, res) => {
-    const { access } = await issuer(req);
+    const access = await requireOrg(req, 'documents.issue');
     const docId = param(req, 'docId');
     const parsed = RecurringFormSchema.safeParse(req.body);
-    const back = `/app/o/${access.organizationId}/d/${docId}/povtaryay`;
-    if (!parsed.success) return res.redirect(303, `${back}?err=invalid`);
+    if (!parsed.success) {
+      return renderNewRecurring(res, access, docId, { body: req.body, err: 'invalid' });
+    }
     try {
       await createRecurring(access, req.principal!.user.id, docId, parsed.data);
     } catch (error) {
-      if (error instanceof RecurringError) return res.redirect(303, `${back}?err=${error.code}`);
-      throw error;
+      if (!(error instanceof RecurringError)) throw error;
+      return renderNewRecurring(res, access, docId, { body: req.body, err: error.code });
     }
     res.redirect(303, `/app/o/${access.organizationId}/povtaryashti?ok=created`);
   });
 
   router.get('/app/o/:orgId/povtaryashti/:id', async (req, res) => {
-    const { access, feature } = await issuer(req);
-    let template;
-    try {
-      template = await findRecurring(access, param(req, 'id'));
-    } catch {
-      throw new HttpError(404);
-    }
-    const documents = await prisma.document.findMany({
-      where: { recurringId: template.id, organizationId: access.organizationId },
-      orderBy: { issueDate: 'desc' },
-      take: 24,
-      select: {
-        id: true,
-        number: true,
-        issueDate: true,
-        recurringPeriod: true,
-        paymentState: true,
-      },
-    });
-    res.render('app/recurring-form', {
-      orgId: access.organizationId,
-      doc: null,
-      template,
-      lines: templateLines(template.template),
-      documents,
-      feature,
-      values: {
-        name: template.name,
-        frequency: template.frequency,
-        nextRunOn: iso(template.nextRunOn),
-        endOn: iso(template.endOn),
-        dueDays: template.dueDays === null ? '' : String(template.dueDays),
-        sendTo: template.sendTo ?? '',
-      },
-      err: code(req.query['err']),
-    });
+    const access = await requireOrg(req, 'documents.issue');
+    await renderEditRecurring(req, res, access);
   });
 
   router.post('/app/o/:orgId/povtaryashti/:id', async (req, res) => {
-    const { access } = await issuer(req);
-    const id = param(req, 'id');
-    const back = `/app/o/${access.organizationId}/povtaryashti/${id}`;
+    const access = await requireOrg(req, 'documents.issue');
     const parsed = RecurringFormSchema.safeParse(req.body);
-    if (!parsed.success) return res.redirect(303, `${back}?err=invalid`);
+    if (!parsed.success) {
+      return renderEditRecurring(req, res, access, { body: req.body, err: 'invalid' });
+    }
     try {
-      await updateRecurring(access, req.principal!.user.id, id, parsed.data);
+      await updateRecurring(access, req.principal!.user.id, param(req, 'id'), parsed.data);
     } catch (error) {
-      if (error instanceof RecurringError) {
-        if (error.code === 'notFound') throw new HttpError(404);
-        return res.redirect(303, `${back}?err=${error.code}`);
-      }
-      throw error;
+      if (!(error instanceof RecurringError)) throw error;
+      if (error.code === 'notFound') throw new HttpError(404);
+      return renderEditRecurring(req, res, access, { body: req.body, err: error.code });
     }
     res.redirect(303, `/app/o/${access.organizationId}/povtaryashti?ok=updated`);
   });
 
   router.post('/app/o/:orgId/povtaryashti/:id/:action', async (req, res) => {
-    const { access } = await issuer(req);
+    const access = await requireOrg(req, 'documents.issue');
     const action = req.params['action'];
     if (!isRecurringAction(action)) throw new HttpError(404);
     const id = param(req, 'id');
+    let missed: string[];
     try {
-      await changeRecurring(access, req.principal!.user.id, id, action);
+      missed = await changeRecurring(access, req.principal!.user.id, id, action);
     } catch (error) {
       if (error instanceof RecurringError) {
         if (error.code === 'notFound') throw new HttpError(404);
@@ -217,7 +150,8 @@ export function appRecurringRouter(): Router {
       }
       throw error;
     }
-    res.redirect(303, `/app/o/${access.organizationId}/povtaryashti?ok=${action}`);
+    const note = missed.length > 0 ? `&propusnati=${missed.slice(-MAX_SKIPPED).join(',')}` : '';
+    res.redirect(303, `/app/o/${access.organizationId}/povtaryashti?ok=${action}${note}`);
   });
 
   return router;

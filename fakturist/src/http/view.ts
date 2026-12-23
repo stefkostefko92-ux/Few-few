@@ -4,6 +4,7 @@ import { COMPANY } from '../company.js';
 import { hasKey, translator, type Locale } from '../i18n.js';
 import { setting } from '../admin/settings.js';
 import { icon } from './icons.js';
+import { fieldKey, tipFor, tipText } from './tips.js';
 import { SOFTWARE_VERSION } from '../version.js';
 import { systemText } from '../system-text.js';
 
@@ -31,6 +32,10 @@ export function useLocale(res: Response, locale: Locale, signedIn: boolean): voi
   res.locals.tOr = (key: string, fallback: string): string =>
     hasKey(locale, key) ? translator(locale)(key) : fallback;
   res.locals.sys = (value: string): string => systemText(value, locale);
+  // „?“ с обяснение до всеки етикет, колона и секция (src/http/tips.ts).
+  res.locals.tip = tipFor(locale);
+  res.locals.tipText = (name: string, text: string): string => tipText(locale, name, text);
+  res.locals.fieldKey = fieldKey;
   // Сума за показ във всеки изглед — точна (низ, не float); маршрутът може да подаде своя.
   res.locals.money = (cents: bigint | number, currency: string): string =>
     money(cents, currency, locale);
@@ -41,7 +46,7 @@ export function useLocale(res: Response, locale: Locale, signedIn: boolean): voi
 export function safeBack(value: unknown): string {
   return typeof value === 'string' &&
     value.length <= 500 &&
-    /^\/(app|admin|prilozhenie)(\/[\w\-./%]*)?(\?[\w\-.=&%]*)?$/.test(value) &&
+    /^\/(app|admin|prilozhenie)(\/[\w\-./%]*)?(\?[\w\-.=&%+,~*'()!:]*)?$/.test(value) &&
     !value.includes('//') &&
     !value.includes('/../')
     ? value

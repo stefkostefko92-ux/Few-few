@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
+import { sofiaMonthStart } from '../time.js';
 import { feature, type FeatureCode } from '../features.js';
 import { setting } from '../admin/settings.js';
 
@@ -87,4 +88,22 @@ export async function seatsTaken(db: Db, organizationId: string, now: Date): Pro
     }),
   ]);
   return members + invites;
+}
+
+/** Документите, издадени от фирмата през текущия месец — за мекия лимит на безплатния план. */
+export async function monthUsage(
+  organizationId: string,
+): Promise<{ issued: number; limit: number | null }> {
+  const start = sofiaMonthStart();
+  const [issued, subscription] = await Promise.all([
+    prisma.document.count({
+      where: { organizationId, status: 'ISSUED', issuedAt: { gte: start } },
+    }),
+    prisma.subscription.findFirst({
+      where: { organizationId, status: 'ACTIVE' },
+      orderBy: { createdAt: 'desc' },
+      include: { plan: { select: { monthlyDocumentSoftLimit: true } } },
+    }),
+  ]);
+  return { issued, limit: subscription?.plan.monthlyDocumentSoftLimit ?? null };
 }
