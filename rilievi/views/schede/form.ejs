@@ -17,7 +17,7 @@
   };
   const anchorOf = (key) => key === identifiersErrorKey ? '#f-indirizzo' : '#f-' + key;
   const paramsOf = (key) => { const misura = misuraOf(key); const moduloField = moduloFieldOf(key); const f = misura ? misura.column : moduloField ? moduloField.field : (fieldMap[key] || {}); return { min: f.min, max: f.max, maxLength: f.maxLength }; };
-%><%- include('../partials/top', { titleKey: isEdit ? 'schede.edit.title' : 'schede.create.title', scripts: ['valori', 'moduli-gemelli', 'moduli', 'collegati-luoghi', 'collegati', 'allegati', 'carica', 'stampa-foto', 'foto-righe', 'foto-ordine', 'schizzo-forme', 'schizzo-tratti', 'schizzi', 'schizzo-regole', 'schizzo-aggancio', 'schizzo-vista', 'schizzo-editor', 'schizzo-puntatori', 'schizzo-tracciati', 'schizzo-strumenti', 'schizzo-penna', 'schizzo-testi', 'schizzo-quota', 'schizzo-polilinea', 'schizzo-maniglie', 'schizzo-selezione', 'schizzo-azioni', 'schizzo-valore', 'schizzo-menu', 'schizzo-comandi', 'annotazioni'] }) %>
+%><%- include('../partials/top', { titleKey: isEdit ? 'schede.edit.title' : 'schede.create.title', scripts: ['maiuscole', 'taglio', 'valori', 'moduli', 'collegati-luoghi', 'collegati', 'allegati', 'carica', 'stampa-foto', 'foto-righe', 'foto-ordine', 'schizzo-forme', 'schizzo-tratti', 'schizzi', 'schizzo-regole', 'schizzo-aggancio', 'schizzo-vista', 'schizzo-editor', 'schizzo-puntatori', 'schizzo-tracciati', 'schizzo-strumenti', 'schizzo-penna', 'schizzo-testi', 'schizzo-quota', 'schizzo-polilinea', 'schizzo-maniglie', 'schizzo-selezione', 'schizzo-azioni', 'schizzo-valore', 'schizzo-menu', 'schizzo-comandi', 'annotazioni'] }) %>
 <div class="page-head">
   <div>
     <h1><%= t(isEdit ? 'schede.edit.title' : 'schede.create.title') %></h1>
@@ -79,7 +79,7 @@
 <% } else { %>
 <div class="with-index">
 <%- include('_index', { titles: sections.map((s) => ({ key: s.key, title: t('scheda.section.' + s.key), when: s.when, off: !activeSections.has(s.key) })).concat(schizzi.attivo ? [{ key: 'schizzi', title: t('schizzi.title'), per: schizzi.per, nascosto: schizzi.nascosto }] : []) }) %>
-<form class="form" method="post" action="<%= action %>" novalidate data-scheda-form>
+<form class="form" method="post" action="<%= action %>" novalidate data-scheda-form data-msg-taglio="<%= t('ordini.taglio') %>">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <% if (!isEdit && aziende.length > 0) { %>
   <div class="field field--azienda">
@@ -95,6 +95,11 @@
   <p class="muted"><%= t('scheda.field.azienda') %>: <strong><%= scheda.azienda.name %></strong></p>
   <% } %>
   <% if (isEdit) { %><input type="hidden" name="base" value="<%= conflict ? scheda.updatedAt.toISOString() : base %>"><% } %>
+  <%# „Solo lettere maiuscole“ (src/schede/maiuscole.ts): сървърът вдига текстовете при запис, maiuscole.js — докато се пише. %>
+  <div class="field field--maiuscole">
+    <label class="tick"><input type="checkbox" id="f-maiuscole" name="maiuscole" value="1" aria-describedby="maiuscole-aiuto" data-maiuscole<% if (values.maiuscole === '1') { %> checked<% } %>><span class="tick__box" aria-hidden="true"></span><span><%= t('schede.maiuscole.label') %></span></label>
+    <p class="field__hint" id="maiuscole-aiuto"><%= t('schede.maiuscole.aiuto') %></p>
+  </div>
   <% sections.forEach((section) => { %>
   <%# Раздел с условие („Argano“ — не при хидравлична уредба): app.js го скрива като полетата; номерата
      на видимите раздели ги брои CSS-ът (sheet.css), затова скритият не оставя дупка. %>

@@ -24,7 +24,7 @@ L = {
  "it": dict(
    prefix="", urlbase="/settori/", og="og/og-settori.png", locale="it_IT",
    nav='<nav class="nav"><a href="/"><img src="/logo.png" alt="Carbon Stealth VCC" width="70" height="30" decoding="async"></a><div><a href="/">HOME</a><a href="/chi-siamo/">CHI SIAMO</a><a href="/servizi/sviluppo-siti-web/">SERVIZI</a><a href="/settori/">SETTORI</a><a href="/prezzi/">PREZZI</a><a href="/contatti/">CONTATTI</a></div></nav>',
-   ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>Tutti i diritti riservati &middot; <a href="/privacy/">Privacy</a> &middot; <a href="/cookie/">Cookie</a> &middot; <a href="/termini/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/prezzi/">Prezzi</a> &middot; <a href="/portfolio/">Portfolio</a> &middot; <a href="/settori/">Settori</a> &middot; <a href="/geo/">Città</a> &middot; <a href="/servizi-locali/">Servizi locali</a> &middot; <a href="/blog/">Blog</a> &middot; <a href="/glossario/">Glossario</a> &middot; <a href="/confronti/">Confronti</a> &middot; <a href="/case-study/">Case study</a> &middot; <a href="/strumenti/">Strumenti</a></p></div>',
+   ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>Tutti i diritti riservati &middot; <a href="/privacy/">Privacy</a> &middot; <a href="/cookie/">Cookie</a> &middot; <a href="/termini/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/prezzi/">Prezzi</a> &middot; <a href="/portfolio/">Portfolio</a> &middot; <a href="/settori/">Settori</a> &middot; <a href="/geo/">Città</a> &middot; <a href="/servizi-locali/">Servizi locali</a> &middot; <a href="/blog/">Blog</a> &middot; <a href="/glossario/">Glossario</a> &middot; <a href="/confronti/">Confronti</a> &middot; <a href="/case-study/">Case study</a> &middot; <a href="/strumenti/">Strumenti</a> &middot; <a href="/strumenti/preventivo/">Preventivo sito web online</a> &middot; <a href="/test/">Analisi sito gratis</a></p></div>',
    home="/", contact="/contatti/", hub_name="Settori",
    title_fmt="Siti Web e Software per {name} | Carbon Stealth",
    tag="// SETTORE", cta="RICHIEDI UN PREVENTIVO GRATUITO", faq_h2="Domande frequenti",
@@ -43,7 +43,7 @@ L = {
  "en": dict(
    prefix="/en", urlbase="/en/industries/", og="og/og-settori-en.png", locale="en_US",
    nav='<nav class="nav"><a href="/"><img src="/logo.png" alt="Carbon Stealth VCC" width="70" height="30" decoding="async"></a><div><a href="/">HOME</a><a href="/en/about/">ABOUT</a><a href="/en/services/web-development/">SERVICES</a><a href="/en/industries/">INDUSTRIES</a><a href="/en/pricing/">PRICING</a><a href="/en/contact/">CONTACT</a></div></nav>',
-   ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>All rights reserved &middot; <a href="/en/privacy/">Privacy</a> &middot; <a href="/en/cookie/">Cookie</a> &middot; <a href="/en/terms/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/en/pricing/">Pricing</a> &middot; <a href="/en/portfolio/">Portfolio</a> &middot; <a href="/en/industries/">Industries</a> &middot; <a href="/en/geo/">Cities</a> &middot; <a href="/en/local-services/">Local services</a> &middot; <a href="/en/blog/">Blog</a> &middot; <a href="/en/glossary/">Glossary</a> &middot; <a href="/en/comparisons/">Comparisons</a> &middot; <a href="/en/case-studies/">Case studies</a> &middot; <a href="/en/tools/">Tools</a></p></div>',
+   ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>All rights reserved &middot; <a href="/en/privacy/">Privacy</a> &middot; <a href="/en/cookie/">Cookie</a> &middot; <a href="/en/terms/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/en/pricing/">Pricing</a> &middot; <a href="/en/portfolio/">Portfolio</a> &middot; <a href="/en/industries/">Industries</a> &middot; <a href="/en/geo/">Cities</a> &middot; <a href="/en/local-services/">Local services</a> &middot; <a href="/en/blog/">Blog</a> &middot; <a href="/en/glossary/">Glossary</a> &middot; <a href="/en/comparisons/">Comparisons</a> &middot; <a href="/en/case-studies/">Case studies</a> &middot; <a href="/en/tools/">Tools</a> &middot; <a href="/en/tools/quote-calculator/">Website cost calculator</a> &middot; <a href="/en/test/">Free website analysis</a></p></div>',
    home="/en/", contact="/en/contact/", hub_name="Industries",
    title_fmt="Web & Software for {name} | Carbon Stealth",
    tag="// INDUSTRY", cta="REQUEST A FREE QUOTE", faq_h2="Frequently asked questions",
@@ -62,7 +62,7 @@ L = {
  "bg": dict(
    prefix="/bg", urlbase="/bg/branshove/", og="og/og-settori-bg.png", locale="bg_BG",
    nav='<nav class="nav"><a href="/"><img src="/logo.png" alt="Carbon Stealth VCC" width="70" height="30" decoding="async"></a><div><a href="/">ГЛАВНА</a><a href="/bg/za-nas/">ЗА НАС</a><a href="/bg/uslugi/web-razrabotka/">УСЛУГИ</a><a href="/bg/branshove/">БРАНШОВЕ</a><a href="/bg/ceni/">ЦЕНИ</a><a href="/bg/kontakti/">КОНТАКТИ</a></div></nav>',
-   ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>Всички права запазени &middot; <a href="/bg/privacy/">Privacy</a> &middot; <a href="/bg/cookie/">Cookie</a> &middot; <a href="/bg/usloviya/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/bg/ceni/">Цени</a> &middot; <a href="/bg/portfolio/">Портфолио</a> &middot; <a href="/bg/branshove/">Браншове</a> &middot; <a href="/bg/geo/">Градове</a> &middot; <a href="/bg/uslugi-lokalni/">Услуги по градове</a> &middot; <a href="/bg/blog/">Блог</a> &middot; <a href="/bg/rechnik/">Речник</a> &middot; <a href="/bg/sravneniya/">Сравнения</a> &middot; <a href="/bg/keys-studii/">Кейс стъдита</a> &middot; <a href="/bg/instrumenti/">Инструменти</a></p></div>',
+   ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>Всички права запазени &middot; <a href="/bg/privacy/">Privacy</a> &middot; <a href="/bg/cookie/">Cookie</a> &middot; <a href="/bg/usloviya/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/bg/ceni/">Цени</a> &middot; <a href="/bg/portfolio/">Портфолио</a> &middot; <a href="/bg/branshove/">Браншове</a> &middot; <a href="/bg/geo/">Градове</a> &middot; <a href="/bg/uslugi-lokalni/">Услуги по градове</a> &middot; <a href="/bg/blog/">Блог</a> &middot; <a href="/bg/rechnik/">Речник</a> &middot; <a href="/bg/sravneniya/">Сравнения</a> &middot; <a href="/bg/keys-studii/">Кейс стъдита</a> &middot; <a href="/bg/instrumenti/">Инструменти</a> &middot; <a href="/bg/instrumenti/kalkulator-oferta/">Калкулатор за цена на сайт</a> &middot; <a href="/bg/test/">Безплатен анализ на сайт</a></p></div>',
    home="/bg/", contact="/bg/kontakti/", hub_name="Браншове",
    title_fmt="Сайтове и Софтуер за {name} | Carbon Stealth",
    tag="// БРАНШ", cta="ЗАЯВИ БЕЗПЛАТНА ОФЕРТА", faq_h2="Често задавани въпроси",
@@ -130,7 +130,9 @@ dict(**{'slug': 'ascensori',
                 '<img class="work-shot" src="/work/rilievi.webp" srcset="/work/rilievi-480.webp 480w, /work/rilievi.webp 960w" '
                 'sizes="(max-width:900px) 100vw, 860px" width="960" height="600" loading="lazy" decoding="async" alt="Schermata del portale Rilievi '
                 'Impianti">\n'
-                '<h2>Cosa possiamo costruire per la tua azienda</h2>\n'
+                '<h2>Supporto tecnico con AI per i quadri di manovra</h2>
+<p>ChatChat è la nostra piattaforma di supporto tecnico: il tecnico descrive il guasto e riceve una diagnosi costruita solo sui manuali caricati, con la pagina da cui arriva ogni passo. Un controllo a regole fisse elimina ciò che non ha una fonte; quando i dati non bastano, il sistema lo dice e propone un ticket. <a href="/case-study/chatchat/">Leggi il case study</a>.</p>
+<h2>Cosa possiamo costruire per la tua azienda</h2>\n'
                 "<p>Partiamo dai tuoi flussi reali: la commessa, il sopralluogo, l'ordine ai fornitori, il magazzino, la fattura. Un <a "
                 'href="/servizi/erp/">gestionale su misura</a> parte da <strong>€5.000</strong>, un <a href="/servizi/sviluppo-siti-web/">sito '
                 'aziendale</a> da <strong>€1.575 + IVA</strong>; le integrazioni con i sistemi che usi già passano dal <a '
@@ -180,7 +182,9 @@ dict(**{'slug': 'ascensori',
                 '<img class="work-shot" src="/work/rilievi.webp" srcset="/work/rilievi-480.webp 480w, /work/rilievi.webp 960w" '
                 'sizes="(max-width:900px) 100vw, 860px" width="960" height="600" loading="lazy" decoding="async" alt="Screenshot of the Rilievi '
                 'Impianti portal">\n'
-                '<h2>What we can build for your company</h2>\n'
+                '<h2>AI technical support for lift control panels</h2>
+<p>ChatChat is our technical support platform: the technician describes the fault and gets a diagnosis built only from the uploaded manuals, with the page each step comes from. A check with fixed rules removes anything without a source; when the data is not enough, the system says so and suggests a ticket. <a href="/en/case-studies/chatchat/">Read the case study</a>.</p>
+<h2>What we can build for your company</h2>\n'
                 '<p>We start from your real flows: the order, the survey, the supplier order, the warehouse, the invoice. A <a '
                 'href="/en/services/erp/">custom management system</a> starts at <strong>€5,000</strong>, a <a '
                 'href="/en/services/web-development/">business website</a> at <strong>€1,575 + VAT</strong>; integrations with the systems you '
@@ -228,7 +232,9 @@ dict(**{'slug': 'ascensori',
                 '<img class="work-shot" src="/work/rilievi.webp" srcset="/work/rilievi-480.webp 480w, /work/rilievi.webp 960w" '
                 'sizes="(max-width:900px) 100vw, 860px" width="960" height="600" loading="lazy" decoding="async" alt="Екран от портала Rilievi '
                 'Impianti">\n'
-                '<h2>Какво можем да изградим за вашата фирма</h2>\n'
+                '<h2>Техническа поддръжка с AI за асансьорни табла</h2>
+<p>ChatChat е нашата платформа за техническа поддръжка: техникът описва повредата и получава диагноза само от качените ръководства, със страницата, от която идва всяка стъпка. Проверка с твърди правила маха всичко без източник; когато данните не стигат, системата го казва и предлага тикет. <a href="/bg/keys-studii/chatchat/">Прочетете кейс студията</a>.</p>
+<h2>Какво можем да изградим за вашата фирма</h2>\n'
                 '<p>Започваме от реалните ви процеси: поръчката, огледа, заявката към доставчика, склада, фактурата. <a '
                 'href="/bg/uslugi/erp/">Управленска система по поръчка</a> започва от <strong>€5000</strong>, <a '
                 'href="/bg/uslugi/web-razrabotka/">фирмен сайт</a> — от <strong>€1890 с ДДС</strong>; интеграциите със системите, които вече '
@@ -1201,7 +1207,7 @@ def head(lang, title, desc, canon, alts):
 <meta name="twitter:title" content="{esc(title)}">
 <meta name="twitter:description" content="{esc(desc)}">
 <meta name="twitter:image" content="{og}">
-<meta name="geo.region" content="BG-KY">
+<meta name="geo.region" content="BG-10">
 <meta name="geo.placename" content="Bobov Dol">
 <meta name="theme-color" content="#00e5ff">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">

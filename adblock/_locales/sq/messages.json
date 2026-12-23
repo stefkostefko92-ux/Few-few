@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (e errët) ose e çelët"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Mban të sinkronizuara cilësimet, listën e lejimeve dhe filtrat në çdo Chrome ku jeni identifikuar"
+    "message": "Mban të sinkronizuara cilësimet, listën e lejimeve dhe filtrat në çdo $1 ku jeni identifikuar"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Heq reklamat video në YouTube. Çaktivizojeni nëse videot nuk luhen."
@@ -532,7 +532,7 @@
     "message": "Shkarkohet nga $1 kur e aktivizoni"
   },
   "opt_lists_error": {
-    "message": "Chrome e refuzoi këtë kombinim listash ($1). Çaktivizoni disa."
+    "message": "$2 e refuzoi këtë kombinim listash ($1). Çaktivizoni disa."
   },
   "opt_badge_recommended": {
     "message": "e rekomanduar për gjuhën tuaj"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Shfaq pranë çdo rezultati në Google, Bing dhe DuckDuckGo sa gjurmues ngarkon ai sajt në një faqe mesatare (të dhëna nga WhoTracks.me). Funksionon në këtë pajisje; nuk dërgohet asgjë."
+  },
+  "ytBypassTitle": {
+    "message": "Reklamat në YouTube lejohen deri në $1"
+  },
+  "ytBypassText": {
+    "message": "Një video nuk po luhej me bllokimin aktiv, prandaj për një kohë në YouTube shfaqen reklama. Bllokimi kthehet vetë."
+  },
+  "ytBypassClipTitle": {
+    "message": "Reklamat në këtë video lejohen deri në $1"
+  },
+  "ytBypassClipText": {
+    "message": "Nuk po luhej me bllokimin aktiv. Bllokimi mbetet aktiv për të gjitha videot e tjera."
+  },
+  "ytBypassRetry": {
+    "message": "Provo sërish tani"
+  },
+  "opt_ytlog": {
+    "message": "Ngjarjet e YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Çfarë ka ndodhur kohët e fundit me luajtjen në YouTube (50 ngjarjet e fundit), ruhet vetëm në këtë pajisje: pa adresa, pa tituj videosh. Nëse videot ndalojnë së ngarkuari, kopjojini në mesazhin tuaj për ne."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopjo"
+  },
+  "opt_ytlog_empty": {
+    "message": "Ende asgjë."
   }
 }

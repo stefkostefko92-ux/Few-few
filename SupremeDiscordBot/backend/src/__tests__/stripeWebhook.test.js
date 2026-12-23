@@ -14,6 +14,7 @@ process.env.FRONTEND_URL = "https://supreme.example.com";
 process.env.STRIPE_PRICE_PREMIUM_MONTH = "price_pm";
 process.env.STRIPE_PRICE_PREMIUM_YEAR = "price_py";
 process.env.STRIPE_PRICE_WHITELABEL_MONTH = "price_wm";
+// Легаси агенционни цени (3.18.0): само маркери — сървър с такава цена е White-label.
 process.env.STRIPE_PRICE_AGENCY5_MONTH = "price_a5m";
 process.env.STRIPE_PRICE_AGENCY10_MONTH = "price_a10m";
 
@@ -97,15 +98,18 @@ describe("checkout.session.completed", () => {
     expect(prismaMock.paymentLog.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ serverId: "s1", status: "paid" }) })
     );
+    // K2 (16.12.2026): покупката не пипа избрания срок за транскриптите.
+    expect(prismaMock.server.update.mock.calls[0][0].data).not.toHaveProperty("archiveRetentionDays");
   });
 
-  it("agency checkout activates the Agency, not a server", async () => {
+  // 3.18.0 — Agency е махнат: легаси агенционна сесия не дава права (спец Д4).
+  it("legacy agency checkout grants nothing — only an AGENCY_LEGACY_CHECKOUT audit row", async () => {
     const event = {
       id: "evt_2",
       type: "checkout.session.completed",
       data: {
         object: {
-          payment_status: "paid", metadata: { kind: "agency", agencyId: "ag1", interval: "month" },
+          id: "cs_ag", payment_status: "paid", metadata: { kind: "agency", interval: "month" },
           subscription: "sub_a1",
         },
       },
@@ -114,11 +118,11 @@ describe("checkout.session.completed", () => {
     const res = await post(event);
 
     expect(res.status).toBe(200);
-    expect(prismaMock.agency.update).toHaveBeenCalledWith({
-      where: { id: "ag1" },
-      data: expect.objectContaining({ active: true, stripeSubscriptionId: "sub_a1", stripeStatus: "active" }),
+    expect(prismaMock.auditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: "AGENCY_LEGACY_CHECKOUT" }),
     });
     expect(prismaMock.server.update).not.toHaveBeenCalled();
+    expect(prismaMock.paymentLog.create).not.toHaveBeenCalled();
   });
 
   it("does NOT activate access when payment_status is unpaid and there is no subscription", async () => {
@@ -162,10 +166,6 @@ describe("invoice.paid", () => {
     };
   }
 
-  beforeEach(() => {
-    prismaMock.agency.findFirst.mockResolvedValue(null); // not an agency invoice
-  });
-
   it("grants access and syncs the plan from a mapped price", async () => {
     prismaMock.server.findFirst.mockResolvedValue({
       id: "s1", stripeCustomerId: "cus_1", plan: "free", premiumSince: null,
@@ -186,15 +186,14 @@ describe("invoice.paid", () => {
     });
   });
 
-  // Ревю на Разбивача (16.12.2026): дунингът сваля сървъра (план free → срок 30 през
-  // syncServerPaidFlag), после клиентът плаща. invoice.paid пишеше isPremium направо и
-  // срокът оставаше 30 — платил клиент губеше транскриптите 30 дни след затварянето.
-  it("повторно платен след дунинг (isPremium false, срок 30) → безсрочни транскрипти", async () => {
+  // K2 (решение на собственика 16.12.2026): повторно платен след дунинг пази срока, който
+  // операторът е избрал; „без срок“ е избор в таблото, не страничен ефект от плащането.
+  it("повторно платен след дунинг (isPremium false, срок 30) пази срока", async () => {
     prismaMock.server.findFirst.mockResolvedValue({
       id: "s9", stripeCustomerId: "cus_1", plan: "free", premiumSince: new Date(), isPremium: false, archiveRetentionDays: 30,
     });
     await post(invoiceEvent({ id: "evt_inv9", priceId: "price_pm" }));
-    expect(prismaMock.server.update.mock.calls[0][0].data.archiveRetentionDays).toBeNull();
+    expect(prismaMock.server.update.mock.calls[0][0].data).not.toHaveProperty("archiveRetentionDays");
   });
 
   it("месечното плащане на вече платен сървър не пипа срока", async () => {
@@ -223,17 +222,22 @@ describe("invoice.paid", () => {
     });
   });
 
-  it("keeps the agency active on a recurring agency invoice", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue({ id: "ag1", stripeCustomerId: "cus_1" });
+  // 3.18.0 — фактура на бивш агенционен абонамент: без права и без платежен
+  // лог, таксуването спира (спец Д2). Подробните случаи са в agencyLegacyWebhook.
+  it("a legacy agency invoice grants nothing, logs no payment and cancels the subscription", async () => {
+    prismaMock.server.findFirst.mockResolvedValue({ id: "s1", stripeCustomerId: "cus_1", plan: "free" });
+    prismaMock.auditLog.findMany.mockResolvedValue([]);
+    stripeInstance.subscriptions.cancel.mockResolvedValue({});
+    const event = invoiceEvent({ customer: "cus_1", subscription: "sub_ag" });
+    event.data.object.parent.subscription_details.metadata = { kind: "agency" };
 
-    const res = await post(invoiceEvent({ customer: "cus_1" }));
+    const res = await post(event);
 
     expect(res.status).toBe(200);
-    expect(prismaMock.agency.update).toHaveBeenCalledWith({
-      where: { id: "ag1" },
-      data: { active: true, stripeStatus: "active", pastDueSince: null },
-    });
     expect(prismaMock.server.update).not.toHaveBeenCalled();
+    expect(prismaMock.paymentLog.upsert).not.toHaveBeenCalled();
+    expect(prismaMock.paymentLog.create).not.toHaveBeenCalled();
+    expect(stripeInstance.subscriptions.cancel).toHaveBeenCalledWith("sub_ag");
   });
 
 
@@ -251,7 +255,6 @@ describe("invoice.payment_failed", () => {
   }
 
   beforeEach(() => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({
       id: "s1", name: "Test Guild", ownerId: "owner_1",
       stripeCustomerId: "cus_1", pastDueSince: null,
@@ -270,7 +273,7 @@ describe("invoice.payment_failed", () => {
     expect(dmUserMock).toHaveBeenCalledTimes(1);
     expect(dmUserMock).toHaveBeenCalledWith("owner_1", expect.objectContaining({
       title: expect.stringContaining("Payment failed"),
-    }));
+    }), expect.objectContaining({ purpose: "PAYMENT_FAILED", serverId: "s1" })); // К11 — ЛС само с цел
   });
 
   // Дублирана доставка на СЪЩОТО събитие → нито ефект, нито второ DM.
@@ -303,10 +306,6 @@ describe("invoice.payment_failed", () => {
 });
 
 describe("customer.subscription.updated", () => {
-  beforeEach(() => {
-    prismaMock.agency.findFirst.mockResolvedValue(null); // not an agency subscription
-  });
-
   it("premiumOff (e.g. unpaid) revokes access and drops plan to free", async () => {
     prismaMock.server.findFirst.mockResolvedValue({
       id: "s1", isPremium: true, plan: "premium", stripeStatus: "active",
@@ -328,40 +327,50 @@ describe("customer.subscription.updated", () => {
     });
   });
 
-  it("agency downgrade releases seats over the new limit (drops most-recent members first)", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue({
-      id: "ag1", stripeSubscriptionId: "sub_a1", stripeStatus: "active", pastDueSince: null,
+  it("K2 (3.17.0, Изпитателят): активиране през subscription.updated не пипа избрания срок за транскриптите", async () => {
+    prismaMock.server.findFirst.mockResolvedValue({
+      id: "s7", isPremium: false, plan: "free", stripeStatus: "incomplete",
+      stripeSubscriptionId: "sub_7", pastDueSince: null, archiveRetentionDays: 30,
     });
-    // 7 members, downgrading to agency5 (maxServers=5) → drop the 2 most recent
-    // (findMany is ordered by createdAt desc per the route).
-    prismaMock.server.findMany.mockResolvedValue([
-      { id: "newest" }, { id: "second-newest" }, { id: "m3" }, { id: "m4" },
-      { id: "m5" }, { id: "m6" }, { id: "oldest" },
-    ]);
+    const event = {
+      id: "evt_su_k2",
+      type: "customer.subscription.updated",
+      data: { object: { id: "sub_7", status: "active", metadata: {}, items: { data: [{ price: { id: "price_pm" } }] } } },
+    };
+    const res = await post(event);
+    expect(res.status).toBe(200);
+    const data = prismaMock.server.update.mock.calls.at(-1)?.[0]?.data;
+    expect(data).toMatchObject({ isPremium: true });
+    expect(data).not.toHaveProperty("archiveRetentionDays");
+  });
+
+  // 3.18.0 — сървърен абонамент, сменен през портала на легаси агенционна цена,
+  // е White-label, не тихият резервен Premium и никога агенционен план (спец Д6).
+  it("a server subscription on a legacy agency price syncs the plan to whitelabel", async () => {
+    prismaMock.server.findFirst.mockResolvedValue({
+      id: "s1", isPremium: true, plan: "premium", stripeStatus: "active",
+      stripeSubscriptionId: "sub_s1", pastDueSince: null,
+    });
 
     const event = {
       id: "evt_su2",
       type: "customer.subscription.updated",
-      data: { object: { id: "sub_a1", status: "active", metadata: {}, items: { data: [{ price: { id: "price_a5m" } }] } } },
+      data: { object: { id: "sub_s1", status: "active", metadata: { serverId: "s1" }, items: { data: [{ price: { id: "price_a5m" } }] } } },
     };
 
     const res = await post(event);
 
     expect(res.status).toBe(200);
-    expect(prismaMock.agency.update).toHaveBeenCalledWith({
-      where: { id: "ag1" },
-      data: expect.objectContaining({ plan: "agency5", seatLimit: 5 }),
+    expect(prismaMock.server.update).toHaveBeenCalledWith({
+      where: { id: "s1" },
+      data: expect.objectContaining({ plan: "whitelabel", billingInterval: "month", planSource: "stripe" }),
     });
-    expect(prismaMock.server.updateMany).toHaveBeenCalledWith({
-      where: { id: { in: ["newest", "second-newest"] } },
-      data: { agencyId: null },
-    });
+    expect(prismaMock.server.updateMany).not.toHaveBeenCalled();
   });
 });
 
 describe("customer.subscription.deleted", () => {
   it("drops plan to free and clears planSource", async () => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1" });
 
     const event = {
@@ -408,7 +417,6 @@ describe("charge.refunded", () => {
     // остатъка от периода. Годишен White-label: ~90 € върнати И 11 месеца
     // безплатно. Затова сега се записва `partially_refunded` (извън allowlist-а),
     // БЕЗ да се пипат `isPremium`/`plan` — клиентът е платил остатъка.
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({
       id: "s1", stripeCustomerId: "cus_1", stripeSubscriptionId: "sub_1",
     });
@@ -463,7 +471,6 @@ describe("идемпотентността не гълта чужди unique к�
     prismaMock.processedStripeEvent.findUnique.mockResolvedValue(null); // маркер няма
     // Без сървър handler-ът излиза преди runOnce и P2002 изобщо не се случва.
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", ownerId: "owner_1", name: "S" });
-    prismaMock.agency.findFirst.mockResolvedValue(null);
 
     const res = await post({
       id: "evt_foreign_collision",
@@ -488,7 +495,6 @@ describe("една фактура през два handler-а не зацикля
     prismaMock.processedStripeEvent.create.mockResolvedValue({ id: "evt_ok" });
     prismaMock.processedStripeEvent.findUnique.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", ownerId: "o1", name: "S" });
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.paymentLog.upsert.mockResolvedValue({});
 
     const res = await post({
@@ -503,7 +509,6 @@ describe("една фактура през два handler-а не зацикля
   it("записът е UPSERT по фактурата, не CREATE — иначе вторият път е P2002", async () => {
     prismaMock.processedStripeEvent.create.mockResolvedValue({ id: "e2" });
     prismaMock.server.findFirst.mockResolvedValue({ id: "s1", ownerId: "o1", name: "S" });
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.paymentLog.upsert.mockResolvedValue({});
 
     await post({
@@ -524,7 +529,6 @@ describe("една фактура през два handler-а не зацикля
 // провизираше по нея и ВЪЗКРЕСЯВАШЕ достъп, който вече е отнет.
 describe("не провизираме по застояла снимка", () => {
   beforeEach(() => {
-    prismaMock.agency.findFirst.mockResolvedValue(null);
     prismaMock.server.findFirst.mockResolvedValue({
       id: "s1", stripeCustomerId: "cus_1", plan: "free", premiumSince: null,
     });
@@ -593,26 +597,6 @@ describe("двоен абонамент за един сървър", () => {
 
     expect(stripeInstance.subscriptions.cancel).toHaveBeenCalledWith(
       "sub_old", undefined, expect.objectContaining({ idempotencyKey: expect.stringContaining("evt_dup") }),
-    );
-  });
-});
-
-describe("agency местата идват от ПЛАТЕНАТА сесия", () => {
-  it("agency10 сесия дава 10 места, независимо какво пише в реда", async () => {
-    stripeInstance.subscriptions.retrieve.mockResolvedValue({ id: "sub_a", status: "active" });
-    await post({
-      id: "evt_ag10",
-      type: "checkout.session.completed",
-      data: { object: {
-        payment_status: "paid",
-        metadata: { kind: "agency", agencyId: "ag1", plan: "agency10", interval: "month" },
-        subscription: "sub_a",
-      } },
-    });
-    expect(prismaMock.agency.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ plan: "agency10", seatLimit: 10 }),
-      }),
     );
   });
 });

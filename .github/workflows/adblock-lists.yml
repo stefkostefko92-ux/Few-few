@@ -38,6 +38,7 @@ jobs:
         run: |
           node tools/build_filters.mjs --report
           node tools/build_scriptlets.mjs
+          node tools/build_who.mjs
       - name: Гейт — 0 block правила към main_frame, бюджет, тестове, MV3 линт
         run: |
           (cd adblock && npm test)
@@ -48,14 +49,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- adblock/rules adblock/cosmetic_generic.css adblock/scriptlets adblock/manifest.json && [ -z "$(git ls-files --others --exclude-standard adblock/rules adblock/scriptlets)" ]; then
+          if git diff --quiet -- adblock/rules adblock/cosmetic_generic.css adblock/scriptlets adblock/manifest.json adblock/THIRD_PARTY_NOTICES.txt adblock/server/sources && [ -z "$(git ls-files --others --exclude-standard adblock/rules adblock/scriptlets adblock/server/sources)" ]; then
             echo "Няма промяна в листите — нищо за PR."; exit 0
           fi
           git config user.name "adblock-lists[bot]"
           git config user.email "noreply@carbonstealth.eu"
           branch="chore/adblock-lists-$(date -u +%Y%m%d)"
           git checkout -B "$branch"
-          git add -A adblock/rules adblock/cosmetic_generic.css adblock/scriptlets adblock/manifest.json
+          git add -A adblock/rules adblock/cosmetic_generic.css adblock/scriptlets adblock/manifest.json adblock/THIRD_PARTY_NOTICES.txt adblock/server/sources
           git commit -m "chore(adblock): седмичен ребилд на EasyList/EasyPrivacy/URLhaus ($(date -u +%Y-%m-%d))" \
             -m "Автоматичен ребилд (adblock-lists workflow). Гейт зелен: 0 block правила към main_frame, бюджет <30k, npm test, mv3-lint."
           git push -f -u origin "$branch"

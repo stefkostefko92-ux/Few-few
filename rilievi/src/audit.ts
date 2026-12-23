@@ -43,6 +43,11 @@ export const AUDIT_ACTIONS = [
   'VERBALE_CREATE',
   'VERBALE_UPDATE',
   'VERBALE_CONFIRM',
+  // „Scheda presa impianto“ (src/prese/): създаване, промяна, потвърждение, имейл — без съдържанието и адреса.
+  'PRESA_CREATE',
+  'PRESA_UPDATE',
+  'PRESA_CONFIRM',
+  'PRESA_EMAIL',
   'ARGANO_CALCOLO',
   'ARGANO_CALCOLO_DELETE',
   'LIMITATORE_CALCOLO',
@@ -194,6 +199,7 @@ export interface AuditEntry {
     | 'cartello'
     | 'calcolo'
     | 'verbale'
+    | 'presa'
     | 'comunicazione'
     | 'violazione'
     | 'fornitore'

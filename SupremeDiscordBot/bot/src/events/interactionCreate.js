@@ -14,10 +14,10 @@ import { friendlyError } from "../utils/friendlyError.js";
 import { BRAND, SUCCESS, DANGER, WARNING, INFO } from "../utils/colors.js";
 import { priorityField } from "../utils/priority.js";
 import { startSetupWizard, handleSetupComponent } from "../commands/setup.js";
-import { isStaffMember } from "../utils/staffCheck.js";
+import { staffVerdict, STAFF_SLOW } from "../utils/staffCheck.js";
 import { t, resolveLang, resolveLangSync, resolveLangForGuild } from "../i18n/index.js";
 import { roleAssignabilityReason } from "../utils/reactionRoles.js";
-import { loadPanel, capped, TIMED_OUT, PRE_ACK_CAP_MS } from "../utils/panelCache.js";
+import { loadPanel, capped, TIMED_OUT, PRE_ACK_CAP_MS, startBudget, budgetLeft } from "../utils/panelCache.js";
 import { closeTicket, reopenTicketChannel, CLOSE_REASON_MAX } from "../utils/ticketLifecycle.js";
 import { logTicketEvent, parseColor } from "../utils/ticketLog.js";
 import { describeTicketError, limitText, describeActionConflict } from "../utils/ticketErrors.js";
@@ -25,8 +25,9 @@ import { invalidateTicketChannel } from "../utils/ticketCaches.js";
 import { loadVerificationPanelCapped } from "../utils/verificationPanelCache.js";
 import { resetSelectMenu } from "../utils/selectReset.js";
 import { ticketPingPayload } from "../utils/ticketPing.js";
-import { buildTicketWelcomeMessages } from "../utils/ticketWelcome.js";
-import { decidedReviewMessage, historyEmbed, createModalClock } from "../utils/applicationReview.js";
+import { answerPairs, buildTicketWelcomeMessages, plainMessages } from "../utils/ticketWelcome.js";
+import { handledByCollector, isCollectorComponent } from "../utils/liveComponents.js";
+import { decidedReviewMessage, historyEmbed, createModalClock, cutUnits } from "../utils/applicationReview.js";
 
 // ─── Blacklist TTL кеш ──────────────────────────────────────────────────────
 // Всяка slash команда проверява blacklist статуса срещу backend-а. Синхронният
@@ -39,7 +40,7 @@ const BLACKLIST_CACHE_TTL = 60 * 1000; // 1 минута
 // Т13: заявката пред първия отговор е с ТАВАН (2 s) — Discord дава 3 s, а axios
 // чака 10. При изтичане пропада „отворено“ (както и при срив на бекенда), а
 // заявката довършва и пълни кеша за следващия път.
-async function isBlacklistedCached(userId) {
+async function isBlacklistedCached(userId, ms = PRE_ACK_CAP_MS) {
   const now = Date.now();
   const cached = blacklistCache.get(userId);
   if (cached && cached.expiresAt > now) return cached.blacklisted;
@@ -48,7 +49,21 @@ async function isBlacklistedCached(userId) {
     return blacklisted;
   });
   lookup.catch(() => {}); // късен отказ след тавана не бива да е unhandled
-  return capped(lookup, PRE_ACK_CAP_MS, false).catch(() => false);
+  return capped(lookup, ms, false).catch(() => false);
+}
+
+// К12.1: панелът се тегли ЗАЕДНО с черния списък (не след него), за да не се
+// събират две изчаквания. `loadPanel` дедуплицира — handlePanelButtonClick взема
+// същото обещание.
+function prefetchPanel(interaction) {
+  try {
+    const id = interaction.customId;
+    if (!id || !interaction.guildId) return;
+    let panelId = null;
+    if (id.startsWith("panel_button:") || id.startsWith("panel_select:")) panelId = id.split(":")[1];
+    else if (id === "panel_select_multi") panelId = String(interaction.values?.[0] || "").split(":")[0];
+    if (panelId) loadPanel(panelId, interaction.guildId).catch(() => {});
+  } catch { /* предварителното теглене е по желание */ }
 }
 
 // Т9: черният списък важи за ВСЕКИ път на отваряне на тикет/кандидатура — не само
@@ -61,7 +76,7 @@ function isOpeningComponent(interaction) {
   return id === "panel_select_multi" || OPENING_PREFIXES.some((p) => id.startsWith(p));
 }
 export async function preflight(interaction) {
-  if (!(await isBlacklistedCached(interaction.user.id))) return true;
+  if (!(await isBlacklistedCached(interaction.user.id, budgetLeft(interaction)))) return true;
   await interaction.reply({
     content: t("error.blacklisted", resolveLangSync(interaction)),
     flags: MessageFlags.Ephemeral,
@@ -79,6 +94,7 @@ export default {
   name: "interactionCreate",
   once: false,
   async execute(interaction) {
+    startBudget(interaction); // К12.1: един бюджет преди първия отговор
     try {
       // ── Slash Commands + Context Menus (Message/User) ──────────────────────
       // v2.9: context menu commands share the exact same command.execute(interaction)
@@ -89,9 +105,11 @@ export default {
         if (!command) return;
 
         // Fail-open: a backend outage must not disable every command.
+        // /privacy остава отворена и за блокиран човек: правото да види и изтрие данните си не зависи от
+        // блокирането (Discord Developer Terms §5(b), чл. 15 и 17 ОРЗД; Д18.18).
         let blacklisted = false;
         try {
-          blacklisted = await isBlacklistedCached(interaction.user.id);
+          blacklisted = interaction.commandName !== "privacy" && await isBlacklistedCached(interaction.user.id);
         } catch { /* backend unreachable — allow the command */ }
         if (blacklisted) {
           const lang = resolveLangSync(interaction); // пред първия отговор — без мрежа
@@ -126,7 +144,10 @@ export default {
       }
 
       // ── Т9: един preflight за всеки път на отваряне (blacklist) ────────────
-      if (isOpeningComponent(interaction) && !(await preflight(interaction))) return;
+      if (isOpeningComponent(interaction)) {
+        prefetchPanel(interaction);
+        if (!(await preflight(interaction))) return;
+      }
 
       // ── Panel Buttons ───────────────────────────────────────────────────────
       if (interaction.isButton() && interaction.customId.startsWith("panel_button:")) {
@@ -198,6 +219,14 @@ export default {
       if ((interaction.isButton() || interaction.isStringSelectMenu()) && interaction.customId.startsWith("game:")) {
         const { handleGameInteraction } = await import("../utils/gameInteractions.js");
         await handleGameInteraction(interaction);
+        return;
+      }
+
+      // ── „Send me the rules“ под приветствието (Р4, 3.17.0) ─────────────────
+      // ЛС само към натисналия — никога непоискано при влизане.
+      if (interaction.isButton() && interaction.customId.startsWith("welcome_rules:")) {
+        const { handleWelcomeRules } = await import("../utils/welcomeRules.js");
+        await handleWelcomeRules(interaction);
         return;
       }
 
@@ -292,12 +321,14 @@ export default {
       // бутони с customId, който вече не се разпознава — всяко натискане тихо
       // се проваля. (Дискорджията, 07.08.2026)
       if (interaction.isMessageComponent()) {
-        console.warn(
+        if (handledByCollector(interaction)) return; // Д3: чака го формата или /privacy
+        const stale = isCollectorComponent(interaction.customId);
+        if (!stale) console.warn(
           `[interaction] непознат ${interaction.isButton() ? "бутон" : "компонент"} customId=${interaction.customId} guild=${interaction.guildId}`,
         );
-        const lang = await resolveLang(interaction);
+        const lang = resolveLangSync(interaction); // пред първия отговор — без мрежа
         await interaction.reply({
-          content: t("error.componentExpired", lang),
+          content: t(stale ? "error.menuInactive" : "error.componentExpired", lang),
           flags: MessageFlags.Ephemeral,
         }).catch(() => {});
         return;
@@ -333,7 +364,7 @@ async function handlePanelButtonClick(interaction, panelId, buttonId) {
   // довършваме по СЪЩАТА заявка — без втора.
   const pending = loadPanel(panelId, interaction.guildId);
   pending.catch(() => {});
-  let loaded = await capped(pending.then((p) => ({ panel: p }), (error) => ({ error })), PRE_ACK_CAP_MS, TIMED_OUT);
+  let loaded = await capped(pending.then((p) => ({ panel: p }), (error) => ({ error })), budgetLeft(interaction), TIMED_OUT);
   let deferred = false;
   if (loaded === TIMED_OUT) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => {});
@@ -414,19 +445,19 @@ function buildFormModal(form, panelId, buttonId) {
   // comfortably fits (~90).
   const modal = new ModalBuilder()
     .setCustomId(`form_modal:${panelId}:${buttonId}:${form.id}`)
-    .setTitle((form.name || "Form").slice(0, 45));
+    .setTitle(cutUnits(form.name || "Form", 45));
 
   const questions = [...form.questions].sort((a, b) => a.order - b.order).slice(0, MODAL_MAX_QUESTIONS);
   for (const q of questions) {
     const isParagraph = q.type === "PARAGRAPH";
     const input = new TextInputBuilder()
       .setCustomId(q.id)
-      .setLabel((q.label || "Answer").slice(0, 45))
+      .setLabel(cutUnits(q.label || "Answer", 45))
       .setStyle(isParagraph ? TextInputStyle.Paragraph : TextInputStyle.Short)
       .setRequired(!!q.required)
       .setMaxLength(Math.min(q.maxLength || (isParagraph ? 1500 : 400), 4000));
     if (q.minLength) input.setMinLength(Math.min(q.minLength, 4000));
-    if (q.placeholder) input.setPlaceholder(q.placeholder.slice(0, 100));
+    if (q.placeholder) input.setPlaceholder(cutUnits(q.placeholder, 100));
     modal.addComponents(new ActionRowBuilder().addComponents(input));
   }
   return modal;
@@ -468,13 +499,17 @@ async function handleFormModalSubmit(interaction) {
     // Същата guarded валидация като DM пътя (ReDoS-защитена) — modal-ът не
     // бива тихо да заобикаля validationRegex на формата.
     if (q.validationRegex && !(await validateAnswerAgainstRegex(q, answers[q.id] || "")).ok) {
-      invalid.push(q.label);
+      invalid.push(q);
     }
   }
   if (invalid.length) {
-    return interaction.editReply(
-      t("form.invalidAnswersModal", lang, { fields: invalid.slice(0, 3).join("**, **") })
-    );
+    const shown = invalid.slice(0, 3);
+    // Текстът, който собственикът е написал за полето, казва какво се очаква — същият като в личните съобщения.
+    const hints = shown.filter((q) => q.validationMessage).map((q) => `${q.label}: ${q.validationMessage}`);
+    return interaction.editReply(cutUnits(
+      [t("form.invalidAnswersModal", lang, { fields: shown.map((q) => q.label).join("**, **") }), ...hints].join("\n"),
+      2000
+    ));
   }
 
   // Same backend path as the DM session's finishSession() — submitApplication
@@ -579,14 +614,16 @@ export async function handleCreateTicketFromMessageContextMenu(interaction) {
 // User context menu: "Open ticket for user" — staff-only. Opens a ticket AS
 // the target user (creator identity), noting who actually opened it.
 export async function handleOpenTicketForUserContextMenu(interaction) {
-  if (!(await isStaffMember(interaction))) {
-    return interaction.reply({
-      content: "❌ You need Manage Messages permission (or a support role) to open a ticket for someone else.",
-      flags: MessageFlags.Ephemeral,
-    });
-  }
-
+  // К12.2: ефимерният defer е ПЪРВО (на 0 ms); проверката за екип е под таван и
+  // отговаря през editReply (след defer `reply` хвърля).
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  // DC3: след deferReply имаме 15 минути — без budgetLeft (бавен черен списък не бива да капе проверката
+  // до 0 ms); таванът си остава STAFF_SLOW_MS = 1800.
+  const verdict = await staffVerdict(interaction);
+  if (verdict === STAFF_SLOW) return interaction.editReply(t("tkt.slow", resolveLangSync(interaction)));
+  if (verdict !== true) {
+    return interaction.editReply("❌ You need Manage Messages permission (or a support role) to open a ticket for someone else.");
+  }
 
   let panels;
   try {
@@ -675,14 +712,15 @@ export async function routeFormOnlyPanel(interaction, panel) {
 // Message context menu: "Reply with tag" — staff-only. Posts a saved canned
 // response (top 25 by usageCount) into the channel the target message is in.
 export async function handleReplyWithTagContextMenu(interaction) {
-  if (!(await isStaffMember(interaction))) {
-    return interaction.reply({
-      content: "❌ You need Manage Messages permission (or a support role) to use canned responses.",
-      flags: MessageFlags.Ephemeral,
-    });
-  }
-
+  // К12.2: като горното меню — defer пръв, после проверката под таван.
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  // DC3: след deferReply имаме 15 минути — без budgetLeft (бавен черен списък не бива да капе проверката
+  // до 0 ms); таванът си остава STAFF_SLOW_MS = 1800.
+  const verdict = await staffVerdict(interaction);
+  if (verdict === STAFF_SLOW) return interaction.editReply(t("tkt.slow", resolveLangSync(interaction)));
+  if (verdict !== true) {
+    return interaction.editReply("❌ You need Manage Messages permission (or a support role) to use canned responses.");
+  }
 
   let tags;
   try {
@@ -1016,20 +1054,27 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
     answers: formAnswers,
     answersTitle: t("tkt.formSubmission", guildLang),
   });
-  const welcomeMessage = await channel.send({
-    content: ping.content,
-    allowedMentions: ping.allowedMentions,
-    embeds: welcomeFirst.embeds,
-    components: [actionRow],
-  });
-
-  // Закачване на приветствието: тих провал. От 2026 закачането иска правото
-  // PinMessages (не Manage Messages) — добавя се в поканата/проверката от З12.
-  welcomeMessage?.pin?.()?.catch?.(() => {});
-
-  // Продължение на отговорите, само ако не са се побрали в първото съобщение.
-  for (const more of welcomeRest) {
-    await channel.send({ embeds: more.embeds, allowedMentions: { parse: [] } }).catch(() => {});
+  const sendPages = async (pages) => {
+    const first = await channel.send({ ...pages[0], components: [actionRow] });
+    // Закачване на приветствието: тих провал. От 2026 закачането иска правото
+    // PinMessages (не Manage Messages) — добавя се в поканата/проверката от З12.
+    first?.pin?.()?.catch?.(() => {});
+    // Продължение на отговорите, само ако не са се побрали в първото съобщение.
+    for (const more of pages.slice(1)) {
+      await channel.send({ ...more, allowedMentions: { parse: [] } }).catch(() => {});
+    }
+  };
+  // Д10.1: тикетът вече е записан и каналът съществува. Ако embed-ът не мине, същото излиза като
+  // обикновен текст с бутоните; ако и то не мине, човекът чува къде е тикетът и какво липсва —
+  // преди тук грешката излиташе и той виждаше „опитай пак“ за тикет, който е отворен.
+  let welcomed = true;
+  try {
+    await sendPages([{ content: ping.content, allowedMentions: ping.allowedMentions, embeds: welcomeFirst.embeds }, ...welcomeRest]);
+  } catch (err) {
+    console.error(`[ticket] приветствието в ${channel.id} не мина: ${err?.code ?? ""} ${err?.message}`);
+    const plain = plainMessages([welcomeFirst, ...welcomeRest]).map((content) => ({ content, allowedMentions: { parse: [] } }));
+    const pages = ping.content ? [{ content: ping.content, allowedMentions: ping.allowedMentions }, ...plain] : plain;
+    welcomed = await sendPages(pages).then(() => true, () => false);
   }
 
   // ─── On-behalf-of note (User context menu "Open ticket for user") ─────────
@@ -1059,7 +1104,7 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
   // Query text = whatever context we have for "what is this ticket about":
   // quoted message > form answers > panel name (always available as a last resort).
   const kbQuery = quotedMessage
-    || (formAnswers ? Object.values(formAnswers).join(" ") : null)
+    || answerPairs(formAnswers).map(([, a]) => a).join(" ")
     || openReason
     || panel.name
     || "";
@@ -1090,7 +1135,9 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
   }
 
   invalidateTicketChannel(channel.id);
-  await interaction.editReply(t("ticket.opened", lang, { channel: String(channel) }));
+  // Тикетът е отворен — неуспешен отговор (изтекъл токен, затворени ЛС) не го прави „неуспешен“.
+  await Promise.resolve(interaction.editReply(t(welcomed ? "ticket.opened" : "ticket.openedNoWelcome", lang, { channel: String(channel) })))
+    .catch((err) => console.warn(`[ticket] потвърждението за ${ticketResult.id} не стигна: ${err?.code ?? ""} ${err?.message}`));
   return { ok: true, channel, ticket: ticketResult };
 }
 
@@ -1178,13 +1225,17 @@ async function canReviewApplications(interaction, appId) {
       PRE_ACK_CAP_MS,
       null,
     );
-    const managers = res?.data?.managerRoleIds || [];
+    if (!res) return null; // мълчание в срока ≠ „нямаш право“ (Д17)
+    const managers = res.data?.managerRoleIds || [];
     const mine = interaction.member?.roles?.cache;
     return managers.some((r) => mine?.has?.(String(r)));
   } catch {
-    return false;
+    return null;
   }
 }
+
+/** Отказът към ревюъра: няма право, или правото не можа да се провери. И двете спират действието. */
+const reviewDenial = (allowed) => (allowed === null ? "app.review.checkFailed" : "app.review.noPermission");
 
 // Какво да чуе ревюърът при отказ от бекенда — без суровото съобщение.
 function reviewErrorKey(err) {
@@ -1204,9 +1255,8 @@ export async function handleAppReview(interaction, appId, rawAction) {
   if (action === "discuss") {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const lang = await langP;
-    if (!(await canReviewApplications(interaction, appId))) {
-      return interaction.editReply(t("app.review.noPermission", lang));
-    }
+    const allowed = await canReviewApplications(interaction, appId);
+    if (!allowed) return interaction.editReply(t(reviewDenial(allowed), lang));
     try {
       const { data } = await api.post(`/bot/application/${appId}/discuss`, {
         serverId: interaction.guildId,
@@ -1226,9 +1276,8 @@ export async function handleAppReview(interaction, appId, rawAction) {
   if (action === "history") {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const lang = await langP;
-    if (!(await canReviewApplications(interaction, appId))) {
-      return interaction.editReply(t("app.review.noPermission", lang));
-    }
+    const allowed = await canReviewApplications(interaction, appId);
+    if (!allowed) return interaction.editReply(t(reviewDenial(allowed), lang));
     try {
       const { data } = await api.get(`/bot/application/${appId}/history`, { params: { serverId: interaction.guildId } });
       return interaction.editReply({ embeds: [historyEmbed(data, { currentId: appId, lang, applicantId: data?.userId || null })] });
@@ -1241,7 +1290,7 @@ export async function handleAppReview(interaction, appId, rawAction) {
   // не едно след друго (иначе до ~2,8 s).
   const [lang, allowed] = await Promise.all([langP, canReviewApplications(interaction, appId)]);
   if (!allowed) {
-    return interaction.reply({ content: t("app.review.noPermission", lang), flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: t(reviewDenial(allowed), lang), flags: MessageFlags.Ephemeral });
   }
 
   // ── Approve / Deny → модал с причина, решението пада в modal submit-а ───────
@@ -1267,9 +1316,8 @@ export async function handleAppReview(interaction, appId, rawAction) {
 export async function handleAppReviewModalSubmit(interaction, appId, action) {
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const lang = await resolveLang(interaction);
-  if (!(await canReviewApplications(interaction, appId))) {
-    return interaction.editReply(t("app.review.noPermission", lang));
-  }
+  const allowed = await canReviewApplications(interaction, appId);
+  if (!allowed) return interaction.editReply(t(reviewDenial(allowed), lang));
   const note = interaction.fields.getTextInputValue("reason")?.trim() || null;
   return applyReviewDecision(interaction, appId, action, note, lang);
 }
@@ -1338,10 +1386,11 @@ async function answer(interaction, payload) {
 async function handleTicketAction(interaction, action, ticketId) {
   try {
     const syncLang = resolveLangSync(interaction);
-    // Т13: заявката пред първия отговор е с таван 2.5 s (Discord: 3 s).
+    // Т13/К12.1: заявката пред първия отговор е с остатъка от общия бюджет (≤ 2 s;
+    // Discord: 3 s). Минимум 1 ms — axios `timeout: 0` значи „без таван“.
     let ticket;
     try {
-      ({ data: ticket } = await api.get(`/bot/ticket/${ticketId}`, { timeout: 2500 }));
+      ({ data: ticket } = await api.get(`/bot/ticket/${ticketId}`, { timeout: Math.max(1, budgetLeft(interaction)) }));
     } catch (err) {
       const notFound = err?.response?.status === 404;
       return interaction.reply({
@@ -1442,6 +1491,7 @@ export async function handleTicketCloseFinalize(interaction, ticket, panel, reas
       ticketId: ticket.id,
       guildId: interaction.guildId,
       closedById: interaction.user.id,
+      closedByName: interaction.user.username,
       reason: safeReason,
       source: "manual",
       channel: interaction.channel,
@@ -1534,12 +1584,13 @@ async function handleTicketReopen(interaction, ticket, panel) {
   try {
     await api.post(`/bot/ticket/${ticket.id}/reopen`, { reopenerId: interaction.user.id });
   } catch (err) {
-    // Базата отказа (напр. вече е отворен) → връщаме нишката в затворено състояние.
-    if (typeof channel?.isThread === "function" && channel.isThread()) {
+    const code = err?.response?.data?.code;
+    // Базата отказа → връщаме нишката в затворено състояние. НЕ и при NOT_CLOSED (Д9): някой вече е
+    // отворил тикета (двойно натискане) и заключването би затворило отворен тикет.
+    if (code !== "NOT_CLOSED" && typeof channel?.isThread === "function" && channel.isThread()) {
       await channel.setLocked(true).catch(() => {});
       await channel.setArchived(true).catch(() => {});
     }
-    const code = err?.response?.data?.code;
     return interaction.editReply(code ? describeActionConflict(code, lang) : t("tkt.err.generic", lang));
   }
 
@@ -1734,10 +1785,10 @@ export async function completeVerification(interaction, panel, success, answer) 
   // Defer преди backend заявката + прилагането на ролите (може да отнеме >3s).
   // Извиква се от бутон (BUTTON/REACTION) и от modal submit (MATH) — и двата
   // очакват отговор до 3s, затова ack-ваме ephemeral веднага, после editReply.
-  const lang = await resolveLang(interaction);
   if (!interaction.deferred && !interaction.replied) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => {});
   }
+  const lang = await resolveLang(interaction); // след потвърждението: до 1 s от трите на Discord
 
   // Log attempt to backend + fetch role instructions
   let result;

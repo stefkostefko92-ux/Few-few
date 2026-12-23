@@ -135,7 +135,7 @@ ok(`consent platforms == CMP_FRAME_HOST_RE in cookies.js (${fromCookies})`, from
   await bg.doSyncScriptlets(true);
   ok("SW: the same MAIN-world group again (browser start) → nothing re-registered (restored YouTube tabs keep it)",
     mock.calls.unregistered.length === u0 && mock.calls.registered.length === r0);
-  ok("SW: the uBO chunks stay in every frame (host-specific fixes)", !mock.registered().some((s) => s.id.startsWith("sa-ubo-") && s.allFrames !== true));
+  ok("SW: the uBO data stays in every frame (host-specific fixes)", !mock.registered().some((s) => s.id.startsWith("sa-ubo") && s.id !== "sa-ubo-entities-off" && s.allFrames !== true));
   mock.store.set("siteModes", { "shop.test.net": "basic" });
 
   mock.store.set("mode", "basic");

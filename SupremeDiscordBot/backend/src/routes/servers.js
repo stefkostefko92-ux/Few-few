@@ -1,5 +1,6 @@
 // backend/src/routes/servers.js
 import { Router } from "express";
+import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
 import { fetchUserGuilds } from "../lib/discordRest.js";
 import axios from "axios";
@@ -7,7 +8,7 @@ import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js
 import { encrypt, decrypt, decryptSafe } from "../lib/crypto.js";
 import { notifyBot } from "../services/botNotifier.js";
 import { isSupportedLanguage } from "../lib/languages.js";
-import { getServerTier } from "../lib/premium.js";
+import { getServerTier, grantActive } from "../lib/premium.js";
 import { guildIconUrl } from "../lib/discordCdn.js";
 import { fetchMemberNames } from "../lib/memberNames.js";
 import { memberJoinSettingsSchema } from "../lib/serverSettingsSchema.js";
@@ -43,10 +44,12 @@ function sanitizeServer(server) {
   // past-due банерът), не от id-тата. Изнесен customer/subscription id е удобна
   // отправна точка за социално инженерство към поддръжката на Stripe и няма
   // причина да го вижда всеки с Manage Server (червен екип, 07.08.2026).
+  // `grantRef` е id на стар Stripe абонамент (3.18.0) — по същата причина.
   const {
     customBotToken: _token,
     stripeCustomerId: _cus,
     stripeSubscriptionId: _sub,
+    grantRef: _grantRef,
     ...safe
   } = server;
   // `icon` в базата е СУРОВИЯТ хеш (ботът го записва така). Клиентът рисува
@@ -102,28 +105,28 @@ router.get("/", async (req, res, next) => {
     // Cross-reference with our DB to get premium status etc.
     // Exclude servers where the bot has been kicked (botRemovedAt != null).
     const serverIds = adminGuilds.map((g) => g.id);
-    // Ефективно premium в списъка: собствен план ИЛИ активен trial ИЛИ активна
-    // агенция (agency seat не сетва суровия isPremium — виж premium.js). Без
-    // agency/trial проверката badge-ът липсваше на платени сървъри.
+    // Ефективно premium в списъка: собствен план ИЛИ активен trial ИЛИ гратис ИЛИ
+    // активен безплатен White-label грант. Суровият isPremium може да изостава
+    // (тих провал на синхрона), затова грантът се проверява и тук.
     const now = new Date();
     const dbServers = await prisma.server.findMany({
       where: { id: { in: serverIds }, botRemovedAt: null },
       select: {
         id: true, isPremium: true, stripeStatus: true, trialEndsAt: true,
         accessUntil: true,
-        agencyId: true, agency: { select: { active: true } },
+        grantPlan: true, grantUntil: true,
       },
     });
     const dbMap = Object.fromEntries(dbServers.map((s) => [s.id, s]));
 
     // Огледало на effectivePremiumWhere (premium.js): собствен план ИЛИ активен
-    // trial ИЛИ v40 гратис ИЛИ активна агенция. Без `accessUntil` отменен-но-
+    // trial ИЛИ v40 гратис ИЛИ активен грант. Без `accessUntil` отменен-но-
     // платен сървър (gracePlan) се показваше като безплатен в списъка.
     const effectivePremium = (s) =>
       !!s && (s.isPremium
         || (s.trialEndsAt && s.trialEndsAt > now)
         || (s.accessUntil && s.accessUntil > now)
-        || (s.agencyId && s.agency?.active));
+        || grantActive(s, now));
 
     const result = adminGuilds.map((g) => ({
       id: g.id,
@@ -153,37 +156,19 @@ router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
     if (!server) return res.status(404).json({ error: "Server not found" });
 
     // v2.0 — Enrich with computed tier state. getServerTier резолвира
-    // собствен план + активен trial + AGENCY seat — суровият isPremium
-    // изпускаше agency-покритите сървъри (dashboard ги показваше безплатни
-    // дори платената функция да работи; при стара колона — обратното).
+    // собствен план + активен trial + гратис + безплатен White-label грант —
+    // суровият isPremium може да изостава от тях (dashboard би показал платен
+    // сървър като безплатен; при стара колона — обратното).
     const tier = await getServerTier(req.params.serverId);
 
     const response = sanitizeServer(server);
-    response.isPremium = tier.isPremium;     // собствен план ИЛИ гратис ИЛИ agency
+    response.isPremium = tier.isPremium;     // собствен план ИЛИ гратис ИЛИ грант
     response.plan = tier.plan;
     response.hasWhiteLabel = tier.hasWhiteLabel;
     // v3.3 — trial полетата (isTrial/trialDaysLeft/trialUsed/trialEndsAt) вече
     // не се излъчват: продуктът няма пробен период. Източникът на правата
-    // (Discord/Stripe-легаси/агенция) се чете от GET /api/billing/:serverId.
+    // (Discord/Stripe-легаси/грант) се чете от GET /api/billing/:serverId.
     response.planSource = server.planSource;
-
-    // Покритие от агенция + заетост на местата. Гербът на командния екран го
-    // показва поименно („3/5 места“) — числото е РЕАЛНО, брои се тук, не се
-    // догажда в клиента. Само за покрит сървър: за останалите е излишна заявка.
-    if (server.agencyId) {
-      const agency = await prisma.agency.findUnique({
-        where: { id: server.agencyId },
-        select: { active: true, plan: true, seatLimit: true },
-      });
-      response.agencyCovered = !!agency?.active;
-      if (agency?.active) {
-        response.agencyPlan = agency.plan;
-        response.agencySeatLimit = agency.seatLimit;
-        response.agencySeatsUsed = await prisma.server.count({ where: { agencyId: server.agencyId } });
-      }
-    } else {
-      response.agencyCovered = false;
-    }
 
     res.json(response);
   } catch (err) {
@@ -193,12 +178,20 @@ router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
 
 // ─── PATCH /api/servers/:serverId ─────────────────────────────────────────────
 
+// Р3.3 (3.17.0): срокът за транскриптите (archiveHtml) е избор на оператора —
+// контролерът на тикетите. Free: до 30 дни; платен: и 90/180/365 и безсрочно (null).
+export const RETENTION_FREE = [7, 14, 30];
+export const RETENTION_PAID = [7, 14, 30, 90, 180, 365, null];
+// Р5.1 (3.17.0): изричен списък с хора за разпределяне по ред — само ID-та, до 25.
+const roundRobinStaffSchema = z.array(z.string().regex(/^\d{17,20}$/)).max(25);
+
 router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
   const {
     logChannelId, archiveChannelId,
     customBotToken, customBotName, customBotAvatar,
-    // Round-Robin
-    roundRobinEnabled, roundRobinRoleId,
+    // Round-Robin (roundRobinRoleId остава в схемата до махането на колоната — кодът
+    // вече не го чете; разпределя се по roundRobinStaffIds)
+    roundRobinEnabled, roundRobinRoleId, roundRobinStaffIds,
     // v1.6 — appy.bot parity
     welcomerEnabled, welcomerChannelId, welcomerMessage, welcomerEmbedColor,
     welcomerDmEnabled, welcomerDmMessage,
@@ -219,23 +212,39 @@ router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
   });
   if (!joinSettings.success) return res.status(400).json({ error: joinSettings.error.flatten() });
 
+  const hasRetention = Object.prototype.hasOwnProperty.call(req.body ?? {}, "archiveRetentionDays");
+  const archiveRetentionDays = req.body?.archiveRetentionDays;
+  if (hasRetention && !RETENTION_PAID.includes(archiveRetentionDays)) {
+    return res.status(400).json({ error: "archiveRetentionDays must be one of 7, 14, 30, 90, 180, 365 or null", code: "INVALID_RETENTION" });
+  }
+  let staffIds;
+  if (roundRobinStaffIds !== undefined) {
+    const parsed = roundRobinStaffSchema.safeParse(roundRobinStaffIds);
+    if (!parsed.success) return res.status(400).json({ error: "roundRobinStaffIds must be up to 25 Discord user IDs", code: "INVALID_STAFF_LIST" });
+    staffIds = [...new Set(parsed.data)];
+  }
+
   try {
     const server = await prisma.server.findUnique({ where: { id: req.params.serverId } });
     if (!server) return res.status(404).json({ error: "Server not found" });
 
-    // Tier guards — uses getServerTier() which honors active trial + agency.
-    // White-label (custom bot) needs the White-label/Agency tier; round-robin
+    // Tier guards — uses getServerTier() which honors active trial + grant.
+    // White-label (custom bot) needs the White-label tier; round-robin
     // needs Premium or above.
     const tier = await getServerTier(req.params.serverId);
     const whiteLabelFields = [customBotToken, customBotName, customBotAvatar];
-    if (whiteLabelFields.some((v) => v !== undefined) && !tier.hasWhiteLabel) {
+    // К1.6 (3.18.0): без право може само да се МАХНЕ (точно "" или null) — иначе правото на изтриване
+    // се губи, когато е най-нужно. Всичко непразно (и "   ") остава качване → 403.
+    const isUpload = (v) => v !== undefined && v !== null && v !== "";
+    if (whiteLabelFields.some(isUpload) && !tier.hasWhiteLabel) {
       return res.status(403).json({
-        error: "White-label custom bot requires the White-label or Agency plan.",
+        error: "White-label custom bot requires the White-label plan.",
         code: "PREMIUM_REQUIRED", requiredPlan: "whitelabel", currentPlan: tier.plan,
       });
     }
-    const premiumFields = [roundRobinEnabled];
-    if (premiumFields.some((v) => v !== undefined) && !tier.isPremium) {
+    const premiumFields = [roundRobinEnabled, roundRobinStaffIds];
+    const paidRetention = hasRetention && !RETENTION_FREE.includes(archiveRetentionDays);
+    if ((premiumFields.some((v) => v !== undefined) || paidRetention) && !tier.isPremium) {
       return res.status(403).json({
         error: "This feature requires Premium.",
         code: "PREMIUM_REQUIRED", requiredPlan: "premium", currentPlan: tier.plan,
@@ -252,6 +261,8 @@ router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
         ...(customBotAvatar !== undefined && { customBotAvatar: customBotAvatar || null }),
         ...(roundRobinEnabled !== undefined && { roundRobinEnabled: Boolean(roundRobinEnabled) }),
         ...(roundRobinRoleId !== undefined && { roundRobinRoleId: roundRobinRoleId || null }),
+        ...(staffIds !== undefined && { roundRobinStaffIds: staffIds }),
+        ...(hasRetention && { archiveRetentionDays }),
         // v1.6 appy.bot fields
         ...(welcomerEnabled !== undefined && { welcomerEnabled: Boolean(welcomerEnabled) }),
         ...(welcomerChannelId !== undefined && { welcomerChannelId: welcomerChannelId || null }),

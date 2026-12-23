@@ -7,8 +7,10 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { prisma } from "../lib/prisma.js";
+import { openAuditMetadata } from "../lib/auditLog.js";
 import { gameDataFor } from "../lib/game/privacy.js";
 import { eraseDiscordUser } from "../lib/dsr.js";
+import { openTicket, openTicketMessages, openApplication, sealText } from "../lib/textAtRest.js";
 import { requireAuth, loadUser } from "../middleware/auth.js";
 import { redisStore } from "../lib/rateLimitStore.js";
 import { ipKey, ipLimiterOptions } from "../lib/ipKey.js";
@@ -86,7 +88,9 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
            // „Създадено от мен" — редът СЪВПАДА с масива CREATED_BY_MODELS по-долу.
            polls, giveaways, scheduledMessages, stickyMessages, cannedResponses, webhooks, kbArticles, serverBackups,
            // v57 — копията, на които човекът е собственик (само сводка)
-           serverBackupsOwned] = await Promise.all([
+           serverBackupsOwned,
+           // v64 — списъци за разпределяне по ред (LG1): само кои сървъри, без чуждите ID-та
+           roundRobinStaffLists] = await Promise.all([
       prisma.user.findUnique({ where: { id: userId } }),
       // Server membership — relation is `members` (ServerMember[]), not `users`
       prisma.server.findMany({
@@ -169,6 +173,7 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
       ),
       Promise.resolve().then(() => prisma.serverBackup.findMany({ where: { ownerId: userId },
         select: { id: true, serverId: true, guildName: true, kind: true, createdAt: true, expiresAt: true } })).catch(() => []),
+      Promise.resolve().then(() => prisma.server.findMany({ where: { roundRobinStaffIds: { has: userId } }, select: { id: true } })).catch(() => []),
     ]);
 
     const payload = {
@@ -205,12 +210,14 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
           // Session model and excluded from export per security best practice.
         } : null,
         servers_with_membership: servers,
-        tickets_created: tickets,
-        ticket_messages_sent: ticketMessages,
-        applications_submitted: applications,
+        // К2.4 — текстът при покой е запечатан; субектът получава открит (неотворимото е null).
+        tickets_created: tickets.map(openTicket),
+        ticket_messages_sent: openTicketMessages({ messages: ticketMessages }).messages,
+        // К2.4: отговорите и бележката — отворени (чл. 15 иска четимо копие, не шифротекст).
+        applications_submitted: applications.map(openApplication),
         api_keys: apiKeys,
         active_sessions: sessions,
-        audit_log_entries: auditLogs,
+        audit_log_entries: auditLogs.map((l) => ({ ...l, metadata: openAuditMetadata(l.action, l.metadata) })),
         verification_attempts: verificationAttempts,
         form_submission_counters: formCooldowns,
         poll_votes: pollVotes,
@@ -232,6 +239,8 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
         },
         // v57 — резервни копия на сървъри, на които човекът е бил собственик (само сводка).
         server_backups_owned: serverBackupsOwned,
+        // v64 — сървъри, в чийто списък за разпределяне по ред е човекът (LG1, 3.17.0).
+        round_robin_staff_lists: roundRobinStaffLists.map((s) => ({ serverId: s.id })),
       },
       metadata: {
         gdpr_articles_addressed: ["Article 15 (right of access)", "Article 20 (right to data portability)"],
@@ -295,19 +304,9 @@ router.post("/delete-account", subjectRightsLimiter, async (req, res, next) => {
       },
     }).catch(() => 0);
 
-    // Agency абонаментите не са вързани за сървър (Agency.ownerUserId), затова
-    // отделна проверка — иначе изтриването на акаунт минаваше при активна
-    // Agency (клиентът продължаваше да плаща абонамент за изтрит акаунт).
-    const activeAgencies = await prisma.agency.count({
-      where: { ownerUserId: userId, active: true, stripeSubscriptionId: { not: null } },
-    }).catch(() => 0);
-
-    if (activeServers > 0 || activeAgencies > 0) {
-      const parts = [];
-      if (activeServers > 0) parts.push(`${activeServers} active Premium subscription(s)`);
-      if (activeAgencies > 0) parts.push(`${activeAgencies} active Agency subscription(s)`);
+    if (activeServers > 0) {
       return res.status(400).json({
-        error: `You have ${parts.join(" and ")}. Please cancel them (Premium page / Agency billing portal) before deleting your account.`,
+        error: `You have ${activeServers} active Premium subscription(s). Please cancel them (Premium page) before deleting your account.`,
         code: "ACTIVE_SUBSCRIPTIONS",
       });
     }
@@ -329,7 +328,7 @@ router.post("/delete-account", subjectRightsLimiter, async (req, res, next) => {
 
     res.json({
       ok: true,
-      message: "Your account has been deleted. Your profile (username, avatar) has been anonymized and your sessions and OAuth tokens erased. A non-identifying internal reference is kept only for referential integrity (so other users' records stay intact), and transactional invoice records are retained for the legally required 7 years. After those periods the remaining data is purged.",
+      message: "Your account has been deleted. Your profile (username, avatar) has been anonymized and your sessions and OAuth tokens erased. Your Discord ID itself is kept as an internal reference only for referential integrity (so other users' records stay intact). For servers you own, the white-label bot token, name and avatar were erased; the servers themselves and their data stay with the server. Transactional invoice records are retained for the legally required 7 years. After those periods the remaining data is purged.",
     });
   } catch (err) { next(err); }
 });
@@ -392,8 +391,9 @@ router.post("/report-abuse", async (req, res, next) => {
         targetId: targetId || null,
         metadata: {
           targetType,
-          reason,
-          details: (details || "").slice(0, 2000),
+          // RT318-4: текстът на сигнала е запечатан в покой (чете се през openAuditMetadata).
+          reason: sealText(reason),
+          details: sealText(String(details || "").slice(0, 2000)),
           reportedAt: new Date().toISOString(),
           reporterIp: req.ip,
         },

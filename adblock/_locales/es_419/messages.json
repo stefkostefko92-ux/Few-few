@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (oscuro) o claro"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Mantiene sincronizados la configuración, la lista de permitidos y los filtros en todos los Chrome en los que haya iniciado sesión"
+    "message": "Mantiene sincronizados la configuración, la lista de permitidos y los filtros en todos los $1 en los que haya iniciado sesión"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Elimina los anuncios de video en YouTube. Desactívelo si los videos no se reproducen."
@@ -532,7 +532,7 @@
     "message": "Se descarga de $1 cuando la activa"
   },
   "opt_lists_error": {
-    "message": "Chrome rechazó esta combinación de listas ($1). Desactive algunas."
+    "message": "$2 rechazó esta combinación de listas ($1). Desactive algunas."
   },
   "opt_badge_recommended": {
     "message": "recomendada para su idioma"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Muestra junto a cada resultado de Google, Bing y DuckDuckGo cuántos rastreadores carga en promedio una página de ese sitio (datos de WhoTracks.me). Funciona en este dispositivo; no se envía nada."
+  },
+  "ytBypassTitle": {
+    "message": "Anuncios permitidos en YouTube hasta las $1"
+  },
+  "ytBypassText": {
+    "message": "Un video no se reproducía con el bloqueo activado, así que por un rato se muestran anuncios en YouTube. El bloqueo vuelve solo."
+  },
+  "ytBypassClipTitle": {
+    "message": "Anuncios permitidos en este video hasta las $1"
+  },
+  "ytBypassClipText": {
+    "message": "No se reproducía con el bloqueo activado. El bloqueo sigue activo en todos los demás videos."
+  },
+  "ytBypassRetry": {
+    "message": "Reintentar ahora"
+  },
+  "opt_ytlog": {
+    "message": "Eventos de YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Qué pasó últimamente con la reproducción en YouTube (los últimos 50 eventos), guardado solo en este dispositivo: sin direcciones ni títulos de videos. Si los videos dejan de cargar, cópialos en tu mensaje para nosotros."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copiar"
+  },
+  "opt_ytlog_empty": {
+    "message": "Todavía nada."
   }
 }

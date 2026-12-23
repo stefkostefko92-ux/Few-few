@@ -4,7 +4,7 @@ import api from "../utils/api.js";
 import { runFormSession } from "../utils/formSession.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 import { checkAccessGate, formGateSettings } from "../utils/accessGate.js";
-import { resolveLang } from "../i18n/index.js";
+import { t, resolveLang } from "../i18n/index.js";
 
 export default {
   data: new SlashCommandBuilder()
@@ -52,7 +52,13 @@ export default {
       await interaction.editReply("📬 Check your DMs to start your application!");
       await runFormSession(interaction, form, { id: null, name: form.name, supportRoleIds: [], categoryId: null });
     } catch (err) {
-      await interaction.editReply(`❌ ${err?.response?.data?.error || err.message}`);
+      // 3.18.2: текстът на НАШИЯ API е за човека; всичко друго (бъг, мрежа) — общ текст, детайлът в лога.
+      // Преди: суровият err.message („INFO is not defined“) стигаше до потребителя.
+      const apiError = err?.response?.data?.error;
+      if (apiError) return interaction.editReply(`❌ ${apiError}`).catch(() => {});
+      console.error(`/apply failed: ${err?.name || "Error"} ${err?.code ?? ""} ${err?.message}`);
+      const lang = await resolveLang(interaction).catch(() => "en");
+      await interaction.editReply(t("form.startFailed", lang)).catch(() => {});
     }
   },
 };

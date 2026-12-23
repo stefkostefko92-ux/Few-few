@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronDown, Mail, Phone } from "@/components/icons";
-import { SITE, FOOTER_GROUPS, LEGAL_NAV, isFeedHref, type NavGroup } from "@/lib/site";
+import { SITE, FOOTER_GROUPS, FOOTER_MORE, LEGAL_NAV, isFeedHref, type NavGroup } from "@/lib/site";
 import { getFacebookUrl, getPlayStoreUrl, getViberChannelUrl } from "@/lib/settings";
 import { TrustCard, breakableAddress } from "@/components/TrustCard";
 import { TelLink } from "@/components/TelLink";
@@ -242,6 +242,19 @@ export async function SiteFooter() {
             </div>
           </nav>
         </div>
+
+        <nav aria-labelledby="footer-more" className="mt-10 border-t border-white/20 pt-6">
+          <h2 id="footer-more" className="footer-heading">
+            Още в сайта
+          </h2>
+          <ul className="mt-2 flex flex-wrap gap-x-6 text-base">
+            {FOOTER_MORE.map((i) => (
+              <li key={i.href}>
+                <FooterLink href={i.href} label={i.label} />
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         {/* Кратката „истински адрес / никога не искаме“ — на всяка страница. */}
         <TrustCard variant="compact" className="mt-10" />

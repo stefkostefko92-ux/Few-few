@@ -16,6 +16,10 @@ import TicketSettingsFields from "../components/TicketSettingsFields";
 import HelpTip from "../components/HelpTip";
 import { TICKET_UI_DEFAULTS, settingsToUi, uiToSettings } from "../components/ticketSettings";
 import { reminderHoursToPayload, reminderIncomplete } from "../components/applicationReminder";
+import QuestionRules from "../components/QuestionRules";
+import {
+  QUESTION_ERROR_KEYS, choicesOverLimit, dropQuestion, newQuestion, questionPayload, questionRef, renameChoice, saveErrorOf,
+} from "../utils/formEditor";
 
 // value → преводен ключ; label се резолвва при рендиране (t() е hook, живее
 // в компонента, не на модулно ниво).
@@ -26,18 +30,6 @@ const QUESTION_TYPES = [
   { value: "MULTI_SELECT", key: "forms.qType.multi" },
   { value: "NUMBER", key: "forms.qType.number" },
 ];
-
-const defaultQuestion = () => ({
-  label: "",
-  placeholder: "",
-  type: "SHORT_TEXT",
-  required: true,
-  minLength: "",
-  maxLength: "",
-  choices: [],
-  branches: {},
-  _choicesText: "",
-});
 
 function formToState(f) {
   return {
@@ -63,14 +55,16 @@ function formToState(f) {
     closed:          !!f.closedAt,
     // v60 — настройките на тикета, отворен от тази форма (липсващ ключ → подразбиране).
     ticketSettings: settingsToUi(f.ticketSettings),
+    // 3.18.5 — ID-то на въпроса се пази и се праща при „Запази“: отговорите на кандидатурите са по ID,
+    // а без него бекендът пресъздаваше въпросите и по-рано подадените отговори изчезваха от транскрипта.
     questions: f.questions.map((q) => ({
+      id: q.id,
       label: q.label,
       placeholder: q.placeholder || "",
       type: q.type,
       required: q.required,
       minLength: q.minLength || "",
       maxLength: q.maxLength || "",
-      choices: q.choices || [],
       branches: q.branches || {},
       validationRegex: q.validationRegex || "",
       validationMessage: q.validationMessage || "",
@@ -99,17 +93,8 @@ const defaultForm = () => ({
   maxSubmissions:  "",
   closed:          false,
   ticketSettings: { ...TICKET_UI_DEFAULTS },
-  questions: [defaultQuestion()],
+  questions: [newQuestion()],
 });
-
-// Discord: падащо меню с до 25 опции по 100 знака, без повторени стойности.
-// Ботът реже и маха излишното (selectChoiceValues) — тук човекът го вижда ПРЕДИ
-// кандидатите да видят непълен списък (одит 15.12.2026).
-function choicesOverLimit(text) {
-  const list = (text || "").split("\n").map((c) => c.trim()).filter(Boolean);
-  const cut = list.map((c) => c.slice(0, 100));
-  return list.length > 25 || list.some((c) => c.length > 100) || new Set(cut).size !== cut.length;
-}
 
 export default function FormsPage() {
   const { serverId } = useParams();
@@ -122,6 +107,7 @@ export default function FormsPage() {
   const [editingId, setEditingId] = useState(null); // formId being edited
   const [form, setForm] = useState(defaultForm());
   const [expandedQ, setExpandedQ] = useState(0);
+  const [questionError, setQuestionError] = useState(null); // { index, code } — отказан запис заради точно този въпрос
   const [confirmState, setConfirmState] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [spawnInputs, setSpawnInputs] = useState({}); // formId → channelId
@@ -134,6 +120,14 @@ export default function FormsPage() {
 
   const toast = useToast();
 
+  // Отваря въпроса, заради който записът е отказан — иначе грешката стои на екран, който не се вижда.
+  const onSaveError = (err, fallback) => {
+    const e = saveErrorOf(err);
+    if (e) setExpandedQ(e.index);
+    setQuestionError(e);
+    toast.error(e ? `${e.index + 1}. ${t(QUESTION_ERROR_KEYS[e.code])}` : err?.response?.data?.error || fallback);
+  };
+
   const createMut = useMutation({
     mutationFn: (data) => createForm(serverId, data),
     onSuccess: () => {
@@ -142,7 +136,7 @@ export default function FormsPage() {
       setEditingId(null);
       toast.success(t("forms.created"));
     },
-    onError: (err) => toast.error(err?.response?.data?.error || t("forms.createFailed")),
+    onError: (err) => onSaveError(err, t("forms.createFailed")),
   });
 
   const updateMut = useMutation({
@@ -153,7 +147,7 @@ export default function FormsPage() {
       setEditingId(null);
       toast.success(t("common.saved"));
     },
-    onError: (err) => toast.error(err?.response?.data?.error || t("forms.updateFailed")),
+    onError: (err) => onSaveError(err, t("forms.updateFailed")),
   });
 
   const deleteMut = useMutation({
@@ -217,8 +211,20 @@ export default function FormsPage() {
     });
   };
 
+  const openEditor = (state, formId = null) => {
+    // Грешката от предишен опит не е за тази форма.
+    createMut.reset();
+    updateMut.reset();
+    setQuestionError(null);
+    setExpandedQ(0);
+    setEditingId(formId);
+    setForm(state);
+    setEditing(true);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
+    setQuestionError(null);
     const csvToArray = (s) => (s || "").split(",").map(x => x.trim()).filter(Boolean);
     const payload = {
       ...form,
@@ -235,15 +241,7 @@ export default function FormsPage() {
       maxSubmissions:  form.maxSubmissions ? Number(form.maxSubmissions) : null,
       closed:          !!form.closed,
       ticketSettings: uiToSettings(form.ticketSettings),
-      questions: form.questions.map(({ _choicesText, choices: _c, ...q }) => ({
-        ...q,
-        minLength: q.minLength ? Number(q.minLength) : undefined,
-        maxLength: q.maxLength ? Number(q.maxLength) : undefined,
-        choices: _choicesText ? _choicesText.split("\n").map((c) => c.trim()).filter(Boolean) : [],
-        branches: q.branches || {},
-        validationRegex:   q.validationRegex   || null,
-        validationMessage: q.validationMessage || null,
-      })),
+      questions: questionPayload(form.questions),
     };
     if (editingId) {
       updateMut.mutate({ formId: editingId, data: payload });
@@ -253,20 +251,21 @@ export default function FormsPage() {
   };
 
   const addQuestion = () => {
-    setForm((f) => ({ ...f, questions: [...f.questions, defaultQuestion()] }));
+    setForm((f) => ({ ...f, questions: [...f.questions, newQuestion()] }));
     setExpandedQ(form.questions.length);
   };
 
   const removeQuestion = (i) => {
-    setForm((f) => ({ ...f, questions: f.questions.filter((_, idx) => idx !== i) }));
+    setForm((f) => ({ ...f, questions: dropQuestion(f.questions, i) }));
+    setExpandedQ((open) => (open === i ? null : open > i ? open - 1 : open));
+    setQuestionError(null);
   };
 
-  const updateQuestion = (i, key, val) => {
-    setForm((f) => ({
-      ...f,
-      questions: f.questions.map((q, idx) => idx === i ? { ...q, [key]: val } : q),
-    }));
+  const replaceQuestion = (i, next) => {
+    setQuestionError(null);
+    setForm((f) => ({ ...f, questions: f.questions.map((q, idx) => (idx === i ? next(q) : q)) }));
   };
+  const updateQuestion = (i, key, val) => replaceQuestion(i, (q) => ({ ...q, [key]: val }));
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
@@ -276,7 +275,7 @@ export default function FormsPage() {
           <h1 className="!text-[1.75rem] sm:!text-3xl !font-bold !tracking-tight text-cs-text leading-tight">{t("nav.forms")}</h1>
           <p className="text-cs-muted text-sm mt-1">{t("forms.subtitle")}</p>
         </div>
-        <button onClick={() => { setForm(defaultForm()); setEditing(true); }} className="cs-btn-primary cs-btn-sm flex items-center gap-2">
+        <button onClick={() => openEditor(defaultForm())} className="cs-btn-primary cs-btn-sm flex items-center gap-2">
           <Plus className="w-4 h-4" aria-hidden="true" /> {t("forms.new")}
         </button>
       </div>
@@ -289,7 +288,7 @@ export default function FormsPage() {
           title={t("forms.empty.title")}
           description={t("forms.empty.body")}
           ctaLabel={t("forms.empty.cta")}
-          onCtaClick={() => { setForm(defaultForm()); setEditing(true); }}
+          onCtaClick={() => openEditor(defaultForm())}
         />
       ) : (
         <>
@@ -361,7 +360,7 @@ export default function FormsPage() {
                             aria-label={t("forms.edit")}
                             title={t("forms.edit")}
                             className="rounded-md text-cs-muted hover:text-cs-cyan hover:bg-cs-panel transition-colors p-2"
-                            onClick={() => { setEditingId(f.id); setForm(formToState(f)); setEditing(true); }}
+                            onClick={() => openEditor(formToState(f), f.id)}
                           >
                             <Pencil className="w-4 h-4" aria-hidden="true" />
                           </button>
@@ -576,7 +575,7 @@ export default function FormsPage() {
 
                 <div className="space-y-3">
                   {form.questions.map((q, i) => (
-                    <div key={i} className="bg-cs-bg rounded-lg border border-white/5">
+                    <div key={questionRef(q)} className="bg-cs-bg rounded-lg border border-white/5">
                       {/* Question header */}
                       <div className="flex items-center justify-between p-3">
                         <button
@@ -640,14 +639,27 @@ export default function FormsPage() {
                           {(q.type === "SELECT" || q.type === "MULTI_SELECT") && (
                             <label className="block">
                               <span className="cs-label text-xs flex flex-wrap items-center gap-1">
-                                <GitBranch className="w-3 h-3 text-cs-cyan" aria-hidden="true" /> {t("forms.choices")}<HelpTip k="help.forms.qChoices" />
+                                {t("forms.choices")}<HelpTip k="help.forms.qChoices" />
                               </span>
-                              <textarea className="cs-input text-sm" rows={4} value={q._choicesText} onChange={(e) => updateQuestion(i, "_choicesText", e.target.value)} placeholder={t("forms.choicesPh")} />
+                              <textarea className="cs-input text-sm" rows={4} value={q._choicesText} onChange={(e) => {
+                                  const text = e.target.value;
+                                  // Пренасянето на разклонение е промяна на Premium поле — на Free опцията просто губи целта си.
+                                  if (isPremium) replaceQuestion(i, (old) => renameChoice(old, text));
+                                  else updateQuestion(i, "_choicesText", text);
+                                }} placeholder={t("forms.choicesPh")} />
                               {choicesOverLimit(q._choicesText) && (
                                 <p className="text-xs text-warning mt-1" role="status">{t("forms.choicesLimit")}</p>
                               )}
                             </label>
                           )}
+
+                          <QuestionRules
+                            questions={form.questions}
+                            index={i}
+                            onChange={(next) => replaceQuestion(i, () => next)}
+                            isPremium={isPremium}
+                            errorCode={questionError?.index === i ? questionError.code : undefined}
+                          />
                         </div>
                       )}
                     </div>
@@ -662,7 +674,7 @@ export default function FormsPage() {
                 </button>
               </div>
 
-              {(createMut.isError || updateMut.isError) && (
+              {(createMut.isError || updateMut.isError) && !questionError && (
                 <p className="text-danger text-sm" role="alert">{(createMut.error || updateMut.error)?.response?.data?.error || t("common.operationFailed")}</p>
               )}
             </form>

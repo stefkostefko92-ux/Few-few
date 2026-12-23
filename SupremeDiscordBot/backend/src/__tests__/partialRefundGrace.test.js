@@ -75,7 +75,6 @@ beforeEach(() => {
     id: "s1", plan: "whitelabel", isPremium: true, stripeStatus: "active",
     stripeSubscriptionId: "sub_1", stripeCustomerId: "cus_1",
   };
-  prismaMock.agency.findFirst.mockResolvedValue(null);
   prismaMock.server.findFirst.mockImplementation(async () => ({ ...server }));
   prismaMock.server.findUnique.mockImplementation(async () => ({ ...server }));
   // Записът се ОТРАЗЯВА — иначе второто събитие съди по застояло състояние.

@@ -1,5 +1,5 @@
 import { lavoriDi, type ValoriScheda } from '../cartelli/da-scheda.js';
-import type { FormValues } from '../schede/field-parsers.js';
+import { rimostrato, type FormValues } from '../schede/field-parsers.js';
 import {
   CAMPI_LAVORO,
   CAMPI_MATERIALE,
@@ -45,8 +45,7 @@ export function formValuesDaBuono(data: BuonoData): FormValues {
 /** Пратеното за повторно показване при грешка: само низове, само имената на формата. */
 export function formValuesDalBody(body: unknown): FormValues {
   const raw = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-  const text = (value: unknown): string =>
-    typeof value === 'string' ? value.slice(0, 70_000) : '';
+  const text = (value: unknown): string => rimostrato(value, 70_000);
   const out: FormValues = {};
   for (const key of [...HEAD_KEYS, ...DATE_KEYS, ...ORE_KEYS, 'azienda', 'scheda'])
     out[key] = text(raw[key]).slice(0, 4000);

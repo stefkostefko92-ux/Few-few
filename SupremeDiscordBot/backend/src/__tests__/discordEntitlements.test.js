@@ -47,13 +47,30 @@ describe("POST /entitlement — grant", () => {
     expect(res.body).toMatchObject({ ok: true, granted: true, plan: "premium" });
     expect(prismaMock.server.update).toHaveBeenCalledWith({
       where: { id: "g1" },
-      // „Unlimited transcript retention“ е Premium функция: без `archiveRetentionDays: null`
-      // купилите през Discord губеха транскриптите 30 дни след затварянето (ревю 16.12.2026).
-      data: { isPremium: true, plan: "premium", planSource: "discord", discordEntitlementId: "ent1", discordSkuId: "sku_prem", paidAccessEndedAt: null, archiveRetentionDays: null },
+      // K2 (решение на собственика 16.12.2026): покупката пази избрания срок — без
+      // `archiveRetentionDays` в записа; „без срок“ е избор в таблото.
+      data: { isPremium: true, plan: "premium", planSource: "discord", discordEntitlementId: "ent1", discordSkuId: "sku_prem", paidAccessEndedAt: null, pastDueSince: null },
     });
   });
 
-  it("сървър, чийто Discord план е изтекъл (plan free), при нов абонамент пак получава безсрочни транскрипти", async () => {
+  it("RT2: право през Discord чисти стария Stripe маркер pastDueSince (нощният dunning не сваля платения план)", async () => {
+    // Мъртъв Stripe абонамент (canceled) с останал pastDueSince от закъсняло легаси събитие.
+    prismaMock.server.findUnique.mockResolvedValue({
+      id: "g1", plan: "free", planSource: "stripe", stripeSubscriptionId: "sub_old", stripeStatus: "canceled",
+      pastDueSince: new Date("2026-11-01T00:00:00.000Z"), discordEntitlementId: null, archiveRetentionDays: 30,
+    });
+
+    const res = await authed("post", "/api/discord/entitlement").send({
+      type: "create",
+      entitlement: { id: "ent9", skuId: "sku_wl", guildId: "g1", userId: "u1", endsAt: null },
+    });
+
+    expect(res.status).toBe(200);
+    expect(prismaMock.server.update).toHaveBeenCalledTimes(1);
+    expect(prismaMock.server.update.mock.calls[0][0].data).toMatchObject({ planSource: "discord", pastDueSince: null });
+  });
+
+  it("сървър, чийто Discord план е изтекъл (plan free), при нов абонамент пази срока си", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
       id: "g1", plan: "free", planSource: "discord", stripeSubscriptionId: null, discordEntitlementId: null, archiveRetentionDays: 30,
     });
@@ -61,7 +78,7 @@ describe("POST /entitlement — grant", () => {
       type: "create",
       entitlement: { id: "ent2", skuId: "sku_prem", guildId: "g1", userId: "u1", endsAt: null },
     });
-    expect(prismaMock.server.update.mock.calls[0][0].data.archiveRetentionDays).toBeNull();
+    expect(prismaMock.server.update.mock.calls[0][0].data).not.toHaveProperty("archiveRetentionDays");
   });
 
   // Ревю на Разбивача: срок, различен от подразбиращия се (сложен ръчно от персонала), не се
@@ -79,7 +96,8 @@ describe("POST /entitlement — grant", () => {
 
   it("ignores a Stripe-provisioned server (never overwrites a paying Stripe customer)", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
-      id: "g1", plan: "whitelabel", planSource: "stripe", stripeSubscriptionId: "sub_1", discordEntitlementId: null,
+      // К15.1 — „плащащ“ = жив статус; без stripeStatus абонаментът е мъртъв и не блокира.
+      id: "g1", plan: "whitelabel", planSource: "stripe", stripeSubscriptionId: "sub_1", stripeStatus: "active", discordEntitlementId: null,
     });
 
     const res = await authed("post", "/api/discord/entitlement").send({
@@ -191,8 +209,7 @@ describe("POST /entitlement — revoke", () => {
     // Статичен мок би върнал planSource="discord" и grandfather защитата
     // (lib/premium.js) щеше да задържи premium — фалшив провал.
     let row = { id: "g1", isPremium: true, plan: "premium", planSource: "discord",
-                stripeSubscriptionId: null, discordEntitlementId: "ent1", discordSkuId: "sku_prem",
-                agencyId: null, agency: null };
+                stripeSubscriptionId: null, discordEntitlementId: "ent1", discordSkuId: "sku_prem" };
     prismaMock.server.findUnique.mockImplementation(async () => ({ ...row }));
     prismaMock.server.update.mockImplementation(async ({ data }) => { row = { ...row, ...data }; return row; });
 
@@ -204,7 +221,7 @@ describe("POST /entitlement — revoke", () => {
     expect(res.status).toBe(200);
     expect(res.body.revoked).toBe(true);
     // Revoke чисти плановите полета; isPremium се пресмята отделно през
-    // syncServerPaidFlag (за да не изгаси agency-покрит сървър) → false тук.
+    // syncServerPaidFlag (за да не изгаси сървър с безплатен грант) → false тук.
     // А1: плюс котвата за прозореца за експорт (виж launchData.test.js).
     expect(prismaMock.server.update).toHaveBeenCalledWith({
       where: { id: "g1" },
@@ -217,6 +234,29 @@ describe("POST /entitlement — revoke", () => {
       where: { id: "g1" },
       data: { isPremium: false },
     });
+  });
+
+  // 3.18.0 (В6): краят на собствената Discord покупка не пипа безплатния грант,
+  // а сървърът с активен грант остава платен (isPremium не пада).
+  it("сървър с активен безплатен грант остава платен и грантът е непокътнат", async () => {
+    let row = { id: "g1", isPremium: true, plan: "whitelabel", planSource: "discord",
+                stripeSubscriptionId: null, discordEntitlementId: "ent1", discordSkuId: "sku_wl",
+                grantPlan: "whitelabel", grantUntil: new Date(Date.now() + 30 * 864e5) };
+    prismaMock.server.findUnique.mockImplementation(async () => ({ ...row }));
+    prismaMock.server.update.mockImplementation(async ({ data }) => { row = { ...row, ...data }; return row; });
+
+    const res = await authed("post", "/api/discord/entitlement").send({
+      type: "delete",
+      entitlement: { id: "ent1", skuId: "sku_wl", guildId: "g1" },
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.revoked).toBe(true);
+    expect(row.isPremium).toBe(true);
+    expect(row.grantPlan).toBe("whitelabel");
+    for (const [{ data }] of prismaMock.server.update.mock.calls) {
+      expect(Object.keys(data).some((k) => k.startsWith("grant"))).toBe(false);
+    }
   });
 
   it("refuses to revoke a server owned by a DIFFERENT entitlement id", async () => {
@@ -262,10 +302,9 @@ describe("POST /entitlements/reconcile", () => {
     // защитата не се задейства.
     const rows = {
       g1: { id: "g1", isPremium: true, plan: "premium", planSource: "discord",
-            stripeSubscriptionId: null, discordEntitlementId: "ent1", agencyId: null, agency: null },
+            stripeSubscriptionId: null, discordEntitlementId: "ent1" },
       g2: { id: "g2", isPremium: true, plan: "premium", planSource: "discord",
-            stripeSubscriptionId: null, discordEntitlementId: "ent-gone", discordSkuId: "sku_prem",
-            agencyId: null, agency: null },
+            stripeSubscriptionId: null, discordEntitlementId: "ent-gone", discordSkuId: "sku_prem", },
     };
     prismaMock.server.findUnique.mockImplementation(async ({ where }) =>
       rows[where.id] ? { ...rows[where.id] } : null);

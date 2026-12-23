@@ -7,7 +7,7 @@
 import * as Sentry from "@sentry/node";
 import api, { logTicketMessage } from "../utils/api.js";
 import { onMessageForXp, getGameSettings } from "../utils/game.js";
-import { onCounting } from "../utils/minigames.js";
+import { onCounting, countNumberForMe } from "../utils/minigames.js";
 import { firstSeen } from "../utils/messageDedupe.js";
 import { scheduleStickyRepost } from "../utils/stickyRepost.js";
 import { onBaitMessage } from "../utils/bait.js";
@@ -25,13 +25,17 @@ export default {
     if (await onBaitMessage(message).catch(() => false)) return;
     // v50 — Server Season: брои събитието за XP (не чете съдържание). Fire-and-forget.
     onMessageForXp(message).catch(() => {});
-    // Етап 3 — Counting: съдържанието се чете САМО в обявения counting канал
-    // (настройките са кеширани 60 s в utils/game.js; извън канала е един if).
+    // Етап 3 — Counting: само в обявения counting канал И само при споменаване
+    // на бота с числото (3.17.0 — голо число не се чете; другият път е `/count`).
+    // Настройките са кеширани 60 s в utils/game.js; извън канала е един if.
     // И3: едно съобщение се брои веднъж — event модулите работят и за главния, и
     // за white-label клиента (един процес); без заявка вторият клиент виждаше
     // „грешно число“ за същото съобщение и нулираше броенето.
+    // RB1: ключът го заявява само клиентът, който реално брои (споменат е и има число).
+    // Иначе неспоменатият клиент, стигнал пръв, го взимаше и броенето се губеше.
     getGameSettings(message.guildId).then((s) => {
-      if (s?.countingChannelId && s.countingChannelId === message.channelId && !firstSeen(`count:${message.id}`)) return null;
+      if (countNumberForMe(message, s) === null) return null;
+      if (!firstSeen(`count:${message.id}`)) return null;
       return onCounting(message, s);
     }).catch(() => {});
 

@@ -121,12 +121,18 @@ describe('the MoviLift order form', () => {
     ]);
     assert.deepEqual(fieldByKey('quadroOrdine')?.when?.values, marcheOf('quadroOrdine'));
     // The argano sheet, the 2SG sheet and the DMG fixtures are for every make: no make in their
-    // condition (the 2SG sheet follows the doors with an operator, the argano sheet has none, the
-    // fixtures follow «Bottoniere da sostituire»).
-    for (const question of ['arganoPreventivo', 'sospensioni', 'bottoniereOrdine'] as const) {
+    // condition (the 2SG sheet follows the one order form of the operator and the suspensions, the
+    // argano sheet has none, the fixtures follow «Bottoniere da sostituire»).
+    for (const question of ['arganoPreventivo', 'operatoreModulo', 'bottoniereOrdine'] as const) {
       assert.deepEqual(marcheOf(question), [], question);
     }
     assert.equal(fieldByKey('arganoPreventivo')?.when, undefined);
+    assert.equal(fieldByKey('operatoreModulo')?.when?.field, 'operatoreOrdine');
+    assert.deepEqual(fieldByKey('operatoreOrdine')?.when, {
+      field: 'operatore',
+      also: ['sospensioni'],
+      values: ['si'],
+    });
     assert.equal(fieldByKey('sospensioni')?.when?.field, 'tipoPorte');
   });
 });

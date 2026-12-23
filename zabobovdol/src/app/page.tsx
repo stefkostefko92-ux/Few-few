@@ -47,6 +47,19 @@ export const dynamic = "force-dynamic";
 // към началната — #315). Метаданните на страницата заменят alternates от layout-а, затова
 // и RSS връзката е тук.
 export const metadata: Metadata = {
+  title: { absolute: "Бобов дол: телефони, автобус, аптека, новини · За Бобов дол" },
+  description:
+    "Телефони и услуги, автобус до Дупница, аптеки, спиране на ток и вода, новини и обяснения стъпка по стъпка. Независим портал за Бобов дол и селата.",
+  keywords: [
+    "Бобов дол",
+    "За Бобов дол",
+    "Бобов дол телефони",
+    "Бобов дол новини",
+    "автобус Бобов дол Дупница",
+    "дежурна аптека Бобов дол",
+    "община Бобов дол",
+    "Carbon Stealth",
+  ],
   alternates: {
     canonical: canonical("/"),
     types: {
@@ -404,6 +417,22 @@ export default async function HomePage() {
             );
           })}
         </ul>
+
+        {/* Новият раздел — веднъж, под най-търсеното (в списъка отдолу е наред с другите). */}
+        <Link
+          href="/ai"
+          className="group mt-6 flex flex-col gap-4 rounded-2xl bg-brand-800 p-5 text-white transition-colors hover:bg-brand-900 sm:flex-row sm:items-center sm:gap-8 sm:p-7"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-2xl font-bold leading-snug">
+              Изкуствен интелект на разбираем език
+            </span>
+            <span className="mt-1 block text-lg text-brand-50">
+              Нов раздел: как да познаете фалшиво видео или глас и как телефонът да ви обясни трудно писмо.
+            </span>
+          </span>
+          <span className="btn-gold group-hover:bg-gold-300">Вижте 12-те урока</span>
+        </Link>
 
         <h3 className="h-sub mb-4 mt-10">Всички раздели</h3>
         {/* Ширината на колоната е в rem, не брой колони: при шрифт 112,5%/125%

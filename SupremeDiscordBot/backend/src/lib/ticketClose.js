@@ -10,20 +10,44 @@ import { prisma } from "./prisma.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { ensureArchiveToken, tokenizedArchiveUrl } from "./archiveToken.js";
 import { sealTranscript } from "./transcriptAtRest.js";
+import { sealText, openTicket } from "./textAtRest.js";
 import { withTranscriptLock, isLockTimeout } from "./transcriptLock.js";
 import { awardTicketSlaXp } from "./game/xp.js";
 import { writeAudit } from "./auditLog.js";
 import { fireWebhooks } from "../services/webhooks.js";
 import { normalizeTicketSettings } from "./ticketSettings.js";
+import { ensureUserStub } from "./ensureUser.js";
+import { TRANSCRIPT_INCLUDE } from "./transcriptInclude.js";
 
 export const CLOSEABLE_STATUSES = ["OPEN", "CLAIMED"];
 export const CLOSE_REASON_MAX = 1000;
+export const CLOSER_NAME_MAX = 64;
+
+const SNOWFLAKE = /^\d{15,22}$/;
+// Управляващи и невидими символи за посока (RLO и др.) — нямат място в име в транскрипт.
+const UNSAFE_NAME_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+
+/** Discord ID на затварящия или null (автоматично затваряне, нещо, което не е snowflake). */
+function closerId(v) {
+  return typeof v === "string" && SNOWFLAKE.test(v) ? v : null;
+}
+
+/** Името от Discord — изчистено, с таван; празно → null. */
+function closerName(v) {
+  if (typeof v !== "string") return null;
+  const n = v.replace(UNSAFE_NAME_CHARS, "").trim().slice(0, CLOSER_NAME_MAX);
+  return n || null;
+}
 
 /**
  * В транзакцията `tx`: условното затваряне (печели точно един), после тикетът с всичко за
  * затварянето и токенът на архива. `null` — не спечели (вече затворен, няма го, активен).
  */
-async function claimAndLoad(tx, { ticketId, serverId, inactiveBefore, reason }) {
+async function claimAndLoad(tx, { ticketId, serverId, inactiveBefore, reason, closedById, closedByName }) {
+  // 3.18.4: редът в users — в СЪЩАТА транзакция, преди записа, който сочи към него (FK). При
+  // загубено затваряне редът остава (минимален: ID + име, както при създател и назначен), но
+  // заместващо име се сменя само след спечелено затваряне (долу).
+  if (closedById) await ensureUserStub(tx, closedById, { username: closedByName || undefined });
   const won = await tx.ticket.updateMany({
     where: {
       id: ticketId,
@@ -31,21 +55,27 @@ async function claimAndLoad(tx, { ticketId, serverId, inactiveBefore, reason }) 
       ...(serverId && { serverId }),
       ...(inactiveBefore && { lastActivityAt: { lt: inactiveBefore } }),
     },
-    data: { status: "CLOSED", closeReason: reason, closedAt: new Date() },
+    // К2.2 — причината се пази запечатана; без причина остава null.
+    data: { status: "CLOSED", closeReason: sealText(reason), closedAt: new Date(), closedById },
   });
   if (won.count === 0) return null;
+  // Заместващо име (= самото ID, ensureUser.js) → истинското. Истинско име от таблото или
+  // анонимизирано след изтриване по искане (lib/dsr.js) НЕ се пипа.
+  if (closedById && closedByName) {
+    await tx.user.updateMany({ where: { id: closedById, username: closedById }, data: { username: closedByName } });
+  }
 
-  const t = await tx.ticket.findUnique({
+  // К2.4 — отворен веднъж тук: транскриптът, XP, одитът и отговорът към бота/таблото получават
+  // открит текст, никога шифротекст.
+  const t = openTicket(await tx.ticket.findUnique({
     where: { id: ticketId },
     include: {
-      messages: { orderBy: { createdAt: "asc" } },
-      creator: true,
-      assignee: true,
+      ...TRANSCRIPT_INCLUDE,
       panel: { select: { transcriptChannelId: true, name: true, slaFirstResponseMinutes: true, slaResolutionMinutes: true } },
       form: { select: { ticketSettings: true } },
-      server: { select: { archiveChannelId: true, name: true, customBotName: true } },
+      server: { select: { ...TRANSCRIPT_INCLUDE.server.select, archiveChannelId: true } },
     },
-  });
+  }));
   // v60: тикет от форма — транскриптът и SLA (за XP) са на формата.
   if (t.formId && t.form) {
     const s = normalizeTicketSettings(t.form.ticketSettings);
@@ -66,14 +96,17 @@ async function claimAndLoad(tx, { ticketId, serverId, inactiveBefore, reason }) 
  * @param {string} ticketId
  * @param {object} opts
  * @param {string} [opts.serverId]       ако е подаден — тикетът ТРЯБВА да е от този сървър (изолация)
- * @param {string|null} [opts.closedById]
+ * @param {string|null} [opts.closedById]   Discord ID; не-snowflake → null (не се записва)
+ * @param {string|null} [opts.closedByName] името от Discord — за „Closed by“ в транскрипта
  * @param {string|null} [opts.reason]
  * @param {Date|null} [opts.inactiveBefore] затваря само ако `lastActivityAt < inactiveBefore`
  * @param {"manual"|"inactivity"|"creator_left"|"channel_deleted"|"dashboard"} [opts.source]
  * @returns {Promise<{ok:true, ticket:object, archiveUrl:string}|{ok:false, code:"NOT_FOUND"|"ALREADY_CLOSED"|"ACTIVE_AGAIN"}>}
  */
 export async function closeTicketIfOpen(ticketId, opts = {}) {
-  const { closedById = null, inactiveBefore = null, source = "manual" } = opts;
+  const { inactiveBefore = null, source = "manual" } = opts;
+  const closedById = closerId(opts.closedById);
+  const closedByName = closedById ? closerName(opts.closedByName) : null;
   const serverId = typeof opts.serverId === "string" && opts.serverId ? opts.serverId : null;
   const reason = typeof opts.reason === "string" && opts.reason.trim()
     ? opts.reason.trim().slice(0, CLOSE_REASON_MAX)
@@ -82,7 +115,7 @@ export async function closeTicketIfOpen(ticketId, opts = {}) {
   // Затварянето и транскриптът — в ЕДНА транзакция под споделената заключалка с изтриването
   // по искане (lib/transcriptLock.js). Иначе изтриване между четенето и записа оставяше
   // името и текста на изтрития човек в транскрипта (ревю на Кодаджията 16.12.2026).
-  const claim = { ticketId, serverId, inactiveBefore, reason };
+  const claim = { ticketId, serverId, inactiveBefore, reason, closedById, closedByName };
   let closed;
   try {
     closed = await withTranscriptLock(async (tx) => {
@@ -122,6 +155,8 @@ export async function closeTicketIfOpen(ticketId, opts = {}) {
   }
 
   const { ticket, archiveUrl } = closed;
+  // Кандидатурата се зарежда само за транскрипта — отговорите не пътуват към бота и таблото.
+  delete ticket.application;
 
   // v50 — XP за персонал, затворил тикет без пробив на SLA.
   if (closedById) awardTicketSlaXp(ticket, closedById)?.catch?.(() => {});
@@ -132,7 +167,8 @@ export async function closeTicketIfOpen(ticketId, opts = {}) {
     serverId: ticket.serverId,
     action: source === "inactivity" ? "TICKET_AUTO_CLOSED" : "TICKET_CLOSED",
     targetId: ticket.id,
-    metadata: { reason, source },
+    // KA: текстът на причината е запечатан в Ticket.closeReason — в одита само флаг (и за TICKET_AUTO_CLOSED).
+    metadata: { hasReason: Boolean(reason), source },
   });
 
   // А2: webhook на ВСЕКИ път (бот, табло, планировчик) — на едно място.

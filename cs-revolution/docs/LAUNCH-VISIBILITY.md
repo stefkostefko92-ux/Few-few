@@ -42,7 +42,7 @@ GitHub → repo **Settings → Security & analysis → Dependency graph = Enable
 
 ## 4. IndexNow (бързо индексиране — вече е вграден)
 След **всеки деплой** с нови/променени страници:
-- Влез в админ панела (Ctrl+Shift+A → парола) → таб **INDEXNOW** → *Bulk submit*.
+- Влез в админ панела (Ctrl+Shift+A) → **IndexNow** → *Bulk submit*.
 - Това чете `sitemap-{pages,blog,geo}.xml` и подава всички URL-и към IndexNow
   (Bing, Yandex и др.) чрез `api/indexnow.php?action=bulk` (admin-gated).
 - Ключът вече е хостнат на `/{key}.txt`. Google не ползва IndexNow, но GSC
@@ -50,18 +50,13 @@ GitHub → repo **Settings → Security & analysis → Dependency graph = Enable
 
 ---
 
-## 5. Off-page старт (авторитет — тук се печелят конкурентните думи)
-Техниката е ~готова; позициите за „siti web milano" и т.н. се движат от:
-- **NAP цитати** (еднакви Name/Address/Phone) в 10–20 директории:
-  IT — PagineGialle, Europages, Trustpilot профил; BG — Zlatnastranica, Bgmaps,
-  Google/Apple/Bing бизнес; общи — LinkedIn Company, Clutch, GoodFirms.
-- **Backlink-и**: гост-статии, партньорски линкове, каталози на агенции,
-  „built by" линк в подвала на клиентски сайтове.
-- **Вътрешни линкове**: началната да сочи към топ гео градове + нови блог статии
-  (topic clusters хъб→спица).
+## 5. Връзки от други сайтове и отзиви
+Каталозите по ред, готовите описания на три езика, писмото до клиентите за отзив и писмото до асансьорното списание
+са в [`BACKLINK-KIT.md`](BACKLINK-KIT.md). Там е и защо не добавяме още „направено от“ връзки в подвалите.
 
 ## 6. Измерване и итерация
 - 30/60/90 дни: в GSC виж кои заявки/страници носят импресии и разшири
   печелившите теми (нови статии в същия клъстер).
+- Админ панелът → **Посещения**: кои страници водят хора и запитвания, без бисквитки.
 - Дръж `dateModified` актуален при ъпдейт на страница (freshness сигнал).
 - Каденс на съдържание: 2–4 статии/седмица от `docs/CONTENT-PLAN.md`.

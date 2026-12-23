@@ -28,6 +28,8 @@ import { releaseCompanion } from "../lib/game/companionOps.js";
 import { companionById, publicCompanion } from "../lib/game/companions.js";
 import { deleteSeason } from "../lib/game/seasons.js";
 import { deleteFormCascade } from "../lib/formDelete.js";
+import { replyIfBusy } from "../lib/applicationDetach.js";
+import { openTicket } from "../lib/textAtRest.js";
 
 const router = Router();
 router.use(requireAuth, loadUser, adminIpAllowlist, requireSuperUser, requireMfa);
@@ -224,7 +226,8 @@ router.get("/support/tickets", async (req, res, next) => {
     ]);
     res.json({
       total, page: p, limit: take,
-      tickets: rows.map(({ archiveToken, ...t }) => ({ ...t, hasTranscript: !!archiveToken })),
+      // К2.4 — closeReason при покой е запечатана; към таблото излиза открита.
+      tickets: rows.map(({ archiveToken, ...t }) => ({ ...openTicket(t), hasTranscript: !!archiveToken })),
     });
   } catch (err) { next(err); }
 });
@@ -240,7 +243,9 @@ router.delete("/support/tickets/:ticketId", requireMainOwner, stepUp, async (req
     const t = await prisma.ticket.findUnique({ where: { id: req.params.ticketId }, select: { id: true, serverId: true, number: true, status: true, creatorId: true } });
     if (!t) return res.status(404).json({ error: "Ticket not found" });
     if (!["CLOSED", "ARCHIVED"].includes(t.status)) return res.status(409).json({ error: "Close the ticket first", code: "TICKET_OPEN" });
-    await prisma.ticket.delete({ where: { id: t.id } }); // съобщенията падат с каскада
+    // Статусът се проверява и в самото триене: тикет, отворен наново след четенето горе, остава.
+    const { count } = await prisma.ticket.deleteMany({ where: { id: t.id, status: { in: ["CLOSED", "ARCHIVED"] } } }); // съобщенията падат с каскада
+    if (!count) return res.status(409).json({ error: "The ticket was reopened or already deleted. Refresh and try again.", code: "TICKET_OPEN" });
     await writeAudit({ actorId: req.user.id, serverId: t.serverId, action: "TICKET_DELETED_BY_ADMIN", targetId: t.id, metadata: { number: t.number, creatorId: t.creatorId, reason: reason.data } });
     res.json({ ok: true });
   } catch (err) { next(err); }
@@ -301,15 +306,15 @@ router.delete("/support/forms/:formId", requireMainOwner, stepUp, async (req, re
   const body = z.object({ reason: z.string().trim().min(3).max(300), withApplications: z.boolean().default(false) }).safeParse(req.body || {});
   if (!body.success) return res.status(400).json({ error: "A reason (3–300 chars) is required" });
   try {
-    const form = await prisma.form.findUnique({ where: { id: req.params.formId }, select: { id: true, serverId: true, name: true, _count: { select: { applications: true } } } });
+    const form = await prisma.form.findUnique({ where: { id: req.params.formId }, select: { id: true, serverId: true, name: true } });
     if (!form) return res.status(404).json({ error: "Form not found" });
-    if (form._count.applications > 0 && !body.data.withApplications) {
-      return res.status(409).json({ error: `Form has ${form._count.applications} application(s) — confirm deleting them too.`, code: "FORM_HAS_APPLICATIONS", applicationCount: form._count.applications });
+    const { deleted, applications } = await deleteFormCascade(form.id, { onlyEmpty: !body.data.withApplications });
+    if (!deleted) {
+      return res.status(409).json({ error: `Form has ${applications} application(s) — confirm deleting them too.`, code: "FORM_HAS_APPLICATIONS", applicationCount: applications });
     }
-    await deleteFormCascade(form.id);
-    await writeAudit({ actorId: req.user.id, serverId: form.serverId, action: "FORM_DELETED_BY_ADMIN", targetId: form.id, metadata: { name: form.name, applicationsDeleted: form._count.applications, reason: body.data.reason } });
-    res.json({ ok: true, applicationsDeleted: form._count.applications });
-  } catch (err) { next(err); }
+    await writeAudit({ actorId: req.user.id, serverId: form.serverId, action: "FORM_DELETED_BY_ADMIN", targetId: form.id, metadata: { name: form.name, applicationsDeleted: applications, reason: body.data.reason } });
+    res.json({ ok: true, applicationsDeleted: applications });
+  } catch (err) { if (!replyIfBusy(err, res)) next(err); }
 });
 
 // ═══ White-label ботове ══════════════════════════════════════════════════════
@@ -335,7 +340,7 @@ router.get("/fleet/bots", async (_req, res, next) => {
   try {
     const rows = await prisma.server.findMany({
       where: { customBotToken: { not: null } },
-      select: { id: true, name: true, plan: true, planSource: true, customBotName: true, customBotAvatar: true, customBotPausedAt: true, agencyId: true, accessUntil: true, updatedAt: true },
+      select: { id: true, name: true, plan: true, planSource: true, customBotName: true, customBotAvatar: true, customBotPausedAt: true, accessUntil: true, grantPlan: true, grantUntil: true, updatedAt: true },
       orderBy: { name: "asc" }, take: 500,
     });
     const status = await botGet("/internal/whitelabel-status");

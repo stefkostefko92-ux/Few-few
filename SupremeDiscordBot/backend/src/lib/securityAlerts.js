@@ -22,6 +22,11 @@ export const ALERT_KINDS = Object.freeze({
   STAFF_WITHOUT_MFA: "staff-without-mfa",
   ADMIN_IP_DENIED: "admin-ip-denied",
   DSR_FULL_ERASE: "dsr-full-erase",
+  // К15 — жив Stripe абонамент + Discord право на същия сървър (двойно плащане).
+  // Ползва се като префикс: `${BILLING_DOUBLE_SOURCE}:<сървър>:<право>`.
+  BILLING_DOUBLE_SOURCE: "billing-double-source",
+  // RT318-1 — ENCRYPTION_KEY не отваря нито един запечатан ред (lib/encryptionKeyCheck.js).
+  ENCRYPTION_KEY_MISMATCH: "encryption-key-mismatch",
 });
 
 export function alertsEnabled() {
@@ -30,6 +35,16 @@ export function alertsEnabled() {
 
 /** За тестове. */
 export function _resetAlertThrottle() { lastSent.clear(); }
+/** За тестове: колко вида държи дроселът в паметта. */
+export function _alertThrottleSize() { return lastSent.size; }
+
+// KH — видовете с id (`<вид>:<сървър>:<право>`) правят ключовете много; без
+// чистене Map-ът расте до рестарт. Изтекъл запис вече не дроселира нищо.
+function pruneThrottle(now) {
+  for (const [kind, at] of lastSent) {
+    if (now - at >= THROTTLE_MS) lastSent.delete(kind);
+  }
+}
 
 /**
  * Праща DM на собственика. Никога не хвърля, никога не чака дълго (dmUser е
@@ -40,6 +55,7 @@ export async function alertOwner(kind, title, description, fields = []) {
   const now = Date.now();
   const last = lastSent.get(kind) || 0;
   if (now - last < THROTTLE_MS) return false;
+  pruneThrottle(now);
   lastSent.set(kind, now);
   try {
     await dmUser(process.env.MAIN_OWNER_ID, {
@@ -49,7 +65,7 @@ export async function alertOwner(kind, title, description, fields = []) {
       fields: fields.slice(0, 10).map((f) => ({ name: String(f.name).slice(0, 256), value: String(f.value).slice(0, 1024), inline: !!f.inline })),
       footer: { text: `Supreme Bot security · ${kind}` },
       timestamp: new Date(now).toISOString(),
-    });
+    }, { purpose: "SECURITY_ALERT" }); // К11.2: получателят е само MAIN_OWNER_ID
   } catch { /* известието е страничен ефект */ }
   return true;
 }

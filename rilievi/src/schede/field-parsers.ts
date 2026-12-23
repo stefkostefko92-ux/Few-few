@@ -60,6 +60,13 @@ export const ERROR_CODES: ReadonlySet<string> = new Set<FieldErrorCode>([
 const asText = (value: unknown): unknown => (value === undefined ? '' : value);
 const str = z.string({ error: 'invalid' });
 
+/**
+ * Пратеното за повторно показване при грешка — низ до `max` знака. Браузърът праща новия ред с два знака (CRLF), а
+ * таваните броят един: първо редовете, после таванът — иначе дълга бележка с много редове губи края си.
+ */
+export const rimostrato = (value: unknown, max: number): string =>
+  typeof value === 'string' ? value.replace(/\r\n?/g, '\n').slice(0, max) : '';
+
 /** Без управляващи знаци; бележките пазят новите редове, едноредовото — събира интервалите. */
 function cleanText(value: string, multiline: boolean): string {
   const unified = value.replace(/\r\n?/g, '\n');

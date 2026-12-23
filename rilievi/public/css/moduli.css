@@ -167,3 +167,9 @@
 .notice--diff ul + .toolbar {
   margin-top: 12px;
 }
+
+/* Текстът е по-дълъг от полето на модула (public/js/taglio.js): бележката под полето — без червено, не е грешка. */
+.field__hint--taglio {
+  margin-top: 4px;
+  font-weight: 600;
+}

@@ -55,6 +55,7 @@ const IC = {
   system: "M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01",
   contacts: "M4 6h16v12H4zM4 7l8 6 8-6",
   analyzer: "M5 18a8 8 0 1 1 14 0M12 14l4-5",
+  visits: "M4 20V10M10 20V4M16 20v-7M21 20H3",
   indexnow: "M13 3L5 14h6l-1 7 8-11h-6z",
   campaigns: "M4 12l16-8-6 16-3-6zM11 14l9-10",
   crm: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.8 3 2.6 3.5 5.2",
@@ -156,6 +157,9 @@ function BarChart({ data, h = 150, unit = "", prefix = "" }) {
     const bw = Math.max(2, Math.min(48, (w - gap * (d.length - 1)) / d.length));
     const x0 = Math.max(0, (w - (bw * d.length + gap * (d.length - 1))) / 2);
     const p = [];
+    // етикетите не се застъпват (30 и 90 дни) и крайните не се режат от ръба
+    ctx.font = "9px 'JetBrains Mono',monospace";
+    const lw = Math.max(...d.map((x) => ctx.measureText(x.l || "").width)), every = Math.max(1, Math.ceil((lw + 6) / (bw + gap)));
     d.forEach((x, i) => {
       const bh = (x.v / max) * (H - 8), bx = x0 + i * (bw + gap), by = H - bh;
       p.push({ x: bx, w: bw, y: by });
@@ -163,7 +167,7 @@ function BarChart({ data, h = 150, unit = "", prefix = "" }) {
       const g = ctx.createLinearGradient(0, by, 0, H); g.addColorStop(0, on ? "rgba(0,229,255,.95)" : "rgba(0,229,255,.6)"); g.addColorStop(1, "rgba(0,229,255,.12)");
       ctx.fillStyle = g; ctx.fillRect(bx, by, bw, bh);
       ctx.fillStyle = on ? "#E8EDF0" : "#6E7980"; ctx.font = "9px 'JetBrains Mono',monospace"; ctx.textAlign = "center";
-      if (d.length <= 24 || i % 2 === 0) ctx.fillText(x.l || "", bx + bw / 2, hh - 4);
+      if (i % every === 0) ctx.fillText(x.l || "", Math.max(lw / 2, Math.min(w - lw / 2, bx + bw / 2)), hh - 4);
     });
     pos.current = p;
     if (hover >= 0 && hover < d.length) {
@@ -330,7 +334,7 @@ function Login({ notice, onDone }) {
 const NAV = [
   ["Преглед", [["dashboard", "Табло"], ["sites", "Сайтове"], ["system", "Сървър"]]],
   ["Запитвания", [["contacts", "Контакти"], ["analyzer", "Анализатор"]]],
-  ["Растеж", [["indexnow", "IndexNow"], ["campaigns", "Кампании"]]],
+  ["Растеж", [["visits", "Посещения"], ["indexnow", "IndexNow"], ["campaigns", "Кампании"]]],
   ["Бизнес", [["crm", "Клиенти"], ["revenue", "Приходи"], ["tasks", "Задачи"]]],
   ["Система", [["logs", "Дневник"], ["settings", "Настройки"]]],
 ];
@@ -338,6 +342,7 @@ const TITLES = {
   dashboard: ["Табло", "Състоянието на всичко на един поглед"], sites: ["Сайтове", "Наличност и бързина на нашите сайтове"],
   system: ["Сървър", "Машината, на която работи carbonstealth.eu"], contacts: ["Контакти", "Запитванията от формата на сайта"],
   analyzer: ["Анализатор", "Проверките на /test/ и оставените контакти"], indexnow: ["IndexNow", "Известяване на Bing, Yandex, Seznam и Naver"],
+  visits: ["Посещения", "Кои страници водят хора и запитвания"],
   campaigns: ["Кампании", "Чернови на имейл кампании"], crm: ["Клиенти", "Проекти и бюджети"], revenue: ["Приходи", "По клиенти"],
   tasks: ["Задачи", "Какво предстои"], logs: ["Дневник", "Какво се случи в тази сесия"], settings: ["Настройки", "Поща и сигурност на входа"],
 };
@@ -354,6 +359,8 @@ function Panel({ me, onSignedOut }) {
   const [contacts, setContacts] = useState([]);
   const [scans, setScans] = useState([]);
   const [leads, setLeads] = useState([]);
+  const [visits, setVisits] = useState(null);   // null = още не е зареден, false = грешка
+  const [visDays, setVisDays] = useState(30);
   const [inLog, setInLog] = useState([]);
   const [inBusy, setInBusy] = useState(false);
   const [campaigns, setCampaigns] = useState([]);
@@ -448,6 +455,15 @@ function Panel({ me, onSignedOut }) {
     return () => { alive = false; clearInterval(iv); clearTimeout(sseStart); sse.alive = false; if (sse.cur) try { sse.cur.close(); } catch (x) { /* */ } if (sse.timer) clearTimeout(sse.timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ── посещения: зареждат се при отваряне на раздела и при смяна на периода ──
+  useEffect(() => {
+    if (tab !== "visits") return undefined;
+    let alive = true;
+    setVisits(null);
+    authFetch("/api/stats.php?days=" + visDays).then(jsonOf).then((d) => { if (alive) setVisits(d && d.ok ? d : false); }).catch(() => { if (alive) setVisits(false); });
+    return () => { alive = false; };
+  }, [tab, visDays, authFetch]);
 
   // ── бездействие: 30 мин без мишка/клавиатура/докосване → изход (сървърът брои същото) ──
   useEffect(() => {
@@ -642,7 +658,7 @@ function Panel({ me, onSignedOut }) {
   }
 
   function viewSystem() {
-    const it = [["IP на сървъра", server.server_ip], ["Доставчик", "Hetzner · NBG1"], ["ОС", server.os], ["Nginx", server.nginx_version], ["PHP", server.php_version], ["Сертификат", server.ssl_issuer],
+    const it = [["IP на сървъра", server.server_ip], ["Доставчик", "netcup (ЕС)"], ["ОС", server.os], ["Nginx", server.nginx_version], ["PHP", server.php_version], ["Сертификат", server.ssl_issuer],
       ["Валиден до", (server.ssl_expires || "…") + (server.ssl_days ? " · " + server.ssl_days + " дни" : "")], ["TLS", server.tls_version], ["Натоварване", server.load], ["Памет", (server.memory_pct || 0) + "%"], ["Диск", (server.disk_pct || 0) + "%"], ["Процеси", server.processes]];
     const sslWarn = (server.ssl_days || 99) < 21;
     return (
@@ -730,6 +746,55 @@ function Panel({ me, onSignedOut }) {
             </div>
           )}
         </Card>
+      </>
+    );
+  }
+
+  function viewVisits() {
+    const period = (
+      <div className="adm-actions" role="group" aria-label="Период">
+        {[7, 30, 90].map((n) => <Btn key={n} kind={visDays === n ? "is-primary" : ""} aria-pressed={visDays === n} onClick={() => setVisDays(n)}>{n} дни</Btn>)}
+      </div>
+    );
+    if (!visits) return <Card title={"Последните " + visDays + " дни"} actions={period}><Empty>{visits === null ? "Зареждам…" : "Отчетът не се зареди. Опитай пак след малко."}</Empty></Card>;
+    const { total: t, prev: p, days, pages, sources } = visits;
+    const num = (x) => (x || 0).toLocaleString("bg-BG");
+    const vs = (k) => "предишните " + visDays + " дни: " + num(p[k]);
+    const label = (d) => d.d.slice(8) + "." + d.d.slice(5, 7);
+    const contactsOf = (d) => d.whatsapp + d.phone + d.email + d.form;
+    return (
+      <>
+        <div className="adm-kpis">
+          <Kpi label="Посещения" value={num(t.visit)} foot={vs("visit")} />
+          <Kpi label="Отворени страници" value={num(t.view)} foot={vs("view")} />
+          <Kpi label="Контакти" value={num(t.contacts)} foot={vs("contacts")} />
+          <Kpi label="WhatsApp и телефон" value={num(t.whatsapp + t.phone)} foot={num(t.whatsapp) + " WhatsApp · " + num(t.phone) + " телефон"} />
+          <Kpi label="Форма и имейл" value={num(t.form + t.email)} foot={num(t.form) + " от формата · " + num(t.email) + " имейл"} />
+        </div>
+        <Card title={"Последните " + visDays + " дни"} sub="Без бисквитки: броим отваряния и натискания, не хора. Ботовете и браузърите с Do Not Track не влизат." actions={period}>
+          <div className="adm-grid-2 is-start">
+            <div><h4 className="adm-h4">Посещения по дни</h4><BarChart data={days.map((d) => ({ l: label(d), v: d.visit }))} h={170} /></div>
+            <div><h4 className="adm-h4">Контакти по дни</h4><BarChart data={days.map((d) => ({ l: label(d), v: contactsOf(d) }))} h={170} /></div>
+          </div>
+        </Card>
+        <div className="adm-grid-2 is-start">
+          <Card title="Страници" sub="Първо тези, от които ни търсят">
+            {pages.length === 0 ? <Empty>Още няма посещения.</Empty> : (
+              <div className="adm-table">
+                <div className="adm-th adm-tr-num"><span>Страница</span><span>Контакти</span><span>Отваряния</span></div>
+                {pages.map((x) => <div className="adm-tr adm-tr-num" key={x.p}><a href={x.p} target="_blank" rel="noopener noreferrer">{x.p}</a><b>{num(x.c)}</b><span>{num(x.v)}</span></div>)}
+              </div>
+            )}
+          </Card>
+          <Card title="Откъде идват" sub="Само името на сайта, никога адресът">
+            {sources.length === 0 ? <Empty>Още няма препращащи сайтове.</Empty> : (
+              <div className="adm-table">
+                <div className="adm-th adm-tr-num is-2"><span>Сайт</span><span>Посещения</span></div>
+                {sources.map((x) => <div className="adm-tr adm-tr-num is-2" key={x.s}><span>{x.s === "(direct)" ? "без препращащ сайт" : x.s === "(other)" ? "други" : x.s}</span><b>{num(x.n)}</b></div>)}
+              </div>
+            )}
+          </Card>
+        </div>
       </>
     );
   }
@@ -897,7 +962,7 @@ function Panel({ me, onSignedOut }) {
     );
   }
 
-  const VIEWS = { dashboard: viewDashboard, sites: viewSites, system: viewSystem, contacts: viewContacts, analyzer: viewAnalyzer, indexnow: viewIndexNow,
+  const VIEWS = { dashboard: viewDashboard, sites: viewSites, system: viewSystem, contacts: viewContacts, analyzer: viewAnalyzer, visits: viewVisits, indexnow: viewIndexNow,
     campaigns: viewCampaigns, crm: viewCRM, revenue: viewRevenue, tasks: viewTasks, logs: viewLogs, settings: viewSettings };
   const badge = { contacts: contacts.length || null, analyzer: leads.length || null, tasks: tasks.filter((t) => !t.done).length || null };
 
@@ -1118,6 +1183,11 @@ button.adm-tr:hover{background:rgba(201,209,214,.035)}
 .adm-tr-lead{grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) 110px}
 .adm-tr-scan{grid-template-columns:minmax(0,2fr) 70px 70px 110px}
 .adm-tr-in{grid-template-columns:110px minmax(0,1fr) 110px}
+.adm-tr-num{grid-template-columns:minmax(0,1fr) 84px 92px}
+.adm-tr-num.is-2{grid-template-columns:minmax(0,1fr) 92px}
+.adm-tr-num>:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.adm-tr-num>:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.adm-h4{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mute)}
 .adm-tr-camp{grid-template-columns:minmax(0,1fr) auto 90px 36px}
 .adm-tr-cli{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 120px 36px}
 .adm-tr-task{grid-template-columns:22px minmax(0,1fr) auto 36px}

@@ -3,7 +3,7 @@
 export default {
   hero: {
     kicker: 'Brackets & accessories for lifts and goods lifts',
-    title: 'Patented lift brackets for landing doors and counterweight guide rails',
+    title: 'Patented lift and elevator brackets for landing doors and counterweight guide rails',
     lead: 'A perforated, hinged and slotted system for the adjustable fixing of counterweight guide rails and landing doors — designed to adapt to irregular, out-of-plumb masonry and walls with rebar.',
     chips: ['Made in Italy', 'Galvanised steel'],
     ctaProducts: 'See products & prices',
@@ -78,7 +78,7 @@ export default {
       {
         img: 'sc-80-220_sg-80-220',
         title: 'SC sliding supports + SG',
-        body: 'For the widest ranges, up to 235 mm, 4 mm thickness.',
+        body: 'For the widest ranges, up to 255 mm, 4 mm thickness.',
       },
       {
         img: 'sg-80-190',
@@ -121,13 +121,17 @@ export default {
       },
     ],
     freeShipping: 'Free shipping across Italy for orders above € 500 (excl.',
-    b2b: 'VAT). B2B only, VAT number required. Electronic invoicing via SdI.',
+    b2b: 'VAT). Sales are reserved to professional operators with a VAT number (B2B). Electronic invoicing via SdI.',
     mailSubject: 'Bracket order — [company]',
     mailBody: 'Dear Panev Ascensori,\n\nwe would like to order the following items:\n\n- CODE — quantity — DX/SX hand (if applicable)\n\nCompany details (company name, VAT no., delivery address):\n\nKind regards',
   },
   faq: {
     title: 'FAQ — orders, prices, shipping',
     items: [
+      {
+        q: 'What are lift brackets for?',
+        a: 'They are the metal supports that fix the landing door components and the counterweight guide rails to the wall of the lift shaft. Panev brackets are adjusted on site, so the sill and the rails stay straight even when the wall is not.',
+      },
       {
         q: 'How do I place an order?',
         a: 'By email to info@panevascensori.it: state the code, the quantity and — where applicable — the DX (right) or SX (left) hand. The “Order by email” button and the order list pre-fill the message for you. We reply with an order confirmation, total and delivery times.',
@@ -146,7 +150,7 @@ export default {
       },
       {
         q: 'Which series should I choose?',
-        a: 'For landing door fixing: A / B series (37 / 45 / 65 mm sections, ± 7° / ± 8° adjustment). For counterweight guide rails: SU (universal), SD (offset) or SC (sliding) supports paired with the SG joining bracket, 45 – 235 mm range. For non-standard sizes: solutions to shop drawing, quoted on request.',
+        a: 'For landing door fixing: A / B series (37 / 45 / 65 mm sections, ± 7° / ± 8° adjustment). For counterweight guide rails: SU (universal), SD (offset) or SC (sliding) supports paired with the SG joining bracket, 45 – 255 mm range. For non-standard sizes: solutions to shop drawing, quoted on request.',
       },
       {
         q: 'Are the brackets standard-compliant and under warranty?',

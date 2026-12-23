@@ -8,20 +8,14 @@ import { nomeModulo } from './moduli.js';
 /**
  * PDF-ът на модул на картата — за свалянето (routes/ordini.ts) и за поръчката до доставчика (invio.ts).
  * Записаната карта пази само видимото: „Sì“ (или отметката, която отваря модула) значи видимо поле;
- * слотът с предимство го затваря; непопълнен модул — null.
+ * непопълнен модул — null.
  */
 export async function moduloDellaScheda(
   scheda: SchedaFull,
   slot: ModuloSlot,
 ): Promise<{ pdf: Buffer; nome: string; titolo: string } | null> {
   const valueOf = (key: string): unknown => scheda[key as keyof typeof scheda];
-  if (
-    campoCheApre(slot, valueOf) === undefined ||
-    (slot.cede && scheda[slot.cede] === true) ||
-    !sceltoNellaScheda(slot, valueOf)
-  ) {
-    return null;
-  }
+  if (campoCheApre(slot, valueOf) === undefined || !sceltoNellaScheda(slot, valueOf)) return null;
   const valori = storedValori(slot.modulo, scheda[slot.column]);
   if (!valori) return null;
   const pdf = Buffer.from(await renderModulo(slot.modulo, valori, config().PDF_FONT_DIR));
@@ -45,7 +39,6 @@ export function moduliDellaScheda(scheda: SchedaFull): Array<{ path: string; tit
     if (visti.has(slot.path)) continue;
     if (
       campoCheApre(slot, valueOf) === undefined ||
-      (slot.cede && scheda[slot.cede] === true) ||
       !sceltoNellaScheda(slot, valueOf) ||
       !storedValori(slot.modulo, scheda[slot.column])
     )

@@ -72,6 +72,15 @@ try {
       document.getElementById("receiptText").textContent = msg("receiptText", "1,234,567").replace(/\$2/g, "12,345").replace(/\$3/g, "1.2 GB");
       document.getElementById("receipt").hidden = false;
       r.receipt = Math.round(document.getElementById("receipt").getBoundingClientRect().height);
+      document.getElementById("receipt").hidden = true;
+      // 6.5.1: the YouTube bypass card (a YouTube tab while ads are allowed there), the longest clock time
+      document.getElementById("ytTitle").textContent = msg("ytBypassTitle", "11:59 PM");
+      document.getElementById("ytCard").hidden = false;
+      r.yt = Math.round(document.getElementById("ytCard").getBoundingClientRect().height);
+      // 6.6.0: …and the same card when only this video is let through
+      document.getElementById("ytTitle").textContent = msg("ytBypassClipTitle", "11:59 PM");
+      document.getElementById("ytText").textContent = msg("ytBypassClipText");
+      r.yt = Math.max(r.yt, Math.round(document.getElementById("ytCard").getBoundingClientRect().height));
       return r;
     }, { M, l }) });
   }
@@ -88,5 +97,7 @@ ok(`review card stays under half the popup (tallest ${Math.max(...rows.map((r) =
 const bigHelp = rows.filter((r) => r.help > 300), bigRec = rows.filter((r) => r.receipt > 300);
 ok(`help card stays under half the popup (tallest ${Math.max(...rows.map((r) => r.help))} px${bigHelp.length ? "; " + bigHelp.map((r) => r.l).join(", ") : ""})`, !bigHelp.length);
 ok(`monthly receipt stays under half the popup (tallest ${Math.max(...rows.map((r) => r.receipt))} px${bigRec.length ? "; " + bigRec.map((r) => r.l).join(", ") : ""})`, !bigRec.length);
+const bigYt = rows.filter((r) => r.yt > 300);
+ok(`YouTube bypass card stays under half the popup (tallest ${Math.max(...rows.map((r) => r.yt))} px${bigYt.length ? "; " + bigYt.map((r) => r.l).join(", ") : ""})`, !bigYt.length);
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

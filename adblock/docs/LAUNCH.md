@@ -39,8 +39,8 @@ How it works:
   list of public keys is embedded, so the signing key can be rotated without a flag day.
 - YouTube: a MAIN-world script, registered by the service worker, takes the ad entries
   (adPlacements, playerAds, adSlots) out of the player response text before the page parses it,
-  instead of hooking JSON.parse globally. If YouTube refuses anyway, the extension steps aside on
-  YouTube for six hours so the video plays.
+  instead of hooking JSON.parse globally. If YouTube refuses anyway, the extension lets that one
+  video through with ads so it plays (all of YouTube only when others are refused too).
 - Scriptlets (##+js): a clean-room engine with 39 routines. The per-site directives are compiled
   into the package at build time; nothing from the network reaches the page's main world. (Until
   5.1.4 there was a live channel for them; it was removed to stay clearly inside the store policy.)

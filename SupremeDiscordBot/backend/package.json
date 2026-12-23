@@ -1,6 +1,6 @@
 {
   "name": "supreme-bot-backend",
-  "version": "3.16.0",
+  "version": "3.19.0",
   "description": "Backend API for Supreme Bot Discord SaaS Platform",
   "license": "UNLICENSED",
   "private": true,
@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",
+    "acorn": "^8.17.0",
     "nodemon": "^3.1.0",
     "supertest": "^7.3.2",
     "vitest": "^5.1.2"

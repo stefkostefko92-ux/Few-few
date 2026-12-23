@@ -216,7 +216,7 @@
     "message": "Carbon Stealth (scuro) o chiaro"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Mantiene impostazioni, elenco dei consentiti e filtri sincronizzati su ogni Chrome in cui hai effettuato l'accesso"
+    "message": "Mantiene impostazioni, elenco dei consentiti e filtri sincronizzati su ogni $1 in cui hai effettuato l'accesso"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Rimuove gli annunci video su YouTube. Da disattivare se i video non partono."
@@ -534,7 +534,7 @@
     "message": "Si scarica da $1 quando la attivi"
   },
   "opt_lists_error": {
-    "message": "Chrome ha rifiutato questa combinazione di liste ($1). Disattivane alcune."
+    "message": "$2 ha rifiutato questa combinazione di liste ($1). Disattivane alcune."
   },
   "opt_badge_recommended": {
     "message": "consigliata per la tua lingua"
@@ -925,5 +925,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Mostra accanto a ogni risultato di Google, Bing e DuckDuckGo quanti tracker carica quel sito in una pagina media (dati di WhoTracks.me). Funziona su questo dispositivo; non viene inviato nulla."
+  },
+  "ytBypassTitle": {
+    "message": "Annunci consentiti su YouTube fino alle $1"
+  },
+  "ytBypassText": {
+    "message": "Un video non partiva con il blocco attivo, quindi per un po’ su YouTube passano gli annunci. Il blocco torna da solo."
+  },
+  "ytBypassClipTitle": {
+    "message": "Annunci consentiti in questo video fino alle $1"
+  },
+  "ytBypassClipText": {
+    "message": "Non partiva con il blocco attivo. Per tutti gli altri video il blocco resta attivo."
+  },
+  "ytBypassRetry": {
+    "message": "Riprova ora"
+  },
+  "opt_ytlog": {
+    "message": "Eventi di YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Cosa è successo di recente alla riproduzione su YouTube (gli ultimi 50 eventi), conservato solo su questo dispositivo: niente indirizzi, niente titoli dei video. Se i video smettono di caricarsi, copiali nel tuo messaggio per noi."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copia"
+  },
+  "opt_ytlog_empty": {
+    "message": "Ancora niente."
   }
 }

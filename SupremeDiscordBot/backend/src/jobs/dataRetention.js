@@ -17,6 +17,8 @@
 
 import { prisma } from "../lib/prisma.js";
 import { effectiveFreeWhere, exportWindowClosedWhere } from "../lib/premium.js";
+import { reconcileWhitelabel } from "../services/botNotifier.js";
+import { clearExpiredBlocks } from "../lib/blacklist.js";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 export const COMPANION_BATTLE_RETENTION_DAYS = 30;
@@ -30,6 +32,7 @@ export async function runRetentionJob() {
     removedServersPurged: 0,
     verificationAttemptsDeleted: 0,
     companionBattlesDeleted: 0,
+    expiredBlocksCleared: 0,
     errors: [],
   };
 
@@ -56,18 +59,28 @@ export async function runRetentionJob() {
     results.errors.push(`companionBattles: ${err.message}`);
   }
 
+  // ── 0в. Изтекло блокиране (3.19.0): причината и датите се пазят само докато то важи.
+  try {
+    results.expiredBlocksCleared = (await clearExpiredBlocks(prisma))?.count ?? 0;
+  } catch (err) {
+    results.errors.push(`expiredBlocks: ${err.message}`);
+  }
+
   // ── 1. Anonymize Free-tier closed tickets older than 30 days ────────────────
   try {
     const thirtyDaysAgo = new Date(Date.now() - 30 * MS_PER_DAY);
+    // Едно условие за избора и за самото чистене: безплатен план и затворен прозорец за износ.
+    const stillPurgeable = { AND: [effectiveFreeWhere(), exportWindowClosedWhere()] };
 
     // Find closed tickets on Free-tier servers past 30 days
     const candidates = await prisma.ticket.findMany({
       where: {
         status: { in: ["CLOSED", "ARCHIVED"] },
         closedAt: { lt: thirtyDaysAgo },
-        // Only anonymize if the server is not EFFECTIVELY premium — agency
-        // seats and trials don't set the raw isPremium flag, and deleting a
-        // paying agency customer's transcripts is irreversible data loss.
+        // Only anonymize if the server is not EFFECTIVELY premium — a free
+        // White-label grant (3.18.0) and trials don't set `plan`, the raw
+        // isPremium flag can lag, and deleting a covered server's transcripts
+        // is irreversible data loss.
         //
         // И НЕ в 30-дневния прозорец за експорт след края на платения период
         // (А1): клиентът има право да си изтегли съдържанието (чл. 16(4) Дир.
@@ -75,7 +88,7 @@ export async function runRetentionJob() {
         // scheduler.js го зачиташе, тази чистка — не: план, свършил вчера,
         // означаваше всичко по-старо от 30 дни изтрито още същата нощ.
         // Доказано срещу жива база в integration/schema.integration.test.js.
-        server: { AND: [effectiveFreeWhere(), exportWindowClosedWhere()] },
+        server: stillPurgeable,
         // Skip already-anonymized.
         //
         // ВНИМАНИЕ — СЪЩИЯТ КЛАС, който вече ни удари в секция 3б:
@@ -97,11 +110,13 @@ export async function runRetentionJob() {
 
     for (const ticket of candidates) {
       try {
-        // Replace archive HTML with anonymization marker, delete message rows
-        await prisma.$transaction([
-          prisma.ticketMessage.deleteMany({ where: { ticketId: ticket.id } }),
-          prisma.ticket.update({
-            where: { id: ticket.id },
+        // Условно (финално ревю на 3.17.0 — същият клас като K1 в lib/archiveCleanup.js): бутонът
+        // „Отвори отново“ в Discord може да отвори тикета между четенето и записа. Първо маркерът
+        // САМО ако тикетът е още затворен и още стар; съобщенията — само ако записът е минал.
+        const done = await prisma.$transaction(async (tx) => {
+          const r = await tx.ticket.updateMany({
+            // И планът се проверява пак: партидата е до 500 тикета, а клиентът може да плати, докато върви (Д18.4).
+            where: { id: ticket.id, status: { in: ["CLOSED", "ARCHIVED"] }, closedAt: { lt: thirtyDaysAgo }, server: stillPurgeable },
             data: {
               archiveHtml: `<!-- anonymized ${new Date().toISOString()} — 30-day retention for Free tier -->`,
               // Свободният текст по реда — причината за затваряне и коментарът към оценката —
@@ -110,9 +125,12 @@ export async function runRetentionJob() {
               closeReason: null,
               feedbackComment: null,
             },
-          }),
-        ]);
-        results.ticketsAnonymized++;
+          });
+          if (r.count !== 1) return false; // отворен наново междувременно — нищо не се трие
+          await tx.ticketMessage.deleteMany({ where: { ticketId: ticket.id } });
+          return true;
+        });
+        if (done) results.ticketsAnonymized++;
       } catch (err) {
         results.errors.push({ type: "ticket", id: ticket.id, error: err.message });
       }
@@ -203,81 +221,120 @@ export async function runRetentionJob() {
   // клиентът плаща, не бива да си губи данните — той всеки момент може да върне бота.
   try {
     const thirtyDaysAgo = new Date(Date.now() - 30 * MS_PER_DAY);
-    const ACTIVE_PAID = ["active", "past_due", "trialing", "unpaid", "incomplete"];
+    // „unpaid“ и „incomplete“ не са платени: достъпът вече е отнет или никога не е даван. До 3.19.0 стояха
+    // тук и данните на такъв сървър не се чистеха никога (Д14.1). „past_due“ остава — гратисът още тече.
+    const ACTIVE_PAID = ["active", "past_due", "trialing"];
 
-    const candidates = await prisma.server.findMany({
-      where: {
-        AND: [
-          { botRemovedAt: { not: null, lt: thirtyDaysAgo } },
-          // NULL-БЕЗОПАСНО. `NOT: { stripeStatus: { in: [...] } }` се превежда
-          // като `NOT (stripeStatus IN (...))`, което при stripeStatus IS NULL
-          // дава NULL, а не TRUE → редът отпада. Тоест БЕЗПЛАТНИТЕ сървъри (най-
-          // честият случай, статус никога не е писан) НИКОГА не се чистеха и
-          // цялата поправка по чл. 5(1)(д) беше мъртва. Намерено от Кодаджията,
-          // доказано срещу реален Prisma 5.22 — тестът ми не го хвана, защото
-          // имитираше филтъра с JS `includes` вместо да гледа формата на where.
-          { OR: [{ stripeStatus: null }, { stripeStatus: { notIn: ACTIVE_PAID } }] },
-          // Плащащ по ДРУГ път (активен agency seat или течащ trial) също не се
-          // пипа — статусът в Stripe не покрива тези случаи.
-          effectiveFreeWhere(),
-          // И не в прозореца за експорт (А1) — виж секция 1.
-          exportWindowClosedWhere(),
-          // Веднъж изчистен → не го пипаме пак (маркерът е и одитната следа).
-          { auditLogs: { none: { action: "SERVER_DATA_PURGED" } } },
-        ],
-      },
-      select: { id: true },
+    const purgeWhere = () => ({
+      AND: [
+        { botRemovedAt: { not: null, lt: thirtyDaysAgo } },
+        // NULL-БЕЗОПАСНО. `NOT: { stripeStatus: { in: [...] } }` се превежда
+        // като `NOT (stripeStatus IN (...))`, което при stripeStatus IS NULL
+        // дава NULL, а не TRUE → редът отпада. Тоест БЕЗПЛАТНИТЕ сървъри (най-
+        // честият случай, статус никога не е писан) НИКОГА не се чистеха и
+        // цялата поправка по чл. 5(1)(д) беше мъртва. Намерено от Кодаджията,
+        // доказано срещу реален Prisma 5.22 — тестът ми не го хвана, защото
+        // имитираше филтъра с JS `includes` вместо да гледа формата на where.
+        { OR: [{ stripeStatus: null }, { stripeStatus: { notIn: ACTIVE_PAID } }] },
+        // Покрит по ДРУГ път (активен безплатен грант или течащ trial) също не се
+        // пипа — статусът в Stripe не покрива тези случаи.
+        effectiveFreeWhere(),
+        // И не в прозореца за експорт (А1) — виж секция 1.
+        exportWindowClosedWhere(),
+      ],
     });
+    const found = await prisma.server.findMany({
+      where: purgeWhere(),
+      select: {
+        id: true, botRemovedAt: true,
+        auditLogs: { where: { action: "SERVER_DATA_PURGED" }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
+      },
+    });
+    // Изчистен СЛЕД последното махане → не го пипаме пак. По-старият маркер не важи: сървърът е върнал бота
+    // и е събрал нови данни (3.19.0, Д14.2). Сравнението е между две таблици, затова е тук, а не в `where`.
+    const candidates = found.filter((s) => !(s.auditLogs?.[0]?.createdAt > s.botRemovedAt));
 
-    for (const { id: serverId } of candidates) {
-      await prisma.$transaction([
-        // Ticket трие TicketMessage по каскада; същото за Application/Form полета.
-        prisma.ticket.deleteMany({ where: { serverId } }),
-        prisma.application.deleteMany({ where: { serverId } }),
-        prisma.form.deleteMany({ where: { serverId } }),
-        prisma.panel.deleteMany({ where: { serverId } }),
-        prisma.verificationPanel.deleteMany({ where: { serverId } }),
-        prisma.reactionRoleMessage.deleteMany({ where: { serverId } }),
-        prisma.kbArticle.deleteMany({ where: { serverId } }),
-        prisma.serverMember.deleteMany({ where: { serverId } }),
-        // ─── Таблици БЕЗ външен ключ към Server ────────────────────────────
-        // Тези седем носят `serverId` като гол низ, без релация и без каскада.
-        // Затова нищо не ги достигаше: нито тази секция (не бяха изброени),
-        // нито изтриване на реда Server (той нарочно оцелява). Резултат — гласове
-        // в анкети и участия в томболи (Discord user ID = лични данни), съдържание
-        // на планирани/лепкави съобщения и адреси+тайни на webhook-и живееха
-        // безсрочно на сървър, махнал бота преди месеци. Точно същият клас
-        // пропуск като NULL-филтъра по-горе: правилото беше написано, но не
-        // достигаше редовете. (Одит 07.08.2026)
-        //
-        // Poll → PollVote и Giveaway → GiveawayEntry падат по каскада (там ИМА
-        // релация), затова се трият само родителите.
-        prisma.poll.deleteMany({ where: { serverId } }),
-        prisma.giveaway.deleteMany({ where: { serverId } }),
-        prisma.scheduledMessage.deleteMany({ where: { serverId } }),
-        prisma.stickyMessage.deleteMany({ where: { serverId } }),
-        prisma.cannedResponse.deleteMany({ where: { serverId } }),
-        prisma.webhook.deleteMany({ where: { serverId } }),
-        // DailyMetric е агрегат (само броячи, нула лични данни), но е безполезен
-        // за сървър без бот и расте по ред на ден — чистим го заедно с останалото.
-        prisma.dailyMetric.deleteMany({ where: { serverId } }),
-        // v50 — Server Season: напредък, покупки, спътници, куестове, trivia
-        prisma.memberProgress.deleteMany({ where: { serverId } }),
-        prisma.gameXpGrant.deleteMany({ where: { serverId } }),
-        prisma.shopPurchase.deleteMany({ where: { serverId } }),
-        prisma.shopItem.deleteMany({ where: { serverId } }),
-        prisma.memberCompanion.deleteMany({ where: { serverId } }),
-        prisma.companionSpawn.deleteMany({ where: { serverId } }),
-        prisma.companionTrade.deleteMany({ where: { serverId } }),
-        prisma.companionBattle.deleteMany({ where: { serverId } }),
-        prisma.serverQuest.deleteMany({ where: { serverId } }),
-        prisma.triviaRound.deleteMany({ where: { serverId } }),
-        prisma.gameSettings.deleteMany({ where: { serverId } }),
-        prisma.auditLog.create({
-          data: { actorId: null, actorTag: "SYSTEM", serverId, action: "SERVER_DATA_PURGED", targetId: serverId },
-        }),
-      ]);
-      results.removedServersPurged += 1;
+    for (const { id: serverId, botRemovedAt } of candidates) {
+      // Всеки сървър е отделен опит: грешка при един не оставя следващите непочистени до утре.
+      try {
+        const [hadWhitelabelBot] = await prisma.$transaction([
+          // KB2 (ревю на 3.18.0): имал ли е бял токен — ПЪРВИ елемент на същата транзакция, преди
+          // зануляването. Само `id` се чете — шифрованият токен не излиза от базата.
+          prisma.server.findFirst({ where: { id: serverId, customBotToken: { not: null } }, select: { id: true } }),
+          // Д18.4 (3.19.0): преди първото триене — същите условия ОТНОВО, върху реда на сървъра. Списъкът горе е
+          // прочетен преди минути; клиент, който междувременно е върнал бота или е платил, губеше всичко. Ред,
+          // който вече не отговаря, хвърля P2025 и връща цялата транзакция, а намереният остава заключен до края.
+          // PR1/К16.1/К1.7: полетата са колони на самия ред Server, който оцелява — списъкът за round-robin
+          // (Discord ID-та на екипа), шифрованият бял токен, името и аватарът му, пауза и часовник, посрещането.
+          prisma.server.update({
+            where: { id: serverId, botRemovedAt, ...purgeWhere() },
+            data: {
+              roundRobinStaffIds: [],
+              customBotToken: null, customBotName: null, customBotAvatar: null,
+              customBotPausedAt: null, customBotIdleSince: null,
+              welcomerMessage: null, welcomerDmMessage: null,
+            },
+          }),
+          // Ticket трие TicketMessage по каскада; същото за Application/Form полета.
+          prisma.ticket.deleteMany({ where: { serverId } }),
+          prisma.application.deleteMany({ where: { serverId } }),
+          prisma.form.deleteMany({ where: { serverId } }),
+          prisma.panel.deleteMany({ where: { serverId } }),
+          prisma.verificationPanel.deleteMany({ where: { serverId } }),
+          prisma.reactionRoleMessage.deleteMany({ where: { serverId } }),
+          prisma.kbArticle.deleteMany({ where: { serverId } }),
+          prisma.serverMember.deleteMany({ where: { serverId } }),
+          // Р8.2 (3.17.0): снимките на ролите (Discord ID + роли) — лични данни; редът Server
+          // нарочно оцелява, затова каскадата не ги стигаше и чакаха 180-дневната чистка.
+          prisma.memberRoleSnapshot.deleteMany({ where: { serverId } }),
+          // К16.1: API ключовете (userId/createdBy = Discord ID) — без релация към Server, не падат по каскада.
+          prisma.apiKey.deleteMany({ where: { serverId } }),
+          // ─── Таблици БЕЗ външен ключ към Server ────────────────────────────
+          // Тези седем носят `serverId` като гол низ, без релация и без каскада.
+          // Затова нищо не ги достигаше: нито тази секция (не бяха изброени),
+          // нито изтриване на реда Server (той нарочно оцелява). Резултат — гласове
+          // в анкети и участия в томболи (Discord user ID = лични данни), съдържание
+          // на планирани/лепкави съобщения и адреси+тайни на webhook-и живееха
+          // безсрочно на сървър, махнал бота преди месеци. Точно същият клас
+          // пропуск като NULL-филтъра по-горе: правилото беше написано, но не
+          // достигаше редовете. (Одит 07.08.2026)
+          //
+          // Poll → PollVote и Giveaway → GiveawayEntry падат по каскада (там ИМА
+          // релация), затова се трият само родителите.
+          prisma.poll.deleteMany({ where: { serverId } }),
+          prisma.giveaway.deleteMany({ where: { serverId } }),
+          prisma.scheduledMessage.deleteMany({ where: { serverId } }),
+          prisma.stickyMessage.deleteMany({ where: { serverId } }),
+          prisma.cannedResponse.deleteMany({ where: { serverId } }),
+          prisma.webhook.deleteMany({ where: { serverId } }),
+          // DailyMetric е агрегат (само броячи, нула лични данни), но е безполезен
+          // за сървър без бот и расте по ред на ден — чистим го заедно с останалото.
+          prisma.dailyMetric.deleteMany({ where: { serverId } }),
+          // v50 — Server Season: напредък, покупки, спътници, куестове, trivia
+          prisma.memberProgress.deleteMany({ where: { serverId } }),
+          prisma.gameXpGrant.deleteMany({ where: { serverId } }),
+          prisma.shopPurchase.deleteMany({ where: { serverId } }),
+          prisma.shopItem.deleteMany({ where: { serverId } }),
+          prisma.memberCompanion.deleteMany({ where: { serverId } }),
+          prisma.companionSpawn.deleteMany({ where: { serverId } }),
+          prisma.companionTrade.deleteMany({ where: { serverId } }),
+          prisma.companionBattle.deleteMany({ where: { serverId } }),
+          prisma.serverQuest.deleteMany({ where: { serverId } }),
+          prisma.triviaRound.deleteMany({ where: { serverId } }),
+          prisma.gameSettings.deleteMany({ where: { serverId } }),
+          prisma.auditLog.create({
+            data: { actorId: null, actorTag: "SYSTEM", serverId, action: "SERVER_DATA_PURGED", targetId: serverId },
+          }),
+        ]);
+        results.removedServersPurged += 1;
+        // KB2: токенът е изтрит (commit) — ботът да свали работещия бял клиент веднага, а не при
+        // метлата си (6 ч). Без чакане и без провал: същият помощник като jobs/dunning.js.
+        if (hadWhitelabelBot) Promise.resolve().then(() => reconcileWhitelabel(serverId)).catch(() => {});
+      } catch (err) {
+        if (err?.code === "P2025") { console.log(`[retention] Сървър ${serverId} е върнат или платен междувременно — данните му остават`); continue; }
+        console.error(`[retention] ❌ Purge failed for server ${serverId}:`, err.message);
+        results.errors.push({ type: "removedServers", serverId, error: err.message });
+      }
     }
     console.log(`[retention] ✅ Removed-server data purged: ${results.removedServersPurged}`);
   } catch (err) {

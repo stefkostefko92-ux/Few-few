@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (sötét) vagy világos"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "A beállítások, az engedélyezési lista és a szűrők szinkronban tartása minden Chrome-ban, ahol be van jelentkezve"
+    "message": "A beállítások, az engedélyezési lista és a szűrők szinkronban tartása minden $1-ban, ahol be van jelentkezve"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Eltávolítja a videóreklámokat a YouTube-on. Kapcsolja ki, ha a videók nem indulnak el."
@@ -532,7 +532,7 @@
     "message": "Bekapcsoláskor innen töltődik le: $1"
   },
   "opt_lists_error": {
-    "message": "A Chrome elutasította ezt a listakombinációt ($1). Kapcsoljon ki néhányat."
+    "message": "A $2 elutasította ezt a listakombinációt ($1). Kapcsoljon ki néhányat."
   },
   "opt_badge_recommended": {
     "message": "ajánlott az Ön nyelvéhez"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "A Google, a Bing és a DuckDuckGo minden találata mellett megmutatja, hány nyomkövetőt tölt be az adott webhely egy átlagos oldalon (WhoTracks.me-adatok). Ezen az eszközön működik; semmit sem küld el."
+  },
+  "ytBypassTitle": {
+    "message": "A YouTube-on $1-ig engedélyezve vannak a hirdetések"
+  },
+  "ytBypassText": {
+    "message": "Egy videó nem indult el bekapcsolt blokkolással, ezért egy ideig hirdetések jelennek meg a YouTube-on. A blokkolás magától visszatér."
+  },
+  "ytBypassClipTitle": {
+    "message": "Ebben a videóban $1-ig engedélyezve vannak a hirdetések"
+  },
+  "ytBypassClipText": {
+    "message": "Bekapcsolt blokkolással nem indult el. Az összes többi videónál a blokkolás bekapcsolva marad."
+  },
+  "ytBypassRetry": {
+    "message": "Próbáld újra most"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-események"
+  },
+  "opt_ytlog_desc": {
+    "message": "Mi történt mostanában a YouTube-lejátszással (az utolsó 50 esemény), csak ezen az eszközön tárolva: címek és videócímek nélkül. Ha a videók nem töltődnek be, másold őket a nekünk írt üzenetedbe."
+  },
+  "opt_ytlog_copy": {
+    "message": "Másolás"
+  },
+  "opt_ytlog_empty": {
+    "message": "Még semmi."
   }
 }

@@ -102,7 +102,10 @@ describe("Developer Terms §3(b)/§12(a) — white-label токените", () =
     const eula = read("frontend/src/pages/EulaPage.jsx");
     expect(eula).toContain("8.6 Service Provider relationship");
     expect(eula).toMatch(/Section 12\(a\)/);
-    expect(eula).toMatch(/deletes it and any related API Data within 30 days/);
+    // Срокът е на едно място — 8.4 (3.19.0, Д18.19); 8.6 сочи към него.
+    const flat = eula.replace(/\s+/g, " ");
+    expect(flat).toMatch(/deletes it as described in Section 8\.4\. Other API Data of your server is kept and deleted as described in Section 8 of the Privacy Policy/);
+    expect(flat).toMatch(/8\.4 Termination\..*?delete your bot token, together with the bot's name and avatar, from its live systems within 30 days after your White-label right ends/);
   });
 });
 
@@ -155,15 +158,19 @@ describe("docs/DISCORD_VERIFICATION.md е сверен с кода", () => {
     // Транскриптът: и новото съобщение, и редакцията минават през „тикет ли е каналът“ ПРЕДИ
     // текстът да напусне бота (3.15.2 — редакциите от всеки канал отиваха към бекенда).
     expect(read("bot/src/events/messageCreate.js")).toContain("resolveTicketId(");
+    // 3.17.0 (Р6): трите състояния „тикет / не / не знам“ — същото определение.
     const upd = read("bot/src/events/messageUpdate.js");
-    expect(upd.indexOf("resolveTicketId(")).toBeGreaterThan(-1);
-    expect(upd.indexOf("resolveTicketId(")).toBeLessThan(upd.indexOf("markTicketMessage("));
+    expect(upd.indexOf("ticketChannelState(")).toBeGreaterThan(-1);
+    expect(upd.indexOf("ticketChannelState(")).toBeLessThan(upd.indexOf("markTicketMessage("));
     expect(read("bot/src/utils/ticketChannel.js")).toContain("ticketChannelCache");
-    // v50 Server Season: Counting чете съдържание САМО в обявения канал — проверката
-    // на канала стои ПРЕДИ message.content; XP брои събития, не текст.
+    // Counting (3.17.0, Р1): съдържанието се чете САМО в обявения канал И само когато
+    // съобщението споменава бота — двете проверки стоят ПРЕДИ message.content; XP брои
+    // събития, не текст. Иначе /count.
     const minigames = read("bot/src/utils/minigames.js");
-    expect(minigames).toContain("parseCount(message.content)");
-    expect(minigames.indexOf("countingChannelId !== message.channelId")).toBeLessThan(minigames.indexOf("parseCount(message.content)"));
+    const readAt = minigames.indexOf("parseMentionCount(message.content");
+    expect(readAt).toBeGreaterThan(-1);
+    expect(minigames.indexOf("countingChannelId !== message.channelId")).toBeLessThan(readAt);
+    expect(minigames.indexOf("!mentionsMe(message)")).toBeLessThan(readAt);
     expect(read("docs/DISCORD_VERIFICATION.md")).toContain("bot/src/utils/minigames.js");
     expect(read("bot/src/utils/game.js")).not.toMatch(/message\.content/);
     for (const f of ["bot/src/events/messageUpdate.js", "bot/src/events/messageDelete.js", "bot/src/events/messageDeleteBulk.js"]) {
@@ -228,12 +235,12 @@ describe("docs/DISCORD_VERIFICATION.md е сверен с кода", () => {
     expect(read("bot/src/utils/giveawayMembers.js")).not.toMatch(/user:\s*ids|members\.fetch\(\s*\{/);
 
     // Бекендът също говори с Discord с токена на бота (Дискорджията, 16.12.2026): REST „List Guild
-    // Members“ (GET /guilds/{id}/members) иска GUILD_MEMBERS. Позволено е само в roundRobin.js —
-    // разпределянето по ред (Premium, включва се от администратор) — и е декларирано.
+    // Members“ (GET /guilds/{id}/members) иска GUILD_MEMBERS. От 3.17.0 (Р5) НЯМА такова място:
+    // разпределянето по ред проверява изброените хора по един (Get Guild Member).
     const backendFiles = walk("backend/src").filter((f) => f.endsWith(".js"));
     const lists = backendFiles.filter((f) => /guilds\/\$\{[^}]+\}\/members(\?|`|\/search)/.test(code(read(f))));
-    expect(lists).toEqual(["backend/src/services/roundRobin.js"]);
-    expect(read("backend/src/services/roundRobin.js")).toContain("roundRobinEnabled");
+    expect(lists).toEqual([]);
+    expect(read("backend/src/services/roundRobin.js")).toMatch(/guilds\/\$\{guildId\}\/members\/\$\{userId\}/);
 
     // Документът го казва честно: без „никога“ и с двете места.
     const doc = read("docs/DISCORD_VERIFICATION.md");
@@ -296,5 +303,43 @@ describe("документът е синхронизиран", () => {
     expect(doc).toContain("8563934450327");
     expect(doc).toMatch(/13\.09\.2026/);
     expect(doc).toContain("discordCompliance.test.js");
+  });
+});
+
+describe("3.18.0 — картата следва кода (К11, текст при покой, метла на белия токен)", () => {
+  const doc = () => read("docs/DISCORD_COMPLIANCE.md");
+
+  it("К11: картата сочи двата dmPurposes.js и всяка разрешена цел с получателя ѝ", () => {
+    const d = doc();
+    expect(d).toContain("backend/src/lib/dmPurposes.js");
+    expect(d).toContain("bot/src/utils/dmPurposes.js");
+    expect(d).toContain("К11");
+    const src = read("backend/src/lib/dmPurposes.js");
+    const purposes = [...src.matchAll(/^\s+([A-Z_]+): Object\.freeze\(\{ recipient: "([a-z_]+)" \}\)/gm)];
+    expect(purposes.length).toBeGreaterThanOrEqual(5);
+    for (const [, key, recipient] of purposes) {
+      expect(d, `цел ${key}`).toContain(key);
+      expect(d, `получател ${recipient}`).toContain(recipient);
+    }
+  });
+
+  it("§5(c): текстът на тикетите при покой (lib/textAtRest.js) е в картата", () => {
+    expect(existsSync(join(ROOT, "backend/src/lib/textAtRest.js"))).toBe(true);
+    expect(doc()).toContain("lib/textAtRest.js");
+  });
+
+  it("§3(b): 28-дневната метла на белия токен (jobs/whitelabelToken.js) е в картата", () => {
+    expect(existsSync(join(ROOT, "backend/src/jobs/whitelabelToken.js"))).toBe(true);
+    const d = doc();
+    expect(d).toContain("jobs/whitelabelToken.js");
+    expect(d).toMatch(/28[ -]днев/);
+  });
+
+  it("датата на Developer Policy е една и съща в картата и в монетизацията", () => {
+    for (const f of ["docs/DISCORD_COMPLIANCE.md", "docs/DISCORD_MONETIZATION.md"]) {
+      const d = read(f);
+      expect(d, f).toContain("June 6, 2024");
+      expect(d, f).not.toContain("11.09.2026");
+    }
   });
 });

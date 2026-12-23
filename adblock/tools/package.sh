@@ -16,6 +16,9 @@ rm -f "$out"
 # edited without a rebuild) — a set-euo pipefail abort with a clear message.
 node tools/build_scriptlets.mjs --check
 
+# Fail if a bundled filter list is older than 14 days (URLhaus: warning — it needs a key).
+node tools/lists_age.mjs
+
 # -X: no Unix extra fields (uid/gid/mode) — the Windows 11 Explorer extractor
 #     has refused such archives with "access denied to the compressed folder";
 # -D: no directory entries — nothing for an extractor to trip on, Chrome does not need them.
@@ -60,6 +63,7 @@ refs.add("report/report.html");   // opened from the popup
 refs.add("popup/companies.js");   // the company behind each host in "Connections on this page"
 refs.add("popup/aurora.js");      // the live background behind the glass, loaded by popup.js after first paint
 refs.add("lib/who.js"); refs.add("rules/who.json"); refs.add("options/who.js"); // 6.0 "Who we stopped"
+refs.add("options/ytlog.js");     // 6.5.1 Settings → Engine health → YouTube events
 refs.add("lib/managed.js"); refs.add("managed_schema.json"); refs.add("rules/passive.json"); // 6.1 policies, what counts as blocked
 refs.add("welcome/welcome.html"); refs.add("welcome/welcome.js"); refs.add("welcome/welcome.css"); // first install
 refs.add("THIRD_PARTY_NOTICES.txt"); // linked from Settings; list licences ask for it

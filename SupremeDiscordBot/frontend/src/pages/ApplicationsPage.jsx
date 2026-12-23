@@ -12,6 +12,7 @@ import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
 import HelpTip from "../components/HelpTip";
+import { answerRows } from "../utils/answerRows";
 
 const STATUS_COLORS = {
   PENDING: "text-warning bg-warning/10",
@@ -173,8 +174,8 @@ export default function ApplicationsPage() {
         <div className="space-y-3">
           {applications.map((app) => {
             const isOpen = expanded === app.id;
-            const questions = fullApp?.form?.questions || [];
-            const answers = fullApp?.answers || {};
+            // 3.18.5 — отговорите без текущ въпрос (сменени ID-та отпреди 3.18.5) не се скриват.
+            const { rows: answerList, orphans } = answerRows(fullApp?.form?.questions, fullApp?.answers, fullApp?.questionSnapshot);
 
             return (
               <div key={app.id} className="cs-card overflow-hidden">
@@ -270,20 +271,32 @@ export default function ApplicationsPage() {
                   <div className="mt-4 pt-4 border-t border-white/5">
                     {!fullApp ? (
                       <p className="text-cs-muted text-sm">{t("apps.loadingAnswers")}</p>
-                    ) : questions.length === 0 ? (
+                    ) : answerList.length === 0 && orphans.length === 0 ? (
                       <p className="text-cs-muted text-sm italic">{t("apps.noQuestions")}</p>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {questions.map((q) => (
-                          <div key={q.id} className="bg-cs-bg rounded-lg p-3">
+                        {answerList.map((r) => (
+                          <div key={r.id} className="bg-cs-bg rounded-lg p-3">
                             <p className="text-xs font-semibold text-cs-muted mb-1">
-                              {q.label}
+                              {r.label}
                             </p>
                             <p className="text-sm text-cs-text whitespace-pre-wrap">
-                              {answers[q.id] || <span className="italic text-cs-muted">{t("common.noAnswer")}</span>}
+                              {r.answer || <span className="italic text-cs-muted">{t("common.noAnswer")}</span>}
                             </p>
                           </div>
                         ))}
+                        {orphans.length > 0 && (
+                          <div className="bg-cs-bg rounded-lg p-3 md:col-span-2">
+                            <p className="text-xs font-semibold text-cs-muted mb-1">
+                              {t("apps.orphanAnswers")}
+                            </p>
+                            <ol className="list-decimal pl-5 space-y-1 text-sm text-cs-text">
+                              {orphans.map((text, i) => (
+                                <li key={i} className="whitespace-pre-wrap break-words">{text}</li>
+                              ))}
+                            </ol>
+                          </div>
+                        )}
                       </div>
                     )}
 

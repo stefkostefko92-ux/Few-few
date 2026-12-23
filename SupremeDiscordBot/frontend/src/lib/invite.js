@@ -6,12 +6,13 @@
 // живее в `bot/src/utils/permissionCheck.js` (INVITE_PERMISSIONS_INT) и в
 // `docs/DISCORD_VERIFICATION.md` — тестът пази трите да съвпадат.
 //
-// 14 права, без Administrator: View Channels, Send Messages, Manage Channels,
+// 15 права, без Administrator: View Channels, Send Messages, Manage Channels,
 // Manage Roles, Manage Messages, Embed Links, Attach Files, Read Message
 // History, Create Private Threads, Manage Threads, Send Messages in Threads,
-// View Audit Log, Pin Messages (от 2026 закачането е отделно право) и
-// Create Public Threads (3.14.0 — нишка под всяка кандидатура).
-export const INVITE_PERMISSIONS = "2252195219238032";
+// View Audit Log, Pin Messages (от 2026 закачането е отделно право),
+// Create Public Threads (3.14.0 — нишка под всяка кандидатура) и
+// Add Reactions (3.17.0 — ✅/❌ на броенето, роли по реакция, анкети).
+export const INVITE_PERMISSIONS = "2252195219238096";
 
 /** Administrator — само за възстановяване от резервно копие (docs/BACKUP_SPEC.md, Б11). */
 export const RESTORE_PERMISSIONS = "8";

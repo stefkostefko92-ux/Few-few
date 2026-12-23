@@ -4,7 +4,7 @@
 Usage: python3 scripts/generate-geo.py   (run from repo root; writes into public/)
 Each city gets unique local copy to avoid thin/doorway pages.
 """
-import os, html
+import os, html, re
 
 BASE = "https://carbonstealth.eu"
 LASTMOD = "2026-06-15"
@@ -48,9 +48,9 @@ CITIES = [
    en="Burgas combines a major port, petrochemicals and southern Black Sea tourism. We develop e-commerce, corporate sites and logistics dashboards for companies in the region.",
    bg="Бургас съчетава голямо пристанище, нефтохимия и туризъм по южното Черноморие. Разработваме онлайн магазини, фирмени сайтове и логистични табла за компаниите в региона."),
   local=dict(
-   it="Per le attività stagionali di Burgas e Sunny Beach garantiamo lanci rapidi: un sito completo in 2-3 settimane, pronto prima della stagione estiva.",
-   en="For seasonal businesses in Burgas and Sunny Beach we guarantee fast launches: a complete website in 2-3 weeks, ready before the summer season.",
-   bg="За сезонния бизнес в Бургас и Слънчев бряг гарантираме бърз старт: завършен сайт за 2-3 седмици, готов преди летния сезон.")),
+   it="Per le attività stagionali di Burgas e Sunny Beach pianifichiamo il lancio prima della stagione estiva: un sito completo richiede in genere 2-3 settimane.",
+   en="For seasonal businesses in Burgas and Sunny Beach we plan the launch before the summer season: a complete website usually takes 2-3 weeks.",
+   bg="За сезонния бизнес в Бургас и Слънчев бряг планираме пускането преди летния сезон: завършен сайт обикновено отнема 2-3 седмици.")),
  dict(slug="ruse", country="BG", region="BG-18", lat=43.8356, lon=25.9657,
   name=dict(it="Ruse", en="Ruse", bg="Русе"),
   hook=dict(
@@ -229,11 +229,11 @@ L = {
   h2_nearby="Serviamo anche",
   intro2="Realizziamo siti web a {name} che caricano in meno di 2 secondi, ottimizzati per Google e per i motori AI (ChatGPT, Perplexity, Gemini). Ogni progetto è su misura: niente template preconfezionati, codice pulito, prestazioni reali e design che converte i visitatori in clienti.",
   h2_process="Come lavoriamo con le aziende di {name}",
-  process=["Analisi e preventivo gratuito entro 24 ore — definiamo obiettivi, target e budget.","Design e prototipo interattivo che approvi prima di scrivere codice.","Sviluppo con React, Next.js o WordPress, con test su dispositivi reali.","Lancio, SEO on-page completo e 3 mesi di supporto gratuito."],
+  process=["Analisi e preventivo gratuito entro 24 ore — definiamo obiettivi, target e budget.","Design e prototipo interattivo che approvi prima di scrivere codice.","Sviluppo con React, Next.js o WordPress, con test su dispositivi reali.","Lancio, SEO on-page completo e assistenza inclusa: da 30 giorni a 12 mesi, secondo il pacchetto."],
   h2_tech="Tecnologie e risultati",
-  tech="Costruiamo con React, Next.js, Node.js e PostgreSQL, hosting su infrastruttura europea (Hetzner) con SSL, CDN e uptime 99,9%. Punteggio Google PageSpeed 90+ e dati strutturati Schema.org per la massima visibilità su Google.",
+  tech="Costruiamo con React, Next.js, Node.js e PostgreSQL, hosting su infrastruttura europea con SSL, backup e monitoraggio. Obiettivo Google PageSpeed 90+ e dati strutturati Schema.org per la massima visibilità su Google.",
   services=[("/servizi/sviluppo-siti-web/", "Sviluppo Siti Web", "da €1.575 + IVA"), ("/servizi/ecommerce/", "E-Commerce", "da €1.825 + IVA"), ("/servizi/sviluppo-software/", "Software su Misura", "da €2.000"), ("/servizi/erp/", "Sistemi ERP", "da €5.000"), ("/servizi/app-mobile/", "App Mobile", "da €3.000"), ("/servizi/seo/", "SEO / GEO / AEO", "da €242/mese + IVA"), ("/servizi/hosting/", "Hosting Cloud", "da €13/mese + IVA")],
-  bullets=["Team full-stack con oltre 50 progetti consegnati", "Prezzi competitivi senza compromessi sulla qualità", "Supporto in italiano, inglese e bulgaro", "Consegna puntuale con 3 mesi di supporto gratuito"],
+  bullets=["Team full-stack: 14 progetti online nel portfolio", "Prezzi competitivi senza compromessi sulla qualità", "Supporto in italiano, inglese e bulgaro", "Assistenza inclusa dopo la consegna: da 30 giorni a 12 mesi, secondo il pacchetto"],
   svc_name="Siti Web {name}",
   faq_cost=("Quanto costa un sito web a {name}?", "Un sito vetrina professionale parte da €1.575 + IVA, un e-commerce da €1.825 + IVA, software su misura da €2.000. Preventivo gratuito e dettagliato entro 24 ore."),
   faq_onsite_IT=("Lavorate anche in presenza a {name}?", "Lavoriamo da remoto in tutta Italia con call in italiano in orario italiano (+39 379 296 9699); incontri in presenza organizzabili per progetti su misura."),
@@ -261,11 +261,11 @@ L = {
   h2_nearby="We also serve",
   intro2="We build websites in {name} that load in under 2 seconds, optimized for Google and AI search engines (ChatGPT, Perplexity, Gemini). Every project is bespoke: no off-the-shelf templates, clean code, real performance and design that turns visitors into customers.",
   h2_process="How we work with {name} businesses",
-  process=["Free analysis and quote within 24 hours — we define goals, audience and budget.","Design and an interactive prototype you approve before any code is written.","Development in React, Next.js or WordPress, tested on real devices.","Launch, full on-page SEO and 3 months of free support."],
+  process=["Free analysis and quote within 24 hours — we define goals, audience and budget.","Design and an interactive prototype you approve before any code is written.","Development in React, Next.js or WordPress, tested on real devices.","Launch, full on-page SEO and included support: from 30 days to 12 months, depending on the package."],
   h2_tech="Technology and results",
-  tech="We build with React, Next.js, Node.js and PostgreSQL, hosted on European infrastructure (Hetzner) with SSL, CDN and 99.9% uptime. Google PageSpeed 90+ and Schema.org structured data for maximum visibility on Google.",
+  tech="We build with React, Next.js, Node.js and PostgreSQL, hosted on European infrastructure with SSL, backups and monitoring. A Google PageSpeed target of 90+ and Schema.org structured data for maximum visibility on Google.",
   services=[("/en/services/web-development/", "Web Development", "from €1,575 + VAT"), ("/en/services/ecommerce/", "E-Commerce", "from €1,825 + VAT"), ("/en/services/software-development/", "Custom Software", "from €2,000"), ("/en/services/erp/", "ERP Systems", "from €5,000"), ("/en/services/mobile-apps/", "Mobile Apps", "from €3,000"), ("/en/services/seo/", "SEO / GEO / AEO", "from €242/mo + VAT"), ("/en/services/hosting/", "Cloud Hosting", "from €13/mo + VAT")],
-  bullets=["Full-stack team with 50+ delivered projects", "Competitive pricing without quality compromise", "Support in Italian, English and Bulgarian", "On-time delivery with 3 months of free support"],
+  bullets=["Full-stack team: 14 live projects in the portfolio", "Competitive pricing without quality compromise", "Support in Italian, English and Bulgarian", "Support included after delivery: from 30 days to 12 months, depending on the package"],
   svc_name="Web Development {name}",
   faq_cost=("How much does a website cost in {name}?", "A professional company website starts at €1,575 + VAT, e-commerce at €1,825 + VAT, custom software at €2,000. Free detailed quote within 24 hours."),
   faq_onsite_IT=("Do you work on-site in {name}?", "We work remotely across Italy with calls in Italian during Italian business hours (+39 379 296 9699); on-site meetings can be arranged for larger projects."),
@@ -293,11 +293,11 @@ L = {
   h2_nearby="Работим също в",
   intro2="Изработваме сайтове в {name}, които зареждат под 2 секунди и са оптимизирани за Google и за AI търсачки (ChatGPT, Perplexity, Gemini). Всеки проект е по поръчка: без готови шаблони, чист код, реална производителност и дизайн, който превръща посетителите в клиенти.",
   h2_process="Как работим с бизнеса в {name}",
-  process=["Безплатен анализ и оферта до 24 часа — дефинираме цели, аудитория и бюджет.","Дизайн и интерактивен прототип, който одобрявате преди да напишем код.","Разработка с React, Next.js или WordPress, тествана на реални устройства.","Пускане, пълно on-page SEO и 3 месеца безплатна поддръжка."],
+  process=["Безплатен анализ и оферта до 24 часа — дефинираме цели, аудитория и бюджет.","Дизайн и интерактивен прототип, който одобрявате преди да напишем код.","Разработка с React, Next.js или WordPress, тествана на реални устройства.","Пускане, пълно on-page SEO и включена поддръжка: от 30 дни до 12 месеца според пакета."],
   h2_tech="Технологии и резултати",
-  tech="Изграждаме с React, Next.js, Node.js и PostgreSQL, хостинг на европейска инфраструктура (Hetzner) със SSL, CDN и 99.9% uptime. Google PageSpeed 90+ и Schema.org структурирани данни за максимална видимост в Google.",
+  tech="Изграждаме с React, Next.js, Node.js и PostgreSQL, хостинг на европейска инфраструктура със SSL, бекъпи и мониторинг. Цел Google PageSpeed 90+ и Schema.org структурирани данни за максимална видимост в Google.",
   services=[("/bg/uslugi/web-razrabotka/", "Уеб Разработка", "от €1890 с ДДС"), ("/bg/uslugi/ecommerce/", "Онлайн Магазини", "от €2190 с ДДС"), ("/bg/uslugi/softuer/", "Софтуер по Поръчка", "от €2000"), ("/bg/uslugi/erp/", "ERP Системи", "от €5000"), ("/bg/uslugi/mobilni-prilozheniya/", "Мобилни Приложения", "от €3000"), ("/bg/uslugi/seo/", "SEO / GEO / AEO", "от €290/мес с ДДС"), ("/bg/uslugi/hosting/", "Облачен Хостинг", "от €15/мес с ДДС")],
-  bullets=["Full-stack екип с над 50 завършени проекта", "Конкурентни цени без компромис с качеството", "Поддръжка на италиански, английски и български", "Навременна доставка с 3 месеца безплатна поддръжка"],
+  bullets=["Full-stack екип: 14 проекта на живо в портфолиото", "Конкурентни цени без компромис с качеството", "Поддръжка на италиански, английски и български", "Включена поддръжка след предаването: от 30 дни до 12 месеца според пакета"],
   svc_name="Изработка на Сайт {name}",
   faq_cost=("Колко струва изработката на сайт в {name}?", "Професионален фирмен сайт започва от €1890 с ДДС, онлайн магазин от €2190 с ДДС, софтуер по поръчка от €2000. Безплатна подробна оферта до 24 часа."),
   faq_onsite_IT=("Работите ли на място в {name}?", "Работим дистанционно в цяла Италия с разговори на италиански (+39 379 296 9699); срещи на място се организират за по-големи проекти."),
@@ -361,9 +361,9 @@ def nav_html(lang):
 
 # Ред „Risorse" в футъра (същият като в scripts/seo-footer-links.py) — вътрешни линкове към хъбовете
 FT_ROW = {
- "it": '<p class="ft-links" style="margin-top:10px"><a href="/prezzi/">Prezzi</a> &middot; <a href="/portfolio/">Portfolio</a> &middot; <a href="/settori/">Settori</a> &middot; <a href="/geo/">Città</a> &middot; <a href="/servizi-locali/">Servizi locali</a> &middot; <a href="/blog/">Blog</a> &middot; <a href="/glossario/">Glossario</a> &middot; <a href="/confronti/">Confronti</a> &middot; <a href="/case-study/">Case study</a> &middot; <a href="/strumenti/">Strumenti</a></p>',
- "en": '<p class="ft-links" style="margin-top:10px"><a href="/en/pricing/">Pricing</a> &middot; <a href="/en/portfolio/">Portfolio</a> &middot; <a href="/en/industries/">Industries</a> &middot; <a href="/en/geo/">Cities</a> &middot; <a href="/en/local-services/">Local services</a> &middot; <a href="/en/blog/">Blog</a> &middot; <a href="/en/glossary/">Glossary</a> &middot; <a href="/en/comparisons/">Comparisons</a> &middot; <a href="/en/case-studies/">Case studies</a> &middot; <a href="/en/tools/">Tools</a></p>',
- "bg": '<p class="ft-links" style="margin-top:10px"><a href="/bg/ceni/">Цени</a> &middot; <a href="/bg/portfolio/">Портфолио</a> &middot; <a href="/bg/branshove/">Браншове</a> &middot; <a href="/bg/geo/">Градове</a> &middot; <a href="/bg/uslugi-lokalni/">Услуги по градове</a> &middot; <a href="/bg/blog/">Блог</a> &middot; <a href="/bg/rechnik/">Речник</a> &middot; <a href="/bg/sravneniya/">Сравнения</a> &middot; <a href="/bg/keys-studii/">Кейс стъдита</a> &middot; <a href="/bg/instrumenti/">Инструменти</a></p>',
+ "it": '<p class="ft-links" style="margin-top:10px"><a href="/prezzi/">Prezzi</a> &middot; <a href="/portfolio/">Portfolio</a> &middot; <a href="/settori/">Settori</a> &middot; <a href="/geo/">Città</a> &middot; <a href="/servizi-locali/">Servizi locali</a> &middot; <a href="/blog/">Blog</a> &middot; <a href="/glossario/">Glossario</a> &middot; <a href="/confronti/">Confronti</a> &middot; <a href="/case-study/">Case study</a> &middot; <a href="/strumenti/">Strumenti</a> &middot; <a href="/strumenti/preventivo/">Preventivo sito web online</a> &middot; <a href="/test/">Analisi sito gratis</a></p>',
+ "en": '<p class="ft-links" style="margin-top:10px"><a href="/en/pricing/">Pricing</a> &middot; <a href="/en/portfolio/">Portfolio</a> &middot; <a href="/en/industries/">Industries</a> &middot; <a href="/en/geo/">Cities</a> &middot; <a href="/en/local-services/">Local services</a> &middot; <a href="/en/blog/">Blog</a> &middot; <a href="/en/glossary/">Glossary</a> &middot; <a href="/en/comparisons/">Comparisons</a> &middot; <a href="/en/case-studies/">Case studies</a> &middot; <a href="/en/tools/">Tools</a> &middot; <a href="/en/tools/quote-calculator/">Website cost calculator</a> &middot; <a href="/en/test/">Free website analysis</a></p>',
+ "bg": '<p class="ft-links" style="margin-top:10px"><a href="/bg/ceni/">Цени</a> &middot; <a href="/bg/portfolio/">Портфолио</a> &middot; <a href="/bg/branshove/">Браншове</a> &middot; <a href="/bg/geo/">Градове</a> &middot; <a href="/bg/uslugi-lokalni/">Услуги по градове</a> &middot; <a href="/bg/blog/">Блог</a> &middot; <a href="/bg/rechnik/">Речник</a> &middot; <a href="/bg/sravneniya/">Сравнения</a> &middot; <a href="/bg/keys-studii/">Кейс стъдита</a> &middot; <a href="/bg/instrumenti/">Инструменти</a> &middot; <a href="/bg/instrumenti/kalkulator-oferta/">Калкулатор за цена на сайт</a> &middot; <a href="/bg/test/">Безплатен анализ на сайт</a></p>',
 }
 
 def footer_html(lang):
@@ -475,10 +475,13 @@ def main():
     for city in CITIES:
         for lang in ("it", "en", "bg"):
             urls.append(f"{BASE}{L[lang]['prefix']}/geo/{city['slug']}/")
+    # lastmod само напред: по-нова дата в картата (друга промяна по страницата) остава
+    p = os.path.join("public", "sitemap-geo.xml")
+    old = dict(re.findall(r"<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>", open(p, encoding="utf-8").read())) if os.path.exists(p) else {}
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for u in urls:
-        sm.append(f"<url><loc>{u}</loc><lastmod>{LASTMOD}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>")
+        sm.append(f"<url><loc>{u}</loc><lastmod>{max(old.get(u, LASTMOD), LASTMOD)}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>")
     sm.append("</urlset>")
     write(os.path.join("public", "sitemap-geo.xml"), "\n".join(sm) + "\n")
     print(f"wrote {n} geo pages + sitemap-geo.xml ({len(urls)} urls)")

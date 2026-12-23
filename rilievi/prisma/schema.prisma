@@ -195,6 +195,7 @@ model Azienda {
   calcoliArgano     CalcoloArgano[]
   calcoliLimitatore CalcoloLimitatore[]
   verbali           Verbale[]
+  prese             PresaImpianto[]
   fornitori         Fornitore[]
   ordini            OrdineFornitore[]
   buoni             BuonoLavoro[]
@@ -281,6 +282,9 @@ model User {
   verbaliCreati       Verbale[]             @relation("VerbaliCreati")
   verbaliMod          Verbale[]             @relation("VerbaliModificati")
   verbaliChiusi       Verbale[]             @relation("VerbaliChiusi")
+  preseCreate         PresaImpianto[]       @relation("PreseCreate")
+  preseModificate     PresaImpianto[]       @relation("PreseModificate")
+  preseChiuse         PresaImpianto[]       @relation("PreseChiuse")
   auditEntries        AuditLog[]
   requestsDecided     AccessRequest[]       @relation("AccessRequestsDecided")
   comunicazioni       Comunicazione[]       @relation("ComunicazioniScritte")
@@ -674,6 +678,9 @@ model Scheda {
   fotoDimensione               FotoDimensione           @default(MEDIE)
   /// Листовете на скицника влизат в печата и PDF-а (отметката „Schizzi“ в края на формата).
   schizziStampati              Boolean                  @default(true)
+  /// „Solo lettere maiuscole“ (собственикът, 16 декември 2026): текстовете на картата и на модулите ѝ се пишат и
+  /// пазят с главни букви (src/schede/maiuscole.ts). Отметката е най-горе във формата.
+  maiuscole                    Boolean                  @default(false)
   /// Отпечатъкът на разминаванията карта ↔ модули, потвърдени при последния запис (src/ordini/collegati.ts):
   /// същите разлики не се питат пак, нови или променени — да. null — няма потвърдени.
   discrepanzeConfermate        String?                  @db.VarChar(32)
@@ -694,6 +701,8 @@ model Scheda {
   cartelli                     Cartello[]
   /// Протоколите „Verbale di chiusura cantiere“, попълнени от тази карта.
   verbali                      Verbale[]
+  /// Листовете „Scheda presa impianto“, попълнени от тази карта.
+  prese                        PresaImpianto[]
   calcoloArgano                CalcoloArgano?
   calcoloLimitatore            CalcoloLimitatore?
   /// Одобрението на две стъпки (src/schede/approvazione.ts) — само във фирма с `approvazioneSchede`:
@@ -1110,6 +1119,57 @@ model Verbale {
   @@index([confermatoById])
   @@index([firmaTecnicoHash])
   @@index([firmaSupervisoreHash])
+}
+
+/// „Scheda presa impianto“ (собственикът, 20 декември 2026 — src/prese/): поемането на уредба в поддръжка. Колоните
+/// са за списъка и търсенето; всичко друго от листа е в `dati` (по списъка в src/prese/campi.ts, четено с
+/// недоверие), регистърът на аномалиите — в `anomalie`. Без номер и без изтриване, като протокола.
+model PresaImpianto {
+  id               String    @id @default(cuid())
+  aziendaId        String
+  azienda          Azienda   @relation(fields: [aziendaId], references: [id], onDelete: Restrict)
+  /// Картата, от която е попълнен (същата фирма — проверява се при записа); не е в отпечатъка.
+  schedaId         String?
+  scheda           Scheda?   @relation(fields: [schedaId], references: [id], onDelete: SetNull)
+  data             DateTime  @db.Date
+  cliente          String?   @db.VarChar(200)
+  indirizzo        String?   @db.VarChar(200)
+  matricola        String?   @db.VarChar(40)
+  numeroImpianto   String?   @db.VarChar(20)
+  /// Изходът на поемането (src/prese/campi-tipi.ts, ESITI) — без него листът не се подписва.
+  esito            String?   @db.VarChar(20)
+  dati             Json      @default("{}")
+  anomalie         Json      @default("[]")
+  /// Подписите (щрихи 600 × 200) и имената — само с потвърждението (CHECK `PresaImpianto_firme_check`):
+  /// `firmaTecnico` — техникът, `firmaCliente` — собственикът или администраторът.
+  firmaTecnico     Json?
+  firmaTecnicoNome String?   @db.VarChar(120)
+  firmaCliente     Json?
+  firmaClienteNome String?   @db.VarChar(120)
+  confermatoAt     DateTime?
+  /// SHA-256 на подписаното съдържание (src/prese/sigillo.ts).
+  impronta         String?   @db.Char(64)
+  /// HMAC-SHA256 (INTERVENTI_SEAL_KEY) над отпечатъка, подписите, имената, часа и кой е потвърдил.
+  sigillo          String?   @db.Char(64)
+  /// SHA-256 на щрихите на всеки подпис: подпис, който вече стои на друг документ, се отказва.
+  firmaTecnicoHash String?   @db.Char(64)
+  firmaClienteHash String?   @db.Char(64)
+  confermatoById   String?
+  confermatoBy     User?     @relation("PreseChiuse", fields: [confermatoById], references: [id], onDelete: SetNull)
+  createdById      String?
+  createdBy        User?     @relation("PreseCreate", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById      String?
+  updatedBy        User?     @relation("PreseModificate", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([aziendaId, createdAt])
+  @@index([schedaId, createdAt])
+  @@index([createdById])
+  @@index([updatedById])
+  @@index([confermatoById])
+  @@index([firmaTecnicoHash])
+  @@index([firmaClienteHash])
 }
 
 /// Изчислението за аргано по „RT-E MOD 10411-1“ на собственика (31 октомври 2026): входът (`argano/dati.ts`,

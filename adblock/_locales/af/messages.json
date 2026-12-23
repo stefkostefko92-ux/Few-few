@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (donker) of lig"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Hou instellings, toegelate werwe en filters gesinkroniseer op elke Chrome waarby u aangemeld is"
+    "message": "Hou instellings, toegelate werwe en filters gesinkroniseer op elke $1 waarby u aangemeld is"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Verwyder videoadvertensies op YouTube. Skakel dit af as video’s nie wil speel nie."
@@ -532,7 +532,7 @@
     "message": "Word van $1 afgelaai wanneer u dit aanskakel"
   },
   "opt_lists_error": {
-    "message": "Chrome het hierdie kombinasie van lyste geweier ($1). Skakel sommige af."
+    "message": "$2 het hierdie kombinasie van lyste geweier ($1). Skakel sommige af."
   },
   "opt_badge_recommended": {
     "message": "aanbeveel vir u taal"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Wys langs elke resultaat in Google, Bing en DuckDuckGo hoeveel spoorsnyers daardie werf op ’n gemiddelde bladsy laai (WhoTracks.me-data). Dit werk op hierdie toestel; niks word gestuur nie."
+  },
+  "ytBypassTitle": {
+    "message": "Advertensies op YouTube toegelaat tot $1"
+  },
+  "ytBypassText": {
+    "message": "’n Video wou nie speel terwyl blokkering aan was nie, daarom speel advertensies vir ’n ruk op YouTube. Blokkering keer vanself terug."
+  },
+  "ytBypassClipTitle": {
+    "message": "Advertensies op hierdie video toegelaat tot $1"
+  },
+  "ytBypassClipText": {
+    "message": "Dit wou nie speel terwyl blokkering aan was nie. Blokkering bly aan vir elke ander video."
+  },
+  "ytBypassRetry": {
+    "message": "Probeer nou weer"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-gebeure"
+  },
+  "opt_ytlog_desc": {
+    "message": "Wat onlangs met YouTube-afspeel gebeur het (die laaste 50 gebeure), net op hierdie toestel gehou: geen adresse, geen videotitels nie. As snitte nie laai nie, kopieer dit in jou boodskap aan ons."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopieer"
+  },
+  "opt_ytlog_empty": {
+    "message": "Nog niks nie."
   }
 }
