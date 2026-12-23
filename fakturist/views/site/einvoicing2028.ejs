@@ -70,6 +70,7 @@
 
     <div class="prose">
       <p class="summary" data-speakable><%= t('site.einvoicing2028.summary') %></p>
+      <%- include('../partials/site-terms', { terms: ['en16931', 'ubl', 'cii', 'cef', 'peppol', 'saft', 'ledgers'] }) %>
 
       <h2 id="q1"><%= t('site.einvoicing2028.q1.title') %></h2>
       <p><%= t('site.einvoicing2028.q1.p1') %></p>
@@ -81,7 +82,7 @@
       <%- include('../partials/site-xml', { caption: false }) %>
       <table class="codes">
         <caption class="sr"><%= t('site.einvoicing2028.q3.colField') %></caption>
-        <thead><tr><th scope="col"><%= t('site.einvoicing2028.q3.colCode') %></th><th scope="col"><%= t('site.einvoicing2028.q3.colField') %></th></tr></thead>
+        <thead><tr><th scope="col" aria-label="<%= t('site.einvoicing2028.q3.colCode') %>"><%= t('site.einvoicing2028.q3.colCode') %><%- tip('site.term.bt') %></th><th scope="col"><%= t('site.einvoicing2028.q3.colField') %></th></tr></thead>
         <tbody>
 <% for (const c of ['bt1', 'bt2', 'bt3', 'bt5', 'bt110', 'bt115']) { -%>
           <tr><th scope="row"><span class="bt"><%= c.replace('bt', 'BT-') %></span></th><td><%= t('site.einvoicing2028.q3.' + c) %></td></tr>
@@ -117,7 +118,7 @@
           <ul class="feat">
 <% for (const f of liveNow) { -%>
             <li>
-              <span class="f-name"><%= t('features.' + f.code + '.name') %></span>
+              <span class="f-head"><span class="f-name"><%= t('features.' + f.code + '.name') %></span><%- tip('features.' + f.code, { name: t('features.' + f.code + '.name') }) %></span>
               <span class="f-desc"><%= t('features.' + f.code + '.description') %></span>
             </li>
 <% } -%>
@@ -128,7 +129,7 @@
           <ul class="feat">
 <% for (const f of later) { -%>
             <li>
-              <span class="f-name"><%= t('features.' + f.code + '.name') %></span>
+              <span class="f-head"><span class="f-name"><%= t('features.' + f.code + '.name') %></span><%- tip('features.' + f.code, { name: t('features.' + f.code + '.name') }) %></span>
 <% if (f.status === 'planned') { -%>
               <span class="tag-planned"><%= t('features.planned', { target: f.target }) %></span>
 <% } else { -%>

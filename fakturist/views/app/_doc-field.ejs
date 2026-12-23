@@ -1,0 +1,2 @@
+<%# Грешките на сървъра до полето: `bad[name]` идва от document-new.ejs. %>
+<% if (bad[name]) { %><span class="field-error" id="e-<%= name %>"><%= bad[name].join(' ') %></span><% } %>

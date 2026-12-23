@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import type { InvoiceInput, Issue } from '../einvoice/index.js';
-import { EAS_BG_VAT, NOTE_TYPES } from '../einvoice/codes.js';
+import { EAS_BG_VAT } from '../einvoice/codes.js';
 
 /** Общото на издаването: грешките, доставчикът от данните на фирмата, кои видове се издават. */
 export class IssueRejected extends Error {
@@ -16,6 +16,16 @@ export const PEPPOL_NO_RECEIVER: Issue = {
   message: {
     bg: 'За Peppol е нужен електронният адрес на получателя (напр. 9926 и ДДС номерът му).',
     en: 'Peppol needs the buyer electronic address (e.g. 9926 and their VAT number).',
+  },
+};
+
+export const PEPPOL_UNREACHABLE: Issue = {
+  rule: 'PEPPOL-RECEIVER',
+  severity: 'fatal',
+  path: 'buyer.electronicAddress',
+  message: {
+    bg: 'Получателят не може да получава е-фактури през Peppol на този адрес. Проверете адреса или издайте документа без изпращане през Peppol.',
+    en: 'The buyer cannot receive e-invoices through Peppol at this address. Check the address or issue the document without sending it through Peppol.',
   },
 };
 
@@ -85,99 +95,6 @@ export function normalizePreceding<T extends { number: string }>(ref: T): T {
   return /^\d{1,10}$/.test(ref.number) ? { ...ref, number: ref.number.padStart(10, '0') } : ref;
 }
 
-/** Видовете, към които се издава известие: фактура и авансова фактура (и старите 384). */
-const NOTE_TARGETS = ['380', '386', '384'];
-
-/**
- * Датата на фактурата в известието (чл. 115, ал. 4 ЗДДС): за номер на документ на фирмата — от записа, ако
- * формата не я е подала. Чужд номер (предишна програма) остава както е — правилото BG-06 иска датата.
- */
-export async function withPrecedingDates(
-  tx: Prisma.TransactionClient,
-  organizationId: string,
-  refs: InvoiceInput['precedingInvoices'],
-): Promise<InvoiceInput['precedingInvoices']> {
-  return Promise.all(
-    refs.map(async (ref) => {
-      if (ref.issueDate) return ref;
-      const own = await tx.document.findFirst({
-        where: { organizationId, number: ref.number },
-        select: { issueDate: true },
-      });
-      return own ? { ...ref, issueDate: own.issueDate.toISOString().slice(0, 10) } : ref;
-    }),
-  );
-}
-
-/**
- * Известие (чл. 115 ЗДДС): посоченият номер, ако е на документ на фирмата, трябва да е издадена (неанулирана)
- * фактура — иначе отказ (известие към анулирана фактура, или номер на друго известие). Номер, който не е
- * на фирмата, е фактура от предишна програма — минава с предупреждение. Връща документа за връзката
- * (първия посочен) и предупрежденията.
- */
-export async function precedingDocument(
-  tx: Prisma.TransactionClient,
-  organizationId: string,
-  input: Pick<InvoiceInput, 'typeCode' | 'precedingInvoices'>,
-): Promise<{ linked: { id: string } | null; warnings: Issue[] }> {
-  const isNote = (NOTE_TYPES as readonly string[]).includes(input.typeCode);
-  const warnings: Issue[] = [];
-  let linked: { id: string } | null = null;
-  for (const [index, ref] of input.precedingInvoices.entries()) {
-    const own = await tx.document.findFirst({
-      where: { organizationId, number: ref.number },
-      select: { id: true, status: true, typeCode: true },
-    });
-    const path = `precedingInvoices.${index}.number`;
-    if (isNote && own && (own.status !== 'ISSUED' || !NOTE_TARGETS.includes(own.typeCode))) {
-      throw new IssueRejected([
-        {
-          rule: 'BG-06',
-          severity: 'fatal',
-          path,
-          message: {
-            bg: 'Документът с този номер е анулиран или не е фактура — известието се издава към издадена фактура (чл. 115 ЗДДС).',
-            en: 'The document with this number is cancelled or is not an invoice — a note refers to an issued invoice (Art. 115 VAT Act).',
-          },
-        },
-      ]);
-    }
-    if (isNote && own?.typeCode === '386') {
-      // Приспаднатият аванс не се коригира с известие: окончателната фактура вече е приспаднала цялата
-      // му основа (src/documents/advance.ts) — поправката е известие към окончателната.
-      const deducted = await tx.document.count({
-        where: { organizationId, precedingId: own.id, typeCode: '380', status: 'ISSUED' },
-      });
-      if (deducted > 0) {
-        throw new IssueRejected([
-          {
-            rule: 'BG-06',
-            severity: 'fatal',
-            path,
-            message: {
-              bg: 'Авансът вече е приспаднат в окончателна фактура — издайте известието към нея.',
-              en: 'The advance is already deducted in a final invoice — issue the note against that invoice.',
-            },
-          },
-        ]);
-      }
-    }
-    if (isNote && !own) {
-      warnings.push({
-        rule: 'BG-06',
-        severity: 'warning',
-        path,
-        message: {
-          bg: 'Във Фактурист няма фактура с този номер — ако е от предишната ви програма, всичко е наред; иначе проверете номера.',
-          en: 'Fakturist has no invoice with this number — fine if it is from your previous software; otherwise check the number.',
-        },
-      });
-    }
-    if (index === 0 && own) linked = { id: own.id };
-  }
-  return { linked, warnings };
-}
-
 /**
  * Кредитно и дебитно известие посочват основанието за издаването си (чл. 115, ал. 4, т. 2 ЗДДС) — в
  * бележката (BT-22); формата го пише като „Основание за известието: …“, API-то — в `notes`.
@@ -216,4 +133,17 @@ export async function lockForIssue(
       SELECT "id" FROM "Document" WHERE "id" = ${replacesId}
         AND "organizationId" = ${organizationId} FOR NO KEY UPDATE`;
   }
+}
+
+/** Номерът на пълномощното, по което издава кантората, към момента на издаването (одит 3, №12). */
+export async function mandateRef(
+  tx: Prisma.TransactionClient,
+  mandateId: string | null,
+): Promise<string | null> {
+  if (!mandateId) return null;
+  const mandate = await tx.clientMandate.findUniqueOrThrow({
+    where: { id: mandateId },
+    select: { documentRef: true },
+  });
+  return mandate.documentRef;
 }

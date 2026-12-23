@@ -30,10 +30,6 @@ main.wrap > p.error,
 main.wrap > p.callout {
   max-width: none;
 }
-.head-row {
-  margin-bottom: 1rem;
-}
-
 /* Лява колона (≥ 60rem): по-плътна, за да се побере в екран от 768–800 px; сянка показва, че има още. */
 @media (min-width: 60rem) {
   .org-nav a,
@@ -129,4 +125,11 @@ main .lead {
 /* Примерен адрес с utm в „Източници“ (views/admin/sources.ejs): дългият низ се пренася на телефон. */
 .url-example {
   overflow-wrap: anywhere;
+}
+/* Регистър веднага след форма за качване — отстояние като между раздели. */
+main.wrap > form.panel + .table-wrap,
+main.wrap > form.panel + .empty,
+main.wrap > .panel + .grid-2,
+main.wrap > .panel + details.confirm {
+  margin-top: 1.5rem;
 }

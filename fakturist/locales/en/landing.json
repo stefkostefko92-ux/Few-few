@@ -14,8 +14,14 @@
       "id": "BR-CO-10",
       "text": "The lines total is exactly the sum of the line net amounts"
     },
-    "rule2": { "id": "BR-CO-15", "text": "The amount with VAT is the amount without VAT plus VAT" },
-    "rule3": { "id": "BG-01", "text": "The number has ten digits (Art. 114(1)(2) VAT Act)" },
+    "rule2": {
+      "id": "BR-CO-15",
+      "text": "The amount with VAT is the amount without VAT plus VAT"
+    },
+    "rule3": {
+      "id": "BG-01",
+      "text": "The number has ten digits (Art. 114(1)(2) VAT Act)"
+    },
     "seal": "Link no. {no} in the chain",
     "sealHash": "SHA-256 matches",
     "caption": "Sample document, the companies and amounts are made up. Each field is linked to its EN 16931 number in the XML.",
@@ -57,7 +63,10 @@
   },
   "road": {
     "countdown": "{days} left until 1 July 2028, under the law promulgated in State Gazette No. 110 of 2026.",
-    "days": { "one": "{n} day", "other": "{n} days" },
+    "days": {
+      "one": "{n} day",
+      "other": "{n} days"
+    },
     "flat": "The final date is 1 July 2028, under the law promulgated in State Gazette No. 110 of 2026.",
     "progress": "The line follows your scroll along the law's calendar."
   }

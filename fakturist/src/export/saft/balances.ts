@@ -70,7 +70,11 @@ export function customerBalances(
     if (sign === 0) continue;
     const amount = BigInt(sign) * eurCents(doc.payableCents, doc.currency, doc.eurExchangeRate);
     move(doc.customerId, doc.issueDate, amount);
-    if (doc.cancelledOn) move(doc.customerId, doc.cancelledOn, -amount);
+    // Анулиран преди датата си на издаване — не е бил в сила нито ден.
+    if (doc.cancelledOn) {
+      const day = doc.cancelledOn < doc.issueDate ? doc.issueDate : doc.cancelledOn;
+      move(doc.customerId, day, -amount);
+    }
   }
   for (const payment of payments) {
     const doc = byId.get(payment.documentId);

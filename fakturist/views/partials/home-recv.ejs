@@ -4,6 +4,7 @@
     <div class="recv-head" data-rv>
       <h2 id="recv-h"><%= t('landing.recv.title') %></h2>
       <p class="muted"><%= t('landing.recv.lead') %></p>
+      <%- include('../partials/site-terms', { terms: ['bt', 'br', 'xml'] }) %>
     </div>
     <div class="recv-grid" data-rv data-recv>
       <div class="rc rc-pdf">

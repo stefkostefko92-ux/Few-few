@@ -13,7 +13,9 @@ import {
   IssueRequestSchema,
   SeriesExhausted,
 } from '../documents/issue.js';
+import { rejectFutureDate } from '../documents/issue-checks.js';
 import { isPdfLanguage } from '../documents/pdf-labels.js';
+import { inputIssueMessage } from '../einvoice/input-messages.js';
 import type { ApiPrincipal } from './keys.js';
 import { DOCUMENT_ROW_SELECT, documentJson } from './serialize.js';
 
@@ -56,7 +58,10 @@ export async function issueHandler(req: Request, res: Response): Promise<void> {
   const parsed = IssueRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     return fail(res, 400, 'invalid', {
-      issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+      issues: parsed.error.issues.map((i) => ({
+        path: i.path.join('.'),
+        message: inputIssueMessage(i),
+      })),
     });
   }
   const requestHash = sha256(JSON.stringify(req.body));
@@ -87,6 +92,7 @@ export async function issueHandler(req: Request, res: Response): Promise<void> {
   if (!series) return fail(res, 422, 'series');
   const settings = await issueSettings();
   try {
+    rejectFutureDate(parsed.data.issueDate);
     const issued = await prisma.$transaction(async (tx) => {
       const language = (req.body as { pdfLanguage?: unknown }).pdfLanguage;
       const result = await issueInTx(

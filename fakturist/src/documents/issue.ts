@@ -21,15 +21,16 @@ import {
   normalizePreceding,
   notIssuable,
   noteWithoutReason,
-  precedingDocument,
   PEPPOL_NO_RECEIVER,
   SeriesExhausted,
   sellerOf,
   lockForIssue,
-  withPrecedingDates,
+  mandateRef,
 } from './issue-parts.js';
 import { ID } from '../ids.js';
 import { deductAdvance } from './advance.js';
+import { assertIssuable, rejectFutureDate } from './issue-checks.js';
+import { precedingDocument, withPrecedingDates } from './preceding.js';
 import { nraBreakdown, recordNraEvent } from '../nra/queue.js';
 
 /**
@@ -90,6 +91,7 @@ export async function issueDocument(
   /** Анулиране по чл. 116 ЗДДС: новият документ заменя `documentId` в същата транзакция. */
   options: IssueOptions = {},
 ): Promise<IssueResult> {
+  rejectFutureDate(request.issueDate);
   const settings = await issueSettings();
   return prisma.$transaction((tx) => issueInTx(tx, access, actorId, request, options, settings));
 }
@@ -145,6 +147,7 @@ export async function issueInTx(
   if (!built.ok) throw new IssueRejected(built.issues);
   const wrongType = notIssuable(rest.typeCode) ?? noteWithoutReason(rest);
   if (wrongType) throw new IssueRejected([wrongType]);
+  const checks = assertIssuable(built.input, built.calc);
 
   const last = await tx.document.findFirst({
     where: { organizationId: org.id, chainIndex: { not: null } },
@@ -174,6 +177,7 @@ export async function issueInTx(
     tx,
     org.id,
     built.input,
+    toCents(t.taxInclusive),
   );
 
   const document = await tx.document.create({
@@ -208,6 +212,7 @@ export async function issueInTx(
       issuedById: actorId,
       firmId: access.viaFirmId,
       mandateId: access.mandateId,
+      mandateRef: await mandateRef(tx, access.mandateId),
       precedingId: preceding?.id ?? null,
       recurringId: options.recurring?.id ?? null,
       recurringPeriod: options.recurring?.period ?? null,
@@ -284,7 +289,7 @@ export async function issueInTx(
     id: document.id,
     number,
     warnings: [
-      ...built.issues.filter((issue) => issue.severity === 'warning'),
+      ...[...built.issues, ...checks].filter((issue) => issue.severity === 'warning'),
       ...precedingWarnings,
     ],
     delivery,

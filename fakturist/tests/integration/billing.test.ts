@@ -401,7 +401,7 @@ test('сумата при Revolut не съвпада → не се активи
   assert.equal(refunds.length, 1, 'едно писмо на мастър, само при първото отбелязване');
   const notice = refunds[0]!.payload as { reason: string; amountCents: number; dueBy: string };
   assert.equal(notice.reason, 'mismatch');
-  assert.equal(notice.amountCents, marked.amountCents);
+  assert.equal(notice.amountCents, 100, 'взетото от Revolut, не поръчаното (одит 2, №11)');
   assert.equal(
     new Date(notice.dueBy).getTime() - marked.paidAt!.getTime(),
     14 * 86_400_000,

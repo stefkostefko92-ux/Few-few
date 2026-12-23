@@ -1,31 +1,23 @@
-import { inputMessage } from '../einvoice/input-messages.js';
 import { isSubmissionClash, issuedWithToken, submissionToken } from '../documents/submission.js';
 import { Router, type Request, type Response } from 'express';
 import { prisma } from '../db.js';
 import { HttpError, requireOrg, type OrgAccess } from '../auth/guards.js';
 import { roleCan } from '../auth/roles.js';
-import {
-  issueDocument,
-  IssueRejected,
-  IssueRequestSchema,
-  SeriesExhausted,
-} from '../documents/issue.js';
-import { formToIssueRequest, inputToFormValues } from '../documents/form.js';
+import { issueDocument, IssueRejected, IssueRequestSchema } from '../documents/issue.js';
+import { formToIssueRequest } from '../documents/form.js';
+import { inputToFormValues } from '../documents/form-values.js';
 import { isPdfLanguage } from '../documents/pdf-labels.js';
 import { AnnulError, isAnnulReason, replaceable, type AnnulReason } from '../documents/annul.js';
 import { kickOutbox } from '../mail/outbox.js';
 import { buyerFromParty, saveBuyerAsParty } from '../catalog/document-prefill.js';
 import { annulProtocolPdf } from '../documents/annul-protocol.js';
 import { createProforma, ProformaRequestSchema } from '../proforma/proforma.js';
-import { ProformaError } from '../proforma/link.js';
-import { PeppolError } from '../peppol/participants.js';
 import { param } from './app-shared.js';
-import {
-  ANNUL_MESSAGES,
-  bodyString,
-  PROFORMA_MESSAGES,
-  renderNewDocument,
-} from './app-issue-view.js';
+import { formIssues, schemaIssues } from './app-issue-errors.js';
+import { ANNUL_MESSAGES, bodyString, renderNewDocument } from './app-issue-view.js';
+import { partyIdFromAddress } from '../peppol/ids.js';
+import { recipientUnreachable } from '../peppol/recipient.js';
+import { PEPPOL_UNREACHABLE } from '../documents/issue-parts.js';
 import { ID } from '../ids.js';
 import { sofiaToday } from '../time.js';
 import { canIssue, verificationEnforced } from '../verification/status.js';
@@ -36,11 +28,6 @@ function advanceOf(body: unknown): { advanceNumber?: string } {
   const value = typeof advance?.number === 'string' ? advance.number.trim() : '';
   return /^\d{1,10}$/.test(value) ? { advanceNumber: value } : {};
 }
-
-const PEPPOL_NOT_ACTIVE = {
-  bg: 'Фирмата не е регистрирана за Peppol — включете я от „Peppol“.',
-  en: 'The company is not registered for Peppol — enable it under “Peppol”.',
-};
 
 /**
  * Издаването от формата (views/app/document-new.ejs): нов документ, предварително попълнен от контрагент
@@ -118,20 +105,17 @@ export function appIssueRouter(): Router {
 
   router.post('/app/o/:orgId/nov', async (req, res) => {
     const access = await requireOrg(req, 'documents.issue');
+    const refuse = (issues: Parameters<typeof renderNewDocument>[3]) =>
+      renderNewDocument(req, res, access.organizationId, issues, req.body, 400);
     const replacesId = bodyString(req, 'replaces');
     const reason = bodyString(req, 'annulReason');
     let replaces: { documentId: string; reason: AnnulReason } | undefined;
     if (replacesId) {
       if (!roleCan(access.role, 'documents.cancel')) throw new HttpError(404);
       if (!isAnnulReason(reason)) {
-        return renderNewDocument(
-          req,
-          res,
-          access.organizationId,
-          [{ rule: 'ANNUL', path: 'annulReason', message: ANNUL_MESSAGES.invalidReason }],
-          req.body,
-          400,
-        );
+        return refuse([
+          { rule: 'ANNUL', path: 'annulReason', message: ANNUL_MESSAGES.invalidReason },
+        ]);
       }
       replaces = { documentId: replacesId, reason };
     }
@@ -142,12 +126,7 @@ export function appIssueRouter(): Router {
     if (fromProforma !== undefined && !ID.test(fromProforma)) throw new HttpError(400);
     const request = IssueRequestSchema.safeParse(formToIssueRequest(req.body));
     if (!request.success) {
-      const issues = request.error.issues.map((issue) => ({
-        rule: 'INPUT',
-        path: issue.path.join('.'),
-        message: inputMessage(issue.message),
-      }));
-      return renderNewDocument(req, res, access.organizationId, issues, req.body, 400);
+      return refuse(schemaIssues(request.error));
     }
     // Двоен клик / повторно изпращане: ключът вече е издал документ → към него, не втори номер.
     const userId = req.principal!.user.id;
@@ -157,13 +136,19 @@ export function appIssueRouter(): Router {
       ? await issuedWithToken({ userId, token, organizationId: access.organizationId })
       : null;
     if (earlier) return res.redirect(303, issuedPath(earlier));
+    const peppol = bodyString(req, 'sendPeppol') === 'on';
     try {
+      // Преди транзакцията: заявка към доставчика, не под заключването на фирмата.
+      const receiver = peppol && partyIdFromAddress(request.data.buyer.electronicAddress);
+      if (receiver && (await recipientUnreachable({ ...access, receiverPartyId: receiver }))) {
+        throw new IssueRejected([PEPPOL_UNREACHABLE]);
+      }
       const language = bodyString(req, 'pdfLanguage');
       const result = await issueDocument(access, userId, request.data, {
         replaces,
         pdfLanguage: isPdfLanguage(language) ? language : 'bg',
         fromProforma,
-        peppol: bodyString(req, 'sendPeppol') === 'on',
+        peppol,
         ...advanceOf(req.body),
         ...(token ? { submission: { userId, token } } : {}),
       });
@@ -178,7 +163,10 @@ export function appIssueRouter(): Router {
       if (result.delivery || replaces) kickOutbox();
       res.redirect(303, issuedPath(result.id));
     } catch (error) {
-      if (token && isSubmissionClash(error)) {
+      const issues = formIssues(error);
+      // Втората от две едновременни заявки пада на ключа или на свършеното от първата (авансът „вече е
+      // приспаднат“, документът „вече е анулиран“) — и двете водят до издадения документ.
+      if (token && (issues || isSubmissionClash(error))) {
         const done = await issuedWithToken({
           userId,
           token,
@@ -186,59 +174,8 @@ export function appIssueRouter(): Router {
         });
         if (done) return res.redirect(303, issuedPath(done));
       }
-      if (error instanceof IssueRejected) {
-        return renderNewDocument(req, res, access.organizationId, error.issues, req.body, 400);
-      }
-      if (error instanceof PeppolError) {
-        return renderNewDocument(
-          req,
-          res,
-          access.organizationId,
-          [{ rule: 'PEPPOL', path: 'sendPeppol', message: PEPPOL_NOT_ACTIVE }],
-          req.body,
-          400,
-        );
-      }
-      if (
-        error instanceof ProformaError &&
-        (error.code === 'notOpen' || error.code === 'type' || error.code === 'buyer')
-      ) {
-        return renderNewDocument(
-          req,
-          res,
-          access.organizationId,
-          [{ rule: 'PROFORMA', path: 'fromProforma', message: PROFORMA_MESSAGES[error.code] }],
-          req.body,
-          400,
-        );
-      }
-      if (error instanceof AnnulError) {
-        return renderNewDocument(
-          req,
-          res,
-          access.organizationId,
-          [{ rule: 'ANNUL', path: 'replaces', message: ANNUL_MESSAGES[error.code] }],
-          req.body,
-          400,
-        );
-      }
-      if (error instanceof SeriesExhausted) {
-        return renderNewDocument(
-          req,
-          res,
-          access.organizationId,
-          [
-            {
-              rule: 'SERIES',
-              path: 'seriesId',
-              message: { bg: 'Серията е изчерпана.', en: 'The series is exhausted.' },
-            },
-          ],
-          req.body,
-          400,
-        );
-      }
-      throw error;
+      if (!issues) throw error;
+      await refuse(issues);
     }
   });
 
@@ -282,11 +219,7 @@ async function createProformaFromForm(req: Request, res: Response, access: OrgAc
     typeCode: '380',
   });
   if (!parsed.success) {
-    const issues = parsed.error.issues.map((issue) => ({
-      rule: 'INPUT',
-      path: issue.path.join('.'),
-      message: inputMessage(issue.message),
-    }));
+    const issues = schemaIssues(parsed.error);
     return renderNewDocument(req, res, access.organizationId, issues, req.body, 400);
   }
   try {
@@ -296,6 +229,7 @@ async function createProformaFromForm(req: Request, res: Response, access: OrgAc
       req.principal!.user.id,
       parsed.data,
       isPdfLanguage(language) ? language : 'bg',
+      submissionToken(bodyString(req, 'issueToken')),
     );
     if (bodyString(req, 'saveBuyer') === 'on') {
       await saveBuyerAsParty({
@@ -306,9 +240,8 @@ async function createProformaFromForm(req: Request, res: Response, access: OrgAc
     }
     res.redirect(303, `/app/o/${access.organizationId}/proformi/${created.id}?ok=created`);
   } catch (error) {
-    if (error instanceof IssueRejected) {
-      return renderNewDocument(req, res, access.organizationId, error.issues, req.body, 400);
-    }
-    throw error;
+    const issues = formIssues(error);
+    if (!issues) throw error;
+    await renderNewDocument(req, res, access.organizationId, issues, req.body, 400);
   }
 }

@@ -49,6 +49,7 @@ export async function decideVerification(input: {
         id: true,
         organizationId: true,
         mandateId: true,
+        viaFirmId: true,
         submittedBy: { select: { email: true } },
         organization: { select: { legalName: true, eik: true } },
       },
@@ -58,7 +59,7 @@ export async function decideVerification(input: {
     // Решава се само заявка на фирма, която чака точно нея (иначе статусът е сменен по друг път).
     const organization = await tx.organization.findUniqueOrThrow({
       where: { id: request.organizationId },
-      select: { verificationStatus: true },
+      select: { verificationStatus: true, ownerReviewPendingAt: true },
     });
     if (organization.verificationStatus !== 'SUBMITTED') throw new VerificationError('state');
     const status =
@@ -81,6 +82,7 @@ export async function decideVerification(input: {
     const orgId = request.organizationId;
     const base = { legalName: request.organization.legalName, organizationId: orgId };
     const to = request.submittedBy?.email ?? null;
+    let refundCents = 0;
     if (input.decision === 'approve') {
       await setVerification(tx, orgId, 'APPROVED', now);
       // Пълномощното на кантората от заявката (SPEC 106) — в сила с одобрението.
@@ -90,7 +92,9 @@ export async function decideVerification(input: {
           data: { status: 'ACTIVE' },
         });
       }
-      await notify(tx, 'verification.approved', to, orgId, base);
+      // Собственик „за проверка“ още не издава пряко — писмото го казва (одит 3, №9); кантората може.
+      const ownerReview = organization.ownerReviewPendingAt !== null && request.viaFirmId === null;
+      await notify(tx, 'verification.approved', to, orgId, { ...base, ownerReview });
     } else if (input.decision === 'needsMore') {
       await setVerification(tx, orgId, 'REQUIRED', now);
       await notify(tx, 'verification.needsMore', to, orgId, { ...base, note: note! });
@@ -101,7 +105,7 @@ export async function decideVerification(input: {
           data: { eik: request.organization.eik, reason: input.rejectReason!, rejectedAt: now },
         });
       }
-      await terminateUnverified(tx, orgId, now, false);
+      ({ refundCents } = await terminateUnverified(tx, orgId, now, false));
       await notify(tx, 'verification.rejected', to, orgId, { ...base, note: note! });
     }
     await audit(tx, {
@@ -110,7 +114,11 @@ export async function decideVerification(input: {
       action: `verification.${input.decision}`,
       targetType: 'VerificationRequest',
       targetId: request.id,
-      details: { mandateId: request.mandateId, rejectReason: input.rejectReason ?? null },
+      details: {
+        mandateId: request.mandateId,
+        rejectReason: input.rejectReason ?? null,
+        ...(input.decision === 'reject' ? { refundCents } : {}),
+      },
     });
   });
 }
@@ -216,13 +224,14 @@ export async function releaseEik(input: {
       where: { organizationId: input.organizationId, status: 'SUBMITTED' },
       data: { status: 'REJECTED', decidedAt: now, decidedById: input.actorId, decisionNote: note },
     });
-    await terminateUnverified(tx, input.organizationId, now, true);
+    const { refundCents } = await terminateUnverified(tx, input.organizationId, now, true);
     await audit(tx, {
       actorId: input.actorId,
       organizationId: input.organizationId,
       action: 'verification.eikReleased',
       targetType: 'Organization',
       targetId: input.organizationId,
+      details: { refundCents },
     });
   });
   await purgeTerminated(now);

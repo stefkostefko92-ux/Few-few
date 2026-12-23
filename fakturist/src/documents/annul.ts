@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { INBOX_PEOPLE, inboxEmails } from '../inbox/recipients.js';
 import { audit } from '../audit.js';
 import { movePaymentsInTx } from './payments.js';
 import { recordNraCancellation } from '../nra/queue.js';
@@ -143,23 +144,16 @@ export async function annulInTx(
     select: {
       id: true,
       recipientOrgId: true,
-      recipientOrg: {
-        select: {
-          memberships: {
-            where: { role: { in: ['OWNER', 'ADMIN', 'ACCOUNTANT'] }, user: { disabledAt: null } },
-            select: { user: { select: { email: true } } },
-          },
-        },
-      },
+      recipientOrg: { select: INBOX_PEOPLE },
     },
   });
   for (const entry of entries) {
-    for (const member of entry.recipientOrg.memberships) {
+    for (const toEmail of inboxEmails(entry.recipientOrg)) {
       await tx.notification.create({
         data: {
           organizationId: entry.recipientOrgId,
           kind: 'inbox.annulled',
-          toEmail: member.user.email,
+          toEmail,
           payload: { inboxEntryId: entry.id, newDocumentId: input.newId },
         },
       });

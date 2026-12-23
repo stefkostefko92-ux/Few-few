@@ -78,8 +78,8 @@ export const SETTINGS = {
       en: 'The company that issues plan invoices',
     },
     help: {
-      bg: 'Id на организацията на Карбон Стелт във Фактурист (от „Организации“ в панела). Празно — поръчките на планове са спрени.',
-      en: 'Id of the Carbon Stealth organisation in Fakturist (from “Organisations” in the panel). Empty — plan orders are off.',
+      bg: 'Id на организацията на Карбон Стелт във Фактурист (от „Технически данни“ в картата ѝ). Празно — поръчките на планове са спрени.',
+      en: 'Id of the Carbon Stealth organisation in Fakturist (from “Technical data” on its card). Empty — plan orders are off.',
     },
   },
   'peppol.pilotOrgIds': {

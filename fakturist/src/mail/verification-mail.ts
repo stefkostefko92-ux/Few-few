@@ -25,11 +25,33 @@ const Org = z.object({
   organizationId: z.string().min(1).max(100),
 });
 const WithNote = Org.extend({ note: z.string().min(1).max(500) });
-const WithDate = Org.extend({ deadline: z.string().max(40) });
+/** Кантората, до която е писмото за клиент без собственик; null или липсва — собственикът. */
+const firmId = z.string().max(100).nullable().default(null);
+const Approved = Org.extend({ ownerReview: z.boolean().default(false) });
+const Expired = Org.extend({ firmId });
+const Reminder = Org.extend({
+  deadline: z.string().max(40),
+  /** Ще се изтрие ли на срока: фирма, която е издавала, не се трие. */
+  deletes: z.boolean().default(true),
+  firmId,
+});
 const ForMaster = Org.extend({
   requestId: z.string().min(1).max(100),
   eik: z.string().max(13).nullable(),
 });
+
+/** Документите са приети, но собственикът, поканен от кантора, още е „за проверка“ (SPEC 100). */
+function ownerReviewParagraphs(legalName: string, link: string, bg: boolean): string[] {
+  return bg
+    ? [
+        `Проверихме документите на „${legalName}“ и ги приехме. Преди да издавате, остава още една проверка — че вие сте собственикът на фирмата, защото профилът ѝ е създаден от счетоводна кантора.`,
+        `Правим я ние; от вас не се иска нищо повече. Дотогава издаването от ваше име остава спряно. Състоянието: ${link}`,
+      ]
+    : [
+        `We checked the documents of “${legalName}” and accepted them. Before you can issue, one more check remains — that you are the owner of the company, because its account was created by an accounting firm.`,
+        `We do it ourselves; nothing more is needed from you. Until then issuing by you stays stopped. Status: ${link}`,
+      ];
+}
 
 export async function composeVerificationMail(
   kind: string,
@@ -72,19 +94,25 @@ export async function composeVerificationMail(
             `Until then you can prepare the company — settings, contacts, items, series. Issuing unlocks after approval. Status: ${link(organizationId)}`,
           ];
     } else if (kind === 'verification.approved') {
-      const { legalName, organizationId } = Org.parse(payload);
-      subject = bg
-        ? `Фактурист — „${legalName}“ е проверена`
-        : `Fakturist — “${legalName}” is verified`;
-      paragraphs = bg
-        ? [
-            `Проверихме документите — „${legalName}“ вече може да издава фактури, известия и проформи във Фактурист.`,
-            `Към фирмата: ${base}/app/o/${organizationId}`,
-          ]
-        : [
-            `We checked the documents — “${legalName}” can now issue invoices, notes and pro formas in Fakturist.`,
-            `To the company: ${base}/app/o/${organizationId}`,
-          ];
+      const { legalName, organizationId, ownerReview } = Approved.parse(payload);
+      subject = ownerReview
+        ? bg
+          ? `Фактурист — приехме документите на „${legalName}“, остава още една проверка`
+          : `Fakturist — we accepted the documents of “${legalName}”, one more check remains`
+        : bg
+          ? `Фактурист — „${legalName}“ е проверена`
+          : `Fakturist — “${legalName}” is verified`;
+      paragraphs = ownerReview
+        ? ownerReviewParagraphs(legalName, link(organizationId), bg)
+        : bg
+          ? [
+              `Проверихме документите — „${legalName}“ вече може да издава фактури, известия и проформи във Фактурист.`,
+              `Към фирмата: ${base}/app/o/${organizationId}`,
+            ]
+          : [
+              `We checked the documents — “${legalName}” can now issue invoices, notes and pro formas in Fakturist.`,
+              `To the company: ${base}/app/o/${organizationId}`,
+            ];
     } else if (kind === 'verification.needsMore') {
       const { legalName, organizationId, note } = WithNote.parse(payload);
       subject = bg
@@ -119,33 +147,44 @@ export async function composeVerificationMail(
             `If you believe we are wrong, write to us at ${contact} — a person reviews the decision (item 16).`,
           ];
     } else if (kind === 'verification.reminder') {
-      const { legalName, organizationId, deadline } = WithDate.parse(payload);
+      const { legalName, organizationId, deadline, deletes, firmId } = Reminder.parse(payload);
+      const upload = firmId
+        ? `${base}/app/o/${firmId}/klienti/${organizationId}/palnomoshtno`
+        : link(organizationId);
       const date = mailLongDate(new Date(deadline), locale);
       subject = bg
-        ? `Фактурист — качете документите на „${legalName}“ до ${date}`
-        : `Fakturist — upload the documents of “${legalName}” by ${date}`;
+        ? `Фактурист — качете документите на „${legalName}“${deletes ? ` до ${date}` : ''}`
+        : `Fakturist — upload the documents of “${legalName}”${deletes ? ` by ${date}` : ''}`;
       paragraphs = bg
         ? [
-            `Регистрацията на „${legalName}“ още чака документ за представителство. Ако не го качите до ${date}, ще я изтрием, за да не държи ЕИК-а на фирмата (общите условия, т. 3).`,
-            `Качете го тук: ${link(organizationId)}`,
+            deletes
+              ? `Регистрацията на „${legalName}“ още чака документ за представителство. Ако не го качите до ${date}, ще я изтрием, за да не държи ЕИК-а на фирмата (общите условия, т. 3).`
+              : `„${legalName}“ още чака документ за представителство. Докато не го проверим, издаването остава спряно. Издадените документи остават и не изтриваме фирмата.`,
+            `Качете го тук: ${upload}`,
           ]
         : [
-            `The registration of “${legalName}” is still waiting for a document of representation. If you do not upload it by ${date}, we will delete it so that it does not hold the company’s UIC (terms, item 3).`,
-            `Upload it here: ${link(organizationId)}`,
+            deletes
+              ? `The registration of “${legalName}” is still waiting for a document of representation. If you do not upload it by ${date}, we will delete it so that it does not hold the company’s UIC (terms, item 3).`
+              : `“${legalName}” is still waiting for a document of representation. Until we check it, issuing stays stopped. Issued documents stay and we do not delete the company.`,
+            `Upload it here: ${upload}`,
           ];
     } else if (kind === 'verification.expired') {
-      const { legalName } = Org.parse(payload);
+      const { legalName, firmId } = Expired.parse(payload);
       subject = bg
         ? `Фактурист — регистрацията на „${legalName}“ е изтрита`
         : `Fakturist — the registration of “${legalName}” is deleted`;
       paragraphs = bg
         ? [
             `В срока от 30 дни не получихме документ за представителство на „${legalName}“, затова изтрихме регистрацията. Фирмата не е издавала документи.`,
-            `Можете да се регистрирате отново по всяко време: ${base}/registraciya`,
+            firmId
+              ? `Можете да добавите фирмата отново по всяко време: ${base}/app/o/${firmId}/klienti/nov`
+              : `Можете да се регистрирате отново по всяко време: ${base}/registraciya`,
           ]
         : [
             `We did not receive a document of representation for “${legalName}” within 30 days, so we deleted the registration. The company had not issued documents.`,
-            `You can register again at any time: ${base}/registraciya?lang=en`,
+            firmId
+              ? `You can add the company again at any time: ${base}/app/o/${firmId}/klienti/nov`
+              : `You can register again at any time: ${base}/registraciya?lang=en`,
           ];
     } else if (kind === 'verification.revoked') {
       const { legalName, organizationId, note } = WithNote.parse(payload);

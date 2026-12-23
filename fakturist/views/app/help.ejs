@@ -1,12 +1,7 @@
 <%- include('../partials/app-head', { title: t('app.help.title') }) %>
-<h1><%= t('app.help.title') %></h1>
-<p class="lead"><%= t('app.help.intro') %></p>
-<p class="actions">
-  <a class="button" href="/app/narachnik.pdf" target="_blank" rel="noopener"><%= t('app.help.manual') %></a>
-  <a class="button-secondary" href="<%= lang === 'en' ? '/en/how-it-works' : '/kak-raboti' %>" target="_blank" rel="noopener"><%= t('app.help.public') %></a>
-</p>
+<%- include('../partials/page-head', { key: 'app.help.title', lead: t('app.help.intro'), actions: [{ href: '/app/narachnik.pdf', label: t('app.help.manual'), download: true }, { href: lang === 'en' ? '/en/how-it-works' : '/kak-raboti', label: t('app.help.public'), secondary: true }] }) %>
 <nav class="panel help-toc" aria-labelledby="toc-h">
-  <h2 id="toc-h"><%= t('help.manual.contents') %></h2>
+  <div class="ht"><h2 id="toc-h"><%= t('help.manual.contents') %></h2><%- tip('help.manual.contents') %></div>
   <ol>
     <% sections.forEach((s) => { %><li><a href="#<%= s.id %>"><%= s.title %></a></li><% }) %>
   </ol>

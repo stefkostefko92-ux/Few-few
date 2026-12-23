@@ -22,6 +22,7 @@ export const DOWNLOAD_SELECT = {
   sha256: true,
   inputSha256: true,
   firm: { select: { legalName: true } },
+  mandateRef: true,
   mandate: { select: { documentRef: true } },
   status: true,
   cancelledAt: true,
@@ -38,6 +39,7 @@ export type DownloadSource = {
   chainIndex: bigint | null;
   sha256: string | null;
   firm: { legalName: string } | null;
+  mandateRef: string | null;
   mandate: { documentRef: string } | null;
   status?: string;
   cancelledAt?: Date | null;

@@ -4,6 +4,7 @@ import { InvoiceInputSchema } from '../einvoice/model.js';
 import { toFixed } from '../einvoice/decimal.js';
 import type { Issue } from '../einvoice/rules.js';
 import { IssueRejected } from './issue-parts.js';
+import { sameBuyer } from './same-buyer.js';
 import type { IssueRequest } from './issue.js';
 
 /**
@@ -28,9 +29,6 @@ const reject = (bg: string, en: string): never => {
   };
   throw new IssueRejected([issue]);
 };
-
-const sameParty = (a: string | null | undefined, b: string | undefined) =>
-  Boolean(a && b && a.replace(/\D/g, '') === b.replace(/\D/g, ''));
 
 function day(date: Date): string {
   const [y, m, d] = date.toISOString().slice(0, 10).split('-');
@@ -60,7 +58,6 @@ export async function deductAdvance(
       typeCode: true,
       status: true,
       issueDate: true,
-      buyerEik: true,
       input: true,
     },
   });
@@ -71,8 +68,8 @@ export async function deductAdvance(
     );
   }
   const found = advance!;
-  const buyer = request.buyer;
-  if (!sameParty(found.buyerEik, buyer.legalId) && !sameParty(found.buyerEik, buyer.vatId)) {
+  const input = InvoiceInputSchema.parse(found.input);
+  if (!sameBuyer(input.buyer, request.buyer)) {
     reject(
       'Авансовата фактура е за друг получател.',
       'The prepayment invoice is for a different buyer.',
@@ -109,7 +106,6 @@ export async function deductAdvance(
       'The prepayment invoice has an issued note — the deduction is not computed automatically; enter the deduction line by hand.',
     );
   }
-  const input = InvoiceInputSchema.parse(found.input);
   if (input.currency !== request.currency) {
     reject(
       'Авансовата фактура е в друга валута.',
@@ -117,8 +113,12 @@ export async function deductAdvance(
     );
   }
   const name = `${ADVANCE_LINE_PREFIX} ${found.number} от ${day(found.issueDate)}`;
+  // „Анулирай и издай нов“ носи реда за приспадане от стария документ — един аванс се приспада веднъж.
+  const lines = request.lines.filter(
+    (line) => !line.name.startsWith(`${ADVANCE_LINE_PREFIX} ${found.number}`),
+  );
   const deductions = calculate(input).breakdown.map((group, i) => ({
-    id: String(request.lines.length + i + 1),
+    id: String(lines.length + i + 1),
     name,
     quantity: '-1',
     unitCode: 'C62',
@@ -142,7 +142,7 @@ export async function deductAdvance(
   };
   return {
     ...request,
-    lines: [...request.lines, ...deductions],
+    lines: [...lines.map((line, i) => ({ ...line, id: String(i + 1) })), ...deductions],
     vatExemptions: exemptions,
     precedingInvoices: [
       reference,

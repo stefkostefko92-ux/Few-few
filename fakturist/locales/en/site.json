@@ -183,8 +183,8 @@
         "text": "A code from an authenticator app on every sign-in."
       },
       "2": {
-        "name": "Roles and audit trail",
-        "text": "It is recorded who may do what and who did what. Which plans include them is in the pricing table."
+        "name": "Roles and permissions",
+        "text": "Everyone on the team has a role, and actions are recorded in an audit trail (no company page for it yet). The pricing table shows which plans include roles."
       },
       "3": {
         "name": "Servers in the EU",
@@ -227,6 +227,20 @@
     "trust": {
       "title": "Every new company is checked by a person — within 1 working day",
       "text": "We ask for a document proving who may represent the company — signed with a qualified e-signature or scanned. We do not ask for an ID card."
+    },
+    "facts": {
+      "what": {
+        "q": "What it is",
+        "a": "Online invoicing software for Bulgarian VAT"
+      },
+      "who": {
+        "q": "Who it is for",
+        "a": "Companies and accounting firms"
+      },
+      "price": {
+        "q": "What it costs",
+        "a": "There is a free plan. Paid plans start at {price} a month excl. VAT"
+      }
     }
   },
   "pricing": {
@@ -246,7 +260,6 @@
       "forFirm": "for accounting firms",
       "monthly": "Per month",
       "yearly": "Per year",
-      "companies": "Companies",
       "users": "Users",
       "documents": "Documents per month",
       "clients": "Client companies",
@@ -295,6 +308,24 @@
         "a": "The feature is not available yet. The date beside it is a planned target, not a promise for a particular day. We do not sell it as ready."
       },
       "title": "Questions about pricing"
+    },
+    "plans": {
+      "mine": "Already have an account? Your current plan is in the app, under “Plan” (visible to the owner).",
+      "plus": "Everything in “{plan}”, plus:",
+      "has": "Included:",
+      "same": "The same features as “{plan}”, with no user limits.",
+      "clients": "{included} included, then {price} per client company per month",
+      "noDocLimit": "no document limit",
+      "when": {
+        "free": "If you are one company with a few invoices a month.",
+        "pro": "If you issue more and work with colleagues.",
+        "business": "If your team is large or you connect your own software and bank.",
+        "firm": "If you are an accounting firm issuing for clients.",
+        "enterprise": "If the limits of the other plans are not enough."
+      }
+    },
+    "compare": {
+      "title": "Compare feature by feature"
     }
   },
   "accountants": {
@@ -512,7 +543,8 @@
     "lead": "Every update that reaches you — what you can do and how. The newest is at the top.",
     "version": "Version {version}",
     "updated": "Last updated",
-    "feed": "Subscribe (RSS)"
+    "feed": "Subscribe (RSS)",
+    "search": "Search the news"
   },
   "help": {
     "meta": {
@@ -524,7 +556,16 @@
       "title": "Questions and answers"
     },
     "toc": "In this guide",
-    "manualNote": "The manual as a PDF — for each user, by their role — is under “Help” after signing in."
+    "manualNote": "The manual as a PDF — for each user, by their role — is under “Help” after signing in.",
+    "search": "Search the guide",
+    "words": "Words you will come across",
+    "groups": {
+      "start": "Getting started",
+      "docs": "Documents",
+      "people": "People and access",
+      "account": "Account and plan",
+      "more": "More"
+    }
   },
   "landing": {
     "seePrices": "See the prices",
@@ -766,5 +807,32 @@
   "guides": {
     "title": "Useful",
     "label": "Guides"
+  },
+  "terms": {
+    "title": "Unfamiliar words"
+  },
+  "term": {
+    "en16931": "EN 16931",
+    "xml": "XML",
+    "ubl": "UBL 2.1",
+    "cii": "CII",
+    "peppol": "Peppol",
+    "saft": "SAF-T",
+    "ledgers": "VAT ledgers",
+    "vod": "Intra-EU supply",
+    "kep": "Qualified e-signature",
+    "mandate": "Mandate",
+    "chain": "Hash chain",
+    "proforma": "Pro forma",
+    "hash": "Hash",
+    "bt": "BT numbers",
+    "br": "BR rules",
+    "cef": "CEF eDelivery"
+  },
+  "find": {
+    "found": "Found: {n}"
+  },
+  "legal": {
+    "toc": "Contents"
   }
 }

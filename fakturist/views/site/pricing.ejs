@@ -19,6 +19,15 @@
 <section class="section tight" aria-labelledby="h1">
   <div class="wrap">
 <% if (plans) { -%>
+    <%- include('../partials/site-plans') %>
+    <p class="plan-mine"><%= t('site.pricing.plans.mine') %></p>
+    <%- include('../partials/site-terms', { terms: ['en16931', 'ubl', 'cii', 'peppol', 'ledgers', 'saft', 'chain', 'proforma', 'mandate'] }) %>
+  </div>
+</section>
+
+<section class="section section-tint" aria-labelledby="cmp-h" id="sravnenie">
+  <div class="wrap">
+    <h2 id="cmp-h" class="cmp-title"><%= t('site.pricing.compare.title') %></h2>
     <p class="scroll-hint"><%= t('site.pricing.table.scroll') %></p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="<%= t('site.pricing.table.caption') %>">
       <table class="compare">
@@ -28,7 +37,7 @@
             <td class="corner"></td>
 <% for (const p of plans) { -%>
             <th scope="col"<% if (p.highlighted) { %> class="is-hl"<% } %>>
-              <span class="plan-name"><%= planName(p) %></span>
+              <span class="plan-name"><%= planName(p) %></span><%- ['free', 'pro', 'business', 'firm', 'enterprise'].includes(p.code) ? tip('site.plan.' + p.code, { name: planName(p) }) : '' %>
               <span class="plan-for"><%= p.audience === 'accountant' ? t('site.pricing.table.forFirm') : t('site.pricing.table.forCompany') %></span>
             </th>
 <% } -%>
@@ -38,7 +47,7 @@
         <tbody>
           <tr><th scope="colgroup" colspan="<%= plans.length + 1 %>" class="grp"><%= t('site.pricing.table.prices') %></th></tr>
           <tr>
-            <th scope="row"><%= t('site.pricing.table.monthly') %></th>
+            <th scope="row" aria-label="<%= t('site.pricing.table.monthly') %>"><%= t('site.pricing.table.monthly') %><%- tip('site.pricing.table.monthly') %></th>
 <% for (const p of plans) { -%>
             <td<% if (p.highlighted) { %> class="is-hl"<% } %>>
 <% if (p.priceMonthlyCents === null) { -%>
@@ -52,7 +61,7 @@
 <% } -%>
           </tr>
           <tr>
-            <th scope="row"><%= t('site.pricing.table.yearly') %></th>
+            <th scope="row" aria-label="<%= t('site.pricing.table.yearly') %>"><%= t('site.pricing.table.yearly') %><%- tip('site.pricing.table.yearly') %></th>
 <% for (const p of plans) { -%>
             <td<% if (p.highlighted) { %> class="is-hl"<% } %>>
 <% if (p.priceYearlyCents === null) { -%>
@@ -70,19 +79,7 @@
         <tbody>
           <tr><th scope="colgroup" colspan="<%= plans.length + 1 %>" class="grp"><%= t('site.pricing.table.limits') %></th></tr>
           <tr>
-            <th scope="row"><%= t('site.pricing.table.companies') %></th>
-<% for (const p of plans) { -%>
-            <td<% if (p.highlighted) { %> class="is-hl"<% } %>>
-<% if (p.audience === 'accountant') { -%>
-              <span class="muted" aria-label="<%= t('site.pricing.table.notIncluded') %>">–</span>
-<% } else { -%>
-              <%= p.maxCompanies === null ? t('site.pricing.table.unlimited') : p.maxCompanies %>
-<% } -%>
-            </td>
-<% } -%>
-          </tr>
-          <tr>
-            <th scope="row"><%= t('site.pricing.table.clients') %></th>
+            <th scope="row" aria-label="<%= t('site.pricing.table.clients') %>"><%= t('site.pricing.table.clients') %><%- tip('site.pricing.table.clients') %></th>
 <% for (const p of plans) { -%>
             <td<% if (p.highlighted) { %> class="is-hl"<% } %>>
 <% if (p.audience === 'accountant' && p.includedClientCompanies !== null && p.perClientCompanyCents !== null) { -%>
@@ -95,13 +92,13 @@
 <% } -%>
           </tr>
           <tr>
-            <th scope="row"><%= t('site.pricing.table.users') %></th>
+            <th scope="row" aria-label="<%= t('site.pricing.table.users') %>"><%= t('site.pricing.table.users') %><%- tip('site.pricing.table.users') %></th>
 <% for (const p of plans) { -%>
             <td<% if (p.highlighted) { %> class="is-hl"<% } %>><%= p.maxUsers === null ? t('site.pricing.table.unlimited') : p.maxUsers %></td>
 <% } -%>
           </tr>
           <tr>
-            <th scope="row"><%= t('site.pricing.table.documents') %></th>
+            <th scope="row" aria-label="<%= t('site.pricing.table.documents') %>"><%= t('site.pricing.table.documents') %><%- tip('site.pricing.table.documents') %></th>
 <% for (const p of plans) { -%>
             <td<% if (p.highlighted) { %> class="is-hl"<% } %>><%= p.monthlyDocumentSoftLimit === null ? t('site.pricing.table.unlimited') : t('site.pricing.table.softLimit', { n: p.monthlyDocumentSoftLimit }) %></td>
 <% } -%>
@@ -115,10 +112,7 @@
           <tr><th scope="colgroup" colspan="<%= plans.length + 1 %>" class="grp"><%= t('features.groups.' + group) %></th></tr>
 <% for (const f of rows) { -%>
           <tr>
-            <th scope="row">
-              <span class="f-name"><%= t('features.' + f.code + '.name') %></span>
-              <span class="f-desc"><%= t('features.' + f.code + '.description') %></span>
-            </th>
+            <th scope="row" aria-label="<%= t('features.' + f.code + '.name') %>"><span class="f-name"><%= t('features.' + f.code + '.name') %></span><%- tip('features.' + f.code, { name: t('features.' + f.code + '.name') }) %></th>
 <% for (const p of plans) {
      const has = p.features.includes(f.code); -%>
             <td<% if (p.highlighted) { %> class="is-hl"<% } %>>

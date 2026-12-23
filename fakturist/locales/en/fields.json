@@ -1,0 +1,384 @@
+{
+  "accent": "Accent colour",
+  "acceptedAt": "Accepted on",
+  "action": "Action",
+  "actorId": "Performed by",
+  "addressCity": "City",
+  "amountCents": "Amount",
+  "apiKeyId": "API key",
+  "applicant": "Applicant",
+  "at": "Time",
+  "attempts": "Attempts",
+  "bookingDate": "Booking date",
+  "buyerName": "Recipient",
+  "clientId": "Client company",
+  "code": "Code",
+  "codeFound": "Code in document",
+  "countryCode": "Country",
+  "createdAt": "Created on",
+  "currency": "Currency",
+  "currentPeriodEnd": "Period end",
+  "decidedAt": "Decided on",
+  "deletedAt": "Deleted on",
+  "deliveredAt": "Delivered on",
+  "disabledAt": "Closed on",
+  "document": "Legal document",
+  "documentId": "Document",
+  "documentRef": "Authorisation ref.",
+  "effectiveOn": "Effective from",
+  "eik": "EIK",
+  "email": "Email",
+  "enabled": "Enabled",
+  "enrolledAt": "Enrolled on",
+  "error": "Error",
+  "event": "Event",
+  "eventKey": "Event key",
+  "expiresAt": "Expires on",
+  "failures": "Failures in a row",
+  "firmId": "Accounting firm",
+  "font": "Font",
+  "format": "Format",
+  "frequency": "Frequency",
+  "fromUserId": "Handed over by",
+  "id": "Record ID",
+  "interval": "Billing interval",
+  "invoiceDocumentId": "Issued invoice",
+  "isActive": "Active",
+  "isDefault": "Default",
+  "isPublic": "Shown on site",
+  "key": "Key",
+  "kind": "Kind",
+  "lastCheckAt": "Last checked",
+  "lastCheckOk": "Check passed",
+  "lastError": "Last error",
+  "lastIssuedOn": "Last issued",
+  "lastLoginAt": "Last sign-in",
+  "lastSeenAt": "Last seen",
+  "lastUsedAt": "Last used",
+  "legalName": "Legal name",
+  "lineCount": "Lines",
+  "logoType": "Logo type",
+  "mandateId": "Authorisation",
+  "mimeType": "File type",
+  "name": "Name",
+  "nameBg": "Name in Bulgarian",
+  "netPrice": "Unit price",
+  "newLines": "New lines",
+  "nextAttemptAt": "Next attempt",
+  "nextNumber": "Next number",
+  "nextRunOn": "Next issue",
+  "number": "Number",
+  "organizationId": "Company",
+  "paidAt": "Paid on",
+  "paidOn": "Payment date",
+  "partyId": "Peppol address",
+  "payableCents": "Amount due",
+  "planCode": "Plan",
+  "platformRole": "Platform role",
+  "prefix": "Key prefix",
+  "priceMonthlyCents": "Monthly price",
+  "priceYearlyCents": "Yearly price",
+  "processedAt": "Processed on",
+  "provider": "Payment method",
+  "publishedAt": "Published on",
+  "purpose": "Purpose",
+  "rangeEnd": "Range end",
+  "rangeStart": "Range start",
+  "readAt": "Read on",
+  "reason": "Reason",
+  "receivedAt": "Received on",
+  "receiverPartyId": "Peppol recipient",
+  "recipientOrgId": "Receiving company",
+  "recipients": "Addresses",
+  "rejectedAt": "Rejected on",
+  "requestId": "Request",
+  "revokedAt": "Revoked on",
+  "role": "Role",
+  "scopes": "Permissions",
+  "senderOrgId": "Sender",
+  "sentAt": "Sent on",
+  "sentOn": "Handled on",
+  "signing": "Signing method",
+  "size": "Size",
+  "source": "Source",
+  "status": "Status",
+  "step": "Step",
+  "subject": "Subject",
+  "supplierName": "Supplier",
+  "targetId": "Target ID",
+  "targetType": "Target type",
+  "template": "Template",
+  "topic": "Notification type",
+  "totpEnabledAt": "Two-factor since",
+  "type": "Event type",
+  "typeCode": "Document type",
+  "unitCode": "Unit",
+  "updatedAt": "Updated on",
+  "updatedById": "Changed by",
+  "usedAt": "Used on",
+  "userId": "User",
+  "valid": "Passes checks",
+  "validFrom": "Valid from",
+  "validTo": "Valid to",
+  "value": "Value",
+  "vatCategory": "VAT category",
+  "vatNumber": "VAT number",
+  "vatRate": "VAT rate",
+  "verified": "Second factor",
+  "version": "Version",
+  "byTable": {
+    "subscriptions": {
+      "status": "Status",
+      "provider": "Obtained via"
+    },
+    "payments": {
+      "status": "Status",
+      "amountCents": "Amount incl. VAT"
+    },
+    "recurring": {
+      "status": "Status",
+      "name": "Template name"
+    },
+    "nra-reports": {
+      "status": "Status",
+      "sentAt": "Sent to agency"
+    },
+    "peppol-participants": {
+      "status": "Status"
+    },
+    "peppol-transmissions": {
+      "status": "Status",
+      "attempts": "Attempts"
+    },
+    "proformas": {
+      "status": "Status",
+      "number": "Pro forma number"
+    },
+    "incoming": {
+      "status": "Status",
+      "number": "Invoice number"
+    },
+    "bank-lines": {
+      "status": "Status",
+      "amountCents": "Received amount"
+    },
+    "mandates": {
+      "status": "Status",
+      "firmId": "Accounting firm"
+    },
+    "verification-requests": {
+      "status": "Status"
+    },
+    "documents": {
+      "status": "Status",
+      "number": "Number"
+    },
+    "inbox": {
+      "status": "Status"
+    },
+    "notifications": {
+      "status": "Status",
+      "kind": "Email type",
+      "attempts": "Attempts"
+    },
+    "firm-handovers": {
+      "status": "Status",
+      "expiresAt": "Valid until"
+    },
+    "organizations": {
+      "kind": "Kind"
+    },
+    "announcements": {
+      "kind": "Notice type"
+    },
+    "api-keys": {
+      "name": "Key name"
+    },
+    "users": {
+      "name": "Name"
+    },
+    "parties": {
+      "name": "Counterparty"
+    },
+    "items": {
+      "name": "Item"
+    },
+    "series": {
+      "name": "Series name"
+    },
+    "plans": {
+      "code": "Plan code"
+    },
+    "flags-raw": {
+      "code": "Feature code"
+    },
+    "integrations": {
+      "code": "Service"
+    },
+    "settings-raw": {
+      "key": "Setting"
+    },
+    "api-idempotency": {
+      "key": "Request key"
+    },
+    "document-payments": {
+      "amountCents": "Paid amount"
+    },
+    "webhooks": {
+      "provider": "Service"
+    },
+    "peppol-events": {
+      "documentId": "Peppol document"
+    },
+    "legal-acceptances": {
+      "acceptedAt": "Accepted on"
+    },
+    "sessions": {
+      "expiresAt": "Expires on"
+    },
+    "user-tokens": {
+      "expiresAt": "Valid until"
+    },
+    "transfers": {
+      "expiresAt": "Valid until"
+    },
+    "member-invites": {
+      "expiresAt": "Valid until"
+    },
+    "audit": {
+      "organizationId": "Company"
+    }
+  },
+  "issueDate": "Issue date",
+  "reference": "Reference",
+  "providerOrderId": "Revolut order",
+  "acceptedById": "Accepted by",
+  "addressStreet": "Street address",
+  "anchorDay": "Day of the month",
+  "archivedAt": "Archived on",
+  "audience": "Audience",
+  "bankName": "Bank",
+  "bic": "BIC",
+  "body": "Text",
+  "breakdown": "VAT breakdown",
+  "buyerEik": "Buyer EIK",
+  "cancelReason": "Annulment reason",
+  "cancelledAt": "Annulled on",
+  "cancelledById": "Annulled by",
+  "chainIndex": "Chain position",
+  "checkoutUrl": "Payment page",
+  "classificationCode": "Classification code",
+  "classificationScheme": "Classification",
+  "config": "Settings",
+  "confirmedById": "Confirmed by",
+  "createdByFirmId": "Added by firm",
+  "createdById": "Created by",
+  "creditCents": "Credit from the old plan",
+  "creditSubscriptionId": "Credited subscription",
+  "currentPeriodStart": "Period start",
+  "decidedById": "Decided by",
+  "deletedReason": "Deletion reason",
+  "deliveryId": "Notice number",
+  "details": "Details",
+  "documentPaymentId": "Recorded payment",
+  "dueDate": "Due date",
+  "dueDays": "Days until due",
+  "eAddressScheme": "E-address type",
+  "eAddressValue": "Electronic address",
+  "emailVerifiedAt": "Email confirmed on",
+  "endOn": "End date",
+  "failedCodes": "Wrong codes",
+  "failedLogins": "Wrong passwords",
+  "features": "Features",
+  "fileName": "File name",
+  "grantNote": "Reason for granting",
+  "granted": "Granted manually",
+  "grantedById": "Granted by",
+  "hash": "Fingerprint",
+  "highlighted": "Recommended",
+  "iban": "IBAN",
+  "includedClientCompanies": "Included client companies",
+  "inputSha256": "Data fingerprint",
+  "invoicedAt": "Invoiced on",
+  "issuedAt": "Issued at",
+  "issuedById": "Issued by",
+  "journalPeriod": "Ledger month",
+  "lastCheckError": "Last error",
+  "legalHoldNote": "Reason for the hold",
+  "legalHoldSince": "On hold since",
+  "lineExtensionCents": "Sum of lines",
+  "locale": "Language",
+  "lockedUntil": "Locked until",
+  "lockouts": "Lockouts in a row",
+  "logoHeight": "Logo height",
+  "logoPosition": "Logo position",
+  "logoWidth": "Logo width",
+  "mandateRef": "Authorisation at issue",
+  "maxCompanies": "Maximum companies",
+  "maxUsers": "Maximum users",
+  "monthlyDocumentSoftLimit": "Documents per month",
+  "mustChangePassword": "Must change password",
+  "nameEn": "Name in English",
+  "netCents": "Net amount",
+  "newsReadAt": "News read up to",
+  "ownerReviewPendingAt": "Awaiting review since",
+  "ownershipLockedAt": "Ownership revoked on",
+  "paidCents": "Paid",
+  "payloadHash": "Message fingerprint",
+  "paymentState": "Payment status",
+  "pdfLanguage": "PDF language",
+  "perClientCompanyCents": "Price per extra company",
+  "phone": "Phone",
+  "position": "Order",
+  "postalCode": "Postcode",
+  "precedingId": "Refers to document",
+  "prevHash": "Previous fingerprint",
+  "proformaNext": "Next proforma",
+  "providerDocumentId": "Provider’s number",
+  "providerRef": "Revolut reference",
+  "purgeAfter": "Data deleted after",
+  "recurringId": "Recurring invoice",
+  "recurringPeriod": "For period",
+  "rejectReason": "Rejection reason",
+  "remindersEnabled": "Reminders",
+  "replacedById": "Replaced by",
+  "saftReceivableAccount": "Receivables account (SAF-T)",
+  "saftRelatedParties": "Related parties (SAF-T)",
+  "saftRevenueAccount": "Revenue account (SAF-T)",
+  "seal": "Seal",
+  "secretHints": "Saved secrets",
+  "sellerItemId": "Your item code",
+  "senderPartyId": "Sender address",
+  "seriesId": "Series",
+  "sha256": "File fingerprint",
+  "signupCampaign": "Campaign",
+  "signupContent": "Ad variant",
+  "signupMedium": "Ad type",
+  "signupSource": "Came from",
+  "signupTerm": "Keyword",
+  "sortOrder": "Order",
+  "sourceDocumentId": "Made from document",
+  "statementId": "Statement",
+  "submissionToken": "One-time key",
+  "submittedById": "Submitted by",
+  "subscriptionId": "Subscription",
+  "supplierEik": "Supplier EIK",
+  "supplierVat": "Supplier VAT number",
+  "taxExclusiveCents": "Total without VAT",
+  "taxInclusiveCents": "Total with VAT",
+  "taxPointDate": "Tax point",
+  "terminatedAt": "Closed on",
+  "totpLastStep": "Last accepted code",
+  "trustedFailures": "Attempts from known devices",
+  "ublSha256": "UBL file fingerprint",
+  "validUntil": "Valid until",
+  "vatCents": "VAT",
+  "vatCredit": "Input VAT",
+  "vatEurCents": "VAT in euro",
+  "verificationCode": "Verification code",
+  "verificationRemindedAt": "Reminded on",
+  "verificationRequiredSince": "Awaiting documents since",
+  "verificationStatus": "Company verification",
+  "verifiedAt": "Verified on",
+  "viaFirmId": "Through firm"
+}

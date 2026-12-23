@@ -134,12 +134,12 @@ input.mono {
  * подсказка · грешка), така надпис на два реда не избутва полето си, а полето не се разтяга до най-високата
  * клетка в реда. Надписът стои точно над полето; подсказката и грешката — отгоре под него.
  */
-:is(.grid-2, .grid-3, .grid-4) > label:not(.check) {
+:is(.grid-2, .grid-3, .grid-4) > :is(label:not(.check), .tf:not(.tf-check)) {
   grid-row: span 4;
   grid-template-rows: subgrid;
   align-items: end;
 }
-:is(.grid-2, .grid-3, .grid-4) > label:not(.check) > :is(.hint, .field-error) {
+:is(.grid-2, .grid-3, .grid-4) > :is(label:not(.check), .tf > label) > :is(.hint, .field-error) {
   align-self: start;
 }
 /*

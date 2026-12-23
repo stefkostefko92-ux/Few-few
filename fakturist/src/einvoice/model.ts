@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { isIsoDate } from '../time.js';
+import { isIssuableCountry } from './countries.js';
 import { cmp, dec, isDecimalText } from './decimal.js';
 import {
   DOCUMENT_TYPES,
@@ -20,8 +22,12 @@ const decimalText = (max = 6) =>
   z
     .string()
     .trim()
-    .refine(isDecimalText, 'Невалидно число')
-    .refine((value) => (value.split('.')[1] ?? '').length <= max, `До ${max} знака след запетаята`);
+    // Първо точността: иначе седми знак след запетаята излиза и като „Невалидно число“.
+    .refine((value) => (value.split('.')[1] ?? '').length <= max, {
+      message: `До ${max} знака след запетаята`,
+      abort: true,
+    })
+    .refine(isDecimalText, 'Невалидно число');
 
 const amountText = decimalText(2);
 const nonEmpty = (max: number) => z.string().trim().min(1).max(max);
@@ -220,15 +226,48 @@ function percentProblem(value: string, isCharge: boolean): string | null {
     : null;
 }
 
+/** Всички дати във входа с пътя им — за точната проверка при издаване. */
+function datesOf(input: InvoiceInput): Array<[Array<string | number>, string | undefined]> {
+  return [
+    [['issueDate'], input.issueDate],
+    [['taxPointDate'], input.taxPointDate],
+    [['dueDate'], input.dueDate],
+    [['delivery', 'date'], input.delivery?.date],
+    [['invoicingPeriod', 'start'], input.invoicingPeriod?.start],
+    [['invoicingPeriod', 'end'], input.invoicingPeriod?.end],
+    ...input.precedingInvoices.map((ref, i): [Array<string | number>, string | undefined] => [
+      ['precedingInvoices', i, 'issueDate'],
+      ref.issueDate,
+    ]),
+    ...input.lines.flatMap((line, i): Array<[Array<string | number>, string | undefined]> => [
+      [['lines', i, 'period', 'start'], line.period?.start],
+      [['lines', i, 'period', 'end'], line.period?.end],
+    ]),
+  ];
+}
+
 /**
- * Входът при ИЗДАВАНЕ (buildEInvoice): схемата на записа + ограниченията, добавени по прегледа от
- * 16.11.2026 — делителите (курс, базово количество) над 0 (иначе делението в calculate.ts → 500) и
+ * Входът при ИЗДАВАНЕ (buildEInvoice): схемата на записа + точните дати и държави (одитът от 22.12.2026:
+ * „2026-02-30“ ставаше 2 март в базата, но не и в XML-а, и веригата не се сверяваше) + ограниченията,
+ * добавени по прегледа от 16.11.2026 — делителите (курс, базово количество) над 0 (иначе делението в calculate.ts → 500) и
  * процентът на отстъпка от 0 до 100 (на надбавка — от 0). Пази и проверката на недоверен входящ файл. Записаният вход на вече издадени документи се разчита с `InvoiceInputSchema`
  * (PDF, дневници, SAF-T) — затягане там би счупило издаденото преди него.
  */
 export const IssueInputSchema = InvoiceInputSchema.superRefine((input, ctx) => {
   const fail = (path: Array<string | number>, message: string) =>
     ctx.addIssue({ code: 'custom', path, message });
+  for (const [path, value] of datesOf(input)) {
+    if (value !== undefined && !isIsoDate(value)) fail(path, 'Невалидна дата');
+  }
+  for (const [path, address] of [
+    [['seller', 'address', 'countryCode'], input.seller.address],
+    [['buyer', 'address', 'countryCode'], input.buyer.address],
+    [['delivery', 'address', 'countryCode'], input.delivery?.address],
+  ] as const) {
+    if (address && !isIssuableCountry(address.countryCode)) {
+      fail([...path], 'Код на държава по ISO 3166-1');
+    }
+  }
   if (input.eurExchangeRate !== undefined && !positive(input.eurExchangeRate)) {
     fail(['eurExchangeRate'], 'Трябва да е над 0');
   }

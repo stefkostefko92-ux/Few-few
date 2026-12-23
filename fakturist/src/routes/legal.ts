@@ -1,15 +1,16 @@
-import { Router, type Response } from 'express';
+import { tipFor } from '../http/tips.js';
+import { Router, type Request, type Response } from 'express';
 import { BRAND } from '../brand.js';
 import { COMPANY } from '../company.js';
 import { config } from '../config.js';
 import { translator, type Locale } from '../i18n.js';
 import { safeJson } from '../http/json-ld.js';
 import { LEGAL_DOCUMENTS, LEGAL_DOCUMENT_IDS, type LegalDocumentId } from '../legal/documents.js';
-import { pageUrl, SITE_PAGES, type SitePageId } from '../seo/pages.js';
+import { pageUrl } from '../seo/pages.js';
 import { organization, website } from '../seo/structured-data.js';
 import { SESSION_LIMITS } from '../auth/sessions.js';
 import { DAY, HOUR } from '../time.js';
-import { withQuery } from '../marketing/campaign.js';
+import { campaignLocals } from '../http/campaign-locals.js';
 
 /** Датата на версията за показване: „13.11.2026“ / „13 November 2026“. */
 function versionDate(version: string, locale: Locale): string {
@@ -39,7 +40,7 @@ function sessionText(locale: Locale): string {
     : `${d(standard.idleMs)} without activity, at most ${d(standard.absoluteMs)} (for our staff — ${d(privileged.idleMs)} and ${d(privileged.absoluteMs)})`;
 }
 
-function renderLegal(res: Response, id: LegalDocumentId, locale: Locale): void {
+function renderLegal(req: Request, res: Response, id: LegalDocumentId, locale: Locale): void {
   const base = config().PUBLIC_BASE_URL;
   const t = translator(locale);
   const doc = LEGAL_DOCUMENTS[id];
@@ -48,20 +49,14 @@ function renderLegal(res: Response, id: LegalDocumentId, locale: Locale): void {
   res.locals.lang = locale;
   res.locals.htmlLang = locale;
   res.locals.t = t;
+  res.locals.tip = tipFor(locale);
   res.locals.brand = BRAND;
   res.locals.company = COMPANY;
   res.locals.page = id;
   res.locals.crumbLabel = title;
   res.locals.contentUpdated = doc.date;
-  res.locals.urls = Object.fromEntries(
-    SITE_PAGES.map((page) => [page.id, page.paths[locale]]),
-  ) as Record<SitePageId, string>;
+  campaignLocals(req, res, locale, base);
   res.locals.registrationOpen = config().REGISTRATION_OPEN;
-  // Английската страница води към регистрацията и входа на английски.
-  res.locals.appUrls = {
-    register: withQuery('/registraciya', locale, null),
-    login: withQuery('/vhod', locale, null),
-  };
   res.locals.seo = {
     title: t(`legal.${id}.metaTitle`),
     description: t(`legal.${id}.metaDescription`),
@@ -123,7 +118,9 @@ export function legalRouter(): Router {
   const router = Router();
   for (const id of LEGAL_DOCUMENT_IDS) {
     for (const locale of ['bg', 'en'] as const) {
-      router.get(LEGAL_DOCUMENTS[id].paths[locale], (_req, res) => renderLegal(res, id, locale));
+      router.get(LEGAL_DOCUMENTS[id].paths[locale], (req, res) =>
+        renderLegal(req, res, id, locale),
+      );
     }
   }
   return router;

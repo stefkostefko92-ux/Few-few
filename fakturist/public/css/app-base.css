@@ -55,6 +55,19 @@ h2 {
 h3 {
   font-weight: 600;
 }
+/* Заглавие с „?“ до него (tip.css): отстоянието е на реда, не на заглавието вътре. */
+.ht:has(> h1) {
+  margin-bottom: 0.75rem;
+}
+.ht:has(> h2) {
+  margin: 2rem 0 0.75rem;
+}
+.ht:has(> h3) {
+  margin: 1.25rem 0 0.6rem;
+}
+:is(.panel, .card, .stack) > .ht:first-child {
+  margin-top: 0;
+}
 .mono,
 code {
   font-family: var(--font-mono);

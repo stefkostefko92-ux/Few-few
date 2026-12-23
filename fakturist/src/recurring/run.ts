@@ -17,6 +17,7 @@ import {
 import { sofiaToday } from '../time.js';
 import { isPdfLanguage } from '../documents/pdf-labels.js';
 import { externalMailAllowed } from '../mail/external-quota.js';
+import { dueRequired, queuePausedNotice } from './due.js';
 import { addDays, fillPeriod, nextAfter, periodKey, periodLabel } from './schedule.js';
 
 /**
@@ -24,7 +25,7 @@ import { addDays, fillPeriod, nextAfter, periodKey, periodLabel } from './schedu
  * период. Шаблонът се заключва (FOR UPDATE SKIP LOCKED — два работника не взимат един и същ), периодът
  * е уникален в Document (recurringId, recurringPeriod), издаването е в същата транзакция. Правото се
  * проверява наново (`issueInTx` → recheckAccess): създателят, който вече не може да издава, спира
- * шаблона. След 3 поредни грешки шаблонът е на пауза. Пропуснати периоди (работникът е бил спрян) не се
+ * шаблона. След 3 поредни грешки шаблонът е на пауза и фирмата получава писмо. Пропуснати периоди (работникът е бил спрян) не се
  * наваксват — графикът продължава от днес.
  */
 export const MAX_FAILURES = 3;
@@ -94,6 +95,7 @@ function failureCode(error: unknown): string {
   if (error instanceof SeriesExhausted) return 'seriesExhausted';
   if (error instanceof HttpError) return 'access';
   if (error instanceof Error && error.message === 'feature') return 'feature';
+  if (error instanceof Error && error.message === 'noDue') return 'noDue';
   return 'error';
 }
 
@@ -127,6 +129,8 @@ async function runOne(id: string, today: string): Promise<Outcome> {
         });
         if (!allowed) throw new Error('feature');
         const access = await accessOf(tx, template);
+        // Заварен шаблон отпреди задължителния падеж: ясна причина вместо три „не мина проверките“.
+        if (template.dueDays === null && dueRequired(template.template)) throw new Error('noDue');
         const period = periodKey(run, template.frequency);
         const issued = await issueInTx(
           tx,
@@ -223,8 +227,8 @@ async function recordFailure(id: string, code: string, error: unknown): Promise<
       where: { id },
       data: { failures: { increment: 1 }, lastError: code },
     });
-    // Без право или без план — няма смисъл да опитва пак; иначе — до 3 пъти.
-    const stop = code === 'access' || code === 'feature' || template.failures >= MAX_FAILURES;
+    // Без право, без план или без падеж — няма смисъл да опитва пак; иначе — до 3 пъти.
+    const stop = ['access', 'feature', 'noDue'].includes(code) || template.failures >= MAX_FAILURES;
     if (stop && template.status === 'ACTIVE') {
       await tx.recurringInvoice.update({ where: { id }, data: { status: 'PAUSED' } });
       await audit(tx, {
@@ -235,6 +239,7 @@ async function recordFailure(id: string, code: string, error: unknown): Promise<
         targetId: id,
         details: { reason: code },
       });
+      await queuePausedNotice(tx, template, code);
     }
   });
 }

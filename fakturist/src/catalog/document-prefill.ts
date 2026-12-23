@@ -28,6 +28,8 @@ export async function buyerFromParty(
     postalCode: party.postalCode,
     countryCode: party.countryCode,
     email: party.email ?? '',
+    eScheme: party.eAddressScheme ?? '',
+    eValue: party.eAddressValue ?? '',
   };
 }
 
@@ -52,6 +54,15 @@ function field(record: unknown, name: string): string {
   if (typeof record !== 'object' || record === null) return '';
   const value = (record as Record<string, unknown>)[name];
   return typeof value === 'string' ? value : '';
+}
+
+/** Електронният адрес: въведеният във формата, иначе българският ДДС номер (EAS 9926). */
+function addressOf(buyer: unknown, vatNumber: string | null) {
+  const [scheme, value] = [field(buyer, 'eScheme').trim(), field(buyer, 'eValue').trim()];
+  if (scheme && value) return { eAddressScheme: scheme, eAddressValue: value };
+  return vatNumber?.startsWith('BG')
+    ? { eAddressScheme: '9926', eAddressValue: vatNumber }
+    : { eAddressScheme: null, eAddressValue: null };
 }
 
 /**
@@ -98,8 +109,7 @@ export async function saveBuyerAsParty(input: {
           addressCity: data.addressCity,
           postalCode: data.postalCode ?? '',
           email: data.email,
-          eAddressScheme: data.vatNumber?.startsWith('BG') ? '9926' : null,
-          eAddressValue: data.vatNumber?.startsWith('BG') ? data.vatNumber : null,
+          ...addressOf(input.buyer, data.vatNumber),
         },
       });
       await audit(tx, {

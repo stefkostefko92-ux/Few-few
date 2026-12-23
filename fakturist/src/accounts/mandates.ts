@@ -37,6 +37,16 @@ export async function decideMandate(input: {
       });
       if (client.ownerReviewPendingAt || client.ownershipLockedAt) throw new HttpError(409);
     }
+    // Към изтрита, прекратена или отказана фирма пълномощно не се потвърждава и от мастъра (SPEC 66, 105).
+    if (input.decision === 'approve') {
+      const client = await tx.organization.findUniqueOrThrow({
+        where: { id: mandate.clientId },
+        select: { deletedAt: true, terminatedAt: true, verificationStatus: true },
+      });
+      if (client.deletedAt || client.terminatedAt || client.verificationStatus === 'REJECTED') {
+        throw new HttpError(409, 'closed');
+      }
+    }
     const from = input.decision === 'approve' ? 'PENDING' : undefined;
     const updated = await tx.clientMandate.updateMany({
       where: {

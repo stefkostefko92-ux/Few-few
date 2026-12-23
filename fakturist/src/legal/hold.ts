@@ -13,14 +13,22 @@ export class LegalHoldError extends Error {
   }
 }
 
+const cleanHoldNote = (note: string) => note.replace(/\s+/g, ' ').trim();
+
+/** Основанието: от 10 до 500 знака. */
+export function isHoldNote(note: string): boolean {
+  const { length } = cleanHoldNote(note);
+  return length >= 10 && length <= 500;
+}
+
 export async function setLegalHold(input: {
   organizationId: string;
   actorId: string;
   on: boolean;
   note: string;
 }): Promise<void> {
-  const note = input.note.replace(/\s+/g, ' ').trim();
-  if (note.length < 10 || note.length > 500) throw new LegalHoldError('note');
+  const note = cleanHoldNote(input.note);
+  if (!isHoldNote(note)) throw new LegalHoldError('note');
   await prisma.$transaction(async (tx) => {
     const updated = await tx.organization.updateMany({
       where: { id: input.organizationId },

@@ -48,7 +48,6 @@ export const ADMIN_RESOURCES: AdminResource[] = [
     search: ['email', 'name'],
     hidden: ['passwordHash', 'totpSecretEnc'],
     orderBy: { createdAt: 'desc' },
-    editor: 'user',
   },
   {
     model: 'Session',
@@ -265,7 +264,8 @@ export const ADMIN_RESOURCES: AdminResource[] = [
       'revokedAt',
     ],
     search: ['organizationId'],
-    hidden: ['tokenHash'],
+    // Имейлът на поканения се крие, както в другите покани — вижда се в картата на фирмата.
+    hidden: ['tokenHash', 'email'],
     orderBy: { createdAt: 'desc' },
   },
   {

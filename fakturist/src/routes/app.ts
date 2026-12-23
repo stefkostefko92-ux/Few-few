@@ -6,6 +6,7 @@ import { peppolAllowed } from '../peppol/settings.js';
 import { HttpError, requireOrg, requireUser } from '../auth/guards.js';
 import { roleCan } from '../auth/roles.js';
 import { money } from '../http/view.js';
+import { monthUsage } from '../billing/entitlements.js';
 import { softLimitState } from '../billing/plans.js';
 import { clientOwnerStatus } from '../accounts/transfer.js';
 import { DOWNLOAD_SELECT, param, sendDocumentFile } from './app-shared.js';
@@ -23,6 +24,8 @@ import { appProformaRouter } from './app-proforma.js';
 import { appIncomingRouter } from './app-incoming.js';
 import { appVerificationRouter } from './app-verification.js';
 import { PAYABLE_TYPES } from '../documents/payments.js';
+import { newSubmissionToken } from '../documents/submission.js';
+import { issuedWarnings } from '../documents/warnings.js';
 import { sofiaToday } from '../time.js';
 import {
   DOCUMENT_FILTER_PARAMS,
@@ -52,26 +55,7 @@ import { appJournalRouter } from './app-journal.js';
 import { appSaftRouter } from './app-saft.js';
 import type { VerificationStatus } from '@prisma/client';
 import { canIssue, verificationEnforced } from '../verification/status.js';
-
-/** Документите, издадени от фирмата през текущия месец — за мекия лимит на безплатния план. */
-async function monthUsage(
-  organizationId: string,
-): Promise<{ issued: number; limit: number | null }> {
-  const start = new Date();
-  start.setUTCDate(1);
-  start.setUTCHours(0, 0, 0, 0);
-  const [issued, subscription] = await Promise.all([
-    prisma.document.count({
-      where: { organizationId, status: 'ISSUED', issuedAt: { gte: start } },
-    }),
-    prisma.subscription.findFirst({
-      where: { organizationId, status: 'ACTIVE' },
-      orderBy: { createdAt: 'desc' },
-      include: { plan: { select: { monthlyDocumentSoftLimit: true } } },
-    }),
-  ]);
-  return { issued, limit: subscription?.plan.monthlyDocumentSoftLimit ?? null };
-}
+import { DESK_GROUPS, deskPage, deskStep } from '../accounts/client-desk.js';
 
 export function appRouter(): Router {
   const router = Router();
@@ -147,6 +131,33 @@ export function appRouter(): Router {
         ),
       )
     ).flat();
+    // Проверката на фирмите (SPEC 107): етикетът само при включена проверка и фирма, която още не издава.
+    const verificationShown = (status: VerificationStatus) =>
+      verificationEnforced() && !canIssue(status);
+    const rows = mandates.map((m) => {
+      const owner = owners.get(m.clientId) ?? null;
+      const manages = canInvite.includes(m.firmId) && m.client.createdByFirmId === m.firmId;
+      return {
+        ...m,
+        owner,
+        manages,
+        name: m.client.legalName,
+        eik: m.client.eik ?? '',
+        ...deskStep({
+          status: m.status,
+          manages,
+          hasOwner: owner?.hasOwner ?? false,
+          invited: Boolean(owner?.invite),
+          terminated: Boolean(m.client.terminatedAt),
+          verification: verificationShown(m.client.verificationStatus)
+            ? m.client.verificationStatus
+            : null,
+        }),
+      };
+    });
+    const query = typeof req.query['q'] === 'string' ? req.query['q'].slice(0, 100).trim() : '';
+    const group = DESK_GROUPS.find((g) => g === req.query['s']) ?? null;
+    const desk = deskPage(rows, { query, group, cursor: readCursor(req.query['predi']) });
     res.render('app/home', {
       proposals,
       handover: flash('handover'),
@@ -155,13 +166,16 @@ export function appRouter(): Router {
         ...org,
         role: user.memberships.find((m) => m.organizationId === org.id)?.role ?? 'VIEWER',
       })),
-      clients: mandates.map((m) => ({ ...m, owner: owners.get(m.clientId) ?? null })),
+      desk,
+      deskTotal: rows.length,
+      query,
+      group,
+      groups: DESK_GROUPS,
+      pager: pagerLinks(req, '/app', 'predi', ['q', 's'], desk.next),
       canInvite,
       invited: flash('pokana'),
       added: flash('klient'),
-      // Проверката на фирмите (SPEC 107): етикетът само при включена проверка и фирма, която още не издава.
-      verificationShown: (status: VerificationStatus) =>
-        verificationEnforced() && !canIssue(status),
+      verificationShown,
     });
   });
 
@@ -238,6 +252,9 @@ export function appRouter(): Router {
       money: (cents: bigint) => money(cents, document.currency, res.locals.lang),
       eur: (cents: bigint) => money(cents, 'EUR', res.locals.lang),
       issued: req.query['issued'] === '1',
+      // Предупрежденията на издаването — веднага след него, докато документът още може да се замени.
+      warnings: req.query['issued'] === '1' ? await issuedWarnings(document) : [],
+      payToken: newSubmissionToken(),
       peppolResult:
         typeof req.query['peppol'] === 'string' && /^[a-zA-Z]{2,20}$/.test(req.query['peppol'])
           ? req.query['peppol']
@@ -246,7 +263,7 @@ export function appRouter(): Router {
         canIssue &&
         (await peppolAllowed(access.organizationId, { viaFirmId: access.viaFirmId })) &&
         document.status === 'ISSUED' &&
-        !document.peppolTransmission &&
+        (!document.peppolTransmission || document.peppolTransmission.status === 'FAILED') &&
         (document.ublXml ?? '').includes(PEPPOL_BILLING_URN),
       // „Анулирай и издай нов“ — издаден документ без известия към него (SPEC 47).
       canAnnul:

@@ -26,6 +26,8 @@ export class ProfileError extends Error {
       | 'invalidEik'
       | 'eikTaken'
       | 'nameLocked',
+    /** При `invalid`: полетата, които не минаха — формата ги назовава. */
+    readonly fields: readonly string[] = [],
   ) {
     super(code);
   }
@@ -94,6 +96,12 @@ export const PROFILE_FIELDS = [
 
 type Tx = Prisma.TransactionClient;
 
+/** Е-адресът (BT-34) е ДДС номерът — сменят се заедно, иначе е-фактурата носи чужд адрес (одит 3, №5). */
+const eAddress = (vatNumber: string | null) => ({
+  eAddressScheme: vatNumber ? '9926' : null,
+  eAddressValue: vatNumber,
+});
+
 /**
  * Адресът в Peppol е от ДДС номера: докато регистрацията не е изключена (REMOVED), тя може да е записана
  * при доставчика — и FAILED (неуспешно изключване или опит, приет след таймаут). Първо изключване.
@@ -121,7 +129,10 @@ export async function updateCompanyProfile(input: {
   input: Record<string, unknown>;
 }): Promise<{ changed: string[] }> {
   const parsed = CompanyProfileSchema.safeParse(input.input);
-  if (!parsed.success) throw new ProfileError('invalid');
+  if (!parsed.success) {
+    const fields = new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? '')));
+    throw new ProfileError('invalid', [...fields]);
+  }
   const data = parsed.data;
   return prisma.$transaction(async (tx) => {
     const org = await lockOrg(tx, input.organizationId);
@@ -158,8 +169,9 @@ export async function updateCompanyProfile(input: {
       }
     }
     // ДДС номерът на българско ЮЛ е „BG“ + ЕИК (като при регистрацията).
-    if (data.vatNumber && data.vatNumber !== `BG${org.eik ?? ''}`)
-      throw new ProfileError('invalid');
+    if (data.vatNumber && data.vatNumber !== `BG${org.eik ?? ''}`) {
+      throw new ProfileError('invalid', ['vatNumber']);
+    }
     const changed = PROFILE_FIELDS.filter((field) => (org[field] ?? null) !== data[field]);
     if (changed.length === 0) return { changed };
     // Адресът в Peppol е от ДДС номера — първо изключване (SPEC 82).
@@ -172,7 +184,10 @@ export async function updateCompanyProfile(input: {
     }
     await tx.organization.update({
       where: { id: input.organizationId },
-      data: Object.fromEntries(changed.map((field) => [field, data[field]])),
+      data: {
+        ...Object.fromEntries(changed.map((field) => [field, data[field]])),
+        ...(changed.includes('vatNumber') ? eAddress(data.vatNumber) : {}),
+      },
     });
     await audit(tx, {
       actorId: input.actor.userId,
@@ -220,7 +235,10 @@ export async function changeCompanyEik(input: {
         });
         if (peppolRegistered(peppol)) throw new ProfileError('peppolActive');
       }
-      await tx.organization.update({ where: { id: org.id }, data: { eik, vatNumber } });
+      await tx.organization.update({
+        where: { id: org.id },
+        data: { eik, vatNumber, ...(vatNumber !== org.vatNumber ? eAddress(vatNumber) : {}) },
+      });
       const owners = await tx.membership.findMany({
         where: { organizationId: org.id, role: 'OWNER', user: { disabledAt: null } },
         select: { user: { select: { email: true } } },

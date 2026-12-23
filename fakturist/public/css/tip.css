@@ -1,0 +1,177 @@
+/*
+ * „?“ с обяснение (src/http/tips.ts, public/js/tip.js) — за витрината, приложението и мастър панела.
+ *   .tf   обвивка на поле: етикетът остава чист, „?“ е до текста му, полето и подсказката — отдолу
+ *   .ht   обвивка на заглавие: „?“ на същия ред
+ */
+.tip {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  position: relative;
+  box-sizing: border-box;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 0.72rem/1 var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: 0.05em;
+  cursor: help;
+}
+/* Целта за мишка и пръст е 28 px, без да раздува реда (WCAG 2.5.8). */
+.tip::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+.tip:hover,
+.tip.is-open {
+  background: var(--intaglio);
+  border-color: var(--intaglio);
+  color: var(--on-intaglio);
+}
+.tip:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.tip-pop {
+  position: fixed;
+  inset: auto;
+  z-index: 60;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(21rem, calc(100vw - 16px));
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--intaglio);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: var(--ink);
+  font: 400 0.92rem/1.45 var(--font-sans);
+  text-align: start;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  box-shadow: 0 6px 20px var(--shade);
+}
+
+/* Поле: текстът на етикета и „?“ на един ред, контролата и подсказката — на цялата ширина. */
+.tf {
+  display: grid;
+  grid-template-columns: fit-content(calc(100% - 1.7rem)) minmax(1.15rem, 1fr);
+  column-gap: 0.45rem;
+  row-gap: 0.3rem;
+  align-items: center;
+  align-content: start;
+  min-width: 0;
+  font-size: 0.92rem;
+}
+.tf > label {
+  display: contents;
+}
+.tf > label > * {
+  grid-column: 1 / -1;
+}
+.tf > label > span:first-child:not(.hint, .sr-only) {
+  grid-column: 1;
+}
+.tf > .tip {
+  grid-area: 1 / 2;
+  justify-self: start;
+}
+/* Отметка или избор: етикетът си остава цял, „?“ е след него. */
+.tf-check {
+  display: flex;
+  align-items: flex-start;
+}
+.tf-check > label {
+  display: flex;
+}
+.tf-check > .tip {
+  margin-top: 0.2rem;
+}
+
+.ht {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.55rem;
+}
+.ht > :is(h1, h2, h3) {
+  margin-block: 0;
+}
+:is(th, dt, legend) > .tip {
+  margin-inline-start: 0.35rem;
+}
+
+/* Търсене и филтър: етикетът е само за екранни четци — „?“ е до полето. */
+.tf-inline {
+  display: flex;
+  align-items: center;
+}
+.tf-inline > label {
+  display: block;
+  flex: 1 1 auto;
+}
+
+/* Менютата: „?“ се показва при посочване или фокус на реда; на екран без мишка стои видимо. */
+.nav-i,
+.org-group li {
+  display: flex;
+  align-items: center;
+}
+.org-group li > a {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+:is(.nav-i, .org-group li, .admin-nav li) > .tip {
+  opacity: 0;
+}
+:is(.nav-i, .org-group li, .admin-nav li):is(:hover, :focus-within) > .tip,
+:is(.nav-i, .org-group li, .admin-nav li) > .tip.is-open {
+  opacity: 1;
+}
+@media (hover: none) {
+  :is(.org-group, .admin-nav) li > .tip {
+    opacity: 1;
+  }
+  .nav-i > .tip {
+    display: none;
+  }
+}
+
+/* На телефон таблиците стават карти и заглавният ред изчезва — колоните остават като легенда с „?“. */
+@media (max-width: 40rem) {
+  :is(.stack-table, table.lines) thead:has(.tip) {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    border-bottom: 1px solid var(--rule);
+  }
+  :is(.stack-table, table.lines) thead:has(.tip) tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    padding: 0.6rem 0.75rem;
+  }
+  :is(.stack-table, table.lines) thead th {
+    display: none;
+  }
+  :is(.stack-table, table.lines) thead th:has(.tip) {
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+    padding: 0;
+    border: 0;
+    font-size: 0.78rem;
+  }
+}

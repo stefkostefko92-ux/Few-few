@@ -137,3 +137,19 @@ test('BG-07: при обратно начисляване основанието
     !validateDocument(both, calculate(both), DEFAULT_RULE_OPTIONS).some((i) => i.rule === 'BG-07'),
   );
 });
+
+test('схемата на електронния адрес е от официалния списък: Peppol отказва `EM`, непозната — навсякъде', () => {
+  const rules = (scheme: string, profile: 'en16931' | 'peppol') => {
+    const input = {
+      ...domestic,
+      buyer: { ...domestic.buyer, electronicAddress: { scheme, value: 'a@example.com' } },
+    };
+    return validateDocument(input, calculate(input), { ...DEFAULT_RULE_OPTIONS, profile })
+      .filter((i) => i.path === 'buyer.electronicAddress.scheme')
+      .map((i) => i.rule);
+  };
+  assert.deepEqual(rules('9926', 'peppol'), []);
+  assert.deepEqual(rules('EM', 'peppol'), ['PEPPOL-EN16931-CL008']);
+  assert.deepEqual(rules('EM', 'en16931'), []);
+  assert.deepEqual(rules('1234', 'en16931'), ['BR-CL-25']);
+});

@@ -185,6 +185,8 @@ model User {
   /// Грешните пароли подред (SPEC 46): при 5 профилът се заключва до `lockedUntil`; всяко поредно
   /// заключване е по-дълго (`lockouts`: 15 мин → 1 ч → 4 ч → 24 ч). Успешен вход или нова парола нулират.
   failedLogins       Int          @default(0)
+  /// Грешните кодове от приложението подред — отделен брояч със същото заключване (src/auth/lockout.ts).
+  failedCodes        Int          @default(0)
   lockedUntil        DateTime?
   lockouts           Int          @default(0)
   /// Опити от доверени устройства (парола или код) след последния успешен вход — над тавана довереността
@@ -505,6 +507,8 @@ model Document {
   firm               Organization?        @relation("DocumentFirm", fields: [firmId], references: [id], onDelete: SetNull)
   mandateId          String?
   mandate            ClientMandate?       @relation(fields: [mandateId], references: [id], onDelete: SetNull)
+  /// Номерът на пълномощното при издаването — за PDF-а (редът на пълномощното се сменя при ново).
+  mandateRef         String?
   precedingId        String?
   preceding          Document?            @relation("Preceding", fields: [precedingId], references: [id], onDelete: Restrict)
   followers          Document[]           @relation("Preceding")
@@ -990,18 +994,21 @@ model RecurringInvoice {
 
 /// Плащане по документ (SPEC 52): ръчно отбелязано или от сверката с банката (SPEC 54).
 model DocumentPayment {
-  id          String                @id @default(cuid())
-  documentId  String
-  document    Document              @relation(fields: [documentId], references: [id], onDelete: Restrict)
-  amountCents BigInt
-  paidOn      DateTime              @db.Date
-  source      DocumentPaymentSource @default(MANUAL)
-  note        String?
-  createdById String?
-  createdBy   User?                 @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  bankLine    BankLine?
-  createdAt   DateTime              @default(now())
+  id              String                @id @default(cuid())
+  documentId      String
+  document        Document              @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  amountCents     BigInt
+  paidOn          DateTime              @db.Date
+  source          DocumentPaymentSource @default(MANUAL)
+  note            String?
+  createdById     String?
+  createdBy       User?                 @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  bankLine        BankLine?
+  /// Еднократният ключ на формата — повторена заявка не записва второ плащане.
+  submissionToken String?
+  createdAt       DateTime              @default(now())
 
+  @@unique([documentId, submissionToken])
   @@index([documentId])
   @@index([createdById])
 }
@@ -1181,6 +1188,8 @@ model Proforma {
   createdBy         User?          @relation("ProformaCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   /// Кантората, ако е създадена по пълномощно.
   firmId            String?
+  /// Еднократният ключ на формата — повторена заявка води до същата проформа.
+  submissionToken   String?
   invoiceDocumentId String?        @unique
   invoiceDocument   Document?      @relation(fields: [invoiceDocumentId], references: [id], onDelete: SetNull)
   invoicedAt        DateTime?
@@ -1190,6 +1199,7 @@ model Proforma {
   updatedAt         DateTime       @updatedAt
 
   @@unique([organizationId, number])
+  @@unique([organizationId, submissionToken])
   @@index([organizationId, createdAt])
   @@index([createdById])
   @@index([firmId])

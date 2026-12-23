@@ -6,7 +6,8 @@ import type { OrgAccess } from '../auth/guards.js';
 import { orgHasFeature } from '../billing/entitlements.js';
 import { InvoiceInputSchema } from '../einvoice/index.js';
 import { sofiaToday } from '../time.js';
-import { addDays, isIsoDate, nextAfter } from './schedule.js';
+import { fillPeriod, isIsoDate } from './schedule.js';
+import { dueRequired } from './due.js';
 import { ADVANCE_LINE_PREFIX } from '../documents/advance.js';
 
 /**
@@ -17,7 +18,14 @@ import { ADVANCE_LINE_PREFIX } from '../documents/advance.js';
 export class RecurringError extends Error {
   constructor(
     readonly code:
-      'feature' | 'notInvoice' | 'notFound' | 'invalid' | 'state' | 'frequencyLocked' | 'limit',
+      | 'feature'
+      | 'notInvoice'
+      | 'notFound'
+      | 'invalid'
+      | 'dueRequired'
+      | 'state'
+      | 'frequencyLocked'
+      | 'limit',
   ) {
     super(code);
   }
@@ -29,6 +37,17 @@ export const MAX_OPEN_TEMPLATES = 100;
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const optional = <T extends z.ZodType>(schema: T) =>
   z.union([z.literal('').transform(() => undefined), schema]).optional();
+
+/**
+ * Наименованието на ред е до 200 знака в издадения документ (BT-153) — мери се след замяната на „{период}“ с
+ * най-дългото име на период, иначе шаблонът се записва, а издаването му пада.
+ */
+const LONGEST_PERIOD = 'III тримесечие 2026';
+const lineName = z
+  .string()
+  .trim()
+  .min(1)
+  .refine((value) => fillPeriod(value, LONGEST_PERIOD).length <= 200);
 
 export const RecurringFormSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -44,13 +63,16 @@ export const RecurringFormSchema = z.object({
     .transform((value) =>
       value === undefined ? undefined : Array.isArray(value) ? value : [value],
     )
-    .pipe(z.array(z.string().trim().min(1).max(500)).max(200).optional()),
+    .pipe(z.array(lineName).max(200).optional()),
 });
 export type RecurringForm = z.infer<typeof RecurringFormSchema>;
 
-/** Проверка на датите спрямо днес: първото издаване не е в миналото, краят е след него. */
-function checkDates(form: RecurringForm, today: string): void {
-  if (!isIsoDate(form.nextRunOn) || form.nextRunOn < today) {
+/**
+ * Проверка на датите спрямо днес: следващото издаване не е в миналото (освен ако е записаното — шаблон на пауза се
+ * поправя, без да си сменя деня), краят е след него.
+ */
+function checkDates(form: RecurringForm, today: string, saved?: string): void {
+  if (!isIsoDate(form.nextRunOn) || (form.nextRunOn < today && form.nextRunOn !== saved)) {
     throw new RecurringError('invalid');
   }
   if (form.endOn && (!isIsoDate(form.endOn) || form.endOn < form.nextRunOn)) {
@@ -138,6 +160,8 @@ export async function createRecurring(
     select: { id: true, input: true, seriesId: true, number: true, pdfLanguage: true },
   });
   if (!doc?.seriesId) throw new RecurringError('notInvoice');
+  const template = withLineNames(templateOf(doc.input), form.lineName);
+  if (form.dueDays === undefined && dueRequired(template)) throw new RecurringError('dueRequired');
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`
       SELECT "id" FROM "Organization" WHERE "id" = ${access.organizationId} FOR NO KEY UPDATE`;
@@ -151,7 +175,7 @@ export async function createRecurring(
         seriesId: doc.seriesId!,
         sourceDocumentId: doc.id,
         name: form.name,
-        template: withLineNames(templateOf(doc.input), form.lineName),
+        template,
         frequency: form.frequency,
         anchorDay: Number(form.nextRunOn.slice(8, 10)),
         nextRunOn: new Date(`${form.nextRunOn}T00:00:00Z`),
@@ -198,11 +222,15 @@ export async function updateRecurring(
 ): Promise<void> {
   const current = await findRecurring(access, id);
   if (current.status === 'ENDED') throw new RecurringError('state');
-  checkDates(form, today);
+  const saved = current.nextRunOn.toISOString().slice(0, 10);
+  checkDates(form, today, saved);
   // Ключът на периода зависи от честотата („2026-11“ срещу „2026-Q4“): смяна след издаване би
   // фактурирала същия месец втори път. Друга честота — нов шаблон.
   if (current.lastIssuedOn && form.frequency !== current.frequency) {
     throw new RecurringError('frequencyLocked');
+  }
+  if (form.dueDays === undefined && dueRequired(current.template)) {
+    throw new RecurringError('dueRequired');
   }
   await prisma.$transaction(async (tx) => {
     await tx.recurringInvoice.update({
@@ -211,7 +239,9 @@ export async function updateRecurring(
         name: form.name,
         template: withLineNames(current.template as Prisma.InputJsonValue, form.lineName),
         frequency: form.frequency,
-        anchorDay: Number(form.nextRunOn.slice(8, 10)),
+        // Нова котва само при сменена дата: 28.02 на шаблон за 31-во пак е 31-во (одит 2, №3).
+        anchorDay:
+          form.nextRunOn === saved ? current.anchorDay : Number(form.nextRunOn.slice(8, 10)),
         nextRunOn: new Date(`${form.nextRunOn}T00:00:00Z`),
         endOn: form.endOn ? new Date(`${form.endOn}T00:00:00Z`) : null,
         dueDays: form.dueDays ?? null,
@@ -225,53 +255,6 @@ export async function updateRecurring(
       targetType: 'RecurringInvoice',
       targetId: current.id,
       details: { frequency: form.frequency },
-    });
-  });
-}
-
-const TRANSITIONS = {
-  pause: { from: ['ACTIVE'], to: 'PAUSED' },
-  resume: { from: ['PAUSED'], to: 'ACTIVE' },
-  end: { from: ['ACTIVE', 'PAUSED'], to: 'ENDED' },
-} as const;
-export type RecurringAction = keyof typeof TRANSITIONS;
-
-export function isRecurringAction(value: unknown): value is RecurringAction {
-  return typeof value === 'string' && Object.hasOwn(TRANSITIONS, value);
-}
-
-/** Пауза, продължаване (с грешките нулирани), край — условен запис срещу работника. */
-export async function changeRecurring(
-  access: OrgAccess,
-  actorId: string,
-  id: string,
-  action: RecurringAction,
-  today = sofiaToday(),
-): Promise<void> {
-  const current = await findRecurring(access, id);
-  const step = TRANSITIONS[action];
-  // След пауза пропуснатите периоди не се издават със закъснение — графикът продължава от днес нататък.
-  const next = current.nextRunOn.toISOString().slice(0, 10);
-  const resumeOn =
-    action === 'resume' && next < today
-      ? nextAfter(next, current.frequency, current.anchorDay, addDays(today, -1))
-      : null;
-  await prisma.$transaction(async (tx) => {
-    const updated = await tx.recurringInvoice.updateMany({
-      where: { id: current.id, status: { in: [...step.from] } },
-      data: {
-        status: step.to,
-        ...(action === 'resume' ? { failures: 0, lastError: null } : {}),
-        ...(resumeOn ? { nextRunOn: new Date(`${resumeOn}T00:00:00Z`) } : {}),
-      },
-    });
-    if (updated.count !== 1) throw new RecurringError('state');
-    await audit(tx, {
-      actorId,
-      organizationId: access.organizationId,
-      action: `recurring.${action}`,
-      targetType: 'RecurringInvoice',
-      targetId: current.id,
     });
   });
 }

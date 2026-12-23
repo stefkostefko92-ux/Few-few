@@ -1,0 +1,410 @@
+{
+  "annul": {
+    "reason": "What exactly is wrong with the old document: a wrong required detail, a wrong rate, or VAT charged or left out by mistake. It is recorded with the annulment.",
+    "title": "Replaces a wrongly drawn-up document with a new one of the same type in one step; the old number stays used. For a discount or a return, issue a credit or debit note instead."
+  },
+  "bank": {
+    "amount": "How much money arrived in the account according to the uploaded file. This amount is recorded as the payment when you confirm the invoice.",
+    "date": "The day the bank booked the incoming payment, as shown in the statement.",
+    "done": "Incoming payments you have already dealt with: linked to an invoice or skipped. You can undo the decision.",
+    "from": "Who sent the money, with their IBAN if the bank included it in the statement.",
+    "match": "The invoice the payment should be recorded against. If a match by number or amount is found, the number is filled in; check it and confirm.",
+    "new": "Payments from uploaded statements still waiting for you: link each one to an invoice or skip it.",
+    "number": "The number of the issued invoice that this money pays. Leading zeros may be omitted.",
+    "remittance": "The text the payer wrote on the transfer. An invoice number found in it is used to suggest which invoice to link.",
+    "statements": "The bank files you have uploaded and how many lines each contained, so you can see what has already been imported.",
+    "title": "Upload a bank statement (camt.053 or CSV) and mark which invoices have been paid. Fakturist does not connect to your bank by itself."
+  },
+  "catalog": {
+    "city": "The town or city in the contact’s address; it helps tell apart companies with similar names.",
+    "country": "Two-letter country code, for example BG for Bulgaria or IT for Italy. It goes into the buyer’s address on the document.",
+    "customer": "Marks a contact you issue documents to. It is for your own reference.",
+    "default": "This series is preselected for a new document. You can choose another one.",
+    "editItem": "Change a product or service in your list. The change applies to future documents, not to those already issued.",
+    "editParty": "Change the details of a customer or supplier. Documents already issued keep the old details.",
+    "eikOptional": "The Bulgarian company registration number (EIK); its validity is checked. Leave it empty for a private person or a foreign company without one.",
+    "emailOptional": "The contact’s email address. It is filled in for the buyer when you pick this contact in a new document.",
+    "items": "The goods and services you sell, with unit, price and VAT. Save them once and add them to documents without retyping.",
+    "kind": "Customer or supplier. It is for your reference; both kinds can be picked as the buyer in a new document.",
+    "name": "The full name of the company, person, product or service. This is how it is filled into documents.",
+    "netPrice": "The price per unit before tax; VAT is added on the document. You may use a decimal comma or point, with up to 6 decimals.",
+    "newSeries": "A separate run of numbers, for example for another site. Its range must not overlap another series; a second series depends on your plan.",
+    "parties": "Your customers and suppliers with addresses and tax numbers. Pick them in a new document instead of typing the details again.",
+    "pickParty": "A customer or supplier from your list. Choosing one fills in the buyer details, which you can still adjust for this document.",
+    "rangeEnd": "The last number the series can give out. It cannot be lower than a number already issued.",
+    "rangeStart": "The first number of the series (up to 10 digits). It can no longer be changed once a document has been issued from it.",
+    "saveBuyer": "Adds the buyer to your contacts after issuing, if not there yet, so you can pick them next time.",
+    "search": "Finds a contact by name, company number (EIK) or VAT number, and an item by name. Part of the name is enough.",
+    "sellerItemId": "Your internal code for the product or service. It is kept with the item; documents issued from the form do not currently carry it over.",
+    "series": "The number runs that give documents their ten-digit numbers with no gaps. Set the ranges and choose the main one here.",
+    "seriesName": "A name that helps you recognise the series when choosing it, for example by site. It is for your convenience.",
+    "supplier": "Marks a contact you buy from. It is for your own reference.",
+    "vat": "The contact’s VAT registration number; a dash means none has been entered.",
+    "vatOptional": "The VAT number with its country prefix, for example BG followed by digits. Leave empty if the contact is not VAT registered."
+  },
+  "doc": {
+    "addItem": "Pick a saved product or service to fill a line with its name, unit, price and VAT; check the quantity yourself.",
+    "advanceNumber": "Used to take an advance already paid and invoiced off the final amount, so it is not charged twice. Leave empty if there was no advance.",
+    "bic": "Your bank’s international code, mainly needed for transfers from abroad. It is taken from your company details and is included if a payment method is chosen.",
+    "buyer": "The company or person you are issuing the document to; these details are printed on it.",
+    "buyerEik": "The buyer’s company registration number (EIK). If that company uses Fakturist, this number delivers the document to its inbox.",
+    "buyerEmail": "Where emails to the buyer should go. If empty, payment reminders cannot be sent to this buyer.",
+    "buyerName": "The registered company name or the person’s name exactly as it should appear on the document. Required.",
+    "buyerReference": "A code or name the customer asks for, to route the invoice inside their organisation. For Peppol, this or an order number is required.",
+    "buyerVat": "The buyer’s VAT number with the country prefix. Leave empty if they are not VAT registered.",
+    "category": "The VAT treatment: S – taxable at 20% or 9%; Z – zero-rated; E – exempt; AE – reverse charge; K – supply to another EU state; G – export or a service for a customer outside the EU; O – outside the scope of VAT.",
+    "city": "The town or city in the buyer’s address; a required part of the document.",
+    "country": "Two-letter code of the buyer’s country, for example BG, DE or IT. If left empty, BG is assumed.",
+    "currency": "The money the prices and totals are in, as a three-letter code such as EUR or USD. Empty means euro; other currencies also need a rate.",
+    "discount": "Percentage taken off the price on this line, from 0 to 100. Empty means no discount.",
+    "dueDate": "The last day to pay; it determines when an invoice counts as overdue. A new document without it needs payment terms if there is an amount to pay.",
+    "exemption": "Explains why a line carries no VAT. Fill it in when a line has any category other than S.",
+    "exemptionCategory": "Which lines the basis applies to: choose the same category as the line without VAT, for example E for an exempt supply.",
+    "exemptionCode": "A coded form of the basis from the European list, so the recipient’s software can read it. Fill it in only if you know the code.",
+    "exemptionReason": "The legal basis written on the document. An invoice with a line without VAT cannot be issued without it.",
+    "iban": "The account you expect the money in; your company’s account is filled in by default. Required for a bank transfer.",
+    "issueDate": "The date the document is issued on; it determines the month it is counted in.",
+    "lineName": "What you are selling on this line, in words your customer will understand. A line with no name is left out.",
+    "lines": "The goods and services on the document, one per line. The net amount, VAT and total due are calculated from them.",
+    "means": "How you expect to be paid: bank transfer, cash or card. If none is chosen, no payment method or account is written on the document.",
+    "note": "Free text for the recipient, for example a thank-you or a detail about the delivery.",
+    "noteReason": "Says why you are correcting the invoice with a credit or debit note, and is written on it. Leave empty for an ordinary invoice.",
+    "orderReference": "The customer’s order number, so they can match the invoice to it. Optional; Peppol needs this or a buyer reference.",
+    "payment": "Tells the recipient how and by when to pay: method, bank account and terms.",
+    "pdfLanguage": "Choose whether the printable file is in Bulgarian only, or in Bulgarian with English beside it for foreign customers.",
+    "postalCode": "The postcode in the buyer’s address. Optional.",
+    "preceding": "Links a credit or debit note to the invoice it changes; on a final invoice this is also where an advance is deducted. Leave empty otherwise.",
+    "precedingDate": "When the corrected invoice was issued. For an invoice made in Fakturist it is found by its number; for one from other software, enter it.",
+    "precedingNumber": "The number of the invoice that the note increases, reduces or reverses. It lets the customer and the accountant connect the two.",
+    "price": "The price of one unit before tax; it is multiplied by the quantity. VAT is calculated on top.",
+    "quantity": "How many of the chosen unit you are selling; fractions are allowed. It is needed to calculate the line total.",
+    "rate": "How many units of the currency equal 1 euro, for example for dollars. A non-euro document cannot be issued without it; for Bulgarian leva it is fixed at 1.95583.",
+    "references": "Numbers and notes that help the customer recognise and book the document.",
+    "series": "Which number run the document takes its number from; the next free one is in brackets. The number is assigned at the moment of issue.",
+    "street": "The buyer’s registered street address, or the person’s address. A required part of the document.",
+    "taxPointDate": "The day the supply or payment makes VAT due; it may differ from the issue date. If left empty, the issue date is used.",
+    "terms": "The agreement in words, for example “within 14 days by bank transfer”. It can stand in for a due date when there is no fixed one.",
+    "title": "Create an invoice, credit or debit note, advance invoice or pro forma here. Check the details: an issued document cannot be edited.",
+    "type": "Invoice for a sale, credit note (reduces), debit note (increases), advance invoice for money paid ahead, or pro forma – a request with no tax effect.",
+    "unit": "What the quantity is counted in, as an international code: C62 – piece, HUR – hour, DAY – day, MON – month, KGM – kilogram, MTR – metre.",
+    "vatRate": "The VAT percentage for the line. For category S it is above zero, usually 20 or 9; for the other categories it is 0.",
+    "delivery": {
+      "date": "When the goods were delivered. Written into the e-invoice for an intra-EU supply.",
+      "countryCode": "Two-letter code of the country the goods go to. Empty means the recipient country.",
+      "street": "Delivery street, if different from the recipient address. Leave empty if it is the same.",
+      "city": "Delivery city, if the goods go elsewhere. Empty means the recipient city.",
+      "postalCode": "Postal code of the delivery place. Empty means the recipient postal code."
+    }
+  },
+  "export": {
+    "close": "Removes your access: you are signed out everywhere and your name and email are erased. The companies’ documents stay with them.",
+    "closeConfirm": "Ticking this confirms you understand the consequences. The account is not closed without it.",
+    "link": "Downloads an archive of the company: issued documents as PDF and XML, a spreadsheet register, contacts, items and series. It is your own copy.",
+    "myData": "Download a file with the personal data held about you: profile, company memberships, sessions and actions. This is your right under the GDPR."
+  },
+  "inbox": {
+    "decided": "Who in your company accepted or rejected the document, with the reason if one was given.",
+    "deliveredAt": "When the document arrived in your inbox. The time is in UTC (universal time), not Bulgarian time.",
+    "from": "The company that issued the document to you. If Fakturist has not verified it, check the details and bank account before paying.",
+    "reason": "A short explanation of why you do not accept the document. It is saved with the rejection for later reference.",
+    "state": "Where the record stands: whether a received document is accepted or rejected, or whether a mandate is awaiting approval, active or withdrawn.",
+    "title": "Documents that other Fakturist companies issue to your company number arrive here. Open, download, accept or reject them."
+  },
+  "incoming": {
+    "amount": "The amount the supplier asks to be paid, as stated in their file.",
+    "changeStatus": "Mark whether a received invoice is still open, paid or rejected. Rejected ones are left out of the purchase ledger.",
+    "check": "The result of the automatic check of the received file: errors and warnings, so you can ask the supplier to correct them.",
+    "date": "The issue date the supplier put on the document.",
+    "due": "The payment deadline set by the supplier; a dash means none was given.",
+    "format": "The type of electronic file the invoice arrived in (UBL or CII), and its file name.",
+    "number": "The number the supplier gave their document. Select it to open the details.",
+    "paidOn": "When you paid this invoice. It is saved only with the status “paid” and cannot be in the future.",
+    "status": "Where a received invoice stands: received, paid, accepted or rejected. It helps you see what is still to be settled.",
+    "supplier": "The company that billed you, with its identification numbers as read from the document.",
+    "title": "A register of invoices you receive: those from the inbox appear automatically, and e-invoices from other software are uploaded as XML files.",
+    "vat": "The total VAT on the received invoice, as stated by the supplier."
+  },
+  "journal": {
+    "field": "The code and name of the column in the VAT ledger where the amounts are added up.",
+    "manualTitle": "Documents left out of the file because their place cannot be determined reliably. Each shows why; your accountant enters them.",
+    "notesTitle": "Explains the rules used to build the file and what to check before you submit it.",
+    "period": "Which month to cover. You cannot pick a future month.",
+    "purchases": {
+      "title": "The month’s received invoices sorted into VAT fields, with the file POKUPKI.TXT. The right to reclaim VAT is chosen on each invoice."
+    },
+    "sum": "The total in euro for this field from all documents included in the file for the chosen month.",
+    "title": "Monthly VAT purchase and sales ledgers as files for your accountant. The feature is under review and being checked with the tools of the revenue agency (NRA)."
+  },
+  "org": {
+    "buyer": "The customer the document was issued to.",
+    "date": "The date the document was issued.",
+    "documents": "All invoices and notes your company has issued. Search, filter and open one to download it or record a payment.",
+    "filter": {
+      "from": "Shows documents issued on or after this date. Leave empty for no start limit.",
+      "payment": "Shows only unpaid (including partly paid), overdue or paid documents.",
+      "q": "Finds a document by its number, the buyer’s name or the start of their company number (EIK).",
+      "status": "Shows only issued documents or only annulled ones.",
+      "to": "Shows documents issued up to and including this date. Leave empty for no end limit."
+    },
+    "number": "The document’s ten-digit number, used to find it and to quote when paying.",
+    "summary": {
+      "stamp": "A shortened code computed from the document’s contents and linked to the previous one, showing whether anything was altered. It is not your company seal."
+    },
+    "total": "The document’s final amount including VAT, after discounts and any advance, in its own currency.",
+    "type": "What kind of document it is: invoice, credit or debit note, advance invoice and so on.",
+    "first": {
+      "title": "Three steps to get started while the company has no issued documents yet."
+    }
+  },
+  "peppol": {
+    "address": "The address others use to send you e-invoices over the Peppol network; it is built from your company’s VAT number.",
+    "document": "The number and buyer of the document sent over the Peppol network.",
+    "eScheme": "A code saying what kind of electronic address follows; for a Bulgarian company with a VAT number it is 9926. Needed only for Peppol sending.",
+    "eValue": "The recipient’s address on the e-invoicing network. Without it the document cannot be sent over Peppol.",
+    "receiveTitle": "Registers your company to receive e-invoices from the Peppol network directly here. Available once Peppol is switched on for your company.",
+    "receiver": "The customer’s Peppol electronic address the document was sent to.",
+    "sendOnIssue": "When ticked, the document is also sent to the customer over the Peppol network as it is issued. Their electronic address is needed.",
+    "sentAt": "When the network confirmed delivery; a dash means there is no confirmation yet.",
+    "sentTitle": "The documents you have sent over the Peppol network and how far each one has got.",
+    "status": "How far the company’s registration or a document’s sending has got; if something fails, the reason is shown.",
+    "title": "A European network that delivers e-invoices straight into the recipient’s software. Manage the connection here once Peppol is switched on for your company."
+  },
+  "proforma": {
+    "createdBy": "Which team member prepared this pro forma.",
+    "invoice": "The tax invoice issued from this pro forma; select the number to open it.",
+    "number": "The pro forma’s own number, separate from invoice numbering.",
+    "sendTitle": "Emails the customer the pro forma as a PDF so they know how much to pay.",
+    "sendTo": "The address the pro forma goes to; the buyer’s email is filled in if there is one.",
+    "sentAt": "The date the pro forma was emailed from Fakturist.",
+    "status": "Whether the pro forma is still open, has already been invoiced, or has been cancelled.",
+    "title": "Payment requests with no tax effect. Send them to a customer and turn them into invoices once they pay or receive the goods.",
+    "validUntil": "The date by which you expect the customer to pay the pro forma."
+  },
+  "recurring": {
+    "dueDays": "How many days after issue each new invoice falls due. Empty means no due date; the source invoice then needs payment terms.",
+    "end": "How long the repetition should run, for example until the contract ends. Without a date, invoices keep being issued until you stop it.",
+    "frequency": "How often a new invoice is issued: every month, quarter or year.",
+    "issued": "The invoices this repetition has created so far, with their period and payment state.",
+    "issuedCount": "The number of invoices created by this repetition.",
+    "line": "The name of this line on every new invoice; the quantity is shown beside it.",
+    "lines": "What the lines on new invoices will say. Here you change only the wording, to describe the service for each period.",
+    "name": "An internal name to recognise this repetition in the list, for example the customer and service.",
+    "newTitle": "Set up new invoices to be issued automatically from an existing one – how often, from when and until when.",
+    "next": "The day Fakturist will issue the next invoice of this repetition.",
+    "remindersTitle": "Emails to customers whose invoices are unpaid after the deadline, so you need not chase them. The feature depends on your plan.",
+    "remindersToggle": "Turns overdue-invoice emails on or off for the whole company. They go to the email recorded on the document.",
+    "sendTo": "So the customer receives each new invoice without you sending it. If left empty, no email is sent.",
+    "status": "Whether the repetition is active, temporarily paused, or finished.",
+    "title": "Invoices Fakturist issues automatically at regular intervals, such as rent or a subscription. Track, pause and resume them here."
+  },
+  "saft": {
+    "manualTitle": "Documents not in the files because their tax code cannot be determined reliably. Your accountant enters them by hand.",
+    "notesTitle": "Explains how the files are built, so your accountant can check them before using them.",
+    "period": "The month whose sales the data should cover. A future month cannot be selected.",
+    "receivable": "The account in your chart of accounts for money owed by customers, for example 411. It is written into the files for the accountant.",
+    "related": "Customers connected to your company, for example through shared owners. SAF-T flags them separately; leave empty if there are none.",
+    "revenue": "The account in your chart of accounts for sales revenue, for example 703. It is written into the files for the accountant.",
+    "settingsTitle": "Settings that go into the SAF-T data for every month. Your accountant chooses them.",
+    "title": "The month’s sales as files in the SAF-T format for your accounting software. Under review; Fakturist submits nothing to the revenue agency (NRA) for you."
+  },
+  "api": {
+    "createdTitle": "The new key is visible only now: copy it into the program you are connecting. We keep only a fingerprint of it and cannot show it again.",
+    "docsTitle": "Sample requests and rules for the developer connecting your program to Fakturist: address, errors and limits on the number of requests.",
+    "key": "The beginning of the key, so that you can recognise it. The full key is not stored and cannot be viewed again.",
+    "lastUsed": "When a program last connected with this key; a dash means never. This shows you which keys you no longer need.",
+    "name": "How you tell keys apart: write which program will use this one (up to 80 characters). The list shows under the name who created it and when.",
+    "new": "Creates a key that lets your program (website, stock system, CRM) work with Fakturist. Needs the Business plan or higher; up to 10 active keys per company.",
+    "scope": {
+      "issue": "Lets the program issue new documents on behalf of the company. Grant it only if the program really needs to issue.",
+      "read": "Lets the program read documents and numbering series and download PDF and XML, without creating anything."
+    },
+    "scopes": "What the program may do with this key. Choose at least one; the key acts with the rights of the person who created it.",
+    "title": "Here you connect your own programs to Fakturist using keys (an API is a link between programs). The owner and the administrator have access."
+  },
+  "client": {
+    "documentRef": "The number and date of the written authorisation from the client. They appear on the documents the firm issues on its behalf.",
+    "ownerEmail": "Optional: an invitation (valid 7 days) is sent to this address for the owner to take over the company profile. You can also invite them later.",
+    "processorDeclaration": "A tick by which the accounting firm confirms the client’s written permission and its duties for personal data (GDPR). Without it the company cannot be added or taken over.",
+    "title": "Here an accounting firm adds a company it will issue documents for. The firm’s owner or administrator does this; the authorisation then awaits confirmation.",
+    "validFrom": "The date the authorisation takes effect. The firm gets access no earlier than that day, and only after confirmation.",
+    "vatNumber": "The client company's VAT number. Leave empty if it is not VAT registered."
+  },
+  "help": {
+    "title": "The guide to using Fakturist: step-by-step topics, which you can also download as a PDF."
+  },
+  "home": {
+    "clients": "Companies whose documents the accounting firm handles under a written authorisation. You can open those where it has been confirmed.",
+    "mandate": "The written authorisation that lets an accounting firm issue for a company: number and date, and in the client list also whether it is pending, active or revoked.",
+    "own": "Companies you belong to directly, with your role next to each. This includes companies you do not own.",
+    "owner": "Whether the client company already has an owner with an account. If not, the firm that added it can send the owner an invitation.",
+    "title": "The start page with all the companies you can access. Select a company to work with its documents.",
+    "desk": {
+      "search": "Searches your client companies by part of the name or by EIK.",
+      "company": "The company your firm issues for under a written power of attorney. The name opens it once the power of attorney is active.",
+      "verification": "Whether the company has passed the document check. An unverified company cannot issue documents.",
+      "next": "The next step for this company — yours, or waiting on the owner or on Fakturist."
+    }
+  },
+  "legalUpdate": {
+    "title": "A new version of Fakturist’s legal documents. Read and accept it to continue working.",
+    "whatsNew": "A short summary of what changed compared with the previous version. The full text is in the documents below the list."
+  },
+  "mandates": {
+    "firm": "The accounting firm, with its company number, that asks for or has the right to issue documents for your company.",
+    "title": "Here you decide which accounting firms issue on behalf of the company: confirm or revoke the authorisation. Done by the owner or administrator."
+  },
+  "members": {
+    "invite": "Gives another person access to the company through an emailed link valid for 7 days. The owner and administrator can invite, only to a role below their own.",
+    "pending": "Invitations sent but not yet accepted, with role and expiry date. You can cancel one; until then it takes a user seat in your plan.",
+    "person": "The name the member registered with. Your own row is marked.",
+    "role": "An administrator can do everything except plan, company details, ownership and termination; an accountant issues and annuls; an issuer only issues; a viewer only reads.",
+    "title": "People with access to the company. Here the owner and administrator invite new ones, change roles and remove access."
+  },
+  "nav": {
+    "admin": "Management of Fakturist itself. Only the platform’s master account sees this link.",
+    "companies": "Takes you back to the list of companies you can access.",
+    "help": "Opens the guide explaining how to use Fakturist.",
+    "security": "Settings of your personal account: password, two-factor sign-in, downloading your data and closing the account."
+  },
+  "ownership": {
+    "code": "The six-digit code from the authenticator app on your phone. Asked for if two-factor sign-in is on, to confirm the handover.",
+    "email": "The email of the person you hand the company to. They get a link valid for 7 days; after accepting, they are the owner and you are an administrator.",
+    "firm": "The accounting firm you offer the company to. You can choose only among those with an active authorisation for it.",
+    "firmTitle": "Entrusts the company to your accounting firm. If it accepts, you and all members lose access, so download the archive first.",
+    "password": "Your sign-in password. Required so that nobody using your open session can hand over the company.",
+    "pendingTitle": "An invitation or offer still waiting for an answer. Nothing changes until then; you can cancel it, and sending a new one replaces it.",
+    "personTitle": "Transfers ownership to another person by email. Nothing changes until they accept.",
+    "proposals": {
+      "title": "Companies whose owners offer your accounting firm to take them over. The firm’s owner or administrator decides."
+    },
+    "title": "Here you hand the company to another person or to your accounting firm. Available to the owner only."
+  },
+  "payment": {
+    "amount": "How much has been paid on this document, in its currency. The outstanding amount is suggested; more than that is not accepted.",
+    "date": "The day the money was received. It cannot be in the future or earlier than the document date.",
+    "note": "A short note for yourselves, such as “in cash” (up to 200 characters). May be left empty.",
+    "paid": "The total of all payments recorded on the document, both manual ones and those from bank reconciliation.",
+    "remaining": "How much is still owed: the amount due minus what has already been recorded as paid.",
+    "title": "Whether the document is paid, partly paid or unpaid. Payments are recorded on invoices and debit notes, by hand or through bank reconciliation."
+  },
+  "plan": {
+    "amount": "The exact amount, VAT included, that you need to transfer for this order.",
+    "beneficiary": "The company you make the bank transfer to for the subscription.",
+    "card": "You pay on the secure page of the payment provider Revolut; your card details do not pass through us.",
+    "cardTitle": "From here you go to Revolut’s page to pay the order. If it expires (24 hours), place a new order.",
+    "choose": "Choose which plan you want and for how long. Each option shows the price excluding VAT, the VAT and the final total.",
+    "creditLong": "The value of the remaining days of your current paid plan, deducted from the new price, pro rata and excluding VAT.",
+    "current": "The plan the company uses now and until when it is paid or granted. After a paid period ends you return to the starting plan; your documents stay.",
+    "date": "When the order was paid or, if not yet paid, when it was placed.",
+    "history": "Your plan orders with amounts, status and invoices. Select a reference to open the order.",
+    "invoice": "The invoice for the subscription. It appears after payment and is also in the company’s inbox; until then there is none.",
+    "listPrice": "The full price for the chosen period, before deducting the unused part of your current plan.",
+    "method": "How you will pay the order: by card or bank transfer. Only the methods currently switched on are shown.",
+    "net": "The price of the order before VAT is added, after any credit.",
+    "orderTitle": "A single plan order: what you chose, what it costs, how far it has got and how to pay it.",
+    "planLabel": "The plan ordered and the period it is paid for.",
+    "reference": "The order code. When paying by bank transfer, enter it exactly as the payment reference so we can match the money to the order.",
+    "status": "Where the order stands: awaiting payment, paid, failed, refunded or cancelled.",
+    "title": "Here you see and order the company’s subscription and past payments. Available to the owner only.",
+    "total": "The final amount you pay, VAT included.",
+    "transfer": "You get a pro forma with the IBAN and reference. The plan starts once the transfer arrives and we confirm it (within 1 working day).",
+    "transferTitle": "The details for transferring the money for this order. You can also download the pro forma here.",
+    "vat": "Value added tax on the subscription price.",
+    "interval": {
+      "MONTH": "You pay for one month in advance. The subscription does not renew by itself; place a new order for the next period.",
+      "YEAR": "You pay for one year in advance with a single order. The subscription does not renew by itself."
+    },
+    "meter": {
+      "documents": "Documents the company issued since the start of the month. The limit is soft: above it a document is still issued.",
+      "users": "Company members together with open invitations, which also take a seat.",
+      "clients": "Client companies with an active or pending power of attorney."
+    },
+    "gainTitle": "Features available today that the other plan has and yours does not."
+  },
+  "security": {
+    "current": "The password you sign in with now. Required so that nobody using your open session can change it or close the account.",
+    "next": "The password you will sign in with from now on: at least 12 characters, not a common one and without your name or email.",
+    "password": "Change your password here. Afterwards, other devices signed in to your account are signed out.",
+    "title": "Protection of your personal account: password, two-factor sign-in and your data. It does not affect other people in the company.",
+    "twoFactor": "Besides the password, sign-in also asks for a code from a phone app, so a stolen password alone is not enough."
+  },
+  "settings": {
+    "fields": {
+      "accent": "The colour of the number, band and line above the amount due in the PDF. A colour too light to read on white is rejected.",
+      "font": "The lettering used in the PDF document, so it can match your company’s style.",
+      "logoPosition": "Which side of the top of the PDF document your logo sits on.",
+      "template": "How the top part and lines are arranged in the PDF copy for your customer. Data and amounts do not change."
+    },
+    "logo": "Your company’s mark, printed on PDF documents so that customers recognise them.",
+    "look": "Adjusts the look of the PDF copy. Save, then open the sample to check the result.",
+    "pdfTitle": "How the PDF document you send to customers looks. The owner or administrator can change it.",
+    "profile": {
+      "addressCity": "The town or city in the company’s address. It appears on new documents and cannot be left empty.",
+      "addressStreet": "Street and number of the company’s address, as it should appear on new documents. Required.",
+      "bankName": "The bank’s name, kept in the profile for reference. May be empty; it is not currently printed on documents, which carry the IBAN and BIC.",
+      "bic": "The bank’s identification code for payments (8 or 11 characters). Filled in automatically on new documents; may be empty.",
+      "eik": "The company’s unified identification code (EIK) from the register. Shown for reference only.",
+      "email": "The company’s contact address, recorded in the issuer details of the electronic invoice. May be left empty.",
+      "iban": "The Bulgarian account you want to be paid into. Filled in automatically on new documents; may be left empty.",
+      "legalName": "The company’s full name used on new documents. Once verification documents have been submitted, only Fakturist can change it.",
+      "phone": "A contact number for the company, kept in the profile. May be empty; it is not currently included in issued documents.",
+      "postalCode": "The four-digit postcode of the company’s address. Required.",
+      "title": "The official details under which the company appears as issuer. Only the owner can change them; documents already issued stay as they are.",
+      "vatNumber": "The VAT number: “BG” plus the company number, or empty if not VAT registered. If you are on the Peppol network, disconnect before changing it."
+    },
+    "title": "Company details (changed by the owner) and the look of PDF documents (owner or administrator).",
+    "templates": {
+      "classic": {
+        "name": "Choose this if you want the invoice to look like the familiar paper one."
+      },
+      "band": {
+        "name": "Choose this if you want your company colour and logo to stand out at the top."
+      },
+      "compact": {
+        "name": "Choose this for documents with many lines, so they take fewer pages."
+      }
+    },
+    "positions": {
+      "left": "The logo is placed on the left at the top of the PDF document.",
+      "right": "The logo is placed on the right at the top of the PDF document."
+    }
+  },
+  "termination": {
+    "blockedTitle": "This company no longer issues or edits anything. Until its data is deleted you can only view and download it.",
+    "cancelTitle": "The owner can bring the company back while the 30-day period is still running. API keys stay revoked.",
+    "confirm": "A tick confirming you understand that after 30 days the company’s data is deleted and cannot be recovered.",
+    "password": "The password you sign in with. It confirms that it is really you terminating the company or undoing the termination.",
+    "title": "Stops the use of Fakturist for this company. Only the owner can do it; there are 30 days to download the archive or undo it.",
+    "effects": "What closing does: what stops at once, what is deleted and what stays.",
+    "danger": "Closing the company in Fakturist. After the download period its data is deleted."
+  },
+  "verification": {
+    "applicant": "Say whether you are the company’s representative or they have authorised you. This determines which template gets signed.",
+    "applicantProxy": "Choose this if you are not the registered representative; then attach a power of attorney signed by the representative.",
+    "applicantRepresentative": "Choose this if you are registered as representing the company; then attach a declaration.",
+    "declaration": "A required tick: you confirm that what you submit is true and that you are entitled to submit it.",
+    "files": "The signed document: 1 to 3 PDF, JPG or PNG files, up to 10 MB each and 11 MB in total. No identity cards.",
+    "firmTitle": "Here the accounting firm submits the client’s authorisation. Once approved, the firm can issue documents on the client’s behalf.",
+    "formTitle": "The form for sending the signed document to be checked by a person, within 1 working day.",
+    "history": "Earlier submissions with date, decision, the reviewer’s note and file names.",
+    "howTitle": "The three steps and templates for the document proving you are entitled to act for the company.",
+    "representative": "The name of the person who represents the company, as in the register. If representatives can only act jointly, list them all.",
+    "signing": "Choose how you signed: with an electronic signature or by hand. We check the file accordingly.",
+    "signingQes": "Qualified electronic signature (QES): upload the signed PDF and the check is quickest.",
+    "signingScan": "Print, sign by pen and upload a scan or clear photo showing the signature and the verification code.",
+    "stateTitle": "How far the company check has got. A new company can issue documents only after it has been verified.",
+    "title": "We check that the company was registered by itself or with its consent. Until then a new company cannot issue documents or order a plan."
+  },
+  "view": {
+    "issuedBy": "The name of the person whose account issued the document.",
+    "net": "The value excluding VAT on which the tax is charged, after discounts.",
+    "payable": "The amount the buyer has to pay on the document, VAT included and after any prepayments.",
+    "vat": "The total value added tax on the document, calculated from its lines.",
+    "vatEur": "The tax converted into euro at the document’s exchange rate. Shown when the document is in another currency.",
+    "viaFirm": "Shows that an accounting firm issued the document: which firm it is and under which authorisation.",
+    "number": "The series number of the document, or the number on a received one. Used for search, reference and payment."
+  },
+  "orgNav": {
+    "overview": "The company start page: issued, unpaid and overdue at a glance, plus the list of its documents."
+  }
+}

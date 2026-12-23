@@ -16,6 +16,7 @@ export interface NewsEntry {
 
 /** Най-новите отгоре; в един ден — по важност. */
 export const NEWS: readonly NewsEntry[] = [
+  { id: '2026-12-23-versiya-4-0', date: '2026-12-23' },
   { id: '2026-12-16-versiya-3-1', date: '2026-12-16' },
   { id: '2026-11-28-versiya-3-0', date: '2026-11-28' },
   { id: '2026-11-28-versiya-2-3', date: '2026-11-28' },

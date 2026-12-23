@@ -1,29 +1,127 @@
-/* Мастър панелът като „частна банка“: хранилището с номинала, регистри вместо плочки. */
+/* Мастър панелът: първо „Чака Вас“, после номиналът, регистрите — прибрани. */
+
+/* Чакащата работа — регистър с голям сериен брой; закъснялото е с червен ръб и с думи. */
+.q-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--accent);
+  background: var(--sheet);
+}
+.q-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 1rem;
+  border-bottom: 1px solid var(--rule);
+  border-left: 4px solid var(--tq);
+}
+.q-row.q-late {
+  border-left-color: var(--bad);
+}
+.q-count {
+  font: 700 2.4rem/1 var(--font-serial);
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-align: end;
+}
+.q-late .q-count {
+  color: var(--bad);
+}
+.q-body .ht {
+  margin: 0;
+}
+.q-body h3 {
+  font-size: 1.15rem;
+}
+.q-note,
+.q-meta {
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+.q-note {
+  max-width: 68ch;
+  margin: 0.2rem 0 0;
+}
+.q-items {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+}
+.q-items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-height: 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+  .q-row {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: 0 0.75rem;
+    padding: 0.8rem;
+  }
+  .q-count {
+    font-size: 1.8rem;
+  }
+}
 
 .vault {
   padding-bottom: 0;
 }
-
 .vault .sum-in {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: end;
+  gap: 0.75rem 1.5rem;
+  margin: 0;
   padding-bottom: 0.9rem;
 }
-
+.vault dd {
+  margin: 0;
+}
+.vault .lab {
+  font-size: 0.92rem;
+}
 .vault .ribbon:last-child {
   width: calc(100% + 2.5rem);
   margin: 0 -1.25rem;
 }
-
 .vault .fig {
   font-size: 2.2rem;
 }
+.recent td {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 40rem) {
+  .recent tr {
+    display: grid;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .recent td {
+    padding-block: 0.1rem;
+    border: 0;
+  }
+}
 
-/* Разделите на таблото: регистър с тънки линии, броят — като сериен номер. */
+/* Всички регистри: затворени, докато не потрябват. */
+.registry {
+  margin-top: 2rem;
+}
+.registry > summary {
+  min-height: 2.75rem;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
 .tiles {
   gap: 0 2.5rem;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   border-top: 1.5px solid var(--accent);
 }
-
 .tiles a {
   align-items: baseline;
   padding: 0.65rem 0.15rem;
@@ -32,17 +130,70 @@
   border-bottom: 1px solid var(--rule);
   border-radius: 0;
 }
-
 .tiles a:hover {
   background: color-mix(in srgb, var(--paper-2) 55%, transparent);
 }
-
 .tiles a .mono {
   font-family: var(--font-serial);
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: 0.07em;
   color: var(--accent);
+}
+
+/* Менюто: групите се разтварят; „?“ е на реда на връзката и се показва при посочване. */
+.admin-nav li {
+  display: flex;
+  align-items: center;
+}
+.admin-nav li[hidden] {
+  display: none;
+}
+.admin-nav li > a {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.an-find {
+  display: block;
+  margin: 0.25rem 0 0.5rem;
+}
+.an-find[hidden] {
+  display: none;
+}
+.an-find input {
+  width: 100%;
+  min-width: 0;
+}
+.an-none {
+  margin: 0 0.5rem;
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+.an-fold > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  color: var(--ink-2);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-nav .an-fold > summary {
+  display: flex;
+}
+.an-fold > summary::before {
+  content: '+';
+  width: 1.2rem;
+  font-family: var(--font-mono);
+}
+.an-fold[open] > summary::before {
+  content: '−';
+}
+.an-fold > summary span {
+  margin-inline-start: auto;
+  font-weight: 400;
 }
 
 main > section > h2 {
@@ -54,5 +205,13 @@ main > section > h2 {
   .micro {
     color: var(--accent);
     opacity: 0.8;
+  }
+}
+
+/* Менюто заема 40 реда. Последният е еластичен: излишната му височина отива там и редовете със
+   съдържание остават точно колкото него (иначе обвивка със свой scroll става висока нула). */
+@media (min-width: 60rem) {
+  main.wrap:has(> .admin-nav) {
+    grid-template-rows: repeat(39, auto) 1fr;
   }
 }

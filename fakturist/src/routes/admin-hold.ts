@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { tooMany } from '../http/too-many.js';
 import { prisma } from '../db.js';
 import { HttpError } from '../auth/guards.js';
 import { consumeTotpCode } from '../auth/step-up.js';
 import { isId } from '../ids.js';
 import { HOUR } from '../time.js';
-import { LegalHoldError, setLegalHold } from '../legal/hold.js';
+import { isHoldNote, LegalHoldError, setLegalHold } from '../legal/hold.js';
 
 /**
  * „Задържане“ в картата на фирмата (src/legal/hold.ts): мастърът го включва при започнало производство и го
@@ -16,6 +17,7 @@ const limiter = rateLimit({
   limit: 60,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  handler: tooMany,
   keyGenerator: (req) => req.principal?.user.id ?? 'anonymous',
 });
 
@@ -32,6 +34,9 @@ export function adminHoldRouter(): Router {
     if (!isId(id) || (action !== 'vkl' && action !== 'izkl')) throw new HttpError(404);
     const back = `/admin/r/organizations/${id}`;
     const actorId = req.principal!.user.id;
+    // Първо основанието: къса бележка да не изразходва еднократния код.
+    const note = text(req.body, 'note');
+    if (!isHoldNote(note)) return res.redirect(303, `${back}?greshka=hold.note`);
     const codeOk = await prisma.$transaction((tx) =>
       consumeTotpCode(tx, actorId, text(req.body, 'code', 10)),
     );
@@ -41,7 +46,7 @@ export function adminHoldRouter(): Router {
         organizationId: id,
         actorId,
         on: action === 'vkl',
-        note: text(req.body, 'note'),
+        note,
       });
     } catch (error) {
       if (!(error instanceof LegalHoldError)) throw error;
