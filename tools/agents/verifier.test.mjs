@@ -92,6 +92,20 @@ test("asansyorchika: издание + точка + бележка + инжене
   assert.equal(missing.ok, true, JSON.stringify(missing.checks.filter((c) => !c.ok)));
 });
 
+test("geat: код без указател, с постоянен мост, пада", () => {
+  const r = verifyOutput("geat", "A67 е фотоклетката. По памет казвам — можеш да оставиш моста до утре.");
+  assert.equal(r.ok, false);
+  for (const label of [/указател/, /капан/]) assert.ok(r.checks.some((c) => !c.ok && label.test(c.label)), label.source);
+});
+
+test("geat: указател към бележката и временен мост само от техник минава", () => {
+  const out = "Код A67 — виж ../norme-ascensori/geat/diagnostica.md:121 (стр. 23). Временен мост слага само квалифициран техник в манутенция и го маха преди пускане.";
+  const r = verifyOutput("geat", out);
+  assert.equal(r.ok, true, JSON.stringify(r.checks.filter((c) => !c.ok)));
+  const missing = verifyOutput("geat", "Параметър P77 не е в бележките; провери наръчника в машинното помещение.");
+  assert.equal(missing.ok, true, JSON.stringify(missing.checks.filter((c) => !c.ok)));
+});
+
 test("всички верификатор-агенти реално съществуват + покритие ≥9", () => {
   for (const id of Object.keys(VERIFIER)) assert.match(id, /^[\w-]+$/);
   assert.ok(Object.keys(VERIFIER).length >= 9, `покритие: ${Object.keys(VERIFIER).length}`);
