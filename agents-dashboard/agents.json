@@ -17534,7 +17534,7 @@
           "Метод сензор ≠ съдия + adversarial verify (.claude/agents/_evals/reliability.md)",
           "Границата: Кодаджията (пасивен ревю), Изпитателят (функционални тестове), Правния (закон)"
         ],
-        "lessons": 309
+        "lessons": 311
       },
       "evolution": [
         {
@@ -17680,9 +17680,20 @@
           "date": "2026-12-17",
           "event": "v40.4 — учене",
           "detail": "Научи: V8 рендира err.stack лениво при първия достъп, затова err.name, сменено преди това, вли… (+8 още)"
+        },
+        {
+          "version": "40.6.0",
+          "date": "2026-12-23",
+          "event": "v40.6 — учене",
+          "detail": "Научи: worker_threads resourceLimits.maxOldGenerationSizeMb ограничава само V8 old-gen heap, Н… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „worker_threads resourceLimits.maxOldGenerationSizeMb ограничава само V8 old-gen heap, Н…\" (+1 още)"
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
