@@ -3,11 +3,40 @@
     "title": "Page not found",
     "text": "The address does not exist or has changed. Go back to the home page or see the pricing.",
     "home": "To the home page",
-    "pricing": "Pricing"
+    "pricing": "Pricing",
+    "textSignedIn": "The page does not exist or you do not have access to it."
   },
   "serverError": {
     "title": "The request could not be processed",
     "text": "Something went wrong on our side and the page did not load. Try again shortly. If it keeps happening, write to {email}.",
     "home": "To the home page"
-  }
+  },
+  "refused": {
+    "back": "Back to start",
+    "400": {
+      "title": "The request is not filled in correctly",
+      "text": "Something in the submitted data is missing or malformed. Nothing was saved. Go back to the page, check the fields and try again."
+    },
+    "403": {
+      "title": "The page was open for too long",
+      "text": "For security, a form is only valid for the current sign-in. Nothing was saved. Open the page again and repeat."
+    },
+    "409": {
+      "title": "This is no longer possible",
+      "text": "The record has changed in the meantime, for example it is already confirmed, rejected or closed. Nothing was saved. Open it again to see its status."
+    },
+    "413": {
+      "title": "The file or text is too large",
+      "text": "What you sent exceeds the allowed size and was not saved. Reduce the file or the text and try again."
+    },
+    "415": {
+      "title": "This file type is not accepted",
+      "text": "The type of what you sent is not supported and it was not saved. Choose one of the file types listed in the form."
+    },
+    "429": {
+      "title": "Too many attempts in a short time",
+      "text": "For security, this action is paused for a while. Nothing was saved. Wait a little and try again."
+    }
+  },
+  "toApp": "To your companies"
 }

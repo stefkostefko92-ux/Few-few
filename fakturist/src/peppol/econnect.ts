@@ -1,7 +1,7 @@
 import { scrub } from '../admin/integration-checks.js';
 import type { PeppolSettings } from '../admin/integrations.js';
 import { AccessPointError, type AccessPoint, type EnrollInput } from './access-point.js';
-import { AP_BAD_CREDENTIALS, AP_NO_TOKEN, AP_TOO_LARGE } from '../system-text.js';
+import { AP_BAD_CREDENTIALS, AP_NO_RESPONSE, AP_NO_TOKEN, AP_TOO_LARGE } from '../system-text.js';
 
 /** Таванът на изтеглен документ — като на качен файл във „Входящи“. */
 const MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024;
@@ -120,7 +120,8 @@ export class EConnectAccessPoint implements AccessPoint {
       expires_in?: unknown;
     } | null;
     if (!body || typeof body.access_token !== 'string' || !body.access_token) {
-      throw new AccessPointError('invalidResponse', AP_NO_TOKEN);
+      // Страница за поддръжка вместо токен: временна грешка на доставчика, не лош документ.
+      throw new AccessPointError('network', AP_NO_TOKEN);
     }
     const seconds =
       typeof body.expires_in === 'number' && body.expires_in > 0 ? body.expires_in : 3600;
@@ -268,7 +269,13 @@ export class EConnectAccessPoint implements AccessPoint {
     if (body.byteLength > MAX_DOWNLOAD_BYTES) {
       throw new AccessPointError('invalidResponse', AP_TOO_LARGE);
     }
-    return body.toString('utf8');
+    const text = body.toString('utf8');
+    // Страница на прокси или поддръжка с код 200 не е документът: временна грешка, иначе известието би се
+    // отбелязало като обработено и фактурата би се загубила.
+    if (/^\s*<(?:!doctype\s+)?html[\s>]/i.test(text.slice(0, 200).replace(/^\uFEFF/, ''))) {
+      throw new AccessPointError('network', AP_NO_RESPONSE);
+    }
+    return text;
   }
 }
 

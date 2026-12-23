@@ -48,6 +48,12 @@ function addDays(iso: string, days: number): string {
   return new Date(new Date(`${iso}T00:00:00Z`).getTime() + days * DAY).toISOString().slice(0, 10);
 }
 
+/**
+ * Платен абонамент — с приключило плащане (както `currentPaid` в src/billing/orders.ts): регистрацията
+ * създава ACTIVE абонамент и за безплатния план, а той не е продажба.
+ */
+const PAID = { granted: false, payments: { some: { status: 'COMPLETED' } } } as const;
+
 const dayStart = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 export async function weeklyStats(now: Date = new Date()): Promise<WeeklyStats> {
@@ -72,10 +78,10 @@ export async function weeklyStats(now: Date = new Date()): Promise<WeeklyStats> 
   ] = await Promise.all([
     prisma.organization.count({ where: alive }),
     prisma.organization.count({ where: { ...alive, createdAt: moments } }),
-    prisma.subscription.count({ where: { status: 'ACTIVE', granted: false } }),
+    prisma.subscription.count({ where: { status: 'ACTIVE', ...PAID } }),
     prisma.subscription.count({ where: { status: 'ACTIVE', granted: true } }),
     prisma.subscription.count({ where: { status: 'PAST_DUE' } }),
-    prisma.subscription.count({ where: { createdAt: moments } }),
+    prisma.subscription.count({ where: { ...PAID, createdAt: moments } }),
     prisma.payment.aggregate({
       where: { status: 'COMPLETED', paidAt: moments },
       _count: { _all: true },

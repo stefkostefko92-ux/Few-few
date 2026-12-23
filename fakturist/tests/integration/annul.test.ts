@@ -11,6 +11,7 @@ const { register } = await import('../../src/accounts/register.js');
 const { seedPlans } = await import('../../src/billing/seed-plans.js');
 const { createServer } = await import('../../src/server.js');
 const { verifyOrganizationChain } = await import('../../src/ledger/verify-org.js');
+const { composeAnnulledMail } = await import('../../src/mail/annul-mail.js');
 
 /** SPEC 47: анулиране по чл. 116 ЗДДС — само с нов документ, номерът остава зает, веригата е цяла. */
 const PASSWORD = 'дълга-и-трудна-парола-2026';
@@ -221,4 +222,62 @@ test('опашката към НАП: анулирането е събитие �
   assert.ok(breakdown.length > 0);
   assert.match(breakdown[0]!.baseEurCents, /^\d+$/, 'центове като низ — без float');
   assert.deepEqual(events[1]!.breakdown, events[0]!.breakdown);
+});
+
+test('кантората на получателя също научава за анулирането — писмото води до шкафчето на клиента', async () => {
+  const buyer = await prisma.organization.findFirstOrThrow({ where: { eik: '121604974' } });
+  const firm = await register({
+    kind: 'accountant',
+    name: 'Цвета Колева',
+    email: 'firm@example.test',
+    password: PASSWORD,
+    acceptTerms: 'on',
+    legalName: 'Кантора ООД',
+    eik: '175074752',
+    addressStreet: 'ул. „Алабин“ 3',
+    addressCity: 'София',
+    postalCode: '1000',
+  });
+  const mandate = await prisma.clientMandate.create({
+    data: {
+      firmId: firm.organizationId,
+      clientId: buyer.id,
+      status: 'ACTIVE',
+      documentRef: 'Пълномощно № 7',
+      validFrom: new Date('2026-11-01'),
+    },
+  });
+  assert.equal((await issue(owner)).status, 303);
+  const old = await prisma.document.findFirstOrThrow({
+    where: { organizationId: orgId, status: 'ISSUED' },
+    orderBy: { number: 'desc' },
+  });
+  const replaced = await issue(owner, { replaces: old.id, annulReason: 'requisite' });
+  assert.equal(replaced.status, 303, await replaced.text());
+
+  const entry = await prisma.inboxEntry.findFirstOrThrow({ where: { documentId: old.id } });
+  const notice = await prisma.notification.findFirstOrThrow({
+    where: { kind: 'inbox.annulled', toEmail: 'firm@example.test' },
+  });
+  const mail = await composeAnnulledMail(notice.toEmail, notice.payload);
+  assert.match(mail.subject, new RegExp(`Анулиран документ № ${old.number}`));
+  assert.match(mail.text, /Не плащайте по анулирания документ/);
+  const path = `/app/o/${buyer.id}/shkafche/${entry.id}`;
+  assert.ok(mail.text.includes(path), mail.text);
+  const accountant = await http.login('firm@example.test', PASSWORD);
+  assert.equal((await http.get(accountant, path)).status, 200);
+
+  // Прекратено пълномощно — без писмо за следващото анулиране.
+  await prisma.clientMandate.update({ where: { id: mandate.id }, data: { status: 'REVOKED' } });
+  const next = await prisma.document.findFirstOrThrow({
+    where: { organizationId: orgId, status: 'ISSUED' },
+    orderBy: { number: 'desc' },
+  });
+  assert.equal((await issue(owner, { replaces: next.id, annulReason: 'requisite' })).status, 303);
+  assert.equal(
+    await prisma.notification.count({
+      where: { kind: 'inbox.annulled', toEmail: 'firm@example.test' },
+    }),
+    1,
+  );
 });

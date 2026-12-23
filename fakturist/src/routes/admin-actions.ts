@@ -60,7 +60,7 @@ export function adminActionsRouter(): Router {
     const payment = await prisma.payment.findUnique({ where: { id: String(req.params['id']) } });
     if (!payment) throw new HttpError(404);
     const paidAt = paidOn((req.body as Record<string, unknown>)['paidOn']);
-    if (!paidAt) throw new HttpError(400);
+    if (!paidAt) return res.redirect(303, `/admin/r/payments/${payment.id}?proverka=paidOn`);
     if (payment.planCode) {
       if (payment.provider !== 'MANUAL') throw new HttpError(409);
       try {
@@ -106,7 +106,12 @@ export function adminActionsRouter(): Router {
     try {
       outcome = await settleRevolutOrder(payment.providerOrderId);
     } catch (error) {
-      outcome = error instanceof RevolutError ? `revolut-${error.code}` : 'error';
+      outcome =
+        error instanceof RevolutError
+          ? `revolut-${error.code}`
+          : error instanceof BillingError
+            ? `billing-${error.code}`
+            : 'error';
     }
     res.redirect(303, `/admin/r/payments/${payment.id}?proverka=${encodeURIComponent(outcome)}`);
   });
@@ -121,12 +126,19 @@ export function adminActionsRouter(): Router {
           : null;
     if (!decision) throw new HttpError(404);
     const mandateId = String(req.params['id']);
-    await decideMandate({
-      mandateId,
-      actorId: req.principal!.user.id,
-      decision,
-      clientOrgId: null,
-    });
+    try {
+      await decideMandate({
+        mandateId,
+        actorId: req.principal!.user.id,
+        decision,
+        clientOrgId: null,
+      });
+    } catch (error) {
+      // Вече решено (втори клик, оттеглено междувременно) или фирмата е закрита — на картата, с причината.
+      if (!(error instanceof HttpError) || error.status !== 409) throw error;
+      const reason = error.message === 'closed' ? 'closed' : 'mandateDecided';
+      return res.redirect(303, `/admin/r/mandates/${mandateId}?greshka=${reason}`);
+    }
     res.redirect(303, `/admin/r/mandates/${mandateId}`);
   });
 
@@ -136,7 +148,8 @@ export function adminActionsRouter(): Router {
       await confirmOwnerReview({ organizationId: id, actorId: req.principal!.user.id });
     } catch (error) {
       if (!(error instanceof OwnershipError)) throw error;
-      throw new HttpError(error.code === 'notFound' ? 404 : 409);
+      if (error.code === 'notFound') throw new HttpError(404);
+      return res.redirect(303, `/admin/r/organizations/${id}?greshka=${error.code}`);
     }
     res.redirect(303, `/admin/r/organizations/${id}`);
   });
@@ -174,7 +187,6 @@ export function adminActionsRouter(): Router {
     } catch (error) {
       if (!(error instanceof TransferError)) throw error;
       if (error.code === 'notFound') throw new HttpError(404);
-      if (error.code === 'hasOwner') throw new HttpError(409);
       res.redirect(303, `/admin/r/organizations/${id}?greshka=${error.code}`);
     }
   });
@@ -206,7 +218,8 @@ export function adminActionsRouter(): Router {
       await revokeTransferInvite({ inviteId: id, actorId: req.principal!.user.id });
     } catch (error) {
       if (!(error instanceof TransferError)) throw error;
-      throw new HttpError(error.code === 'notFound' ? 404 : 409);
+      if (error.code === 'notFound') throw new HttpError(404);
+      return res.redirect(303, `/admin/r/transfers/${id}?greshka=${error.code}`);
     }
     res.redirect(303, `/admin/r/transfers/${id}`);
   });

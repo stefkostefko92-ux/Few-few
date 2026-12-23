@@ -1,0 +1,135 @@
+<%#
+  Картата на фирмата (и на кантората) по раздели: накратко, проверка, план и плащания, хора, данни,
+  опасна зона, технически данни. Показва се само действие, което сървърът би приел при това състояние.
+-%>
+<%
+  const gone = Boolean(row.deletedAt);
+  const ended = Boolean(row.terminatedAt);
+  const live = !gone && !ended;
+  const q = '?q=' + encodeURIComponent(row.id);
+  const day = (d) => bgDate(new Date(d));
+  const planName = (code) => { const p = grant && grant.allPlans.find((x) => x.code === code); return p ? (lang === 'bg' ? p.nameBg : p.nameEn) : code; };
+  const sections = ['summary', 'verify', 'plan', 'people', 'data', 'danger', 'tech'].filter((s) => !(s === 'data' && !live));
+  const vTone = { APPROVED: ' tag-active', EXEMPT: ' tag-active', REJECTED: ' tag-revoked', SUBMITTED: ' tag-pending', REQUIRED: ' tag-pending' }[row.verificationStatus] || '';
+-%>
+<nav class="jump" aria-label="<%= t('admin.panel.sections') %>">
+<% sections.forEach((s) => { -%>
+  <a href="#s-<%= s %>"><%= t('admin.panel.' + s) %></a>
+<% }) -%>
+</nav>
+
+<section class="card-sec" id="s-summary" aria-labelledby="h-summary">
+  <div class="ht"><h2 id="h-summary"><%= t('admin.panel.summary') %></h2><%- tip('admin.panel.summary') %></div>
+  <dl class="pairs">
+    <dt><%= t('auth.legalName') %><%- tip('auth.legalName') %></dt><dd><%= row.legalName %></dd>
+    <dt><%= t('auth.eik') %><%- tip('auth.eik') %></dt><dd class="mono"><%= row.eik || '—' %></dd>
+    <dt><%= t('admin.panel.state') %><%- tip('admin.panel.state') %></dt>
+    <dd><span class="tag<%= live ? ' tag-active' : ' tag-revoked' %>"><%= gone ? t('admin.panel.deleted') : ended ? t('admin.panel.ended', { date: day(row.purgeAfter) }) : t('admin.panel.live') %></span>
+      <span class="tag<%= vTone %>"><%= t('app.verification.status.' + row.verificationStatus) %></span></dd>
+    <dt><%= t('admin.panel.currentPlan') %><%- tip('admin.panel.currentPlan') %></dt>
+    <dd><% if (grant && grant.current) { %><%= planName(grant.current.planCode) %> · <%= grant.current.forever ? t('admin.grant.forever') : t('admin.grant.until', { date: day(grant.current.end) }) %><% } else { %>—<% } %></dd>
+    <dt><%= t('admin.panel.owner') %><%- tip('admin.panel.owner') %></dt>
+    <dd><% if (owners.length) { %><%= owners.map((o) => o.user.name + ' · ' + o.user.email).join('; ') %><% } else { %><span class="tag tag-pending"><%= t('admin.panel.noOwner') %></span><% } %></dd>
+  </dl>
+  <p><a class="button-secondary" href="/admin/veriga/<%= row.id %>"><%= t('admin.chain') %></a></p>
+</section>
+
+<section class="card-sec" id="s-verify" aria-labelledby="h-verify">
+  <div class="ht"><h2 id="h-verify"><%= t('admin.panel.verify') %></h2><%- tip('admin.panel.verify') %></div>
+<% if (live && row.verificationStatus !== 'REJECTED' && (!row.verifiedAt || row.ownerReviewPendingAt)) { -%>
+  <form method="post" action="/admin/firmi/<%= row.id %>/potvardi" class="stack"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div><button type="submit"><%= row.ownerReviewPendingAt ? t('admin.ownership.confirmOwner') : t('admin.verifyOrg') %></button></div>
+  </form>
+<% } -%>
+<% if (live) { %><%- include('_verification', { org: row, verification, error }) %><% } else { %><p class="muted"><%= t('admin.panel.noActions') %></p><% } %>
+</section>
+
+<section class="card-sec" id="s-plan" aria-labelledby="h-plan">
+  <div class="ht"><h2 id="h-plan"><%= t('admin.panel.plan') %></h2><%- tip('admin.panel.plan') %></div>
+<% if (grant && !gone) { %><%- include('_plan-grant', { grant, orgId: row.id, terminated: ended, error }) %><% } %>
+  <p class="links"><a href="/admin/r/payments<%= q %>"><%= t('admin.panel.allPayments') %></a> <a href="/admin/r/subscriptions<%= q %>"><%= t('admin.panel.allSubscriptions') %></a></p>
+</section>
+
+<section class="card-sec" id="s-people" aria-labelledby="h-people">
+  <div class="ht"><h2 id="h-people"><%= t('admin.panel.people') %></h2><%- tip('admin.panel.people') %></div>
+  <p class="links"><a href="/admin/r/memberships<%= q %>"><%= t('admin.panel.allMembers') %></a> <a href="/admin/r/mandates<%= q %>"><%= t('admin.panel.allMandates') %></a></p>
+<% if (transfer && !transfer.hasOwner && live) { -%>
+  <div class="panel stack narrow-form">
+    <div class="ht"><h3 id="h-transfer"><%= t('admin.transfer.title') %></h3><%- tip('admin.transfer.title') %></div>
+    <p><%= t('admin.transfer.intro') %></p>
+<% if (transfer.openInvite) { -%>
+    <p class="callout"><%= t('admin.transfer.pending', { email: transfer.openInvite.email, date: bgDate(transfer.openInvite.expiresAt) }) %> <a href="/admin/r/transfers/<%= transfer.openInvite.id %>"><%= t('admin.open') %></a></p>
+<% } -%>
+    <form method="post" action="/admin/firmi/<%= row.id %>/prehvarli" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="tf"><label><%= t('admin.transfer.email') %><input type="email" name="email" required maxlength="254" autocomplete="off" spellcheck="false"></label><%- tip('admin.transfer.email') %></div>
+      <div class="tf tf-check"><label class="check"><input type="checkbox" name="representationChecked" required> <%= t('admin.transfer.checked') %></label><%- tip('admin.transfer.checked') %></div>
+      <div><button type="submit"><%= transfer.openInvite ? t('admin.transfer.resend') : t('admin.transfer.button') %></button></div>
+    </form>
+  </div>
+<% } -%>
+</section>
+
+<% if (live) { -%>
+<section class="card-sec" id="s-data" aria-labelledby="h-data">
+  <div class="ht"><h2 id="h-data"><%= t('admin.panel.data') %></h2><%- tip('admin.panel.data') %></div>
+  <%- include('_company-profile', { org: row, error }) %>
+</section>
+<% } -%>
+
+<section class="card-sec danger-zone" id="s-danger" aria-labelledby="h-danger">
+  <div class="ht"><h2 id="h-danger"><%= t('admin.panel.danger') %></h2><%- tip('admin.panel.danger') %></div>
+  <p class="muted"><%= t('admin.panel.dangerLead') %></p>
+<% if (transfer && transfer.hasOwner && row.kind === 'COMPANY' && !gone) { -%>
+  <div class="dz-item">
+    <div class="ht"><h3><%= t('admin.ownership.title') %></h3><%- tip('admin.ownership.title') %></div>
+    <p><%= t('admin.ownership.intro') %></p>
+    <details class="dz"<%- error && ['notUnderstood', 'invalidReason', 'noOwner', 'notCompany'].includes(error) ? ' open' : '' %>>
+      <summary><%= t('admin.ownership.button') %>…</summary>
+      <form method="post" action="/admin/firmi/<%= row.id %>/otnemi" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="tf"><label><%= t('admin.ownership.reason') %><select name="reason" required><% ['disputed', 'mistake', 'other'].forEach((r) => { %><option value="<%= r %>"><%= t('admin.ownership.reasons.' + r) %></option><% }) %></select></label><%- tip('admin.ownership.reason') %></div>
+        <div class="tf tf-check"><label class="check"><input type="checkbox" name="understood" required> <%= t('admin.ownership.understood') %></label><%- tip('admin.ownership.understood') %></div>
+        <div><button type="submit" class="button-danger"><%= t('admin.ownership.button') %></button></div>
+      </form>
+    </details>
+  </div>
+<% } -%>
+<% if (live && grant) { %><%- include('_handover', { orgId: row.id, isCompany: row.kind === 'COMPANY', error }) %><% } %>
+  <%- include('_legal-hold', { org: row, error }) %>
+<% if (!gone) { -%>
+  <div class="dz-item">
+    <div class="ht"><h3><%= t('admin.termination.title') %></h3><%- tip('admin.termination.title') %></div>
+<% if (ended) { -%>
+    <p class="callout"><%= t('admin.termination.state', { date: day(row.purgeAfter) }) %></p>
+    <details class="dz"<%- error === 'code' ? ' open' : '' %>>
+      <summary><%= t('admin.termination.cancel') %>…</summary>
+      <form method="post" action="/admin/firmi/<%= row.id %>/otmeni-prekratyavane" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="tf"><label><%= t('admin.termination.code') %><input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label><%- tip('admin.termination.code') %></div>
+        <div><button type="submit"><%= t('admin.termination.cancel') %></button></div>
+      </form>
+    </details>
+<% } else { -%>
+    <p><%= t('admin.termination.intro') %></p>
+    <details class="dz"<%- error === 'code' ? ' open' : '' %>>
+      <summary><%= t('admin.termination.button') %>…</summary>
+      <form method="post" action="/admin/firmi/<%= row.id %>/prekrati" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="tf tf-check"><label class="check"><input type="checkbox" name="understood" required> <%= t('admin.termination.understood') %></label><%- tip('admin.termination.understood') %></div>
+        <div class="tf"><label><%= t('admin.termination.code') %><input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label><%- tip('admin.termination.code') %></div>
+        <div><button type="submit" class="button-danger"><%= t('admin.termination.button') %></button></div>
+      </form>
+    </details>
+<% } -%>
+  </div>
+<% } -%>
+</section>
+
+<section class="card-sec" id="s-tech" aria-labelledby="h-tech">
+  <div class="ht"><h2 id="h-tech"><%= t('admin.panel.tech') %></h2><%- tip('admin.panel.tech') %></div>
+  <details class="dz dz-quiet">
+    <summary><%= t('admin.panel.showAll', { count: Object.keys(row).length }) %></summary>
+    <%- include('_record-fields') %>
+  </details>
+</section>

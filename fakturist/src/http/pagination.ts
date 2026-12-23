@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 import { ID } from '../ids.js';
+import { hasForbiddenChars } from './body-guard.js';
 
 /**
  * Страниране по ключ (keyset): редът е по поле + id, курсорът е двойката на последния показан ред.
@@ -25,6 +26,7 @@ export function readCursor(value: unknown): Cursor | null {
       typeof parsed[0] === 'string' &&
       typeof parsed[1] === 'string' &&
       parsed[0].length <= 300 &&
+      !hasForbiddenChars(parsed[0]) &&
       ID.test(parsed[1])
     ) {
       return { key: parsed[0], id: parsed[1] };

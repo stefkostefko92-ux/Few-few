@@ -4,12 +4,12 @@ import { prisma } from '../db.js';
 import { audit } from '../audit.js';
 import { annulInTx, type AnnulReason } from './annul.js';
 import { sealHmac } from '../auth/keys.js';
-import { issueSettings, type IssueSettings } from './issue-settings.js';
-import { buildEInvoice, InvoiceInputSchema, type Issue } from '../einvoice/index.js';
+import { ISSUE_TIMEOUT_MS, issueSettings, type IssueSettings } from './issue-settings.js';
+import { buildEInvoice, InvoiceInputSchema } from '../einvoice/index.js';
 import { toCents } from '../einvoice/decimal.js';
 import { entryHash, GENESIS, inputHash, sha256 } from '../ledger/chain.js';
 import { formatNumber } from './numbering.js';
-import { deliverToInbox, type Delivery } from '../inbox/deliver.js';
+import { deliverToInbox } from '../inbox/deliver.js';
 import type { OrgAccess } from '../auth/guards.js';
 import { recheckAccess } from './recheck.js';
 import type { PdfLanguage } from './pdf-labels.js';
@@ -18,18 +18,21 @@ import { partyIdFromAddress } from '../peppol/ids.js';
 import { queueTransmission } from '../peppol/transmissions.js';
 import {
   IssueRejected,
+  type IssueResult,
   normalizePreceding,
   notIssuable,
   noteWithoutReason,
-  precedingDocument,
   PEPPOL_NO_RECEIVER,
   SeriesExhausted,
   sellerOf,
   lockForIssue,
-  withPrecedingDates,
+  mandateRef,
 } from './issue-parts.js';
 import { ID } from '../ids.js';
 import { deductAdvance } from './advance.js';
+import { assertAdvanceLimits, touchedAdvances } from './advance-limit.js';
+import { assertIssuable, rejectFutureDate } from './issue-checks.js';
+import { precedingDocument, withPrecedingDates } from './preceding.js';
 import { nraBreakdown, recordNraEvent } from '../nra/queue.js';
 
 /**
@@ -65,7 +68,8 @@ export interface IssueOptions {
   submission?: { userId: string; token: string };
 }
 
-export { IssueRejected, SeriesExhausted, sellerOf };
+export { IssueRejected, issueSettings, SeriesExhausted, sellerOf };
+export type { IssueResult, IssueSettings };
 
 /**
  * Издава документ в една транзакция:
@@ -74,15 +78,6 @@ export { IssueRejected, SeriesExhausted, sellerOf };
  * 3. строи е-фактурата през ядрото (EN 16931 + ЗДДС); с фатална грешка — rollback;
  * 4. добавя звено във веригата (отпечатък + печат) и записва документа и одита.
  */
-export { issueSettings, type IssueSettings };
-
-export type IssueResult = {
-  id: string;
-  number: string;
-  warnings: Issue[];
-  delivery: Delivery | null;
-};
-
 export async function issueDocument(
   access: OrgAccess,
   actorId: string,
@@ -90,8 +85,11 @@ export async function issueDocument(
   /** Анулиране по чл. 116 ЗДДС: новият документ заменя `documentId` в същата транзакция. */
   options: IssueOptions = {},
 ): Promise<IssueResult> {
+  rejectFutureDate(request.issueDate);
   const settings = await issueSettings();
-  return prisma.$transaction((tx) => issueInTx(tx, access, actorId, request, options, settings));
+  return prisma.$transaction((tx) => issueInTx(tx, access, actorId, request, options, settings), {
+    timeout: ISSUE_TIMEOUT_MS,
+  });
 }
 
 /**
@@ -145,6 +143,8 @@ export async function issueInTx(
   if (!built.ok) throw new IssueRejected(built.issues);
   const wrongType = notIssuable(rest.typeCode) ?? noteWithoutReason(rest);
   if (wrongType) throw new IssueRejected([wrongType]);
+  const checks = assertIssuable(built.input, built.calc);
+  const advances = await touchedAdvances(tx, org.id, built.input, options.replaces?.documentId);
 
   const last = await tx.document.findFirst({
     where: { organizationId: org.id, chainIndex: { not: null } },
@@ -174,6 +174,7 @@ export async function issueInTx(
     tx,
     org.id,
     built.input,
+    toCents(t.taxInclusive),
   );
 
   const document = await tx.document.create({
@@ -208,6 +209,7 @@ export async function issueInTx(
       issuedById: actorId,
       firmId: access.viaFirmId,
       mandateId: access.mandateId,
+      mandateRef: await mandateRef(tx, access.mandateId),
       precedingId: preceding?.id ?? null,
       recurringId: options.recurring?.id ?? null,
       recurringPeriod: options.recurring?.period ?? null,
@@ -272,6 +274,7 @@ export async function issueInTx(
       actorId,
     });
   }
+  await assertAdvanceLimits(tx, org.id, built.input, advances);
   // Шкафчето: получател, регистриран във Фактурист (по ЕИК), получава документа и писмо (опашката).
   const delivery = await deliverToInbox(tx, {
     documentId: document.id,
@@ -284,7 +287,7 @@ export async function issueInTx(
     id: document.id,
     number,
     warnings: [
-      ...built.issues.filter((issue) => issue.severity === 'warning'),
+      ...[...built.issues, ...checks].filter((issue) => issue.severity === 'warning'),
       ...precedingWarnings,
     ],
     delivery,

@@ -1,4 +1,4 @@
-import { Router, type Request, type Response } from 'express';
+import { Router, type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { MINUTE } from '../time.js';
 import { requestRateKey } from '../http/ip.js';
@@ -11,16 +11,10 @@ import { calculate } from '../einvoice/calculate.js';
 import { normalizeLogo } from '../documents/logo.js';
 import { renderPdf } from '../documents/pdf.js';
 import { sampleInvoice } from '../documents/pdf-sample.js';
-import {
-  DEFAULT_PDF_STYLE,
-  loadPdfStyle,
-  LOGO_POSITIONS,
-  parsePdfStyleForm,
-  PDF_FONTS,
-  PDF_TEMPLATES,
-} from '../documents/pdf-style.js';
+import { loadPdfStyle, parsePdfStyleForm } from '../documents/pdf-style.js';
 import { logoUpload, uploadStatus } from '../http/upload.js';
 import { isId } from '../ids.js';
+import { renderSettings } from './app-settings-view.js';
 
 /**
  * Настройките на фирмата: изгледът на PDF копието (лого, шрифт, шаблон, цвят). Сменя ги собственикът или
@@ -31,45 +25,6 @@ async function settingsAccess(req: Request): Promise<OrgAccess> {
   const access = await requireOrg(req, 'org.settings');
   if (access.viaFirmId) throw new HttpError(404);
   return access;
-}
-
-async function renderSettings(
-  res: Response,
-  organizationId: string,
-  extra: {
-    status?: number;
-    errors?: Record<string, string>;
-    values?: Record<string, unknown>;
-  } = {},
-  saved: string | null = null,
-): Promise<void> {
-  const [org, style] = await Promise.all([
-    prisma.organization.findUniqueOrThrow({ where: { id: organizationId } }),
-    prisma.pdfStyle.findUnique({
-      where: { organizationId },
-      select: {
-        font: true,
-        template: true,
-        accent: true,
-        logoPosition: true,
-        logoType: true,
-        logoWidth: true,
-        logoHeight: true,
-        updatedAt: true,
-      },
-    }),
-  ]);
-  res.status(extra.status ?? 200).render('app/settings', {
-    org,
-    values: extra.values ?? style ?? DEFAULT_PDF_STYLE,
-    hasLogo: Boolean(style?.logoType),
-    logoVersion: style?.updatedAt.getTime() ?? 0,
-    errors: extra.errors ?? {},
-    fonts: Object.entries(PDF_FONTS).map(([key, font]) => ({ key, label: font.label })),
-    templates: PDF_TEMPLATES,
-    positions: LOGO_POSITIONS,
-    saved,
-  });
 }
 
 /**
@@ -93,17 +48,12 @@ export function appSettingsRouter(): Router {
 
   router.get('/app/o/:orgId/nastroyki', async (req, res) => {
     const access = await settingsAccess(req);
-    // „Данни на фирмата“ (SPEC 82) — формата е за прекия собственик; другите виждат данните.
-    res.locals.canEditProfile = access.role === 'OWNER';
-    const profil = req.query['profil'];
-    res.locals.profileError =
-      typeof profil === 'string' && /^[a-zA-Z]{2,20}$/.test(profil) ? profil : null;
     const ok =
       typeof req.query['ok'] === 'string' && /^(pdf|logo|mahnato|danni)$/.test(req.query['ok']);
     const tooMany = req.query['greshka'] === 'logoTooMany';
     await renderSettings(
       res,
-      access.organizationId,
+      access,
       tooMany ? { status: 429, errors: { logo: 'logoTooMany' } } : {},
       ok ? String(req.query['ok']) : null,
     );
@@ -114,7 +64,7 @@ export function appSettingsRouter(): Router {
     const body = req.body as Record<string, unknown>;
     const parsed = parsePdfStyleForm(body);
     if (!parsed.ok) {
-      return renderSettings(res, access.organizationId, {
+      return renderSettings(res, access, {
         status: 400,
         errors: parsed.errors,
         values: body,
@@ -154,7 +104,7 @@ export function appSettingsRouter(): Router {
       }
     }
     if (error || !logo) {
-      return renderSettings(res, access.organizationId, {
+      return renderSettings(res, access, {
         status: 400,
         errors: { logo: error ?? 'logoCorrupt' },
       });

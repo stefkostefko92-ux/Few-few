@@ -1,35 +1,33 @@
 <%- include('../partials/app-head', { title: template ? template.name : t('app.recurring.newTitle') }) %>
 <% const day = (d) => d ? bgDate(d) : '—'; %>
-<p><a href="/app/o/<%= orgId %>/povtaryashti">← <%= t('app.recurring.title') %></a></p>
-<h1><%= template ? template.name : t('app.recurring.newTitle') %></h1>
-<% if (doc) { %><p class="muted"><%= t('app.recurring.fromDocument', { number: doc.number }) %></p><% } %>
-<% if (template) { %><p><span class="tag<%= template.status === 'ACTIVE' ? ' tag-active' : template.status === 'PAUSED' ? ' tag-pending' : '' %>"><%= t('app.recurring.statuses.' + template.status) %></span><% if (template.lastError) { %> <span class="hint"><%= tOr('app.recurring.errors.' + template.lastError, sys(template.lastError)) %></span><% } %></p><% } %>
+<%- include('../partials/page-head', { back: { href: '/app/o/' + orgId + '/povtaryashti', label: t('app.recurring.title') }, key: 'app.recurring.newTitle', title: template ? template.name : t('app.recurring.newTitle'), lead: doc ? t('app.recurring.fromDocument', { number: doc.number }) : '', tag: template ? { text: t('app.recurring.statuses.' + template.status), tone: template.status === 'ACTIVE' ? 'active' : template.status === 'PAUSED' ? 'pending' : '' } : null }) %>
+<% if (template && template.lastError) { %><p class="error" role="alert"><%= tOr('app.recurring.errors.' + template.lastError, sys(template.lastError)) %></p><% } %>
 <% if (err) { %><p class="error" role="alert"><%= tOr('app.recurring.err.' + err, t('auth.errors.invalid')) %></p><% } %>
 <% if (!feature) { %><p class="callout"><%= t('app.recurring.needsPlan') %> <a href="/app/o/<%= orgId %>/plan"><%= t('app.plan.title') %></a></p><% } %>
 <% if (!template || template.status !== 'ENDED') { %>
 <form method="post" action="<%= template ? '/app/o/' + orgId + '/povtaryashti/' + template.id : '/app/o/' + orgId + '/d/' + doc.id + '/povtaryay' %>" class="stack narrow-form">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <label><%= t('app.recurring.name') %><input name="name" required maxlength="120" value="<%= values.name %>"></label>
-  <label><%= t('app.recurring.frequency') %><select name="frequency"><% ['MONTHLY', 'QUARTERLY', 'YEARLY'].forEach((f) => { %><option value="<%= f %>"<%= values.frequency === f ? ' selected' : '' %>><%= t('app.recurring.frequencies.' + f) %></option><% }) %></select></label>
+  <div class="tf"><label><%= t('app.recurring.name') %><input name="name" required maxlength="120" value="<%= values.name %>"></label><%- tip('app.recurring.name') %></div>
+  <div class="tf"><label><%= t('app.recurring.frequency') %><select name="frequency"><% ['MONTHLY', 'QUARTERLY', 'YEARLY'].forEach((f) => { %><option value="<%= f %>"<%= values.frequency === f ? ' selected' : '' %>><%= t('app.recurring.frequencies.' + f) %></option><% }) %></select></label><%- tip('app.recurring.frequency') %></div>
   <div class="grid-2">
-    <label><%= t('app.recurring.next') %><input type="date" name="nextRunOn" required value="<%= values.nextRunOn %>"><span class="hint"><%= t('app.recurring.nextHint') %></span></label>
-    <label><%= t('app.recurring.end') %><input type="date" name="endOn" value="<%= values.endOn %>"><span class="hint"><%= t('app.recurring.endHint') %></span></label>
+    <div class="tf"><label><%= t('app.recurring.next') %><input type="date" name="nextRunOn" required value="<%= values.nextRunOn %>"><span class="hint"><%= t('app.recurring.nextHint') %></span></label><%- tip('app.recurring.next') %></div>
+    <div class="tf"><label><%= t('app.recurring.end') %><input type="date" name="endOn" value="<%= values.endOn %>"><span class="hint"><%= t('app.recurring.endHint') %></span></label><%- tip('app.recurring.end') %></div>
   </div>
-  <label><%= t('app.recurring.dueDays') %><input name="dueDays" inputmode="numeric" pattern="[0-9]{0,3}" value="<%= values.dueDays %>"><span class="hint"><%= t('app.recurring.dueDaysHint') %></span></label>
-  <label><%= t('app.recurring.sendTo') %><input type="email" name="sendTo" maxlength="200" value="<%= values.sendTo %>"><span class="hint"><%= t('app.recurring.sendToHint') %></span></label>
-  <fieldset>
-    <legend><%= t('app.recurring.lines') %></legend>
+  <div class="tf"><label><%= t('app.recurring.dueDays') %><input name="dueDays" inputmode="numeric" pattern="[0-9]{0,3}"<%- dueRequired ? ' required' : '' %> value="<%= values.dueDays %>"><span class="hint"><%= t(dueRequired ? 'app.recurring.dueDaysRequired' : 'app.recurring.dueDaysHint') %></span></label><%- tip('app.recurring.dueDays') %></div>
+  <div class="tf"><label><%= t('app.recurring.sendTo') %><input type="email" name="sendTo" maxlength="200" value="<%= values.sendTo %>"><span class="hint"><%= t('app.recurring.sendToHint') %></span></label><%- tip('app.recurring.sendTo') %></div>
+  <fieldset aria-label="<%= t('app.recurring.lines') %>">
+    <legend><%= t('app.recurring.lines') %><%- tip('app.recurring.lines') %></legend>
     <p class="hint"><%= t('app.recurring.periodHint') %></p>
-    <% lines.forEach((line, i) => { %><label><%= t('app.recurring.line', { n: i + 1 }) %> <span class="muted mono">× <%= line.quantity %></span><input name="lineName" required maxlength="500" value="<%= line.name %>"></label><% }) %>
+    <% lines.forEach((line, i) => { %><div class="tf"><label><%= t('app.recurring.line', { n: i + 1 }) %> <span class="muted mono">× <%= line.quantity %></span><input name="lineName" required maxlength="200" value="<%= line.name %>"></label><%- tip('app.recurring.line', { params: { n: i + 1 } }) %></div><% }) %>
   </fieldset>
   <div><button type="submit"<%= feature ? '' : ' disabled' %>><%= template ? t('app.catalog.save') : t('app.recurring.create') %></button></div>
 </form>
 <% } %>
 <% if (template && template.status !== 'ENDED') { %>
-<form method="post" action="/app/o/<%= orgId %>/povtaryashti/<%= template.id %>/end" class="plan-cancel"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="link"><%= t('app.recurring.actions.end') %></button></form>
+<%- include('../partials/confirm', { label: t('app.recurring.actions.end'), what: t('app.recurring.endWhat'), action: '/app/o/' + orgId + '/povtaryashti/' + template.id + '/end' }) %>
 <% } %>
 <% if (template && locals.documents && documents.length) { %>
-<h2><%= t('app.recurring.issued') %></h2>
+<div class="ht"><h2><%= t('app.recurring.issued') %></h2><%- tip('app.recurring.issued') %></div>
 <ul class="invite-list">
   <% documents.forEach((d) => { %><li><a class="mono" href="/app/o/<%= orgId %>/d/<%= d.id %>"><%= d.number %></a> · <%= day(d.issueDate) %> · <span class="mono"><%= d.recurringPeriod %></span> · <%= t('app.payment.states.' + d.paymentState) %></li><% }) %>
 </ul>

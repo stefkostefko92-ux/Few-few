@@ -1,8 +1,15 @@
 import type { Prisma } from '@prisma/client';
-import { issueInTx, type IssueRequest, type IssueSettings } from '../documents/issue.js';
+import {
+  issueInTx,
+  IssueRejected,
+  SeriesExhausted,
+  type IssueRequest,
+  type IssueSettings,
+} from '../documents/issue.js';
+import { HttpError } from '../auth/guards.js';
 import { lockOrganization } from '../accounts/transfer-core.js';
 import { BillingError, VAT_RATE_PERCENT, type Interval } from './billing-core.js';
-import { sofiaToday } from '../time.js';
+import { fromSofia, sofiaParts, sofiaToday } from '../time.js';
 
 /**
  * Фактурата за платен план (SPEC 50): издава я Карбон Стелт (организацията от `billing.supplierOrgId`)
@@ -18,18 +25,17 @@ function cents(value: number): string {
 }
 
 /**
- * Краят на периода: същият ден след месец/година, а когато го няма (31.01 → февруари; 29.02 → година
- * без него) — последният ден на целевия месец. `setUTCMonth` сам би прелял в следващия (31.01 → 03.03).
+ * Краят на периода: същият ден и час в София след месец/година, а когато го няма (31.01 → февруари; 29.02 →
+ * година без него) — последният ден на целевия месец. По софийска дата: плащане на 01.03 в 00:30 е до 01.04,
+ * макар по UTC още да е 28.02. `anchorDay` — денят, от който е започнала веригата (period.ts).
  */
-export function addPeriod(from: Date, interval: Interval): Date {
-  const months = interval === 'YEAR' ? 12 : 1;
-  const target = from.getUTCMonth() + months;
-  const year = from.getUTCFullYear() + Math.floor(target / 12);
-  const month = target % 12;
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const end = new Date(from);
-  end.setUTCFullYear(year, month, Math.min(from.getUTCDate(), lastDay));
-  return end;
+export function addPeriod(from: Date, interval: Interval, anchorDay?: number): Date {
+  const [y, m, d, ...time] = sofiaParts(from);
+  const index = y * 12 + (m - 1) + (interval === 'YEAR' ? 12 : 1);
+  const year = Math.floor(index / 12);
+  const month = (index % 12) + 1;
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return fromSofia([year, month, Math.min(anchorDay ?? d, lastDay), ...time]);
 }
 
 export async function issuePlanInvoice(
@@ -146,6 +152,16 @@ export async function issuePlanInvoice(
     request,
     { knownRecipientOrgId: input.customer.id },
     input.settings,
-  );
+  ).catch((error: unknown) => {
+    // Данните на доставчика или клиента не минават проверките, серията е изчерпана или издаващият няма
+    // право: един код за панела и за писмото до мастъра (invoice-blocked.ts), не 500 (одит 2, №13).
+    if (error instanceof IssueRejected) {
+      throw new BillingError('invoiceRejected', [...new Set(error.issues.map((i) => i.rule))]);
+    }
+    if (error instanceof SeriesExhausted || error instanceof HttpError) {
+      throw new BillingError('invoiceRejected');
+    }
+    throw error;
+  });
   return issued.id;
 }

@@ -1,5 +1,15 @@
-import { at, child, children, textAt, type XmlNode } from '../xml/parse.js';
-import { attr, compact, NotAnInvoice, num, numAt, texts, type ReadResult } from './read-common.js';
+import { at, child, children, textAt, trueAt, type XmlNode } from '../xml/parse.js';
+import {
+  attr,
+  compact,
+  isoDateAt,
+  NotAnInvoice,
+  num,
+  numAt,
+  texts,
+  unitPrice,
+  type ReadResult,
+} from './read-common.js';
 
 /**
  * UBL 2.1 (Invoice / CreditNote, EN 16931 и Peppol BIS 3) → входът по модела на EN 16931. Пътищата са
@@ -44,7 +54,7 @@ function party(node: XmlNode | undefined) {
 function allowanceCharge(node: XmlNode, withVat: boolean) {
   const category = child(node, 'TaxCategory');
   return compact({
-    isCharge: textAt(node, 'ChargeIndicator') === 'true',
+    isCharge: trueAt(node, 'ChargeIndicator'),
     amount: numAt(node, 'Amount'),
     baseAmount: numAt(node, 'BaseAmount'),
     percent: numAt(node, 'MultiplierFactorNumeric'),
@@ -58,7 +68,7 @@ function allowanceCharge(node: XmlNode, withVat: boolean) {
 
 function period(node: XmlNode | undefined) {
   return node
-    ? compact({ start: textAt(node, 'StartDate'), end: textAt(node, 'EndDate') })
+    ? compact({ start: isoDateAt(node, 'StartDate'), end: isoDateAt(node, 'EndDate') })
     : undefined;
 }
 
@@ -72,8 +82,7 @@ function line(node: XmlNode, credit: boolean) {
     note: textAt(node, 'Note'),
     quantity: num(quantity?.text),
     unitCode: quantity?.attrs['unitCode'],
-    netPrice: numAt(node, 'Price/PriceAmount'),
-    priceBaseQuantity: numAt(node, 'Price/BaseQuantity'),
+    ...unitPrice(numAt(node, 'Price/PriceAmount'), numAt(node, 'Price/BaseQuantity')),
     name: textAt(item, 'Name'),
     description: textAt(item, 'Description'),
     sellerItemId: textAt(item, 'SellersItemIdentification/ID'),
@@ -113,28 +122,30 @@ export function readUbl(root: XmlNode): ReadResult {
   const delivery = child(root, 'Delivery');
   const input = compact({
     number: textAt(root, 'ID'),
-    issueDate: textAt(root, 'IssueDate'),
+    issueDate: isoDateAt(root, 'IssueDate'),
     typeCode: textAt(root, credit ? 'CreditNoteTypeCode' : 'InvoiceTypeCode'),
     currency,
-    taxPointDate: textAt(root, 'TaxPointDate'),
-    dueDate: textAt(root, 'DueDate') ?? textAt(means, 'PaymentDueDate'),
+    taxPointDate: isoDateAt(root, 'TaxPointDate'),
+    dueDate: isoDateAt(root, 'DueDate') ?? isoDateAt(means, 'PaymentDueDate'),
     buyerReference: textAt(root, 'BuyerReference'),
     orderReference: textAt(root, 'OrderReference/ID'),
     contractReference: textAt(root, 'ContractDocumentReference/ID'),
     paymentTerms: textAt(root, 'PaymentTerms/Note'),
     notes: texts(root, 'Note'),
     invoicingPeriod: period(child(root, 'InvoicePeriod')),
-    precedingInvoices: children(root, 'BillingReference').map((ref) =>
-      compact({
-        number: textAt(ref, 'InvoiceDocumentReference/ID'),
-        issueDate: textAt(ref, 'InvoiceDocumentReference/IssueDate'),
-      }),
-    ),
+    // BT-25: фактурата или — при поправка на известие — кредитното известие; празната препратка се пропуска.
+    precedingInvoices: children(root, 'BillingReference')
+      .flatMap((ref) => [
+        child(ref, 'InvoiceDocumentReference'),
+        child(ref, 'CreditNoteDocumentReference'),
+      ])
+      .map((ref) => compact({ number: textAt(ref, 'ID'), issueDate: isoDateAt(ref, 'IssueDate') }))
+      .filter((ref) => ref !== undefined),
     seller: party(at(root, 'AccountingSupplierParty/Party')) ?? {},
     buyer: party(at(root, 'AccountingCustomerParty/Party')) ?? {},
     delivery: delivery
       ? compact({
-          date: textAt(delivery, 'ActualDeliveryDate'),
+          date: isoDateAt(delivery, 'ActualDeliveryDate'),
           address: address(at(delivery, 'DeliveryLocation/Address')),
         })
       : undefined,

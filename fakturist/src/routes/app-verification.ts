@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { tooMany } from '../http/too-many.js';
 import { prisma } from '../db.js';
 import { config } from '../config.js';
 import { HttpError, requireOrg, type OrgAccess } from '../auth/guards.js';
@@ -24,6 +25,7 @@ const submitLimiter = rateLimit({
   limit: 20,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  handler: tooMany,
   keyGenerator: (req) => req.principal?.user.id ?? 'anonymous',
 });
 
@@ -85,9 +87,10 @@ function uploadedFiles(req: Request): Array<{ originalName: string; buffer: Buff
   return files.map((file) => ({ originalName: file.originalname, buffer: file.buffer }));
 }
 
-async function history(organizationId: string) {
+/** Кантората вижда само своите заявки — не бележките и файловете на собственика (одит 3, №15). */
+async function history(organizationId: string, viaFirmId?: string) {
   return prisma.verificationRequest.findMany({
-    where: { organizationId },
+    where: { organizationId, ...(viaFirmId ? { viaFirmId } : {}) },
     orderBy: { createdAt: 'desc' },
     take: 5,
     select: {
@@ -101,34 +104,68 @@ async function history(organizationId: string) {
   });
 }
 
+interface Retry {
+  err: string;
+  body: unknown;
+}
+
+/** Въведеното във формата при отказ; при отваряне — изборът по подразбиране. */
+function entered(retry: Retry | undefined) {
+  return {
+    applicant: field(retry?.body, 'applicant') === 'PROXY' ? 'PROXY' : 'REPRESENTATIVE',
+    representative: field(retry?.body, 'representative'),
+    signing: field(retry?.body, 'signing') === 'HANDWRITTEN' ? 'HANDWRITTEN' : 'QES',
+    declaration: field(retry?.body, 'declaration') === 'on',
+  };
+}
+
+async function renderOwner(req: Request, res: Response, retry?: Retry): Promise<void> {
+  const access = await requireOrg(req, 'documents.read');
+  const org = await prisma.organization.findUniqueOrThrow({
+    where: { id: access.organizationId },
+    select: ORG_SELECT,
+  });
+  const canSubmit = access.viaFirmId === null && access.role === 'OWNER';
+  res.status(retry ? 400 : 200).render('app/verification', {
+    org,
+    mode: 'owner',
+    firm: null,
+    issuable: canIssue(org.verificationStatus),
+    canSubmit,
+    requests: canSubmit ? await history(org.id) : [],
+    err: retry?.err ?? null,
+    values: entered(retry),
+    sent: req.query['izprateno'] === '1',
+  });
+}
+
+async function renderFirm(req: Request, res: Response, retry?: Retry): Promise<void> {
+  const { firm, client } = await firmClient(req);
+  res.status(retry ? 400 : 200).render('app/verification', {
+    org: client,
+    mode: 'firm',
+    firm,
+    issuable: canIssue(client.verificationStatus),
+    canSubmit: client.verificationStatus === 'REQUIRED',
+    requests: await history(client.id, firm.id),
+    err: retry?.err ?? null,
+    values: entered(retry),
+    sent: req.query['izprateno'] === '1',
+  });
+}
+
 export function appVerificationRouter(): Router {
   const router = Router();
 
   router.get('/app/o/:orgId/proverka', async (req, res) => {
-    const access = await requireOrg(req, 'documents.read');
-    const org = await prisma.organization.findUniqueOrThrow({
-      where: { id: access.organizationId },
-      select: ORG_SELECT,
-    });
-    const canSubmit = access.viaFirmId === null && access.role === 'OWNER';
-    res.render('app/verification', {
-      org,
-      mode: 'owner',
-      firm: null,
-      issuable: canIssue(org.verificationStatus),
-      canSubmit,
-      requests: canSubmit ? await history(org.id) : [],
-      err: /^[a-zA-Z]{1,30}$/.test(String(req.query['greshka'] ?? ''))
-        ? String(req.query['greshka'])
-        : null,
-      sent: req.query['izprateno'] === '1',
-    });
+    await renderOwner(req, res);
   });
 
   router.post('/app/o/:orgId/proverka', submitLimiter, verificationUpload(), async (req, res) => {
     const access = await ownerAccess(req);
     const back = `/app/o/${access.organizationId}/proverka`;
-    await submitFrom(req, res, back, {
+    const again = (retry: Retry) => renderOwner(req, res, retry);
+    await submitFrom(req, res, back, again, {
       organizationId: access.organizationId,
       viaFirmId: null,
       mandateId: null,
@@ -150,19 +187,7 @@ export function appVerificationRouter(): Router {
 
   // Кантората: пълномощното от клиента си (SPEC 106).
   router.get('/app/o/:orgId/klienti/:clientId/palnomoshtno', async (req, res) => {
-    const { firm, client } = await firmClient(req);
-    res.render('app/verification', {
-      org: client,
-      mode: 'firm',
-      firm,
-      issuable: canIssue(client.verificationStatus),
-      canSubmit: client.verificationStatus === 'REQUIRED',
-      requests: await history(client.id),
-      err: /^[a-zA-Z]{1,30}$/.test(String(req.query['greshka'] ?? ''))
-        ? String(req.query['greshka'])
-        : null,
-      sent: req.query['izprateno'] === '1',
-    });
+    await renderFirm(req, res);
   });
 
   router.get('/app/o/:orgId/klienti/:clientId/palnomoshtno.pdf', async (req, res) => {
@@ -178,7 +203,8 @@ export function appVerificationRouter(): Router {
     async (req, res) => {
       const { firm, client, mandate } = await firmClient(req);
       const back = `/app/o/${firm.id}/klienti/${client.id}/palnomoshtno`;
-      await submitFrom(req, res, back, {
+      const again = (retry: Retry) => renderFirm(req, res, retry);
+      await submitFrom(req, res, back, again, {
         organizationId: client.id,
         viaFirmId: firm.id,
         mandateId: mandate.id,
@@ -194,6 +220,8 @@ async function submitFrom(
   req: Request,
   res: Response,
   back: string,
+  /** При отказ: същата страница с въведеното (файловете се избират пак — браузърът не ги връща). */
+  again: (retry: Retry) => Promise<void>,
   target: {
     organizationId: string;
     viaFirmId: string | null;
@@ -202,12 +230,9 @@ async function submitFrom(
   },
 ): Promise<void> {
   const status = uploadStatus(req);
-  if (status !== 'ok') {
-    return res.redirect(303, `${back}?greshka=${status === 'tooLarge' ? 'tooLarge' : 'badType'}`);
-  }
-  if (field(req.body, 'declaration') !== 'on') {
-    return res.redirect(303, `${back}?greshka=declaration`);
-  }
+  const refuse = (err: string) => again({ err, body: req.body });
+  if (status !== 'ok') return refuse(status === 'tooLarge' ? 'tooLarge' : 'badType');
+  if (field(req.body, 'declaration') !== 'on') return refuse('declaration');
   try {
     await submitVerification({
       ...target,
@@ -219,7 +244,7 @@ async function submitFrom(
   } catch (error) {
     if (!(error instanceof VerificationError)) throw error;
     if (error.code === 'notFound') throw new HttpError(404);
-    return res.redirect(303, `${back}?greshka=${error.code}`);
+    return refuse(error.code);
   }
   kickOutbox();
   res.redirect(303, `${back}?izprateno=1`);
