@@ -44,6 +44,43 @@
       "notCreator": "The owner is invited by the firm that added the company to Fakturist. Your mandate waits for confirmation by the owner or by Fakturist.",
       "invited": "Fakturist or another firm has already invited the owner — wait for their answer.",
       "locked": "This company’s ownership was revoked in a dispute — only Fakturist invites a new owner."
+    },
+    "lead": "The companies you work with. Open one to issue documents and see the ones you received.",
+    "leadFirm": "Your firm's clients — who is waiting and what the next step is.",
+    "noCompany": "There is no company in this profile yet.",
+    "noCompanyDetail": "If you were invited to a company, open the link in the invitation email.",
+    "noClientsDetail": "Add the first one with its EIK, address and the written power of attorney number. It will appear here with its next step.",
+    "addClientFor": "Add a client company to {firm}",
+    "desk": {
+      "search": "Find a client",
+      "searchPlaceholder": "Name or EIK",
+      "find": "Search",
+      "clear": "Clear",
+      "filter": "Which clients to show",
+      "all": "all",
+      "group": {
+        "todo": "waiting for you",
+        "wait": "waiting on others",
+        "ready": "ready",
+        "off": "ended"
+      },
+      "nothing": "No client matches the search and filter.",
+      "showAll": "Show all",
+      "company": "Client company",
+      "verification": "Verification",
+      "next": "What to do",
+      "open": "Open the company",
+      "step": {
+        "upload": "Upload the power of attorney for review.",
+        "invite": "Invite the company owner.",
+        "awaitOwner": "Waiting for the owner to confirm the power of attorney.",
+        "awaitInvite": "Waiting for the owner to accept the invitation.",
+        "awaitReview": "The power of attorney is waiting for confirmation.",
+        "inReview": "The documents are being reviewed.",
+        "ready": "Nothing pending.",
+        "off": "No work for this company.",
+        "awaitDocs": "Waiting for the owner to submit the verification documents."
+      }
     }
   },
   "roles": {
@@ -85,7 +122,8 @@
         "neplateni": "Unpaid",
         "prosrocheni": "Overdue",
         "plateni": "Paid"
-      }
+      },
+      "more": "More filters"
     },
     "summary": {
       "title": "This month at a glance",
@@ -97,8 +135,16 @@
       "overdue": "overdue: {count}",
       "vat": "VAT this month",
       "eurOnly": "Amounts are in euro only; credit notes are subtracted.",
-      "stamp": "Stamp",
-      "stampTitle": "SHA-256 fingerprint in the chain, shortened"
+      "stamp": "Fingerprint",
+      "stampTitle": "SHA-256 fingerprint in the chain, shortened",
+      "overdueTitle": "Overdue"
+    },
+    "first": {
+      "title": "First steps",
+      "issue": "Issue your first document: recipient, lines, payment.",
+      "party": "Save the customers you invoice often.",
+      "item": "Save your products and services so you do not retype them.",
+      "go": "Issue the first document"
     }
   },
   "types": {
@@ -177,10 +223,49 @@
     "pdfLanguageHint": "The XML has no language. The document is always in Bulgarian; English goes alongside it (Accountancy Act, Art. 5).",
     "advanceNumber": "Deduct the advance from invoice no.",
     "advanceHint": "Final invoices only: the number of the prepayment invoice (type 386) for the same buyer. Adds a minus line for the advance base at the same rate.",
-    "exemptionHint": "Pick a ready legal basis or write your own — with the article of the VAT Act; the ledger and SAF-T use it to find the field."
+    "exemptionHint": "Pick a ready legal basis or write your own — with the article of the VAT Act; the ledger and SAF-T use it to find the field.",
+    "lost": {
+      "lineAmountDiscount": "line discount given as an amount",
+      "documentAllowances": "document-level discounts and charges",
+      "prepaidAmount": "prepaid amount",
+      "priceBaseQuantity": "price per more than one unit",
+      "description": "line descriptions",
+      "otherNotes": "additional notes",
+      "contractReference": "contract reference",
+      "moreExemptions": "further VAT exemption reasons",
+      "invoicingPeriod": "invoicing period",
+      "other": "other data",
+      "title": "This data from the old document is not carried over:",
+      "old": "The old document total was {amount}."
+    },
+    "issueRow": "Line {row}",
+    "more": {
+      "dates": "Dates, currency and PDF language",
+      "peppol": "Peppol — recipient electronic address",
+      "preceding": "Against an invoice (for a note) or an advance",
+      "references": "References and note"
+    },
+    "delivery": {
+      "title": "Delivery (intra-EU)",
+      "hint": "Needed for category K. An empty address means the recipient address.",
+      "date": "Delivery date",
+      "countryCode": "Delivery country (ISO code)",
+      "street": "Delivery address",
+      "city": "Delivery city",
+      "postalCode": "Delivery postal code"
+    },
+    "sum": {
+      "title": "Document total",
+      "net": "Net",
+      "vat": "VAT",
+      "total": "Total",
+      "note": "Indicative — the server calculates the exact amount on issue.",
+      "final": "Once issued, the document cannot be edited."
+    }
   },
   "view": {
     "issued": "The document has been issued.",
+    "buyerNotSaved": "The buyer was not saved to Contacts: there the EIK is Bulgarian only, the VAT number is from the EU, and the address and city are required. Add it by hand:",
     "download": "Download",
     "ubl": "UBL 2.1 (XML)",
     "cii": "CII (XML)",
@@ -192,7 +277,11 @@
     "viaFirm": "On behalf of the company, under the authorisation of",
     "chain": "Link no. {index} in the chain · fingerprint",
     "back": "Back to documents",
-    "delivered": "Delivered to the inbox of {name}"
+    "delivered": "Delivered to the inbox of {name}",
+    "files": "Files for accounting",
+    "tech": "Technical details",
+    "number": "Document number",
+    "check": "The document is issued. Please check:"
   },
   "client": {
     "title": "New client company",
@@ -213,10 +302,15 @@
       "invited": "Fakturist or another firm has already invited the owner — wait for their answer.",
       "locked": "This company’s ownership was revoked in a dispute — only Fakturist invites a new owner.",
       "clientLimit": "The first client companies of the plan are free. For more, order the Accounting firm plan — the fee is per client company.",
-      "clientLimitLink": "Plan and payment"
+      "clientLimitLink": "Plan and payment",
+      "duplicate": "This company has just been added — see it among your clients.",
+      "ownEik": "This is the EIK of your own firm. Enter the EIK of the client company.",
+      "validDate": "Enter an existing date for “Valid from”."
     },
     "processorDeclaration": "I declare that the client company has authorised the firm in writing to use Fakturist for its documents and that the firm has taken on the obligations of a processor under Art. 28(3) GDPR in its contract with the client.",
-    "processorDeclarationLink": "Data processing agreement, section 1a"
+    "processorDeclarationLink": "Data processing agreement, section 1a",
+    "lead": "Add a company your firm issues documents for under a written power of attorney.",
+    "vatNumber": "VAT number (if the company is registered)"
   },
   "security": {
     "title": "Security",
@@ -238,7 +332,8 @@
     },
     "err": {
       "code": "The code is wrong."
-    }
+    },
+    "lead": "Your password, two-factor sign-in and personal data."
   },
   "inbox": {
     "title": "Inbox",
@@ -271,7 +366,8 @@
     "firm": "Firm",
     "actions": "Actions",
     "approve": "Confirm",
-    "revoke": "Revoke"
+    "revoke": "Revoke",
+    "revokeWhat": "The firm can no longer issue documents for the company. Documents already issued stay."
   },
   "settings": {
     "title": "Company settings",
@@ -362,9 +458,14 @@
         "terminated": "The company is terminated — its details do not change.",
         "peppolActive": "The VAT number is the company’s Peppol address — turn Peppol off first.",
         "reviewPending": "The ownership is still “under review” — the details change after Fakturist confirms it.",
-        "nameLocked": "We change the name of a verified company — write to us with a document from the register."
-      }
-    }
+        "nameLocked": "Once the verification documents are submitted, we change the name — write to us with a document from the register."
+      },
+      "check": "Check: {fields}."
+    },
+    "lead": "Your company details and how the PDF copies of your documents look.",
+    "sections": "Settings sections",
+    "logoIntro": "It appears in the header of the PDF copy.",
+    "previewNote": "The sample uses the saved settings: save your change and open it again."
   },
   "catalog": {
     "parties": "Contacts",
@@ -443,7 +544,8 @@
     "saveBuyer": "Save the recipient as a contact",
     "pickParty": "Contact",
     "pickPartyNone": "— enter manually —",
-    "fill": "Fill in"
+    "fill": "Fill in",
+    "deleteSeriesWhat": "A series with no issued documents is deleted."
   },
   "members": {
     "title": "Members",
@@ -472,7 +574,11 @@
       "notFound": "No such record.",
       "self": "You cannot change your own role.",
       "limit": "Your plan covers this many users (open invitations included). For more, choose a larger plan."
-    }
+    },
+    "lead": "Who has access to the company and in which role.",
+    "removeWhat": "{name} loses access to the company immediately. The company's documents stay.",
+    "leaveWhat": "You lose access to “{company}” immediately. You can only return with a new invitation.",
+    "revokeWhat": "The link in the email to {email} stops working."
   },
   "annul": {
     "button": "Annul and issue a new one",
@@ -522,6 +628,7 @@
     "net": "excl. VAT",
     "vat": "VAT",
     "clients": "Client companies with an active mandate: {count}",
+    "clientsNext": "The price is for {count} client companies: the free ones are used up and the plan makes room for the next one.",
     "method": "Payment method",
     "card": "By card",
     "cardHelp": "You pay on Revolut’s secure page. The plan starts when Revolut confirms the payment — usually within a minute.",
@@ -544,11 +651,13 @@
       "PENDING": "awaiting payment",
       "COMPLETED": "paid",
       "FAILED": "failed",
+      "REFUNDING": "received — being refunded",
       "REFUNDED": "refunded",
       "CANCELLED": "cancelled"
     },
     "orderTitle": "Order {reference}",
     "paid": "Paid on {date}. The plan is active; the invoice is in the company inbox and by email.",
+    "refunding": "We received your payment of {amount}, but it did not activate a plan. We are refunding it the same way within 14 days — by {date} at the latest. Do not pay this order again.",
     "processing": "The payment is being processed — this page refreshes itself. The plan starts as soon as Revolut confirms the payment.",
     "planLabel": "Plan",
     "transferTitle": "Pay by bank transfer",
@@ -581,7 +690,24 @@
       "unverified": "You can order a plan after the company is verified — within 1 business day after you upload the documents."
     },
     "granted": "granted until {date}",
-    "grantedForever": "granted, no end date"
+    "grantedForever": "granted, no end date",
+    "orderLead": "The order amount and how to pay it.",
+    "cancelWhat": "The order is cancelled. Do not pay it; place a new order to get a plan.",
+    "lead": "Your plan, how much of it you use and what the others add. The amount with VAT is shown before you order.",
+    "gainTitle": "What other plans add",
+    "gainCount": "extra features: {count}",
+    "byContract": "priced by contract",
+    "meter": {
+      "documents": "Documents this month",
+      "users": "Users",
+      "clients": "Client companies"
+    },
+    "limit": {
+      "documents": "of {max} in the plan",
+      "users": "seats in the plan: {max}",
+      "clients": "of {max} included",
+      "none": "no limit"
+    }
   },
   "recurring": {
     "title": "Recurring",
@@ -599,7 +725,9 @@
     "end": "End (optional)",
     "endHint": "Nothing is issued after this date.",
     "dueDays": "Due after (days)",
-    "dueDaysHint": "Empty — no due date.",
+    "dueDaysHint": "Can be empty: the payment terms of the invoice apply.",
+    "dueDaysRequired": "Required: the invoice has no payment terms, and without a due date it does not pass the checks. 0 — on the day of issue.",
+    "skipped": "Skipped periods: {periods}. They are not issued automatically — issue the invoices for them by hand.",
     "sendTo": "Send to email (optional)",
     "sendToHint": "PDF and XML on every issue. If the buyer is on Fakturist, the document also reaches their inbox.",
     "periodHint": "In lines and notes “{period}” becomes the period: “November 2026”, “Q4 2026”, “2026”.",
@@ -632,7 +760,8 @@
       "remindersOff": "Reminders are off."
     },
     "err": {
-      "invalid": "Check the fields: the date cannot be in the past, the end is after the next issue.",
+      "dueRequired": "Fill in “Due after (days)”: the invoice has no payment terms, and without a due date it cannot be issued.",
+      "invalid": "Check the fields: the date cannot be in the past, the end is after the next issue, a line name including the period is up to 200 characters.",
       "feature": "This feature is in the paid plans.",
       "notInvoice": "Only an issued invoice can be repeated.",
       "notFound": "No such recurring invoice.",
@@ -641,6 +770,7 @@
       "limit": "The limit of 100 open recurring invoices is reached."
     },
     "errors": {
+      "noDue": "no due date and no payment terms — open it, fill in “Due after (days)” and press “Resume”",
       "rejected": "the last issue failed the checks",
       "seriesExhausted": "the series is exhausted",
       "access": "the creator can no longer issue",
@@ -654,7 +784,8 @@
     "remindersOn": "Reminders are on.",
     "remindersOffState": "Reminders are off.",
     "lines": "Line text",
-    "line": "Line {n}"
+    "line": "Line {n}",
+    "endWhat": "Fakturist stops issuing from this template. An ended template cannot be restarted; issued invoices remain."
   },
   "payment": {
     "title": "Payment",
@@ -684,7 +815,8 @@
       "notPayable": "No payment is recorded on this document.",
       "notFound": "No such payment.",
       "source": "A matched payment is removed from bank matching."
-    }
+    },
+    "removeWhat": "The payment is removed and the document status is recalculated."
   },
   "api": {
     "title": "API keys",
@@ -726,7 +858,8 @@
       "invalid": "Enter a name and at least one right.",
       "feature": "The API is in the Business plan and above.",
       "limit": "The limit of active keys is reached — revoke an old key."
-    }
+    },
+    "revokeWhat": "Programs using “{name}” stop working immediately. The key cannot be restored."
   },
   "bank": {
     "title": "Bank",
@@ -745,7 +878,7 @@
     "number": "Invoice No.",
     "confirm": "Link",
     "ignore": "Skip",
-    "undo": "Undo",
+    "undo": "Undo matching",
     "partial": "partial",
     "reasons": {
       "number": "by the number in the reference",
@@ -786,11 +919,13 @@
       "paymentDate": "Invalid date.",
       "paymentSource": "The payment is not from bank matching."
     },
-    "skipped": "Lines with an unreadable amount: {count} — check them in your bank.",
+    "skipped": "Unreadable lines (amount, date or direction): {count} — check them in your bank.",
+    "tooOld": "Payments older than 12 months are not imported: {count}.",
     "statements": "Uploaded statements",
     "retention": "We keep only incoming payments and only for matching: 90 days after a line is linked or skipped, the payer’s name, account and reference are erased; unmatched lines are deleted after 12 months. You and your bank keep the statements under the Accountancy Act.",
     "statementLines": "{created} new of {total}",
-    "deleteStatement": "Delete"
+    "deleteStatement": "Delete",
+    "deleteWhat": "Unmatched lines are deleted; matched lines stay without counterparty and reference. Payments recorded on documents remain."
   },
   "incoming": {
     "title": "Incoming",
@@ -897,7 +1032,8 @@
       "mailLimit": "The limit of 200 emails per day to addresses outside Fakturist has been reached. Try tomorrow.",
       "noEmail": "Enter a valid email.",
       "type": "A pro forma invoice becomes an invoice or a prepayment invoice."
-    }
+    },
+    "cancelWhat": "The pro forma becomes cancelled and no invoice can be issued from it."
   },
   "orgNav": {
     "label": "Company sections",
@@ -944,6 +1080,7 @@
       "FAILED": "failed"
     },
     "send": "Send via Peppol",
+    "resend": "Try again through Peppol",
     "sendOnIssue": "Send via Peppol",
     "sendOnIssueHint": "The document is issued as Peppol BIS 3: the recipient’s electronic address and a buyer reference or order number are required.",
     "eScheme": "E-address scheme",
@@ -968,10 +1105,12 @@
       "queued": "The document is queued for sending via Peppol.",
       "already": "The document has already been sent via Peppol.",
       "profile": "The document was not issued as Peppol BIS 3 — it cannot be sent via Peppol.",
+      "unreachable": "The buyer cannot receive e-invoices through Peppol at this address.",
       "receiver": "The document has no recipient electronic address.",
       "notActive": "The company is not registered in Peppol.",
       "notAvailable": "Peppol is not available for this company yet."
-    }
+    },
+    "disableWhat": "The company stops receiving documents over Peppol."
   },
   "pager": {
     "label": "Pages",
@@ -1020,9 +1159,15 @@
       "supplier": "This company issues the plan invoices and cannot be terminated here.",
       "ownerlessClients": "The firm has client companies it added that still have no owner. Invite their owners first or contact us.",
       "notFound": "Company not found.",
-      "code": "Wrong code."
+      "code": "Wrong code.",
+      "rateLimited": "Too many password attempts. Try again in 15 minutes.",
+      "rejected": "The verification of the company is refused, so the termination cannot be undone here. If you believe we are wrong, write to us."
     },
-    "tag": "terminated"
+    "tag": "terminated",
+    "effects": "What happens when you close",
+    "danger": "Danger zone",
+    "deadline": "If you close today, you have {days} days to download the archive; on {date} we delete the company's data.",
+    "confirmWhat": "The company becomes read-only immediately. Data is deleted on {date}; until then you can cancel the closure."
   },
   "journal": {
     "title": "VAT ledgers",
@@ -1044,8 +1189,11 @@
       "02_14": "0% under Chapter Three",
       "02_15": "0% intra-EU supplies",
       "02_16": "0% under Art. 140, 146(1) and 173",
+      "02_17": "Services under Art. 21(2) in another Member State",
+      "02_18": "Supplies under Art. 69(2)",
       "02_19": "Exempt supplies"
     },
+    "unreadable": "Some characters are outside windows-1251 and appear as “?” in the file — check the name and the subject of: {numbers}.",
     "manualTitle": "To enter by hand",
     "manualIntro": "These documents are not in the file: their field depends on the legal basis and the accountant decides it.",
     "reasons": {
@@ -1216,10 +1364,10 @@
     "intro": "A new version from {date} of the terms of service, the data processing agreement and the privacy policy — it applies to you from your acceptance. Read them and accept the terms (the owner — also the data processing agreement for their company) to continue.",
     "whatsNew": "What is new",
     "changes": {
-      "1": "Verification of new companies: a new company, accounting firm or client added by a firm issues documents after we check a document of representation — with a QES or scanned, no identity card, within 1 business day (terms, item 3). Companies already registered continue as before.",
-      "2": "A registration without submitted documents for 30 days is deleted, and we change the name of a verified company (item 3).",
-      "3": "The privacy policy describes the verification data, the legal basis (legitimate interest — fraud prevention), the period (while the company is in Fakturist and 5 years after its deletion) and VIES as a recipient of the VAT number only.",
-      "4": "The data processing agreement does not change."
+      "1": "Verification of new companies: a new company, accounting firm or client added by a firm issues documents after we check a document of representation — with a qualified e-signature or scanned, no identity card, within 1 business day excluding Saturdays, Sundays and public holidays (terms, section 3). Companies already registered continue as before.",
+      "2": "A registration for which no documents, or the other document we asked for, are submitted within 30 days is deleted; on a refusal the profile is terminated and deleted after 30 days, and within that period you can challenge the refusal. Once the documents are submitted, we change the company name (section 3).",
+      "3": "How to report illegal content, how we respond and how you appeal; the automatic check of uploaded files (section 10). The law on mandatory e-invoices is now promulgated (State Gazette No. 110 of 2026) — section 2.",
+      "4": "The privacy policy describes the verification data, the legal basis (legitimate interest — fraud prevention), the retention periods (the history of refusals — 5 years, the hold when proceedings have started), and VIES and public authorities as recipients. The data processing agreement does not change."
     },
     "docs": {
       "terms": "Terms of service",
@@ -1239,7 +1387,7 @@
   "verification": {
     "title": "Company verification",
     "firmTitle": "Authorisation from {name}",
-    "sent": "We received the documents. We review them within 1 business day (Monday–Friday) and will write to you.",
+    "sent": "We received the documents. We review them within 1 business day (excluding weekends and public holidays) and will write to you.",
     "stateTitle": "Status",
     "status": {
       "REQUIRED": "Waiting for documents",
@@ -1250,7 +1398,7 @@
     },
     "explain": {
       "REQUIRED": "Before the first document we check that the company was registered by it or with its consent. Until then you can prepare everything — settings, contacts, items, series, members; you cannot issue documents or order a plan.",
-      "SUBMITTED": "We received the documents and a person from our team is reviewing them — within 1 business day (Monday–Friday). We will write to you.",
+      "SUBMITTED": "We received the documents and a person from our team is reviewing them — within 1 business day (excluding weekends and public holidays). We will write to you.",
       "APPROVED": "The company is verified and issues documents.",
       "REJECTED": "The verification was refused and the profile is terminated. If you believe we are wrong, write to us — a person reviews the decision.",
       "EXEMPT": "The company registered before document verification and issues documents as before."
@@ -1313,6 +1461,52 @@
       "REJECTED": "The verification was refused and the profile is terminated.",
       "upload": "Upload the documents",
       "open": "To the verification"
-    }
+    },
+    "lead": "We check that the company is yours or entrusted to you. Until then you cannot issue documents.",
+    "progress": {
+      "submit": "Submit",
+      "review": "Review within 1 working day",
+      "done": "Done"
+    },
+    "progressState": {
+      "done": "completed",
+      "now": "you are here",
+      "next": "coming up",
+      "failed": "refused"
+    },
+    "refusal": "If the document is not enough, we tell you what is missing and you submit again. If verification is refused, the profile is closed; you can ask for a person to review the decision.",
+    "filesAgain": "Your entries are kept; choose the files again."
+  },
+  "units": {
+    "C62": "piece (C62)",
+    "H87": "unit (H87)",
+    "HUR": "hour (HUR)",
+    "DAY": "day (DAY)",
+    "WEE": "week (WEE)",
+    "MON": "month (MON)",
+    "ANN": "year (ANN)",
+    "MIN": "minute (MIN)",
+    "KGM": "kilogram (KGM)",
+    "GRM": "gram (GRM)",
+    "TNE": "tonne (TNE)",
+    "MTR": "metre (MTR)",
+    "KMT": "kilometre (KMT)",
+    "MTK": "square metre (MTK)",
+    "MTQ": "cubic metre (MTQ)",
+    "LTR": "litre (LTR)",
+    "KWH": "kilowatt-hour (KWH)",
+    "SET": "set (SET)",
+    "PR": "pair (PR)",
+    "LS": "lump sum (LS)",
+    "E48": "service unit (E48)"
+  },
+  "vatCategories": {
+    "S": "20% / 9% (S)",
+    "Z": "zero rate 0% (Z)",
+    "E": "exempt (E)",
+    "AE": "reverse charge (AE)",
+    "K": "intra-EU supply (K)",
+    "G": "export and services outside the EU (G)",
+    "O": "outside VAT (O)"
   }
 }

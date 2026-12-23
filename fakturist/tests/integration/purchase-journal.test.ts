@@ -232,6 +232,43 @@ test('копие: документът от шкафчето, качен и въ
   assert.deepEqual((await pokupki(period)).map(numberOf).sort(), [domestic.number, number].sort());
 });
 
+test('одит №7: „0000000123“ и „123“ от един доставчик в различни месеци — и двете за ръчно', async () => {
+  const input = { ...domestic, issueDate: today, taxPointDate: today, dueDate: today };
+  const next = addMonths(period, 1);
+  const ids: string[] = [];
+  for (const [number, sha, journalPeriod] of [
+    ['0000000123', 'd', null],
+    ['123', 'e', next],
+  ] as const) {
+    const built = buildEInvoice({ ...input, number: '0000000123' }, { profile: 'en16931' });
+    assert.ok(built.ok);
+    const row = await prisma.incomingInvoice.create({
+      data: {
+        organizationId: buyerId,
+        format: 'UBL',
+        xml: built.ubl!,
+        sha256: sha.repeat(64),
+        supplierName: domestic.seller.name,
+        supplierVat: domestic.seller.vatId,
+        number,
+        typeCode: '380',
+        issueDate: new Date(`${today}T00:00:00Z`),
+        currency: 'EUR',
+        payableCents: 11469n,
+        vatCents: 1820n,
+        issues: [],
+        valid: true,
+        journalPeriod,
+      },
+    });
+    ids.push(row.id);
+  }
+  assert.ok(!(await pokupki(period)).map(numberOf).includes('0000000123'));
+  assert.ok(!(await pokupki(next)).map(numberOf).includes('0000000123'));
+  assert.match(await journalPage(next), />123<\/span> — същият документ/);
+  await prisma.incomingInvoice.deleteMany({ where: { id: { in: ids } } });
+});
+
 test('без дата на издаване, до друга фирма, с грешки при получаването — за ръчно с причината', async () => {
   const common = {
     organizationId: buyerId,

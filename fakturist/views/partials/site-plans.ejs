@@ -1,0 +1,60 @@
+<%#
+  Плановете един по един: за кого е, колко струва, лимитите и какво добавя спрямо по-малкия план.
+  „Всичко от X, плюс…“ се смята от функциите в базата, не се пише на ръка.
+-%>
+<%
+  const planName = (p) => (lang === 'bg' ? p.nameBg : p.nameEn);
+  const plural = (key, n) => t('site.units.' + key + (n === 1 ? '.one' : '.other'), { n });
+  const known = ['free', 'pro', 'business', 'firm', 'enterprise'];
+  const codes = new Set(features.map((f) => f.code));
+  const baseOf = (p, i) =>
+    plans.slice(0, i).filter((q) => q.features.every((c) => p.features.includes(c)))
+      .sort((a, b) => b.features.length - a.features.length)[0];
+-%>
+<ol class="plans">
+<% plans.forEach((p, i) => {
+     const base = baseOf(p, i);
+     const added = features.filter((f) => p.features.includes(f.code) && codes.has(f.code) && !(base && base.features.includes(f.code)));
+     const limits = [];
+     if (p.audience === 'accountant') {
+       if (p.includedClientCompanies !== null && p.perClientCompanyCents !== null) limits.push(t('site.pricing.plans.clients', { included: plural('clients', p.includedClientCompanies), price: formatEuro(p.perClientCompanyCents) }));
+     }
+     if (p.maxUsers !== null) limits.push(plural('users', p.maxUsers));
+     limits.push(p.monthlyDocumentSoftLimit === null ? t('site.pricing.plans.noDocLimit') : t('site.home.pricing.softLimit', { documents: plural('documents', p.monthlyDocumentSoftLimit) }));
+-%>
+  <li class="plan<%= p.highlighted ? ' is-hl' : '' %>" id="plan-<%= p.code %>">
+    <div class="plan-head">
+      <div class="ht"><h2 class="plan-title"><%= planName(p) %></h2><%- known.includes(p.code) ? tip('site.plan.' + p.code, { name: planName(p) }) : '' %></div>
+<% if (known.includes(p.code)) { -%>
+      <p class="plan-when"><%= t('site.pricing.plans.when.' + p.code) %></p>
+<% } -%>
+    </div>
+    <div class="plan-cost">
+<% if (p.priceMonthlyCents === null) { -%>
+      <span class="price-net"><%= t('site.pricing.table.contract') %></span>
+<% } else if (p.priceMonthlyCents === 0) { -%>
+      <span class="price-net"><%= t('site.pricing.table.free') %></span>
+<% } else { -%>
+      <%- include('../partials/site-price', { cents: p.priceMonthlyCents, unit: t('site.units.perMonth') }) %>
+<% } -%>
+      <ul class="plan-limits">
+<% for (const limit of limits) { -%>
+        <li><%= limit %></li>
+<% } -%>
+      </ul>
+    </div>
+    <div class="plan-in">
+<% if (added.length > 0) { -%>
+      <p class="plan-base"><%= base ? t('site.pricing.plans.plus', { plan: planName(base) }) : t('site.pricing.plans.has') %></p>
+      <ul class="plan-feats">
+<% for (const f of added) { -%>
+        <li><span><%= t('features.' + f.code + '.name') %></span><%- tip('features.' + f.code, { name: t('features.' + f.code + '.name') }) %><% if (f.status === 'planned') { %> <span class="tag-planned"><%= t('features.planned', { target: f.target }) %></span><% } else if (f.status === 'review') { %> <span class="tag-planned"><%= t('features.review') %></span><% } %></li>
+<% } -%>
+      </ul>
+<% } else if (base) { -%>
+      <p class="plan-base"><%= t('site.pricing.plans.same', { plan: planName(base) }) %></p>
+<% } -%>
+    </div>
+  </li>
+<% }) -%>
+</ol>

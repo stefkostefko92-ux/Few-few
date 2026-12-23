@@ -1,0 +1,385 @@
+{
+  "accent": "Цвят",
+  "acceptedAt": "Приета на",
+  "action": "Действие",
+  "actorId": "Извършител",
+  "addressCity": "Град",
+  "amountCents": "Сума",
+  "apiKeyId": "API ключ",
+  "applicant": "Кой подава",
+  "at": "Кога",
+  "attempts": "Опити",
+  "bookingDate": "Дата на постъпване",
+  "buyerName": "Получател",
+  "clientId": "Фирма-клиент",
+  "code": "Код",
+  "codeFound": "Код в документа",
+  "countryCode": "Държава",
+  "createdAt": "Създаден на",
+  "currency": "Валута",
+  "currentPeriodEnd": "Край на периода",
+  "decidedAt": "Решено на",
+  "deletedAt": "Изтрит на",
+  "deliveredAt": "Доставен на",
+  "disabledAt": "Закрит на",
+  "document": "Правен документ",
+  "documentId": "Документ",
+  "documentRef": "Пълномощно №",
+  "effectiveOn": "В сила от",
+  "eik": "ЕИК",
+  "email": "Имейл",
+  "enabled": "Включена",
+  "enrolledAt": "Регистриран на",
+  "error": "Грешка",
+  "event": "Събитие",
+  "eventKey": "Ключ на събитието",
+  "expiresAt": "Изтича на",
+  "failures": "Поредни грешки",
+  "firmId": "Кантора",
+  "font": "Шрифт",
+  "format": "Формат",
+  "frequency": "Честота",
+  "fromUserId": "Предаващ",
+  "id": "Номер на записа",
+  "interval": "Период на плащане",
+  "invoiceDocumentId": "Издадена фактура",
+  "isActive": "Активен",
+  "isDefault": "По подразбиране",
+  "isPublic": "Видим на сайта",
+  "key": "Ключ",
+  "kind": "Вид",
+  "lastCheckAt": "Проверена на",
+  "lastCheckOk": "Проверката мина",
+  "lastError": "Последна грешка",
+  "lastIssuedOn": "Последно издаване",
+  "lastLoginAt": "Последен вход",
+  "lastSeenAt": "Последна активност",
+  "lastUsedAt": "Последно ползван",
+  "legalName": "Наименование",
+  "lineCount": "Редове",
+  "logoType": "Тип лого",
+  "mandateId": "Пълномощно",
+  "mimeType": "Тип файл",
+  "name": "Име",
+  "nameBg": "Име на български",
+  "netPrice": "Единична цена",
+  "newLines": "Нови редове",
+  "nextAttemptAt": "Следващ опит",
+  "nextNumber": "Следващ номер",
+  "nextRunOn": "Следващо издаване",
+  "number": "Номер",
+  "organizationId": "Фирма",
+  "paidAt": "Платено на",
+  "paidOn": "Дата на плащане",
+  "partyId": "Peppol адрес",
+  "payableCents": "За плащане",
+  "planCode": "План",
+  "platformRole": "Роля в системата",
+  "prefix": "Начало на ключа",
+  "priceMonthlyCents": "Месечна цена",
+  "priceYearlyCents": "Годишна цена",
+  "processedAt": "Обработено на",
+  "provider": "Начин на плащане",
+  "publishedAt": "Излязла на",
+  "purpose": "Предназначение",
+  "rangeEnd": "Последен номер",
+  "rangeStart": "Първи номер",
+  "readAt": "Прочетен на",
+  "reason": "Причина",
+  "receivedAt": "Получено на",
+  "receiverPartyId": "Получател в Peppol",
+  "recipientOrgId": "Получаваща фирма",
+  "recipients": "Брой адреси",
+  "rejectedAt": "Отказано на",
+  "requestId": "Заявка",
+  "revokedAt": "Отменен на",
+  "role": "Роля",
+  "scopes": "Права",
+  "senderOrgId": "Подател",
+  "sentAt": "Изпратено на",
+  "sentOn": "Отработено на",
+  "signing": "Подписване",
+  "size": "Размер",
+  "source": "Източник",
+  "status": "Състояние",
+  "step": "Стъпка",
+  "subject": "Тема",
+  "supplierName": "Доставчик",
+  "targetId": "Номер на обекта",
+  "targetType": "Вид обект",
+  "template": "Шаблон",
+  "topic": "Вид известие",
+  "totpEnabledAt": "Двуфакторен от",
+  "type": "Тип събитие",
+  "typeCode": "Вид документ",
+  "unitCode": "Мерна единица",
+  "updatedAt": "Променен на",
+  "updatedById": "Променил",
+  "usedAt": "Използвана на",
+  "userId": "Потребител",
+  "valid": "Минава проверката",
+  "validFrom": "Важи от",
+  "validTo": "Важи до",
+  "value": "Стойност",
+  "vatCategory": "Категория ДДС",
+  "vatNumber": "ДДС номер",
+  "vatRate": "ДДС ставка",
+  "verified": "Втори фактор",
+  "version": "Версия",
+  "byTable": {
+    "subscriptions": {
+      "status": "Състояние",
+      "provider": "Начин на получаване"
+    },
+    "payments": {
+      "status": "Състояние",
+      "amountCents": "Сума с ДДС"
+    },
+    "recurring": {
+      "status": "Състояние",
+      "name": "Име на шаблона"
+    },
+    "nra-reports": {
+      "status": "Състояние",
+      "sentAt": "Изпратено към НАП"
+    },
+    "peppol-participants": {
+      "status": "Състояние"
+    },
+    "peppol-transmissions": {
+      "status": "Състояние",
+      "attempts": "Опити"
+    },
+    "proformas": {
+      "status": "Състояние",
+      "number": "Номер на проформа"
+    },
+    "incoming": {
+      "status": "Състояние",
+      "number": "Номер на фактурата"
+    },
+    "bank-lines": {
+      "status": "Състояние",
+      "amountCents": "Постъпила сума"
+    },
+    "mandates": {
+      "status": "Състояние",
+      "firmId": "Кантора"
+    },
+    "verification-requests": {
+      "status": "Състояние"
+    },
+    "documents": {
+      "status": "Състояние",
+      "number": "Номер"
+    },
+    "inbox": {
+      "status": "Състояние"
+    },
+    "notifications": {
+      "status": "Състояние",
+      "kind": "Вид писмо",
+      "attempts": "Опити"
+    },
+    "firm-handovers": {
+      "status": "Състояние",
+      "expiresAt": "Валидно до"
+    },
+    "organizations": {
+      "kind": "Вид"
+    },
+    "announcements": {
+      "kind": "Вид съобщение"
+    },
+    "api-keys": {
+      "name": "Име на ключа"
+    },
+    "users": {
+      "name": "Име"
+    },
+    "parties": {
+      "name": "Контрагент"
+    },
+    "items": {
+      "name": "Артикул"
+    },
+    "series": {
+      "name": "Име на серията"
+    },
+    "plans": {
+      "code": "Код на плана"
+    },
+    "flags-raw": {
+      "code": "Код на функцията"
+    },
+    "integrations": {
+      "code": "Услуга"
+    },
+    "settings-raw": {
+      "key": "Настройка"
+    },
+    "api-idempotency": {
+      "key": "Ключ на заявката"
+    },
+    "document-payments": {
+      "amountCents": "Платена сума"
+    },
+    "webhooks": {
+      "provider": "Услуга"
+    },
+    "peppol-events": {
+      "documentId": "Документ в Peppol"
+    },
+    "legal-acceptances": {
+      "acceptedAt": "Приети на"
+    },
+    "sessions": {
+      "expiresAt": "Изтича на"
+    },
+    "user-tokens": {
+      "expiresAt": "Валидна до"
+    },
+    "transfers": {
+      "expiresAt": "Валидна до"
+    },
+    "member-invites": {
+      "expiresAt": "Валидна до"
+    },
+    "audit": {
+      "organizationId": "Фирма"
+    }
+  },
+  "issueDate": "Дата на издаване",
+  "reference": "Основание",
+  "providerOrderId": "Номер при Revolut",
+  "acceptedById": "Приета от",
+  "addressStreet": "Улица и номер",
+  "anchorDay": "Ден от месеца",
+  "archivedAt": "Архивиран на",
+  "audience": "За кого е",
+  "bankName": "Банка",
+  "bic": "BIC",
+  "body": "Текст",
+  "breakdown": "Разбивка по ДДС",
+  "buyerEik": "ЕИК на получателя",
+  "cancelReason": "Причина за анулиране",
+  "cancelledAt": "Анулиран на",
+  "cancelledById": "Анулиран от",
+  "chainIndex": "Номер във веригата",
+  "checkoutUrl": "Страница за плащане",
+  "classificationCode": "Код на класификацията",
+  "classificationScheme": "Класификация",
+  "config": "Настройки",
+  "confirmedById": "Потвърдено от",
+  "createdByFirmId": "Добавена от кантора",
+  "createdById": "Създаден от",
+  "creditCents": "Приспаднато от стария план",
+  "creditSubscriptionId": "Абонамент с приспадане",
+  "currentPeriodStart": "Начало на периода",
+  "decidedById": "Решено от",
+  "deletedReason": "Защо е изтрит",
+  "deliveryId": "Номер на известието",
+  "details": "Подробности",
+  "documentPaymentId": "Записано плащане",
+  "dueDate": "Падеж",
+  "dueDays": "Дни до падежа",
+  "eAddressScheme": "Вид на е-адреса",
+  "eAddressValue": "Електронен адрес",
+  "emailVerifiedAt": "Имейлът е потвърден на",
+  "endOn": "Край",
+  "failedAt": "Неуспешно на",
+  "failedCodes": "Грешни кодове",
+  "failedLogins": "Грешни пароли",
+  "features": "Функции",
+  "fileName": "Име на файла",
+  "grantNote": "Причина за даването",
+  "granted": "Даден ръчно",
+  "grantedById": "Даден от",
+  "hash": "Отпечатък",
+  "highlighted": "Препоръчан",
+  "iban": "IBAN",
+  "includedClientCompanies": "Включени фирми-клиенти",
+  "inputSha256": "Отпечатък на данните",
+  "invoicedAt": "Фактурирана на",
+  "issuedAt": "Издаден на",
+  "issuedById": "Издаден от",
+  "journalPeriod": "Месец в дневника",
+  "lastCheckError": "Последна грешка",
+  "legalHoldNote": "Основание за задържането",
+  "legalHoldSince": "Задържане от",
+  "lineExtensionCents": "Сбор на редовете",
+  "locale": "Език",
+  "lockedUntil": "Заключен до",
+  "lockouts": "Поредни заключвания",
+  "logoHeight": "Височина на логото",
+  "logoPosition": "Място на логото",
+  "logoWidth": "Ширина на логото",
+  "mandateRef": "Пълномощно при издаването",
+  "maxCompanies": "Най-много фирми",
+  "maxUsers": "Най-много потребители",
+  "monthlyDocumentSoftLimit": "Документи на месец",
+  "mustChangePassword": "Трябва да смени паролата",
+  "nameEn": "Име на английски",
+  "netCents": "Основа",
+  "newsReadAt": "Новини до",
+  "ownerReviewPendingAt": "Чака преглед от",
+  "ownershipLockedAt": "Собствеността е отнета на",
+  "paidCents": "Платено",
+  "payloadHash": "Отпечатък на съобщението",
+  "paymentState": "Плащане",
+  "pdfLanguage": "Език на PDF",
+  "perClientCompanyCents": "Цена за допълнителна фирма",
+  "phone": "Телефон",
+  "position": "Пореден номер",
+  "postalCode": "Пощенски код",
+  "precedingId": "Към документ",
+  "prevHash": "Предишен отпечатък",
+  "proformaNext": "Следваща проформа",
+  "providerDocumentId": "Номер при доставчика",
+  "providerRef": "Номер при Revolut",
+  "purgeAfter": "Данните се трият след",
+  "recurringId": "Повтаряща се фактура",
+  "recurringPeriod": "За период",
+  "rejectReason": "Причина за отказа",
+  "remindersEnabled": "Напомняния",
+  "replacedById": "Заменен с",
+  "saftReceivableAccount": "Сметка за клиенти (SAF-T)",
+  "saftRelatedParties": "Свързани лица (SAF-T)",
+  "saftRevenueAccount": "Сметка за приходи (SAF-T)",
+  "seal": "Печат",
+  "secretHints": "Записани тайни",
+  "sellerItemId": "Ваш код",
+  "senderPartyId": "Адрес на подателя",
+  "seriesId": "Серия",
+  "sha256": "Отпечатък на файла",
+  "signupCampaign": "Кампания",
+  "signupContent": "Вариант на рекламата",
+  "signupMedium": "Вид реклама",
+  "signupSource": "Откъде е дошла",
+  "signupTerm": "Ключова дума",
+  "sortOrder": "Подредба",
+  "sourceDocumentId": "Направен от документ",
+  "statementId": "Извлечение",
+  "submissionToken": "Еднократен ключ",
+  "submittedById": "Подадена от",
+  "subscriptionId": "Абонамент",
+  "supplierEik": "ЕИК на доставчика",
+  "supplierVat": "ДДС номер на доставчика",
+  "taxExclusiveCents": "Данъчна основа",
+  "taxInclusiveCents": "Общо с ДДС",
+  "taxPointDate": "Данъчно събитие",
+  "terminatedAt": "Прекратена на",
+  "totpLastStep": "Последен приет код",
+  "trustedFailures": "Опити от познати устройства",
+  "ublSha256": "Отпечатък на файла UBL",
+  "validUntil": "Валидна до",
+  "vatCents": "ДДС",
+  "vatCredit": "Данъчен кредит",
+  "vatEurCents": "ДДС в евро",
+  "verificationCode": "Код за проверката",
+  "verificationRemindedAt": "Напомнено на",
+  "verificationRequiredSince": "Чака документи от",
+  "verificationStatus": "Проверка на фирмата",
+  "verifiedAt": "Проверена на",
+  "viaFirmId": "През кантора"
+}

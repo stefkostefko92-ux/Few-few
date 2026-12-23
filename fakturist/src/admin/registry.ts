@@ -1,4 +1,5 @@
 import { prisma } from '../db.js';
+import { likeText } from '../http/like.js';
 import { ADMIN_RESOURCES, type AdminResource } from './resources.js';
 
 export { ADMIN_RESOURCES, type AdminResource };
@@ -37,7 +38,9 @@ export function resourceBySlug(slug: string): AdminResource | undefined {
 function searchWhere(resource: AdminResource, q: string): unknown {
   if (!q) return undefined;
   return {
-    OR: resource.search.map((field) => ({ [field]: { contains: q, mode: 'insensitive' } })),
+    OR: resource.search.map((field) => ({
+      [field]: { contains: likeText(q), mode: 'insensitive' },
+    })),
   };
 }
 
@@ -54,6 +57,9 @@ export function redact(
 }
 
 export const PAGE_SIZE = 50;
+/** Над тази страница никой не стига; пази OFFSET от „p=1e30“. */
+export const MAX_PAGE = 100_000;
+const MAX_BIGINT = 9_223_372_036_854_775_807n;
 
 export async function listResource(
   resource: AdminResource,
@@ -65,7 +71,8 @@ export async function listResource(
   const [rows, total] = await Promise.all([
     delegate.findMany({
       where,
-      orderBy: resource.orderBy,
+      // Втори ключ: редове с еднакъв час (пратени наведнъж писма) иначе се повтарят или липсват.
+      orderBy: [resource.orderBy, { [resource.idField ?? 'id']: 'desc' }],
       skip: (Math.max(1, page) - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
@@ -82,6 +89,7 @@ export async function getResource(
   // Одитът е с числов ключ — нечислов адрес е просто липсващ запис (404), не грешка на базата.
   if (resource.model === 'AuditLog' && !/^\d{1,19}$/.test(id)) return null;
   const value = resource.model === 'AuditLog' ? BigInt(id) : id;
+  if (typeof value === 'bigint' && value > MAX_BIGINT) return null;
   const row = await delegateOf(resource.model).findUnique({ where: { [field]: value } });
   return row ? redact(resource, row) : null;
 }

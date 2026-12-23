@@ -17,7 +17,10 @@ export class BillingError extends Error {
       | 'needsReview'
       | 'expired'
       | 'downgrade'
-      | 'creditStale',
+      | 'creditStale'
+      | 'invoiceRejected',
+    /** Правилата, които фактурата за плана не мина (само при `invoiceRejected`). */
+    readonly rules: string[] = [],
   ) {
     super(code);
   }

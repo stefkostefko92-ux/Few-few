@@ -1,0 +1,6 @@
+<%# Всички полета на записа. Колоните с имена са с „?“, техническите — с името си от базата. -%>
+<dl class="record">
+<% Object.entries(row).forEach(([key, value]) => { const name = fieldKey(resource.slug, key); -%>
+  <div><dt><% if (tOr(name, '') !== '') { %><%= t(name) %><%- tip(name) %><% } else { %><span class="mono"><%= key %></span><% } %></dt><dd><%- include('_value', { value, field: key, currency: resource.slug === 'document-payments' ? null : row.currency }) %></dd></div>
+<% }) -%>
+</dl>

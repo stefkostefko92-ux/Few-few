@@ -1,20 +1,25 @@
 <%# Данните на фирмата (SPEC 82) и ЕИК с 2FA (SPEC 83) — от картата на организацията. -%>
-<section class="panel stack narrow-form" aria-labelledby="h-profile">
-  <h2 id="h-profile"><%= t('admin.profile.title') %></h2>
+<div class="panel stack narrow-form">
+  <details class="dz dz-quiet"<%- error && error.startsWith('profile.') ? ' open' : '' %>>
+  <summary><%= t('admin.panel.editData') %></summary>
   <form method="post" action="/admin/firmi/<%= org.id %>/danni" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <% ['legalName', 'vatNumber', 'addressStreet', 'addressCity', 'postalCode', 'iban', 'bic', 'bankName', 'email', 'phone'].forEach((field) => { %>
-    <label><%= t('app.settings.profile.' + field) %><input name="<%= field %>" value="<%= org[field] || '' %>" autocomplete="off"></label>
+    <div class="tf"><label><%= t('app.settings.profile.' + field) %><input name="<%= field %>" value="<%= org[field] || '' %>" autocomplete="off"></label><%- tip('app.settings.profile.' + field) %></div>
     <% }) %>
     <div><button type="submit"><%= t('app.settings.profile.save') %></button></div>
   </form>
-  <h3><%= t('admin.profile.eikTitle') %></h3>
+  </details>
+  <div class="ht"><h3><%= t('admin.profile.eikTitle') %></h3><%- tip('admin.profile.eikTitle') %></div>
   <p class="muted"><%= t('admin.profile.eikIntro') %></p>
+  <details class="dz"<%- error && error.startsWith('profile.') ? ' open' : '' %>>
+  <summary><%= t('admin.profile.eikButton') %>…</summary>
   <form method="post" action="/admin/firmi/<%= org.id %>/eik" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <label><%= t('admin.profile.newEik') %><input name="eik" inputmode="numeric" pattern="[0-9]{9}([0-9]{4})?" maxlength="13" required autocomplete="off"></label>
-    <label><%= t('admin.handover.reason') %><textarea name="reason" rows="2" minlength="3" maxlength="200" required></textarea></label>
-    <label><%= t('admin.handover.code') %><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+    <div class="tf"><label><%= t('admin.profile.newEik') %><input name="eik" inputmode="numeric" pattern="[0-9]{9}([0-9]{4})?" maxlength="13" required autocomplete="off"></label><%- tip('admin.profile.newEik') %></div>
+    <div class="tf"><label><%= t('admin.handover.reason') %><textarea name="reason" rows="2" minlength="3" maxlength="200" required></textarea></label><%- tip('admin.handover.reason') %></div>
+    <div class="tf"><label><%= t('admin.handover.code') %><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><%- tip('admin.handover.code') %></div>
     <div><button type="submit" class="button-danger"><%= t('admin.profile.eikButton') %></button></div>
   </form>
-</section>
+  </details>
+</div>

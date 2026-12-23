@@ -49,7 +49,7 @@
           "auto-c-suite/legal.md — риск-първо + уговорка „не е правен съвет“",
           "sparq/compliance-orchestration.md — data-flow + DPIA артефакти, разделяне писач/одитор"
         ],
-        "lessons": 560
+        "lessons": 567
       },
       "evolution": [
         {
@@ -693,9 +693,20 @@
           "date": "2026-12-18",
           "event": "v51.3 — учене",
           "detail": "Научи: Creator PLA 10.09.2026 §3.1 forbids for FiveM/RedM servers (1) real-money cash-out and … (+5 още)"
+        },
+        {
+          "version": "52.0.0",
+          "date": "2026-12-23",
+          "event": "v52.0 — учене",
+          "detail": "Научи: Когато документ твърди, че връзка (поверителност/импресум) е „на входа“, провери в кой … (+6 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „Когато документ твърди, че връзка (поверителност/импресум) е „на входа“, провери в кой …\" (+6 още) · 2 в карантина"
+        },
         {
           "date": "2026-12-18",
           "type": "learning",
@@ -1333,7 +1344,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 943
+        "lessons": 974
       },
       "evolution": [
         {
@@ -2231,9 +2242,15 @@
           "detail": "Научи: В SupremeDiscordBot анонимизацията при изтриване по искане пише username \"[deleted-user… (+26 още)"
         },
         {
-          "version": "89.3.0",
+          "version": "92.2.0",
           "date": "2026-12-23",
-          "event": "v89.3 — учене",
+          "event": "v92.2 — учене",
+          "detail": "Научи: Когато свързани документи се търсят и по препратка, и по текст на ред, видът на съвпаде… (+30 още)"
+        },
+        {
+          "version": "92.4.0",
+          "date": "2026-12-23",
+          "event": "v92.4 — учене",
           "detail": "Научи: verifyOutput във verifier.mjs търси none маркерите с гол includes без отрицание, а eval… (+1 още)"
         }
       ],
@@ -2242,6 +2259,11 @@
           "date": "2026-12-23",
           "type": "learning",
           "summary": "Научи: „verifyOutput във verifier.mjs търси none маркерите с гол includes без отрицание, а eval…\" (+1 още)"
+        },
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „Когато свързани документи се търсят и по препратка, и по текст на ред, видът на съвпаде…\" (+30 още) · 4 в карантина"
         },
         {
           "date": "2026-12-17",
@@ -3128,7 +3150,7 @@
           "Sandi Metz „The Wrong Abstraction“ + Page-Jones connascence",
           "Google eng-practices (code review/readability); граница спрямо .claude/agents/kodadjiyata.md"
         ],
-        "lessons": 148
+        "lessons": 151
       },
       "evolution": [
         {
@@ -3214,9 +3236,20 @@
           "date": "2026-12-09",
           "event": "v23.4 — учене",
           "detail": "Научи: В monorepo-то guard-readonly блокира и смесена Bash команда, която само чете git (remot…"
+        },
+        {
+          "version": "23.7.0",
+          "date": "2026-12-23",
+          "event": "v23.7 — учене",
+          "detail": "Научи: В продукт без ESLint (напр. chatchat) цикломатичната сложност и влагането се мерят само… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „В продукт без ESLint (напр. chatchat) цикломатичната сложност и влагането се мерят само…\" (+2 още)"
+        },
         {
           "date": "2026-12-09",
           "type": "learning",
@@ -4173,7 +4206,7 @@
           "wshobson/agents — структура и trigger-rich описания",
           "Наследява SEO/GEO/AEO проучването на Правния Разбирач"
         ],
-        "lessons": 273
+        "lessons": 274
       },
       "evolution": [
         {
@@ -4649,9 +4682,20 @@
           "date": "2026-12-17",
           "event": "v26.7 — учене",
           "detail": "Научи: За adblock сайта rg look-around не работи в Grep; броя езици в sitemap се проверява с R… (+1 още)"
+        },
+        {
+          "version": "26.8.0",
+          "date": "2026-12-23",
+          "event": "v26.8 — учене",
+          "detail": "Научи: Google autocomplete на български се чете с WebFetch от suggestqueries.google.com/comple…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „Google autocomplete на български се чете с WebFetch от suggestqueries.google.com/comple…\""
+        },
         {
           "date": "2026-12-21",
           "type": "quarantine",
@@ -5171,7 +5215,7 @@
           "PageSpeed Insights = Lighthouse (лаб) + CrUX (поле) — полето НЕ съществува преди пускане",
           "Наследява CWV работата на SEO (tools/seo/cwv.mjs)"
         ],
-        "lessons": 156
+        "lessons": 158
       },
       "evolution": [
         {
@@ -5305,9 +5349,20 @@
           "date": "2026-12-17",
           "event": "v21.7 — учене",
           "detail": "Научи: Фактурист витрина, мобилен през gzip прокси: след lazy чертане на гилош с IntersectionO… (+3 още)"
+        },
+        {
+          "version": "21.9.0",
+          "date": "2026-12-23",
+          "event": "v21.9 — учене",
+          "detail": "Научи: При скрипт, пуснат с tsx, функция в page.addInitScript с именувани стрелкови функции гъ… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „При скрипт, пуснат с tsx, функция в page.addInitScript с именувани стрелкови функции гъ…\" (+1 още) · 2 в карантина"
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
@@ -5434,7 +5489,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 338
+        "lessons": 341
       },
       "evolution": [
         {
@@ -5982,9 +6037,20 @@
           "date": "2026-12-17",
           "event": "v36.4 — учене",
           "detail": "Научи: В SupremeDiscordBot bot/src/i18n терминът за ЛС в form.* е de „DM/DMs“ (du), es „MD“ (t… (+14 още)"
+        },
+        {
+          "version": "36.7.0",
+          "date": "2026-12-23",
+          "event": "v36.7 — учене",
+          "detail": "Научи: Блокирането на потребител в Supreme Bot може да е безсрочно (blacklistedUntil е null), … (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „Блокирането на потребител в Supreme Bot може да е безсрочно (blacklistedUntil е null), …\" (+2 още)"
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
@@ -7292,7 +7358,7 @@
           "medqr/deploy (systemd unit, nginx/caddy, DEPLOY.md)",
           "deploy/autodeploy.sh — собственият автоматизиран поток"
         ],
-        "lessons": 349
+        "lessons": 352
       },
       "evolution": [
         {
@@ -7732,9 +7798,20 @@
           "date": "2026-12-17",
           "event": "v31.6 — учене",
           "detail": "Научи: Гейт за четене в psql — с BEGIN READ ONLY, ON_ERROR_STOP=1 и -Atx в един -c низ psql 16… (+6 още)"
+        },
+        {
+          "version": "31.9.0",
+          "date": "2026-12-23",
+          "event": "v31.9 — учене",
+          "detail": "Научи: Еднократен белег с дата за сийд на съдържание спира и всички бъдещи нови записи; белегъ… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „Еднократен белег с дата за сийд на съдържание спира и всички бъдещи нови записи; белегъ…\" (+2 още) · 1 в карантина"
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
@@ -9911,7 +9988,7 @@
           "rshah515 payment-expert + wshobson stripe-integration SKILL — таксономия + Checkout-vs-PaymentIntent рубрика",
           "Stripe docs + EUR-Lex/ЗЗП — webhook/PCI/Billing + право на ЕС за дистанционни продажби"
         ],
-        "lessons": 343
+        "lessons": 344
       },
       "evolution": [
         {
@@ -10309,9 +10386,20 @@
           "date": "2026-12-17",
           "event": "v32.6 — учене",
           "detail": "Научи: In SupremeDiscordBot backend the agencyRemoved.test.js gate skips __tests__ and migrati…"
+        },
+        {
+          "version": "32.7.0",
+          "date": "2026-12-23",
+          "event": "v32.7 — учене",
+          "detail": "Научи: При предплатени месечни периоди денят 31 се възстановява без ново поле, ако при удължав…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „При предплатени месечни периоди денят 31 се възстановява без ново поле, ако при удължав…\""
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
@@ -12155,7 +12243,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 305
+        "lessons": 310
       },
       "evolution": [
         {
@@ -12631,9 +12719,20 @@
           "date": "2026-12-17",
           "event": "v29.2 — учене",
           "detail": "Научи: CSS радиален отблясък, по-голям от височината на слоя (12px радиус при център 15,5px въ…"
+        },
+        {
+          "version": "29.7.0",
+          "date": "2026-12-23",
+          "event": "v29.7 — учене",
+          "detail": "Научи: Странично меню с grid-row span 40 върху auto редове свива обвивка с overflow:auto почти… (+4 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „Странично меню с grid-row span 40 върху auto редове свива обвивка с overflow:auto почти…\" (+4 още)"
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
@@ -13150,7 +13249,7 @@
           "Mozilla web-ext lint — статична проверка (валидна и за Chrome пакети)",
           "chromestatus.com — наличност на API по Chrome milestone"
         ],
-        "lessons": 249
+        "lessons": 250
       },
       "evolution": [
         {
@@ -13554,9 +13653,20 @@
           "date": "2026-12-09",
           "event": "v23.4 — учене",
           "detail": "Научи: content.js toRegex отхвърляше регекс над 200 знака, затова дългият списък „/Sponsored|P… (+15 още)"
+        },
+        {
+          "version": "23.5.0",
+          "date": "2026-12-23",
+          "event": "v23.5 — учене",
+          "detail": "Научи: В adblock/background.js onMessage приема съобщение от content script само ако типът е в…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „В adblock/background.js onMessage приема съобщение от content script само ако типът е в…\""
+        },
         {
           "date": "2026-12-17",
           "type": "quarantine",
@@ -13982,7 +14092,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 254
+        "lessons": 258
       },
       "evolution": [
         {
@@ -14344,9 +14454,20 @@
           "date": "2026-12-17",
           "event": "v25.1 — учене",
           "detail": "Научи: Discord има два кода за „не мога да пиша на този потребител“ — 50007 (CannotSendMessage… (+21 още)"
+        },
+        {
+          "version": "25.5.0",
+          "date": "2026-12-23",
+          "event": "v25.5 — учене",
+          "detail": "Научи: В discord.js 14.28.1 с @discordjs/ws 1.2.3 отказ на gateway-а при login (4004, 4013, 40… (+3 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „В discord.js 14.28.1 с @discordjs/ws 1.2.3 отказ на gateway-а при login (4004, 4013, 40…\" (+3 още) · 6 в карантина"
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
@@ -15507,7 +15628,7 @@
           "ЗДДС (ставки 20%/9%, чл. 114), ЗЗП (обозначаване на цени), GDPR (чл. 6), ЗСч (чл. 12), КТ (чл. 207)",
           "Код: CSPos/src/lib/{money,unp,auth,settings,promotions}.ts + src/lib/fiscal/* + src/lib/terminal/*"
         ],
-        "lessons": 195
+        "lessons": 198
       },
       "evolution": [
         {
@@ -15587,9 +15708,20 @@
           "date": "2026-12-01",
           "event": "v24.8 — учене",
           "detail": "Научи: В CSPos SaleDraft.shiftId се фиксира при откриване и syncDraft не го обновява, а затвар… (+1 още)"
+        },
+        {
+          "version": "25.1.0",
+          "date": "2026-12-23",
+          "event": "v25.1 — учене",
+          "detail": "Научи: Когато се поправя поле, което участва в ключ срещу двоен внос (напр. референцията на ба… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „Когато се поправя поле, което участва в ключ срещу двоен внос (напр. референцията на ба…\" (+2 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -16647,7 +16779,7 @@
           "Docusaurus/MkDocs/VitePress (docs сайтове, версиониране, i18n); markdownlint/Vale",
           "Това репо: per-product CLAUDE.md/README, BG източник, runbook-и (deploy/DEPLOY.md), safety-critical низове"
         ],
-        "lessons": 247
+        "lessons": 248
       },
       "evolution": [
         {
@@ -16727,9 +16859,20 @@
           "date": "2026-12-17",
           "event": "v23.0 — учене",
           "detail": "Научи: Промяна в публичен текст за срок на транскрипти в SupremeDiscordBot чупи featurePages.t…"
+        },
+        {
+          "version": "23.1.0",
+          "date": "2026-12-23",
+          "event": "v23.1 — учене",
+          "detail": "Научи: Пазачът guard-dangerous отказва Bash команда над 32 KB; при генериране на много текст п…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „Пазачът guard-dangerous отказва Bash команда над 32 KB; при генериране на много текст п…\""
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
@@ -17292,7 +17435,7 @@
           "Метод сензор ≠ съдия + adversarial verify (.claude/agents/_evals/reliability.md)",
           "Границата: Кодаджията (пасивен ревю), Изпитателят (функционални тестове), Правния (закон)"
         ],
-        "lessons": 309
+        "lessons": 311
       },
       "evolution": [
         {
@@ -17438,9 +17581,20 @@
           "date": "2026-12-17",
           "event": "v40.4 — учене",
           "detail": "Научи: V8 рендира err.stack лениво при първия достъп, затова err.name, сменено преди това, вли… (+8 още)"
+        },
+        {
+          "version": "40.6.0",
+          "date": "2026-12-23",
+          "event": "v40.6 — учене",
+          "detail": "Научи: worker_threads resourceLimits.maxOldGenerationSizeMb ограничава само V8 old-gen heap, Н… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „worker_threads resourceLimits.maxOldGenerationSizeMb ограничава само V8 old-gen heap, Н…\" (+1 още)"
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
@@ -18099,7 +18253,7 @@
           "ЗДДС, консолидиран текст (dela.bg) — чл. 20б, 21, 66, 82, 96, 97а, 114",
           "Регл. (ЕС) 282/2011, чл. 9а — доставчик при електронен интерфейс"
         ],
-        "lessons": 235
+        "lessons": 239
       },
       "evolution": [
         {
@@ -18137,9 +18291,20 @@
           "date": "2026-12-18",
           "event": "v23.4 — учене",
           "detail": "Научи: Tebex Creator Agreement — Tebex Limited (рег. № 08129184, England and Wales) купува Dig… (+5 още)"
+        },
+        {
+          "version": "23.8.0",
+          "date": "2026-12-23",
+          "event": "v23.8 — учене",
+          "detail": "Научи: Насоките „Technical guidance for tax codes in EN 16931“ v1 (DG GROW, 2024, необвързващи… (+3 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „Насоките „Technical guidance for tax codes in EN 16931“ v1 (DG GROW, 2024, необвързващи…\" (+3 още)"
+        },
         {
           "date": "2026-12-18",
           "type": "learning",
@@ -18283,7 +18448,7 @@
           "Нашите пластове: tools/security/secret-scan.mjs, guard-куките, .github/workflows/security.yml",
           "Границата: Наблюдателя (SRE здраве), VPS-аджията (машина), Правния Разбирач (правен текст)"
         ],
-        "lessons": 251
+        "lessons": 252
       },
       "evolution": [
         {
@@ -18309,9 +18474,20 @@
           "date": "2026-12-11",
           "event": "v24.7 — учене",
           "detail": "Научи: MITRE ATT&CK for ICS пренасочва старите ID към нови подтехники - T0855 Unauthorized Com… (+2 още)"
+        },
+        {
+          "version": "24.8.0",
+          "date": "2026-12-23",
+          "event": "v24.8 — учене",
+          "detail": "Научи: Worker от node:worker_threads под tsx може да се пусне направо с .ts файл (new URL('./x…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „Worker от node:worker_threads под tsx може да се пусне направо с .ts файл (new URL('./x…\" · 1 в карантина"
+        },
         {
           "date": "2026-12-11",
           "type": "learning",

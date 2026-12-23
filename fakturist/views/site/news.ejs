@@ -14,16 +14,17 @@
         <span><%= t('site.news.updated') %>: <time datetime="<%= newsUpdated %>"><%= fmtDay(newsUpdated) %></time></span>
         <span><a href="<%= newsFeed %>"><%= t('site.news.feed') %></a></span>
       </p>
+      <%- include('../partials/site-search', { label: t('site.news.search') }) %>
     </div>
   </header>
 
   <div class="wrap"><div class="news-days">
 <% for (const day of newsDays) { -%>
-    <section class="news-day" aria-labelledby="d-<%= day.date %>">
+    <section class="news-day" aria-labelledby="d-<%= day.date %>" data-filter-group>
       <h2 id="d-<%= day.date %>"><time datetime="<%= day.date %>"><%= fmtDay(day.date) %></time></h2>
       <ul class="news-entries">
 <% for (const entry of day.entries) { -%>
-        <li class="news-entry" id="<%= entry.id %>">
+        <li class="news-entry" id="<%= entry.id %>" data-filter-item>
           <p class="news-area"><%= t('news.entries.' + entry.id + '.area') %></p>
           <h3><a href="#<%= entry.id %>"><%= t('news.entries.' + entry.id + '.title') %></a></h3>
           <p><%= t('news.entries.' + entry.id + '.text') %></p>
