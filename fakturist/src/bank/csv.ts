@@ -180,8 +180,8 @@ export function parseAmount(raw: string | undefined): bigint | null {
     .replace(/[A-Za-z€]/g, '')
     .replace(/^\+/, '');
   if (!v) return null;
-  // Само точки, всяка следвана от точно 3 цифри („1.080“, „1.080.500“) — разделители за хилядни. Хилядите не
-  // започват с нула: „0.500“ е половин евро.
+  // Само точки (или само запетаи), всяка следвана от точно 3 цифри („1.080“, „1,080,500“) — разделители за
+  // хилядни. Хилядите не започват с нула и са до три цифри: „0.500“ е половин евро, „1080,000“ — 1080.
   if (!v.includes(',') && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(v)) v = v.split('.').join('');
   const lastComma = v.lastIndexOf(',');
   const lastDot = v.lastIndexOf('.');
@@ -190,10 +190,7 @@ export function parseAmount(raw: string | undefined): bigint | null {
     const thousands = decimal === ',' ? '.' : ',';
     v = v.split(thousands).join('').replace(decimal, '.');
   } else if (lastComma > -1) {
-    v =
-      v.length - lastComma - 1 <= 2 || /^-?0,\d+$/.test(v)
-        ? v.replace(',', '.')
-        : v.split(',').join('');
+    v = /^-?[1-9]\d{0,2}(,\d{3})+$/.test(v) ? v.split(',').join('') : v.replace(',', '.');
   }
   if (!isDecimalText(v)) return null;
   return toCents(round(dec(v), 2));

@@ -14,6 +14,7 @@ import {
   SeriesExhausted,
   type IssueRequest,
 } from '../documents/issue.js';
+import { ISSUE_TIMEOUT_MS } from '../documents/issue-settings.js';
 import { sofiaToday } from '../time.js';
 import { isPdfLanguage } from '../documents/pdf-labels.js';
 import { externalMailAllowed } from '../mail/external-quota.js';
@@ -183,7 +184,7 @@ async function runOne(id: string, today: string): Promise<Outcome> {
         });
         return 'issued';
       },
-      { timeout: 30_000 },
+      { timeout: ISSUE_TIMEOUT_MS },
     );
   } catch (error) {
     // Документ за този период вече има (двоен работник, ръчно пипане) — само графикът напред.

@@ -8,7 +8,7 @@ import { InvoiceInputSchema } from '../einvoice/index.js';
 import { sofiaToday } from '../time.js';
 import { fillPeriod, isIsoDate } from './schedule.js';
 import { dueRequired } from './due.js';
-import { ADVANCE_LINE_PREFIX } from '../documents/references.js';
+import { advanceLineNumber } from '../documents/references.js';
 
 /**
  * Повтарящи се фактури (SPEC 51): шаблонът се прави от издадена фактура (380) — получателят, редовете,
@@ -104,7 +104,7 @@ export function templateOf(input: unknown): Prisma.InputJsonValue {
     ...rest,
     // Приспаднатият аванс е на изходната фактура — не се повтаря всеки период (src/documents/advance.ts).
     lines: rest.lines.filter(
-      (line) => !(line.quantity.startsWith('-') && line.name.startsWith(ADVANCE_LINE_PREFIX)),
+      (line) => !(line.quantity.startsWith('-') && advanceLineNumber(line.name)),
     ),
     ...(delivery?.address ? { delivery: { address: delivery.address } } : {}),
     precedingInvoices: [],

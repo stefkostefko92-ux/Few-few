@@ -14,6 +14,7 @@ import {
   SeriesExhausted,
 } from '../documents/issue.js';
 import { rejectFutureDate } from '../documents/issue-checks.js';
+import { ISSUE_TIMEOUT_MS } from '../documents/issue-settings.js';
 import { isPdfLanguage } from '../documents/pdf-labels.js';
 import { inputIssueMessage } from '../einvoice/input-messages.js';
 import type { ApiPrincipal } from './keys.js';
@@ -93,31 +94,34 @@ export async function issueHandler(req: Request, res: Response): Promise<void> {
   const settings = await issueSettings();
   try {
     rejectFutureDate(parsed.data.issueDate);
-    const issued = await prisma.$transaction(async (tx) => {
-      const language = (req.body as { pdfLanguage?: unknown }).pdfLanguage;
-      const result = await issueInTx(
-        tx,
-        actor.access,
-        actor.actorId,
-        parsed.data,
-        { pdfLanguage: isPdfLanguage(language) ? language : 'bg' },
-        settings,
-      );
-      if (idempotencyKey) {
-        await tx.apiIdempotency.create({
-          data: { apiKeyId: api.keyId, key: idempotencyKey, requestHash, documentId: result.id },
+    const issued = await prisma.$transaction(
+      async (tx) => {
+        const language = (req.body as { pdfLanguage?: unknown }).pdfLanguage;
+        const result = await issueInTx(
+          tx,
+          actor.access,
+          actor.actorId,
+          parsed.data,
+          { pdfLanguage: isPdfLanguage(language) ? language : 'bg' },
+          settings,
+        );
+        if (idempotencyKey) {
+          await tx.apiIdempotency.create({
+            data: { apiKeyId: api.keyId, key: idempotencyKey, requestHash, documentId: result.id },
+          });
+        }
+        await audit(tx, {
+          actorId: actor.actorId,
+          organizationId: api.organizationId,
+          action: 'api.document.issued',
+          targetType: 'Document',
+          targetId: result.id,
+          details: { apiKeyId: api.keyId, number: result.number },
         });
-      }
-      await audit(tx, {
-        actorId: actor.actorId,
-        organizationId: api.organizationId,
-        action: 'api.document.issued',
-        targetType: 'Document',
-        targetId: result.id,
-        details: { apiKeyId: api.keyId, number: result.number },
-      });
-      return result;
-    });
+        return result;
+      },
+      { timeout: ISSUE_TIMEOUT_MS },
+    );
     kickOutbox();
     const doc = await prisma.document.findUniqueOrThrow({
       where: { id: issued.id },

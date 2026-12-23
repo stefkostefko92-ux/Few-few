@@ -208,8 +208,13 @@ export async function applyTransmissionEvent(input: {
     input.topic === 'InvoiceSent'
       ? {
           where: {
-            status: { not: 'SENT' },
-            OR: [{ failedAt: null }, { failedAt: { lte: input.at } }],
+            // Повторна по-нова доставка мести часа ѝ: иначе закъсняла грешка между двете би я отменила.
+            AND: [
+              {
+                OR: [{ status: { not: 'SENT' } }, { sentAt: null }, { sentAt: { lt: input.at } }],
+              },
+              { OR: [{ failedAt: null }, { failedAt: { lte: input.at } }] },
+            ],
           },
           data: { status: 'SENT', sentAt: input.at, failedAt: null, lastError: null },
         }

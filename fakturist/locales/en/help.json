@@ -119,7 +119,7 @@
         "4": "Fakturist adds a minus line for the taxable amount of the advance at the same rate. Check the amounts and press “Issue”."
       },
       "tips": {
-        "1": "A prepayment invoice can be deducted only once. While it is deducted, it cannot be annulled.",
+        "1": "A prepayment invoice can be deducted only once. While it is deducted, it cannot be annulled. If the deal falls through, issue a credit note for the whole final invoice and the advance becomes free again.",
         "2": "A payment is recorded against an invoice or a debit note, not against a prepayment invoice."
       }
     },

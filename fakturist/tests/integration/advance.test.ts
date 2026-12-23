@@ -286,10 +286,11 @@ test('аванс на части в две фактури минава до ос
   assert.equal((await issue(deduction('0000777777', '70.00'))).status, 303);
 });
 
-test('известие към две фактури: личи и при втората — авансът не се приспада и не се анулира', async () => {
+test('известие към две фактури личи и при втората — тя не се анулира', async () => {
   assert.equal((await issue({})).status, 303);
-  const invoice = await latest();
-  const paid = await newAdvance('100.00');
+  const first = await latest();
+  assert.equal((await issue({})).status, 303);
+  const second = await latest();
   const owned = await prisma.membership.findFirstOrThrow({ where: { organizationId: orgId } });
   const access = {
     organizationId: orgId,
@@ -297,24 +298,20 @@ test('известие към две фактури: личи и при втор
     viaFirmId: null,
     mandateId: null,
   };
-  const { number: _number, seller: _seller, ...rest } = invoice.input as unknown as InvoiceInput;
+  const { number: _number, seller: _seller, ...rest } = first.input as unknown as InvoiceInput;
   await issueDocument(access, owned.userId, {
     ...rest,
     seriesId,
     typeCode: '381',
     notes: ['върната стока'],
-    precedingInvoices: [{ number: invoice.number! }, { number: paid.number! }],
+    precedingInvoices: [{ number: first.number! }, { number: second.number! }],
   });
-  const final = await issue({ 'advance[number]': paid.number! });
-  assert.equal(final.status, 400);
-  assert.match(await final.text(), /има издадено известие/);
-  const annul = await issue({
-    typeCode: '386',
-    replaces: paid.id,
-    annulReason: 'requisite',
-    'lines[0][netPrice]': '100.00',
-  });
+  const annul = await issue({ replaces: second.id, annulReason: 'requisite' });
   assert.equal(annul.status, 400);
+  assert.equal(
+    (await prisma.document.findUniqueOrThrow({ where: { id: second.id } })).status,
+    'ISSUED',
+  );
 });
 
 test('проформа с „Приспадни аванс“ — отказ на полето, не проформа за цялата сума', async () => {

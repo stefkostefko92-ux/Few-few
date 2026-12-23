@@ -228,7 +228,11 @@ test('№4: закъсняло „нов опит“ не отменя греш�
   assert.equal((await row(tx.id)).sentAt?.getTime(), now, 'часът на доставката е от известието');
   await hook('InvoiceSentError', tx.providerDocumentId, new Date(now - MINUTE));
   assert.equal((await row(tx.id)).status, 'SENT', 'по-стара грешка');
+  await hook('InvoiceSent', tx.providerDocumentId, new Date(now + 2 * MINUTE));
+  await hook('InvoiceSent', tx.providerDocumentId, new Date(now + MINUTE));
   await hook('InvoiceSentError', tx.providerDocumentId, new Date(now + MINUTE));
+  assert.equal((await row(tx.id)).status, 'SENT', 'грешка между две доставки');
+  await hook('InvoiceSentError', tx.providerDocumentId, new Date(now + 3 * MINUTE));
   assert.equal((await row(tx.id)).status, 'FAILED', 'по-нова грешка');
   await prisma.peppolTransmission.delete({ where: { id: tx.id } });
 });

@@ -1,8 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import { InvoiceInputSchema, type InvoiceInput, type Issue } from '../einvoice/index.js';
 import { NOTE_TYPES } from '../einvoice/codes.js';
+import { advanceUse } from './advance-use.js';
 import { IssueRejected } from './issue-parts.js';
-import { referrers } from './references.js';
 import { sameBuyer } from './same-buyer.js';
 
 /** Видовете, към които се издава известие: фактура и авансова фактура (и старите 384). */
@@ -156,13 +156,17 @@ export async function precedingDocument(
     });
     if (isNote && own) {
       checkTarget(own, input, index);
-      // Приспаднатият аванс не се коригира с известие: окончателната фактура вече е приспаднала цялата
-      // му основа (src/documents/advance.ts) — поправката е известие към окончателната.
-      const related =
-        own.typeCode === '386'
-          ? await referrers(tx, organizationId, { id: own.id, number: ref.number })
-          : [];
-      if (related.some((document) => document.typeCode === '380')) {
+      if (own.typeCode === '386' && input.precedingInvoices.length > 1) {
+        // Каква част от сумата е за аванса, няма къде да се запише — а от нея зависи колко се приспада.
+        reject(`precedingInvoices.${index}.number`, {
+          bg: `Фактура № ${ref.number} е за аванс — издайте отделно известие само към нея.`,
+          en: `Invoice No. ${ref.number} is for an advance — issue a separate note against it alone.`,
+        });
+      }
+      // Приспаднатият аванс не се коригира с известие: окончателната фактура вече е приспаднала
+      // основата му (src/documents/advance.ts) — поправката е известие към окончателната.
+      const target = { id: own.id, number: ref.number, input: own.input };
+      if (own.typeCode === '386' && (await advanceUse(tx, organizationId, target)).deducted) {
         reject(`precedingInvoices.${index}.number`, {
           bg: 'Авансът вече е приспаднат в окончателна фактура — издайте известието към нея.',
           en: 'The advance is already deducted in a final invoice — issue the note against that invoice.',

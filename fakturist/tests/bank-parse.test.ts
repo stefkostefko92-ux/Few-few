@@ -212,3 +212,12 @@ test('ревю: „0.500“ и „0,500“ са половин евро, „1.50
   assert.equal(parseAmount('-0.500'), -50n);
   assert.equal(parseAmount('1.500'), 150000n);
 });
+
+test('ревю: запетаята дели хиляди само при групи от 1–3 и после по 3 цифри', () => {
+  assert.equal(parseAmount('1,080'), 108000n);
+  assert.equal(parseAmount('1,080,500'), 108050000n);
+  assert.equal(parseAmount('1080,000'), 108000n);
+  assert.equal(parseAmount('1250,500'), 125050n);
+  assert.equal(parseAmount('-1080,000'), -108000n);
+  assert.equal(parseAmount('1080,00,5'), null);
+});

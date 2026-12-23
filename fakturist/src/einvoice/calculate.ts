@@ -127,7 +127,8 @@ function noReasonInBreakdown(category: VatCategory): boolean {
   return category === 'S' || category === 'Z';
 }
 
-function groupKey(category: VatCategory, rate: Dec | null): string {
+/** Групата по ДДС — категория и ставка. */
+export function groupKey(category: VatCategory, rate: Dec | null): string {
   return `${category}|${rate ? round(rate, 2).v.toString() : '-'}`;
 }
 

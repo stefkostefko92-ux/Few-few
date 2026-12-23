@@ -1,6 +1,15 @@
 import type { Prisma } from '@prisma/client';
 import type { InvoiceInput, Issue } from '../einvoice/index.js';
 import { EAS_BG_VAT } from '../einvoice/codes.js';
+import type { Delivery } from '../inbox/deliver.js';
+
+/** Какво връща издаването — на страницата, на API-то и на графика. */
+export type IssueResult = {
+  id: string;
+  number: string;
+  warnings: Issue[];
+  delivery: Delivery | null;
+};
 
 /** Общото на издаването: грешките, доставчикът от данните на фирмата, кои видове се издават. */
 export class IssueRejected extends Error {
