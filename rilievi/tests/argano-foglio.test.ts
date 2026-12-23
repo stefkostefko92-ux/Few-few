@@ -156,15 +156,16 @@ describe('the estimated static load on the machine', () => {
   });
 });
 
-// The client, the same day: "give me a way to put in the weight of the cables, kg/m, myself".
+// The client, the same day: "give me a way to put in the weight of the cables, kg/m, myself", then "instead of
+// typing the double weight for two cables, let me choose how many they are and multiply".
 describe('the weight of the travelling cables typed by hand', () => {
   const sezione = (dati: DatiArgano) => righeRisultato(calcolaArgano(dati), dati, t).at(-1)!;
   const cavi = (dati: DatiArgano) =>
     sezione(dati).righe.find((r) => r.etichetta.startsWith('Cavi flessibili'))!;
-  const leggi = (massaCavi: string) => parseDatiArgano({ ...formDaDati({ ...FOGLIO }), massaCavi });
+  const leggi = (massaCavo: string) => parseDatiArgano({ ...formDaDati({ ...FOGLIO }), massaCavo });
 
   it('goes into the sum instead of the average', () => {
-    const dati: DatiArgano = { ...FOGLIO, massaCavi: 0.425 };
+    const dati: DatiArgano = { ...FOGLIO, massaCavo: 0.425 };
     const m = calcolaArgano(dati).macchina;
     assert.equal(m.cavi, 12);
     assert.equal(m.totale, 1689.3);
@@ -173,33 +174,62 @@ describe('the weight of the travelling cables typed by hand', () => {
     assert.doesNotMatch(sezione(dati).esito.testo, /media|20 conduttori/);
     assert.match(sezione(dati).esito.testo, /inserit/);
     // Two decimals at least, as in the average.
-    assert.match(cavi({ ...FOGLIO, massaCavi: 1 }).etichetta, /\(1,00 kg\/m/);
+    assert.match(cavi({ ...FOGLIO, massaCavo: 1 }).etichetta, /\(1,00 kg\/m/);
+  });
+
+  it('is the weight of one cable, times how many they are', () => {
+    const due: DatiArgano = { ...FOGLIO, massaCavo: 0.46, numeroCavi: 2 };
+    assert.equal(calcolaArgano(due).macchina.cavi, 25.9);
+    assert.equal(calcolaArgano(due).macchina.totale, 1703.2);
+    assert.equal(cavi(due).etichetta, 'Cavi flessibili (2 × 0,46 kg/m per la corsa)');
+    // One cable, chosen or not: the same row and the same number.
+    const uno: DatiArgano = { ...FOGLIO, massaCavo: 0.46, numeroCavi: 1 };
+    assert.deepEqual(cavi(uno), cavi({ ...FOGLIO, massaCavo: 0.46 }));
+    assert.equal(cavi(uno).valore, '13,0');
+    // The average is of one cable too.
+    const media: DatiArgano = { ...FOGLIO, numeroCavi: 2 };
+    assert.equal(calcolaArgano(media).macchina.cavi, 36.1);
+    assert.equal(cavi(media).etichetta, 'Cavi flessibili (2 × 0,64 kg/m per la corsa)');
+  });
+
+  it('takes from one to ten cables, whole; without a choice nothing is saved', () => {
+    const conta = (numeroCavi: string) =>
+      parseDatiArgano({ ...formDaDati({ ...FOGLIO }), numeroCavi });
+    assert.equal(conta('3').dati!.numeroCavi, 3);
+    assert.equal(formDaDati({ ...conta('3').dati! }).numeroCavi, '3');
+    assert.ok(!('numeroCavi' in conta('').dati!));
+    assert.equal(conta('1,5').errori.numeroCavi, 'integer');
+    for (const v of ['0', '11']) assert.equal(conta(v).errori.numeroCavi, 'range', v);
   });
 
   it('changes nothing else: every check has the same numbers', () => {
     const { macchina: _a, ...prima } = calcolaArgano(FOGLIO);
-    const { macchina: _b, ...dopo } = calcolaArgano({ ...FOGLIO, massaCavi: 1.2 });
+    const { macchina: _b, ...dopo } = calcolaArgano({
+      ...FOGLIO,
+      massaCavo: 1.2,
+      numeroCavi: 3,
+    });
     assert.deepEqual(dopo, prima);
   });
 
   it('is optional: empty is the average, and is not saved', () => {
     const { dati, errori } = leggi('');
     assert.deepEqual(errori, {});
-    assert.ok(!('massaCavi' in dati!));
+    assert.ok(!('massaCavo' in dati!));
     assert.equal(cavi(dati!).etichetta, 'Cavi flessibili (0,64 kg/m per la corsa)');
     assert.equal(calcolaArgano(dati!).macchina.totale, 1695.3);
   });
 
   it('is read with the Italian comma and comes back in the form', () => {
     const { dati } = leggi('0,46');
-    assert.equal(dati!.massaCavi, 0.46);
-    assert.equal(formDaDati({ ...dati! }).massaCavi, '0,46');
+    assert.equal(dati!.massaCavo, 0.46);
+    assert.equal(formDaDati({ ...dati! }).massaCavo, '0,46');
   });
 
   it('is refused when it is not a number or cannot be true', () => {
-    assert.equal(leggi('circa 0,5').errori.massaCavi, 'decimal');
-    for (const v of ['0', '0,04', '21']) assert.equal(leggi(v).errori.massaCavi, 'range', v);
-    assert.equal(datiSchema.safeParse({ ...FOGLIO, massaCavi: 0 }).success, false);
+    assert.equal(leggi('circa 0,5').errori.massaCavo, 'decimal');
+    for (const v of ['0', '0,04', '21']) assert.equal(leggi(v).errori.massaCavo, 'range', v);
+    assert.equal(datiSchema.safeParse({ ...FOGLIO, massaCavo: 0 }).success, false);
   });
 });
 
@@ -286,9 +316,9 @@ describe(
 
     it('says the weight of the cables that was typed', async (c) => {
       if (testo === null) return c.skip('no pdftotext');
-      const mano = (await parole({ ...FOGLIO, massaCavi: 0.46 }))!;
-      assert.match(mano, /Cavi flessibili \(0,46 kg\/m per la corsa\) 13,0 kg/);
-      assert.match(mano, /1690,3 kg/);
+      const mano = (await parole({ ...FOGLIO, massaCavo: 0.46, numeroCavi: 2 }))!;
+      assert.match(mano, /Cavi flessibili \(2 × 0,46 kg\/m per la corsa\) 25,9 kg/);
+      assert.match(mano, /1703,2 kg/);
     });
 
     it('lets the technical director of the company doing the change sign, on every page', async (c) => {

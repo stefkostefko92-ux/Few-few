@@ -22,7 +22,7 @@ const NUMERI = {
   angoloGola: '40',
   angoloAvvolgimento: '180',
   funiNumero: '4',
-  massaCavi: '0,45',
+  massaCavo: '0,45',
 };
 
 const SCELTE = {
@@ -33,6 +33,7 @@ const SCELTE = {
   gola: 'cuneo',
   fune: 'telcal-10-114',
   compensazione: 'nessuna',
+  numeroCavi: '2',
 };
 
 /** The card of the chosen rope and the fields typed by hand follow the choices, before anything is sent. */
@@ -189,7 +190,7 @@ export async function checkArgano(page, { shots, scheme, sheetUrl, aziendaId }) 
   if (sezioni !== 6) fail(`${name}: ${sezioni} result sections instead of 6`);
   const testo = await page.textContent('#risultati');
   // The first case of the workbook: 0,733 m/s (shown as 0,73) from 1400 rpm, 1:50, Ø 500; traction 2,223 ≤ 2,286.
-  for (const atteso of ['0,73 m/s', '2,223', '2,286', 'aderenza nei due casi', '0,45 kg/m'])
+  for (const atteso of ['0,73 m/s', '2,223', '2,286', 'aderenza nei due casi', '2 × 0,45 kg/m'])
     if (!testo.includes(atteso)) fail(`${name}: "${atteso}" missing from the results`);
   await audit(page, `${name} results`);
   await page.screenshot({ path: join(shots, `${scheme}-calcolo-argano.png`), fullPage: true });
