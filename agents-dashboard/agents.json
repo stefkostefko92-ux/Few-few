@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-12-22",
+    "updated": "2026-12-23",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -16768,7 +16768,7 @@
           "Docusaurus/MkDocs/VitePress (docs сайтове, версиониране, i18n); markdownlint/Vale",
           "Това репо: per-product CLAUDE.md/README, BG източник, runbook-и (deploy/DEPLOY.md), safety-critical низове"
         ],
-        "lessons": 247
+        "lessons": 248
       },
       "evolution": [
         {
@@ -16848,9 +16848,20 @@
           "date": "2026-12-17",
           "event": "v23.0 — учене",
           "detail": "Научи: Промяна в публичен текст за срок на транскрипти в SupremeDiscordBot чупи featurePages.t…"
+        },
+        {
+          "version": "23.1.0",
+          "date": "2026-12-23",
+          "event": "v23.1 — учене",
+          "detail": "Научи: Пазачът guard-dangerous отказва Bash команда над 32 KB; при генериране на много текст п…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „Пазачът guard-dangerous отказва Bash команда над 32 KB; при генериране на много текст п…\""
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
