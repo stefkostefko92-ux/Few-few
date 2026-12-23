@@ -10054,7 +10054,7 @@
           "rshah515 payment-expert + wshobson stripe-integration SKILL — таксономия + Checkout-vs-PaymentIntent рубрика",
           "Stripe docs + EUR-Lex/ЗЗП — webhook/PCI/Billing + право на ЕС за дистанционни продажби"
         ],
-        "lessons": 343
+        "lessons": 344
       },
       "evolution": [
         {
@@ -10452,9 +10452,20 @@
           "date": "2026-12-17",
           "event": "v32.6 — учене",
           "detail": "Научи: In SupremeDiscordBot backend the agencyRemoved.test.js gate skips __tests__ and migrati…"
+        },
+        {
+          "version": "32.7.0",
+          "date": "2026-12-23",
+          "event": "v32.7 — учене",
+          "detail": "Научи: При предплатени месечни периоди денят 31 се възстановява без ново поле, ако при удължав…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-23",
+          "type": "learning",
+          "summary": "Научи: „При предплатени месечни периоди денят 31 се възстановява без ново поле, ако при удължав…\""
+        },
         {
           "date": "2026-12-17",
           "type": "learning",
