@@ -9,6 +9,7 @@
 Български е източникът на истината; всяка команда/пример се проверява, че реално работи.
 
 ## Проверени поуки (verified)
+- **2026-12-23:** Пазачът guard-dangerous отказва Bash команда над 32 KB; при генериране на много текст пиши данните на части в отделни извиквания и извеждай всеки артефакт веднага щом е готов. _(генериране на големи локализационни или документни файлове през Bash heredoc; verified; PreToolUse:Bash hook → „Блокирано от guard-dangerous: командата е над 32 KB — раздели я“)_
 - **2026-12-16:** Промяна в публичен текст за срок на транскрипти в SupremeDiscordBot чупи featurePages.test.js:101, който пина точния низ „Unlimited“ и /30 days/; тестът се обновява заедно с featurePages.js. _(при редакция на таблицата „Transcript retention“ в frontend/src/data/featurePages.js; verified; npx vitest run в SupremeDiscordBot/frontend → featurePages.test.js:101 expected 'Up to 365 days or no limit…' to be 'Unlimited')_
 
 - **2026-12-01 (пресверена 2026-12-01):** Таблица „предмет → единствен каноничен дом“ в корена на документацията, плюс индекси, които повтарят само заглавия (приоритет, blocker и default живеят веднъж, в самия brief), пречи на дублираните твърдия да се разминават. _(структуриране на docs/ и README на наш продукт, когато една тема се описва на повече от едно място; verified; https://github.com/todorkolev/bg-open-wallet/blob/5ac9c1debac2afe9e3423ce1d3e9106650043488/docs/README.md#L123-L152)_
