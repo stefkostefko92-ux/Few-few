@@ -7,6 +7,7 @@
 **Закон:** само проверено става факт; източник или нищо; противоречие → стоп (човек решава).
 
 ## Проверени поуки (verified)
+- **2026-12-24:** planFor в live-gate.mjs пуска за сменен некритичен агент само spec-а със същото id (<агент>), а допълнителните <агент>-2, <агент>-3 не тръгват, затова spec за безопасен отказ в <агент>-2 се пуска отделно и зеленият печат не го доказва _(преглед или вписване на нов агент с повече от един spec в tools/agents/evals/specs; verified; tools/agents/live-gate.mjs planFor (evals = defs.map(a => `${a}:${a}`)))_
 
 - **2026-12-23:** Агент без нито една проверена поука не може да мине пробата на live-gate.mjs, защото agentPart извежда маркера „Проверена памет на“ само при непразен списък, expected.memory става null и quoteMatches връща false и при честен отговор null _(преглед на PR, който ражда нов агент с празен файл в .claude/agents/_memory/; verified; tools/agents/live-gate.mjs quoteMatches + judgeProbe + expectedFor; .claude/hooks/memory-preload.mjs agentPart (render))_
 - **2026-12-17:** Golden spec в tools/agents/evals/specs няма поле за ref или commit (validateSpec приема само id, agent, task, expect, trajectory), затова състоянието на кода се заковава единствено с път към tools/agents/evals/fixtures/ в текста на task (fixtureRefs); задача, която иска да се направят поправки, влезли в същия PR, спира да възпроизвежда дефекта след merge _(преглед на PR, който добавя golden spec като регресия в errors.jsonl; verified; tools/agents/evals/eval-lib.mjs validateSpec + fixtureRefs)_
