@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { esc } from './layout.mjs';
+import { esc, pagePath } from './layout.mjs';
 import { versioned } from './asset.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -14,6 +14,8 @@ export const PHOTOS = {
   famGuides: ['guida-supporto', 'guida-giunzione', 'vano-finito', 'guida-vano'],
   famSg: ['guida-giunzione', 'vano-finito'],
   walls: ['porta-staffe', 'porta-soglia', 'porta-regolazione'],
+  about: ['produzione', 'porta-regolazione', 'porta-pulita'],
+  services: ['porta-soglia', 'porta-staffe', 'porta-pulita'],
 };
 
 function photo(t, name, sizes) {
@@ -30,8 +32,8 @@ function photo(t, name, sizes) {
   </figure>`;
 }
 
-// key: home или ключът на страницата (по семейство или „неравни зидарии“; само тези в PHOTOS имат снимки).
-export function cantiereSection(t, key) {
+// key: home или ключът на страницата (само тези в PHOTOS имат снимки); title и lead — собствени текстове на страницата.
+export function cantiereSection(t, key, { title, lead } = {}) {
   const names = PHOTOS[key];
   if (!names) return '';
   const c = t.cantiere;
@@ -40,11 +42,12 @@ export function cantiereSection(t, key) {
   return `
 <section class="section cantiere cantiere-${home ? 'home' : 'fam'}">
   <div class="wrap">
-    <h2>${esc(home ? c.title : c.famTitle)}</h2>
-    <p class="lead">${esc(home ? c.lead : c.famLead)}</p>
+    <h2>${esc(title ?? (home ? c.title : c.famTitle))}</h2>
+    <p class="lead">${esc(lead ?? (home ? c.lead : c.famLead))}</p>
     <div class="cantiere-grid cantiere-n${names.length}">
       ${names.map((n) => photo(t, n, sizes)).join('')}
-    </div>
+    </div>${home ? `
+    <p class="sec-more"><a href="${pagePath(t, 'about')}">${esc(t.info.about.h1)}</a> · <a href="${pagePath(t, 'services')}">${esc(t.info.services.crumb)}</a></p>` : ''}
   </div>
 </section>`;
 }

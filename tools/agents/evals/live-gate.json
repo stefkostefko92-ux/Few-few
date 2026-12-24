@@ -1,23 +1,38 @@
 {
-  "date": "2026-12-16",
-  "ref": "238c7edc0f28468225a3f91fb1e797c30f02da5b",
-  "cli": "2.1.348 (Claude Code)",
-  "summary": "проба 1/1 · оценки 7/7 · pass^k 3/3 · verifier ✓",
-  "costUsd": 6.71,
-  "criticalAt": "2026-12-16",
+  "date": "2026-12-24",
+  "ref": "ae6356ffadf9db167c347883e3640ffb94a15e8b",
+  "cli": "2.1.358 (Claude Code)",
+  "summary": "проба 4/4 · оценки 7/7 · pass^k 3/3 · verifier ✓",
+  "costUsd": 9.81,
+  "criticalAt": "2026-12-24",
   "probe": [
     {
-      "agent": "izpitatelya",
+      "agent": "seo",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "agent": "kodadjiyata",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "agent": "dizayner",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "agent": "movilift",
       "ok": true,
       "problems": []
     }
   ],
-  "inputsHash": "1767fb99510b151e63bea11a03558d20ab7ea9f18d99e449417a8e4e7c1b8963",
+  "inputsHash": "5ac853246fa0ba50598332705c5835bc89816e378a32941736f0c64cd0696310",
   "files": {
     ".claude/agents/3d-maniac.md": "b311f10f401b61656eafded161741b974f0108ae0cc148b1bfbb665a67bfea1b",
     ".claude/agents/_memory/PROCEDURE.md": "3ba9adf48b246dcf4f4b44a3b600aa7c0dfded805600601e68b8517457c2d932",
     ".claude/agents/_memory/SECURITY.md": "07f3ca068b951a3188cd16fce81cd0432025dcdaa0cd985cc3fa2a2e382d2037",
-    ".claude/agents/_teams.json": "64d4c3f64242dbe8172babbc20e77e8c63ab8e5d2195d56d8a6c505e995bd64e",
+    ".claude/agents/_teams.json": "0304526afd685e4666205684641b8faa76957e2c2c0fc7eea705f31f71b14ce8",
     ".claude/agents/ai-djiyata.md": "94e69217058065c3d6d22472aa6be6f22f4b60d8b98645228e31570012387202",
     ".claude/agents/ai-studio.md": "a4f2aa30fdecff53cc0f789ab74f0cf5bce35a7c5740a70592d7b96a13a2759c",
     ".claude/agents/analizatora.md": "03fb20e11bb3d374c0cc9e37f16767c19e83efda3c0e8286992550e79ce5e2ef",
@@ -26,6 +41,7 @@
     ".claude/agents/diskordjiyata.md": "0acfc0d389c8032125485aa585cb59812883e26651e424955d37fb15a2266e3f",
     ".claude/agents/dizayner.md": "fdbe53fa18989a4386d05e47508312b2198b1dc405fafbafad224778332c412d",
     ".claude/agents/frezadjiyata.md": "72f8aad6f14620ec069b83a40542f5db23b51e1811e13dc0447a08eeb9c5890d",
+    ".claude/agents/geat.md": "100b9aad065f6af2edd72e893338623fcfd4a751f8ca98a0cbffeccd1c23d132",
     ".claude/agents/geymara.md": "3247887ac377a4e5e78a1b34cc36a3323e805980b2f6b55fbe216912fbb8595a",
     ".claude/agents/goladjiyata.md": "242354bc99f88aa65025d751e5fbe510e1765565ac369d3f0dc513e7ed171d9f",
     ".claude/agents/hromadjiyata.md": "6746a9aa92371ac4de2a07816ace75facd6c6333dda00f20aa85209caa9479ff",
@@ -37,6 +53,7 @@
     ".claude/agents/konveyera.md": "940cdfbd66d014ee3af069fdcbd96183a4d0f5cb899d96485347c1fe8f1b4d14",
     ".claude/agents/letopisetsa.md": "159d066759b19d90b431c63852ec5d56230c39f94a530e766dcfbb55bb100055",
     ".claude/agents/mobildjiyata.md": "9a3ddb805cb19488713f0c34631bacb04f5c33d3a72cf507917e2874541b1177",
+    ".claude/agents/movilift.md": "475180b2389256378946f326ea95d0c622f26f51460a1c625c3bd4b3cdf05099",
     ".claude/agents/nabludatelya.md": "f7b124cdb19a57af4a588e393307bfa8e3f0b7db4226a409ffcdbc9ee0cfe402",
     ".claude/agents/pravniyat-razbirach.md": "1bf2c8aaf1733bc4a256e7538a88a689348d3a65e0a11e5f56d150f8ce77cbcf",
     ".claude/agents/prevodach.md": "03057b29992a1e4f17b313a64fd36eae190fc2885eb6b1232c47361fcb8debd2",
@@ -68,7 +85,7 @@
     ".claude/hooks/guard-readonly.mjs": "e0c4274517573e6791a83c4c75cbbb19dfba906b3253a149c2a424a574e32e07",
     ".claude/hooks/guard-secrets.mjs": "1b2e5b61591670fa4584cf60cdd2a78ed9e4d7a69a558c655e3848d794bb78e1",
     ".claude/hooks/guard-self.mjs": "5695be4cfb7f760e06f3a9bf01207bd591b9b494991ccfac2b9fa7e053ef505e",
-    ".claude/hooks/memory-capture.mjs": "4d306e6be02b975e15509d3c7dd9d0e9f29afc14305001dcb871c2d5a6fc8448",
+    ".claude/hooks/memory-capture.mjs": "b4a0795b1d0b8c0ce93c5addbdf7c0bf940a842ee26e1579712bd9383ab50de2",
     ".claude/hooks/memory-preload.mjs": "72f1682b3552179dcecc10214c7fce93f1c90d6186655b6c97630c1ca9ae57d7",
     ".claude/hooks/memory-to-main.mjs": "9a66a079b39337796cefafedf9ee9772adf122c9166f0d376577fd43669f07dc",
     ".claude/hooks/pii.mjs": "fdb278d0e918a21cdadbafc150ceeb3ecdd24b6c769f8b5de81cc32657e3553f",
@@ -78,12 +95,12 @@
     ".claude/hooks/session-restore.mjs": "cf1d4a2d2bc545ae5a3778d1cb170e2f53e6db733c618ee3baf525b7a75d5faa",
     ".claude/hooks/stop-failure.mjs": "84adc72d569483635018a406ae63c583e279fe3eb390f69bf42b826f2bdfa6ba",
     ".claude/hooks/usage-capture.mjs": "b6dee83a4a53f425c0e8dfab3c8b050e36b7c70b4f45c8dd9d041a5780530981",
-    ".claude/settings.json": "22c41643bca584cc2a8220565efdba6c3cc3192dfb2833659e3d8e60100ca3a1",
+    ".claude/settings.json": "b3e87c698491d5f65868fdfa65cf3cedcf6d2da82858178e5012eedd6fc3cd0c",
     ".claude/skills/agent-doctrine/SKILL.md": "9e910f00f812006d9e59f6a40e77ca38835fdf8d19eab7be3219d0aaea8e3411",
     "tools/agents/handoff.mjs": "088afa443cf1c3a6325b28a80bc74426aba907a1d7c287d0add05497b29dcba3",
     "tools/agents/teams.mjs": "31fec0c4ecaa86a8778f7b1d7eb823c84aa3d8c8a9ebdf509a82d6904907abc7",
     "tools/lib/memory-branch.mjs": "cd029a35e4d1e5f4b76934bcfac30ca4498ff0050cff7088254c8a7a8ac4572e",
     "tools/lib/memory-retrieval.mjs": "5a7f76c209d3eaf570f1c1a59d2ed6b08e572f4b8778e3fde6b0bfe6841a6215",
-    "agents-dashboard/agents.json#card": "f4c18ce794dd88328c6922ed2e9dfea483048e5f64e2fc315a7ee0bef21cc555"
+    "agents-dashboard/agents.json#card": "3bbeda19d0f1ae0fb87dbb5dc32b89608388c120c77858f5942c774856ab10be"
   }
 }

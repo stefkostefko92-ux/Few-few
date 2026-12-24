@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { after, before, test } from 'node:test';
+import { after, before, test, type TestContext } from 'node:test';
 import { prepareTestDatabase, truncateAll } from './harness.js';
 import { startHttp, type HttpClient, type Session } from './http.js';
 
@@ -234,7 +234,12 @@ test('цената е от сървъра: ДДС 20 % върху цели це�
   assert.match(payment.reference ?? '', /^FKT-[A-Z2-9]{8}$/);
 });
 
-test('банков превод: проформа с основанието, мастърът потвърждава → план + фактура с BT-7', async () => {
+/** Плащанията тук са от ноември 2026 — и часовникът е тогава, иначе платеният месец вече е минал. */
+const inNovember = (t: TestContext) =>
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-13T09:00:00Z') });
+
+test('банков превод: проформа с основанието, мастърът потвърждава → план + фактура с BT-7', async (t) => {
+  inNovember(t);
   const payment = await prisma.payment.findFirstOrThrow({
     where: { organizationId: customerOrgId, status: 'PENDING' },
   });
@@ -295,7 +300,8 @@ test('банков превод: проформа с основанието, м�
   assert.equal(audit.actorId, masterId);
 });
 
-test('карта: поръчка при Revolut, webhook → повторно четене → активиране; повторният webhook — нищо', async () => {
+test('карта: поръчка при Revolut, webhook → повторно четене → активиране; повторният webhook — нищо', async (t) => {
+  inNovember(t);
   const res = await http.post(customer, `/app/o/${customerOrgId}/plan/poruchka`, {
     choice: 'pro:MONTH',
     method: 'card',
@@ -401,7 +407,7 @@ test('сумата при Revolut не съвпада → не се активи
   assert.equal(refunds.length, 1, 'едно писмо на мастър, само при първото отбелязване');
   const notice = refunds[0]!.payload as { reason: string; amountCents: number; dueBy: string };
   assert.equal(notice.reason, 'mismatch');
-  assert.equal(notice.amountCents, marked.amountCents);
+  assert.equal(notice.amountCents, 100, 'взетото от Revolut, не поръчаното (одит 2, №11)');
   assert.equal(
     new Date(notice.dueBy).getTime() - marked.paidAt!.getTime(),
     14 * 86_400_000,
@@ -424,7 +430,8 @@ test('сумата при Revolut не съвпада → не се активи
   assert.equal(bad.status, 401);
 });
 
-test('заменена поръчка, платена след по-нов ДРУГ платен план → не го пипа, чака мастъра', async () => {
+test('заменена поръчка, платена след по-нов ДРУГ платен план → не го пипа, чака мастъра', async (t) => {
+  inNovember(t);
   const first = await createOrder({
     organizationId: customerOrgId,
     actorId: masterId,

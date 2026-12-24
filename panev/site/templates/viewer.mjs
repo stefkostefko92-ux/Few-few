@@ -7,7 +7,7 @@
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { esc, head, pagePath, ORIGIN } from './layout.mjs';
+import { esc, head, pagePath, crumbName, ORIGIN } from './layout.mjs';
 import { logoPicture, versioned } from './asset.mjs';
 import { COMPANY } from '../data/products.mjs';
 import { strings } from '../../3d/src/ui/i18n.js';
@@ -16,6 +16,7 @@ const PANEV = new URL('../../', import.meta.url);
 const TEMPLATE = readFileSync(new URL('3d/template.html', PANEV), 'utf8');
 const BUNDLE = readFileSync(new URL('3d-viewer/staffe-3d.js', PANEV));
 const VERSION = createHash('sha256').update(BUNDLE).digest('hex').slice(0, 10);
+const NOSCRIPT_LINKS = ['products', 'famDoors', 'famGuides', 'famSg', 'famSpecial', 'catalog'];
 
 function between(text, from, to) {
   const a = text.indexOf(from);
@@ -49,7 +50,8 @@ function localize(app, t, locales, embed) {
     ['aria-label="Modello 3D"', `aria-label="${esc(s.canvas('').replace(/: $/, ''))}"`],
     ['>Caricamento del modello 3D…<', `>${esc(s.loading)}<`],
     ['aria-label="Controlli"', `aria-label="${esc(s.controls)}"`],
-    ['>La vista 3D ha bisogno di JavaScript: attivalo nel browser.<', `>${esc(s.noscript)}<`],
+    // Без JS (и за ботовете, които не го пускат) — какво показва страницата и пътят към същите продукти в HTML.
+    ['>La vista 3D ha bisogno di JavaScript: attivalo nel browser.<', `><div><p>${esc(s.noscript)}</p><p>${esc(s.description)}</p><p>${NOSCRIPT_LINKS.map((key) => `<a href="${pagePath(t, key)}">${esc(crumbName(t, key))}</a>`).join(' · ')}</p></div><`],
   ];
   return swaps.reduce((html, [from, to]) => {
     if (html.split(from).length !== 2) throw new Error(`3d/template.html: „${from}“ трябва да е точно веднъж`);

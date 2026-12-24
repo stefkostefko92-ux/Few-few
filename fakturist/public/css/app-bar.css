@@ -83,6 +83,12 @@
     display: inline;
   }
 }
+/* Мастърът има пет връзки: под 90rem името му отстъпва, за да остане лентата на един ред. */
+@media (max-width: 89.99rem) {
+  .bar-nav:has(.nav-i:nth-child(5)) ~ .logout .who {
+    display: none;
+  }
+}
 /* Езикът BG/EN в лентата (views/partials/app-head.ejs): влязъл — форма към профила, гост — връзки. */
 .lang-switch {
   display: inline-flex;

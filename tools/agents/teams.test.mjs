@@ -127,3 +127,33 @@ test("картата не заповядва „пусни ги“ на аген
   assert.match(cardFor("pravniyat-razbirach"), /нямаш Bash — поискай изхода им/);
   assert.match(cardFor("kasadjiyata"), /пусни ги, преди да съдиш/);
 });
+
+// Тестовите задачи на екип са точно пет; случаи, отстъпили мястото си на нов агент, живеят тук.
+test("рутинг: достъпността остава при Правния, таблото GEAT — при GEAT, не при Асансьорчика", () => {
+  assert.equal(route("одит на достъпността по eaa и wcag").agent, "pravniyat-razbirach");
+  for (const task of ["асансьорът с таблото GEAT спря", "какъв параметър се слага на таблата GEAT в асансьора"]) {
+    const r = route(task);
+    assert.equal(r.agent, "geat", task);
+    assert.equal(r.agentTie, false, task);
+  }
+});
+
+test("рутинг: модулът movilift в rilievi не е платката", () => {
+  assert.notEqual(route("поправи формуляра movilift в rilievi").agent, "movilift");
+});
+
+test("рутинг: платката BR200 на MoviLift — при Movilift, таблото GEAT — при GEAT, и двете в екип „Таблата“", () => {
+  for (const [task, agent] of [
+    ["la scheda br200 movilift dà errore sul display", "movilift"],
+    ["платката br200 дава грешка в асансьора", "movilift"],
+    ["chiedi all'agente movilift quale parametro cambiare", "movilift"],
+    ["movilift err 36 на дисплея", "movilift"],
+    ["асансьорът с таблото geat спря", "geat"],
+  ]) {
+    const r = route(task);
+    assert.equal(r.agent, agent, task);
+    assert.equal(r.team, "tabla", task);
+    assert.equal(r.ambiguous, false, task);
+    assert.equal(r.agentTie, false, task);
+  }
+});

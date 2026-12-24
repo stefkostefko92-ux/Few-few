@@ -1,15 +1,16 @@
 import type { Translator } from '../i18n.js';
 import type { RisultatoAvvolgimento } from './avvolgimento.js';
-import type { RisultatoArgano } from './calcolo.js';
+import { caviDi, type RisultatoArgano } from './calcolo.js';
 import type { DatiArgano } from './dati.js';
 import { numero, percentuale } from './formato.js';
-import { caratteristicheFune, formazioneLeggibile } from './fune.js';
-import { funeDi } from './tabelle.js';
+import { caratteristicheFune } from './fune.js';
 
 /**
  * Резултатите като редове за показване — едни и същи на страницата и в PDF-а: раздел (скорост, въжета,
  * компенсация, ъгълът на обхват — само от котите, без формулата, сцепление, натиск), редове „надпис — стойност — мярка“, отметка ОК/НЕ на проверките и
- * заключението на раздела. Текстовете са от речника (`argano.r.*`).
+ * заключението на раздела. Текстовете са от речника (`argano.r.*`). Каквото клиентът зачеркна на разпечатан
+ * лист (23 декември 2026 — производителят и усукването на въжето, B, r1 и r2) остава на страницата и не
+ * влиза в PDF-а: `pdf`.
  */
 
 export interface Riga {
@@ -18,6 +19,8 @@ export interface Riga {
   unita?: string;
   /** Проверка: true — минава, false — не; без — само стойност. */
   ok?: boolean;
+  /** В PDF-а: false — редът го няма; низ — тази стойност вместо `valore`; без — както на страницата. */
+  pdf?: false | string;
 }
 
 export interface SezioneRisultati {
@@ -58,6 +61,7 @@ export function righeRisultato(
     {
       etichetta: t('argano.r.costruttore'),
       valore: cf.marca ?? t('argano.r.datiAMano'),
+      pdf: false,
     },
     {
       etichetta: t('argano.r.diametroFune'),
@@ -74,6 +78,7 @@ export function righeRisultato(
     {
       etichetta: t('argano.r.cordatura'),
       ...oppure(cf.cordatura && t(`argano.opzione.cordatura.${cf.cordatura}`)),
+      pdf: false,
     },
     { etichetta: t('argano.r.sezione'), valore: numero(f.sezione, 1), unita: 'mm²' },
     { etichetta: t('argano.r.rottura'), valore: numero(f.rottura, 0), unita: 'N' },
@@ -162,6 +167,28 @@ export function righeRisultato(
     { etichetta: t('argano.r.p'), valore: numero(p.p, 2), unita: 'N/mm²', ok: p.ok },
     { etichetta: t('argano.r.pLim'), valore: numero(p.pLim, 2), unita: 'N/mm²' },
   ];
+  const m = r.macchina;
+  const kg = (chiave: string, massa: number, params?: Record<string, string | number>): Riga => ({
+    etichetta: t(chiave, params),
+    valore: numero(massa, 1),
+    unita: 'kg',
+  });
+  // Теглото на метър — както е написано: „0,425“ не става „0,43“.
+  const cavi = caviDi(d);
+  const cifre = Math.max(2, (String(cavi.massa).split('.')[1] ?? '').length);
+  const alMetro = `${cavi.numero > 1 ? `${cavi.numero} × ` : ''}${numero(cavi.massa, cifre)}`;
+  const macchina: Riga[] = [
+    { ...kg('argano.r.macCabina', m.cabina), valore: mm(m.cabina) },
+    { ...kg('argano.r.macContrappeso', m.contrappeso), valore: mm(m.contrappeso) },
+    { ...kg('argano.r.macPortata', m.portata), valore: mm(m.portata) },
+    ...(m.funi ? [kg('argano.r.massaFuni', m.funi)] : []),
+    kg('argano.r.macCavi', m.cavi, { massa: alMetro }),
+    ...(m.compensazione ? [kg('argano.r.macCompensazione', m.compensazione)] : []),
+    ...(m.tenditore ? [kg('argano.r.macTenditore', m.tenditore)] : []),
+    m.taglia === 1
+      ? kg('argano.r.macTotale', m.totale)
+      : kg('argano.r.macTotaleTaglia', m.totale, { taglia: m.taglia }),
+  ];
   const esito = (key: string, ok: boolean) => ({
     ok,
     testo: t(`argano.esito.${key}.${ok ? 'ok' : 'no'}`),
@@ -205,6 +232,15 @@ export function righeRisultato(
       righe: pressione,
       esito: esito('pressione', p.ok),
     },
+    {
+      key: 'macchina',
+      titolo: t('argano.r.macchina'),
+      righe: macchina,
+      esito: {
+        ok: true,
+        testo: t(d.massaCavo === undefined ? 'argano.esito.macchina' : 'argano.esito.macchinaCavi'),
+      },
+    },
   ];
 }
 
@@ -212,20 +248,20 @@ const mm = (x: number) => numero(x, Number.isInteger(x) ? 0 : 1);
 
 /**
  * Ъгълът от котите като редове — резултатите на Excel-а на клиента, без формулата („la formula non la
- * renderei visibile“): в резултатите, в PDF-а и в прегледа на живо във формата (`anteprima.ts`).
+ * renderei visibile“): в резултатите, в PDF-а и в прегледа на живо във формата (`anteprima.ts`). На листа
+ * градусите са цели („arrotondare“); проверката на сцеплението е с точния ъгъл.
  */
 export function righeAvvolgimento(w: RisultatoAvvolgimento, t: Translator): Riga[] {
   return [
-    { etichetta: t('argano.r.avvB'), valore: mm(w.b), unita: 'mm' },
-    { etichetta: t('argano.r.avvR1'), valore: mm(w.r1), unita: 'mm' },
-    { etichetta: t('argano.r.avvR2'), valore: mm(w.r2), unita: 'mm' },
+    { etichetta: t('argano.r.avvB'), valore: mm(w.b), unita: 'mm', pdf: false },
+    { etichetta: t('argano.r.avvR1'), valore: mm(w.r1), unita: 'mm', pdf: false },
+    { etichetta: t('argano.r.avvR2'), valore: mm(w.r2), unita: 'mm', pdf: false },
     { etichetta: t('argano.r.avvRadianti'), valore: numero(w.radianti, 4), unita: 'rad' },
-    { etichetta: t('argano.r.avvGradi'), valore: numero(w.gradi, 2), unita: '°' },
+    {
+      etichetta: t('argano.r.avvGradi'),
+      valore: numero(w.gradi, 2),
+      unita: '°',
+      pdf: numero(w.gradi, 0),
+    },
   ];
-}
-
-/** „TELCAL Ø 10 mm, 6×19 + FC, 114 fili“. */
-export function nomeFune(id: string): string {
-  const f = funeDi(id);
-  return f ? `${f.marca} Ø ${f.d} mm, ${formazioneLeggibile(f.formazione)}` : id;
 }

@@ -51,7 +51,7 @@ test("всеки урок е кратък и по една мярка: накр�
 test("всеки урок дава готово изречение за казване или преписване", () => {
   for (const g of AI_GUIDES) {
     const { groups, body } = splitPrompts(g.answer);
-    const prompts = groups.flatMap((x) => x.prompts);
+    const prompts = groups.flatMap((x) => x.prompts.map((p) => p.text));
     for (const x of groups) assert.ok(x.label, `${g.slug}: над изречението не пише на кого се казва`);
     assert.ok(prompts.length >= 1, `${g.slug}: няма готово изречение (ред с „> “)`);
     for (const p of prompts) {
@@ -59,6 +59,21 @@ test("всеки урок дава готово изречение за казв
       assert.doesNotMatch(p, /[*_[\]]/, `${g.slug}: в изречението има разметка — ще се копира с нея`);
     }
     assert.doesNotMatch(body, /^>/m, "изреченията не остават и в текста");
+  }
+});
+
+// Обещано след проучването: готово изречение И пример за отговор. В картинката
+// отговорът е дребен, а екранният четец не го чува — затова е и в текста.
+test("уроците за разговор с помощника показват и примерен отговор", () => {
+  const toPeople = new Set(["ai-falshivi-videa-lekari", "ai-semeyna-duma"]); // казват се на хора
+  for (const g of AI_GUIDES) {
+    const answers = splitPrompts(g.answer).groups.flatMap((x) => x.prompts.map((p) => p.answer)).filter(Boolean);
+    if (toPeople.has(g.slug)) {
+      assert.equal(answers.length, 0, g.slug);
+      continue;
+    }
+    assert.ok(answers.length >= 1, `${g.slug}: няма примерен отговор (ред с „>> “)`);
+    for (const a of answers) assert.ok(a.length >= 40 && a.length <= 420, `${g.slug}: отговорът е ${a.length} знака`);
   }
 });
 
@@ -124,16 +139,23 @@ test("скриптовете в prisma/ не внасят нищо от src/ —
 
 test("splitPrompts: изважда цитатите, маха „кавичките“ отвън и празните редове", () => {
   const r = splitPrompts("Увод.\n\n**Кажете така:**\n\n> „Обясни ми това писмо.“\n> Какво да отговоря?\n\nКрай.");
-  assert.deepEqual(r.groups, [{ label: "Кажете така", prompts: ["Обясни ми това писмо.", "Какво да отговоря?"] }]);
+  const p = (text: string, answer = "") => ({ text, answer });
+  assert.deepEqual(r.groups, [{ label: "Кажете така", prompts: [p("Обясни ми това писмо."), p("Какво да отговоря?")] }]);
   assert.equal(r.body, "Увод.\n\nКрай.");
   assert.deepEqual(splitPrompts("Без цитат."), { body: "Без цитат.", groups: [] });
   // Два адресата в един урок — всеки със своя етикет (не всичко „в аптеката“).
   assert.deepEqual(splitPrompts("**Кажете в аптеката:**\n\n> Имате ли го?\n\n**Кажете на лекаря:**\n\n> Да го пия ли?\n\n> А с храна?").groups, [
-    { label: "Кажете в аптеката", prompts: ["Имате ли го?"] },
-    { label: "Кажете на лекаря", prompts: ["Да го пия ли?", "А с храна?"] },
+    { label: "Кажете в аптеката", prompts: [p("Имате ли го?")] },
+    { label: "Кажете на лекаря", prompts: [p("Да го пия ли?"), p("А с храна?")] },
   ]);
   // Вътрешните кавички остават.
-  assert.deepEqual(splitPrompts("> Какво значи „ТЕЛК“ в това писмо?").groups, [{ label: "", prompts: ["Какво значи „ТЕЛК“ в това писмо?"] }]);
+  assert.deepEqual(splitPrompts("> Какво значи „ТЕЛК“ в това писмо?").groups, [{ label: "", prompts: [p("Какво значи „ТЕЛК“ в това писмо?")] }]);
+  // „>> “ е примерен отговор към изречението над него; без изречение — не се губи в текста.
+  assert.deepEqual(splitPrompts("> Кои въпроси да задам?\n>> 1. Какво кръвно е добро?\n>> 2. Кога да меря?\n> Благодаря").groups[0].prompts, [
+    p("Кои въпроси да задам?", "1. Какво кръвно е добро?\n2. Кога да меря?"),
+    p("Благодаря"),
+  ]);
+  assert.deepEqual(splitPrompts(">> Отговор без въпрос"), { body: "", groups: [] });
 });
 
 test("orderLessons: реда на страницата, без липсващите в базата, новите — накрая", () => {

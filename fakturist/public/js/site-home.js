@@ -86,7 +86,8 @@
     };
     const run = () => {
       cancelAnimationFrame(raf);
-      if (reduce) {
+      // Тесен екран: линии няма — без празен цикъл от кадри (Скоростника, 16.12.2026); при разширяване `later`.
+      if (reduce || !wide.matches) {
         progress = 1;
         draw();
         return;
@@ -175,8 +176,11 @@
         }),
       { rootMargin: '0px 0px -10% 0px' },
     );
-    $$('[data-rv]').forEach((node) => {
-      if (node.getBoundingClientRect().top <= innerHeight * 0.9) return;
+    // Първо всички четения, после записите — иначе всяко добавяне на клас принуждава следващото четене.
+    const below = $$('[data-rv]').filter(
+      (node) => node.getBoundingClientRect().top > innerHeight * 0.9,
+    );
+    below.forEach((node) => {
       node.classList.add('rv-pre');
       io.observe(node);
     });

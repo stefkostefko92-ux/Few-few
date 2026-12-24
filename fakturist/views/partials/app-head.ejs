@@ -7,11 +7,12 @@
 <% if (locals.refreshSeconds) { %><meta http-equiv="refresh" content="<%= Number(locals.refreshSeconds) %>"><% } %>
 <title><%= title %> · <%= lang === 'bg' ? brand.name : brand.nameLatin %></title>
 <%- include('pwa-head') %>
-<% if (!currentUser) { /* Вход и регистрация са първата страница: шрифтът е на първото зареждане (swap + preload), не „optional“. */ for (const subset of lang === 'bg' ? ['latin', 'cyrillic'] : ['latin']) { for (const face of [['sofia-sans', 400], ['sofia-sans', 600], ['piazzolla', 500]]) { %><link rel="preload" href="/fonts/<%= face[0] %>-<%= subset %>-<%= face[1] %>-normal.woff2" as="font" type="font/woff2" crossorigin>
-<% } } } %><link rel="stylesheet" href="/fonts/<%= currentUser ? 'fonts-app' : 'fonts' %>.css?v=<%= v %>">
-<% for (const css of ['tokens', 'icons', 'app-base', 'app-bar', 'app-forms', 'app-lists', 'app-nav', 'app-pages', 'app-misc', 'app-polish', 'app-summary', 'app-admin']) { %><link rel="stylesheet" href="/css/<%= css %>.css?v=<%= v %>">
+<% /* Preload навсякъде: на входа шрифтът е `swap`, в приложението — `optional`, който без preload понякога изпуска 100-те ms и заглавието остава с резервния шрифт. */ for (const subset of lang === 'bg' ? ['latin', 'cyrillic'] : ['latin']) { for (const face of (currentUser ? [['sofia-sans', 400], ['sofia-sans', 600], ['piazzolla', 500], ['piazzolla', 600]] : [['sofia-sans', 400], ['sofia-sans', 600], ['piazzolla', 500]])) { %><link rel="preload" href="/fonts/<%= face[0] %>-<%= subset %>-<%= face[1] %>-normal.woff2" as="font" type="font/woff2" crossorigin>
+<% } } %><link rel="stylesheet" href="/fonts/<%= currentUser ? 'fonts-app' : 'fonts' %>.css?v=<%= v %>">
+<% for (const css of ['tokens', 'icons', 'app-base', 'app-bar', 'app-forms', 'app-lists', 'app-nav', 'app-pages', 'app-misc', 'app-polish', 'app-summary', 'app-admin', 'app-panel', 'app-layout', 'app-docs', 'app-desk', 'tip']) { %><link rel="stylesheet" href="/css/<%= css %>.css?v=<%= v %>">
 <% } %>
 <script src="/js/app.js?v=<%= v %>" defer></script>
+<script src="/js/tip.js?v=<%= v %>" defer></script>
 <% if (!currentUser || (locals.path || '').startsWith('/admin')) { %><script src="/js/guilloche.js?v=<%= v %>" defer></script>
 <% } %>
 <% if (locals.newsPopup) { %><script src="/js/news.js?v=<%= v %>" defer></script>
@@ -23,11 +24,11 @@
   <a class="mark" href="<%= currentUser ? '/app' : '/' %>"><%- include('logo', { height: 32 }) %></a>
   <% if (currentUser) { %>
   <nav class="bar-nav" aria-label="<%= t('app.nav.main') %>">
-    <a href="/app"<%- path === '/app' ? ' aria-current="page"' : '' %>><%- icon('building') %><span><%= t('app.nav.companies') %></span></a>
-    <a href="/app/sigurnost"<%- path.startsWith('/app/sigurnost') ? ' aria-current="page"' : '' %>><%- icon('shield') %><span><%= t('app.nav.security') %></span></a>
-    <% if (currentUser.platformRole === 'MASTER') { %><a href="/admin"<%- path.startsWith('/admin') ? ' aria-current="page"' : '' %>><%- icon('shieldCheck') %><span><%= t('app.nav.admin') %></span></a><% } %>
-    <a href="/app/pomosht"<%- path.startsWith('/app/pomosht') ? ' aria-current="page"' : '' %>><%- icon('help') %><span><%= t('app.nav.help') %></span></a>
-    <a href="/prilozhenie" data-install-link<%- path === '/prilozhenie' ? ' aria-current="page"' : '' %>><%- icon('install') %><span><%= t('install.nav') %></span></a>
+    <span class="nav-i"><a href="/app"<%- path === '/app' ? ' aria-current="page"' : '' %>><%- icon('building') %><span><%= t('app.nav.companies') %></span></a><%- tip('app.nav.companies') %></span>
+    <span class="nav-i"><a href="/app/sigurnost"<%- path.startsWith('/app/sigurnost') ? ' aria-current="page"' : '' %>><%- icon('shield') %><span><%= t('app.nav.security') %></span></a><%- tip('app.nav.security') %></span>
+    <% if (currentUser.platformRole === 'MASTER') { %><span class="nav-i"><a href="/admin"<%- path.startsWith('/admin') ? ' aria-current="page"' : '' %>><%- icon('shieldCheck') %><span><%= t('app.nav.admin') %></span></a><%- tip('app.nav.admin') %></span><% } %>
+    <span class="nav-i"><a href="/app/pomosht"<%- path.startsWith('/app/pomosht') ? ' aria-current="page"' : '' %>><%- icon('help') %><span><%= t('app.nav.help') %></span></a><%- tip('app.nav.help') %></span>
+    <span class="nav-i"><a href="/prilozhenie" data-install-link<%- path === '/prilozhenie' ? ' aria-current="page"' : '' %>><%- icon('install') %><span><%= t('install.nav') %></span></a><%- tip('install.nav') %></span>
   </nav>
   <form method="post" action="/app/ezik" class="lang-switch" aria-label="<%= t('app.nav.language') %>">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">

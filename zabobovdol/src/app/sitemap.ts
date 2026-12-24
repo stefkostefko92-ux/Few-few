@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { latestDate, postHasBody } from "@/lib/seo";
 import { getGuideIndex } from "@/lib/howto-index";
 import { categoryPath } from "@/lib/howto";
+import { illustrationUrls } from "@/lib/howto-illustrations";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +15,9 @@ type Freq = NonNullable<Entry["changeFrequency"]>;
 // Последна редакция на шаблона/текста на статичните страници. НЕ ползваме
 // „сега“: това при всяко обхождане казва „всичко се промени току-що“ и
 // обезсмисля `lastmod`. Бумни при същинска промяна по статичните страници.
-const STATIC_LASTMOD = new Date("2026-06-30");
+const STATIC_LASTMOD = new Date("2026-12-22");
 // Страниците, добавени във вълната за растеж (23.10.2026).
-const WAVE_LASTMOD = new Date("2026-10-23");
+const WAVE_LASTMOD = new Date("2026-12-22");
 
 // Теми от „Как да…“, които имат и собствена съдържателна страница.
 const CAT_POMOSHTI = "Пенсии и социални помощи";
@@ -228,9 +229,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const dyn: Entry[] = [
       // Без дублите — те пренасочват постоянно към ръководството, което остава.
-      ...index.guides.map(item("/kak-da", "monthly", 0.7)),
-      ...services.map(item("/uslugi", "monthly", 0.6)),
-      ...businesses.map(item("/biznes", "monthly", 0.6)),
+      // С илюстрациите „Как изглежда на телефона“ — за търсенето на изображения.
+      ...index.guides.map((g) => {
+        const images = illustrationUrls(g.slug);
+        return { ...item("/kak-da", "monthly", 0.7)(g), ...(images.length ? { images } : {}) };
+      }),
+      // Страниците от справочника получиха ново съдържание с шаблона от STATIC_LASTMOD.
+      ...services.map((s) => page(`/uslugi/${s.slug}`, last([s.updatedAt]), "monthly", 0.6)),
+      ...businesses.map((b) => page(`/biznes/${b.slug}`, last([b.updatedAt]), "monthly", 0.6)),
       ...events.map(item("/sabitiya", "weekly", 0.6)),
       ...posts.map(item("/novini", "monthly", 0.5)),
       ...listings.map(item("/obyavi", "weekly", 0.5)),

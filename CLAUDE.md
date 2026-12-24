@@ -114,7 +114,7 @@ hooks, skills).
 
 ## Custom agents — `.claude/agents/`
 
-35 purpose-built subagents (BG system prompt, least-privilege `tools`, `maxTurns` checkpoint), each with
+37 purpose-built subagents (BG system prompt, least-privilege `tools`, `maxTurns` checkpoint), each with
 **durable verified memory** and a **hook-enforced self-learning loop**: lessons land in their own branch
 `agents/memory` (never the task branch; one standing PR brings them to `main`) and are retrieved at start
 by relevance to the actual task. Every agent preloads the **security doctrine + procedure** as the
@@ -122,7 +122,7 @@ by relevance to the actual task. Every agent preloads the **security doctrine + 
 secrets/PII, fail closed. Agents start without this file (`omitClaudeMd: true`; its cross-cutting rules reach them via `_shared.md`).
 Invoke via the Agent tool (*„пусни Кодаджията върху промените“*); a hook puts
 each agent's HANDOFF (next agent · blocker · human decision) in front of the orchestrator. **AI-джията**
-is the lead. **Teams:** 10 lean teams (`.claude/agents/_teams.json` → `_teams.md`), each agent in exactly one, with lead · ≤3-step flow · human checkpoint; start with `node tools/agents/teams.mjs --route "<task>"`. Run `node tools/agents/oversee.mjs` after any change to the agent layer, then **prove it live**
+is the lead. **Teams:** 11 lean teams (`.claude/agents/_teams.json` → `_teams.md`), each agent in exactly one, with lead · ≤3-step flow · human checkpoint; start with `node tools/agents/teams.mjs --route "<task>"`. Run `node tools/agents/oversee.mjs` after any change to the agent layer, then **prove it live**
 (`node tools/agents/live-gate.mjs`; gate check `live-fresh`), and the full gate `node tools/agents/gate.mjs` before calling it done. **Cost lives in the tool loop, not the prompt**
 (measured: >90%) — keep agent runs short and targeted; generic agents also start heavier (they see
 every MCP tool); real spend: `node tools/agents/usage-report.mjs`.

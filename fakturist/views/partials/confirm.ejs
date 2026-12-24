@@ -1,0 +1,20 @@
+<%#
+  Опасно действие на две стъпки, без скрипт: бутонът разтваря какво ще стане и едва вътре е истинското изпращане.
+    label   какво прави          — „Махни от фирмата“
+    what    последицата          — „Иван губи достъп веднага. Документите остават.“
+    submit  текстът на бутона    — по подразбиране същото като `label`
+    action  адресът на формата
+    fields  [{ name, value }]    — скрити полета (CSRF се добавя сам)
+    danger  false → без червено
+-%>
+<details class="confirm">
+  <summary><%= label %></summary>
+  <form method="post" action="<%= locals.action %>" class="confirm-box">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<% (locals.fields || []).forEach((f) => { -%>
+    <input type="hidden" name="<%= f.name %>" value="<%= f.value %>">
+<% }) -%>
+    <p><%= what %></p>
+    <button type="submit" class="<%= locals.danger === false ? 'button-secondary' : 'button-danger' %>"><%= locals.submit || label %></button>
+  </form>
+</details>

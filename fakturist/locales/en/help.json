@@ -119,7 +119,7 @@
         "4": "Fakturist adds a minus line for the taxable amount of the advance at the same rate. Check the amounts and press “Issue”."
       },
       "tips": {
-        "1": "A prepayment invoice can be deducted only once. While it is deducted, it cannot be annulled.",
+        "1": "A prepayment invoice can be deducted only once. While it is deducted, it cannot be annulled. If the deal falls through, issue a credit note for the whole final invoice and the advance becomes free again.",
         "2": "A payment is recorded against an invoice or a debit note, not against a prepayment invoice."
       }
     },
@@ -364,7 +364,7 @@
       "steps": {
         "1": "Peppol — the exchange of e-invoices over the European network — is coming. Target: third quarter of 2027. “Documents” → “Peppol” will tell you when it is available for your company.",
         "2": "Reporting to the NRA — coming. Target: first quarter of 2028. It depends on the ordinance, which has not been published yet.",
-        "3": "Mandatory structured e-invoices are planned under the bill from 1 July 2028. This is a bill, not a law in force.",
+        "3": "Mandatory structured e-invoices come from 1 July 2028 under the Act amending the VAT Act (State Gazette No. 110 of 2026). The technical details will be in an ordinance that is not out yet.",
         "4": "You already have structured XML — UBL 2.1 and CII under EN 16931 — for every issued document.",
         "5": "The files for the VAT ledgers and the SAF-T data are being checked with the NRA’s tools and will be available after the check. You or your accountant file them."
       },

@@ -1,6 +1,6 @@
 <%- include('../partials/app-head', { title: t('auth.link.invalidTitle') }) %>
 <section class="narrow">
-  <h1><%= t('auth.link.invalidTitle') %></h1>
+  <div class="ht"><h1><%= t('auth.link.invalidTitle') %></h1><%- tip('auth.link.invalidTitle') %></div>
   <p class="callout"><%= t('auth.link.invalid') %></p>
   <% if (kind === 'reset') { %>
     <p><a class="button" href="/zabravena-parola<%= langQuery %>"><%= t('auth.link.newReset') %></a></p>

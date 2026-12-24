@@ -21,7 +21,11 @@ FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npx prisma generate && npm run build
+# Втори опит: next/font тегли шрифтовете от Google при билда, а той понякога (~1 на 24
+# заявки, мерено на 22.12.2026) връща адреси без разширение и Next пада с „Cannot read
+# properties of null“. Истинска грешка в кода пада и втория път.
+RUN npx prisma generate
+RUN npm run build || (echo "↻ Билдът падна — втори опит…" && sleep 5 && npm run build)
 
 # --- Продукционен образ ---
 FROM base AS runner

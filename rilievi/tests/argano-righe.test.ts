@@ -64,7 +64,7 @@ describe('the wrap angle and the diverter among the results', () => {
     const tutte = sezioni(CON_QUOTE);
     assert.deepEqual(
       tutte.map((s) => s.key),
-      ['velocita', 'funi', 'compensazione', 'avvolgimento', 'aderenza', 'pressione'],
+      ['velocita', 'funi', 'compensazione', 'avvolgimento', 'aderenza', 'pressione', 'macchina'],
     );
     const righe = tutte.find((s) => s.key === 'avvolgimento')!.righe;
     assert.equal(valore(righe, t('argano.r.avvB')), '225');
@@ -79,7 +79,7 @@ describe('the wrap angle and the diverter among the results', () => {
   it('is not there when the angle is typed by hand', () => {
     assert.deepEqual(
       sezioni(BASE).map((s) => s.key),
-      ['velocita', 'funi', 'compensazione', 'aderenza', 'pressione'],
+      ['velocita', 'funi', 'compensazione', 'aderenza', 'pressione', 'macchina'],
     );
   });
 

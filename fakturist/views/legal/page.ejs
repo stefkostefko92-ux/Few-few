@@ -2,17 +2,38 @@
 <%#
   Правен документ: текстът е в `views/legal/<документ>/<език>.ejs`, версията — в src/legal/documents.ts.
 %>
+<%
+  // Съдържание по заглавията на документа: само котви, текстът не се пипа.
+  const toc = [];
+  const body = include(docId + '/' + lang).replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/g, (all, attrs, text) => {
+    const own = /\bid="([^"]+)"/.exec(attrs);
+    const id = own ? own[1] : 's' + (toc.length + 1);
+    toc.push({ id, text: text.replace(/<[^>]*>/g, '') });
+    if (own) return all;
+    return `<h2 id="${id}"${attrs}>${text}</h2>`;
+  });
+-%>
 <main id="main" class="legal-main">
   <article class="legal wrap">
     <header class="legal-head">
       <h1><%= t('legal.' + docId + '.title') %></h1>
       <p class="legal-meta"><%= t('legal.version', { date: versionLabel, version: version }) %></p>
     </header>
+<% if (toc.length > 2) { -%>
+    <details class="legal-toc">
+      <summary><%= t('site.legal.toc') %></summary>
+      <ul>
+<% for (const h of toc) { -%>
+        <li><a href="#<%= h.id %>"><%- h.text %></a></li>
+<% } -%>
+      </ul>
+    </details>
+<% } -%>
     <div class="legal-body">
-      <%- include(docId + '/' + lang) %>
+      <%- body %>
     </div>
-    <nav class="legal-others" aria-label="<%= t('legal.navLabel') %>">
-      <h2><%= t('legal.othersTitle') %></h2>
+    <nav class="legal-others" aria-labelledby="legal-others-h">
+      <h2 id="legal-others-h"><%= t('legal.othersTitle') %></h2>
       <ul>
         <% for (const other of others) { %><li><a href="<%= legalUrl(other) %>"><%= t('legal.' + other + '.title') %></a></li>
         <% } %>

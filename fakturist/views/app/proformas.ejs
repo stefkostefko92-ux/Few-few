@@ -1,14 +1,9 @@
 <%- include('../partials/app-head', { title: t('app.proforma.title') }) %>
 <% const day = (d) => d ? bgDate(d) : '—'; %>
-<p><a href="/app/o/<%= org.id %>">← <%= org.legalName %></a></p>
-<div class="head-row">
-  <h1><%= t('app.proforma.title') %></h1>
-  <% if (canWrite) { %><div class="actions"><a class="button" href="/app/o/<%= org.id %>/nov?vid=proforma"><%= t('app.proforma.new') %></a></div><% } %>
-</div>
-<p class="muted"><%= t('app.proforma.how') %></p>
-<% if (proformas.length === 0) { %><p class="muted"><%= t('app.proforma.none') %></p><% } else { %>
+<%- include('../partials/page-head', { back: { href: '/app/o/' + org.id, label: org.legalName }, key: 'app.proforma.title', lead: t('app.proforma.how'), actions: canWrite ? [{ href: '/app/o/' + org.id + '/nov?vid=proforma', label: t('app.proforma.new') }] : [] }) %>
+<% if (proformas.length === 0) { %><%- include('../partials/empty', { text: t('app.proforma.none'), iconName: 'proforma', next: canWrite ? { href: '/app/o/' + org.id + '/nov?vid=proforma', label: t('app.proforma.new') } : null }) %><% } else { %>
 <div class="table-wrap"><table class="stack-table">
-  <thead><tr><th scope="col"><%= t('app.proforma.number') %></th><th scope="col"><%= t('app.doc.issueDate') %></th><th scope="col"><%= t('app.doc.buyer') %></th><th scope="col" class="num"><%= t('app.view.payable') %></th><th scope="col"><%= t('app.proforma.status') %></th></tr></thead>
+  <thead><tr><th scope="col" aria-label="<%= t('app.proforma.number') %>"><%= t('app.proforma.number') %><%- tip('app.proforma.number') %></th><th scope="col" aria-label="<%= t('app.doc.issueDate') %>"><%= t('app.doc.issueDate') %><%- tip('app.doc.issueDate') %></th><th scope="col" aria-label="<%= t('app.doc.buyer') %>"><%= t('app.doc.buyer') %><%- tip('app.doc.buyer') %></th><th scope="col" class="num" aria-label="<%= t('app.view.payable') %>"><%= t('app.view.payable') %><%- tip('app.view.payable') %></th><th scope="col" aria-label="<%= t('app.proforma.status') %>"><%= t('app.proforma.status') %><%- tip('app.proforma.status') %></th></tr></thead>
   <tbody>
   <% proformas.forEach((p) => { %>
     <tr>
@@ -16,7 +11,7 @@
       <td data-label="<%= t('app.doc.issueDate') %>" class="mono"><%= day(p.issueDate) %></td>
       <td data-label="<%= t('app.doc.buyer') %>"><%= p.buyerName %></td>
       <td data-label="<%= t('app.view.payable') %>" class="num mono"><%= money(p.payableCents, p.currency) %></td>
-      <td data-label="<%= t('app.proforma.status') %>"><span class="tag<%= p.status === 'INVOICED' ? ' tag-active' : p.status === 'OPEN' ? ' tag-pending' : '' %>"><%= t('app.proforma.statuses.' + p.status) %></span><% if (p.invoiceDocument) { %> <a class="mono" href="/app/o/<%= org.id %>/d/<%= p.invoiceDocument.id %>"><%= p.invoiceDocument.number %></a><% } %></td>
+      <td data-label="<%= t('app.proforma.status') %>"><span class="tag<%= p.status === 'INVOICED' ? ' tag-active' : p.status === 'OPEN' ? ' tag-pending' : p.status === 'CANCELLED' ? ' tag-revoked' : '' %>"><%= t('app.proforma.statuses.' + p.status) %></span><% if (p.invoiceDocument) { %> <a class="mono" href="/app/o/<%= org.id %>/d/<%= p.invoiceDocument.id %>"><%= p.invoiceDocument.number %></a><% } %></td>
     </tr>
   <% }) %>
   </tbody>

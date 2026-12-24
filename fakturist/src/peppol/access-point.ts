@@ -37,10 +37,14 @@ export class AccessPointError extends Error {
     super(message);
   }
 
-  /** Временна ли е грешката (мрежа, 429, 5xx) — работникът опитва пак. */
+  /**
+   * Временна ли е грешката (мрежа, 429, 5xx, отказан ключ) — работникът опитва пак. Ключът е на
+   * Фактурист, не на документа: сменен в панела, същото изпращане минава.
+   */
   get retryable(): boolean {
     return (
       this.code === 'network' ||
+      this.code === 'unauthorized' ||
       (this.status !== null && (this.status === 429 || this.status >= 500))
     );
   }

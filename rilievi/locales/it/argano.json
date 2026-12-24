@@ -84,6 +84,8 @@
       "portata": "Portata (kg)",
       "massaCabina": "Massa totale cabina (kg)",
       "massaContrappeso": "Massa totale contrappeso (kg)",
+      "numeroCavi": "Numero cavi flessibili",
+      "massaCavo": "Massa di un cavo flessibile (kg/m)",
       "velocita": "Velocità preesistente (m/s)",
       "corsa": "Corsa (m)",
       "sospensione": "Sospensione",
@@ -148,6 +150,7 @@
       "avvolgimentoD2": "D2 — diametro puleggia di rinvio (mm)"
     },
     "hint": {
+      "massaCavo": "Il peso di un solo cavo: il calcolo lo moltiplica per il numero dei cavi. Vuoto: 0,64 kg/m, media per un cavo a 20 conduttori.",
       "velocita": "Quella dell'impianto prima della modifica: la nuova velocità si confronta con questa.",
       "giriMotore": "Per 1 o 2 velocità: la velocità dopo la modifica si calcola dai giri.",
       "velocitaVvvf": "Con inverter: dai giri e dalla frequenza necessari per questa velocità.",
@@ -291,7 +294,16 @@
       "avvR1": "r1 — raggio della puleggia di trazione",
       "avvR2": "r2 — raggio della puleggia di rinvio",
       "avvRadianti": "Angolo di avvolgimento in radianti",
-      "avvGradi": "Angolo di avvolgimento in gradi"
+      "avvGradi": "Angolo di avvolgimento in gradi",
+      "macchina": "Carico statico sulla macchina (stimato)",
+      "macCabina": "Massa totale cabina",
+      "macContrappeso": "Massa totale contrappeso",
+      "macPortata": "Portata",
+      "macCavi": "Cavi flessibili ({massa} kg/m per la corsa)",
+      "macCompensazione": "Compensazione",
+      "macTenditore": "Massa tenditore",
+      "macTotale": "Carico statico sulla macchina",
+      "macTotaleTaglia": "Carico statico sulla macchina (somma divisa per {taglia}, sospensione 1:{taglia})"
     },
     "esito": {
       "velocita": {
@@ -314,7 +326,9 @@
         "ok": "Pressione specifica entro il limite.",
         "no": "Pressione specifica oltre il limite: serve una puleggia più grande o più funi."
       },
-      "avvolgimento": "L’angolo viene ricavato dalle quote ed è quello utilizzato per la verifica di aderenza. La correttezza del risultato è pertanto subordinata all’esattezza delle quote di riferimento."
+      "avvolgimento": "L’angolo viene ricavato dalle quote ed è quello utilizzato per la verifica di aderenza. La correttezza del risultato è pertanto subordinata all’esattezza delle quote di riferimento.",
+      "macchina": "Valore stimato: per ogni cavo flessibile vale la media di un cavo a 20 conduttori lungo quanto la corsa. Il tecnico la controlla sull'impianto.",
+      "macchinaCavi": "Valore stimato: la massa dei cavi flessibili è quella al metro inserita, per il numero dei cavi e la lunghezza della corsa. Il tecnico la controlla sull'impianto."
     },
     "scheda": {
       "titolo": "Caratteristiche della fune scelta",
@@ -350,6 +364,12 @@
     "avviso": {
       "trazione": "Puleggia di trazione D1 = {diametro} mm: sotto il minimo di {minimo} mm (40 volte la fune da {d} mm).",
       "rinvio": "Puleggia di rinvio D2 = {diametro} mm: sotto il minimo di {minimo} mm (40 volte la fune da {d} mm)."
+    },
+    "foglio": {
+      "d1": "D1 — diametro puleggia di trazione (mm)",
+      "firma": "Verifica del tecnico abilitato o del direttore tecnico dell'azienda che esegue la modifica",
+      "qualifica": "Qualifica e, se iscritto, n. di iscrizione all'albo",
+      "piede": "Strumento di supporto al calcolo: privo di validità senza verifica e firma del tecnico abilitato o del direttore tecnico dell'azienda che esegue la modifica."
     }
   }
 }

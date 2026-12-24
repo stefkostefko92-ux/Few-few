@@ -1,0 +1,17 @@
+<%# Трите въпроса на новодошлия: какво е, за кого е, колко струва. Числата са от плановете в базата. -%>
+<%
+  const companyPlans = plans ? plans.filter((p) => p.audience === 'company') : [];
+  const freePlan = companyPlans.find((p) => p.priceMonthlyCents === 0);
+  const paid = companyPlans.filter((p) => p.priceMonthlyCents > 0).sort((a, b) => a.priceMonthlyCents - b.priceMonthlyCents)[0];
+-%>
+<dl class="facts3">
+  <div><dt><%= t('site.home.facts.what.q') %></dt><dd><%= t('site.home.facts.what.a') %></dd></div>
+  <div><dt><%= t('site.home.facts.who.q') %></dt><dd><%= t('site.home.facts.who.a') %></dd></div>
+  <div><dt><%= t('site.home.facts.price.q') %></dt><dd>
+<% if (freePlan && paid) { -%>
+    <%= t('site.home.facts.price.a', { price: formatEuro(paid.priceMonthlyCents) }) %>
+<% } else { -%>
+    <a class="link" href="<%= urls.pricing %>"><%= t('site.home.pricing.link') %></a>
+<% } -%>
+  </dd></div>
+</dl>

@@ -1,0 +1,23 @@
+<%#
+  Главата на всяка страница в приложението и мастър панела: къде съм (връзка назад), какво е това (заглавие с „?“),
+  за какво служи (едно изречение) и главното действие вдясно.
+    back    { href, label }        — по избор
+    key     ключът на заглавието   — „?“ идва от tips-<key>
+    title   готов текст            — когато заглавието е име или номер (тогава `key` е само за „?“)
+    params  параметрите на превода — по избор
+    lead    готов текст            — едно изречение: какво се прави тук
+    tag     { text, tone }         — състояние до заглавието (tone: active | pending | revoked | '')
+    actions [{ href, label, icon, secondary, download }] — първото е главното
+-%>
+<% const h = locals; const heading = h.title || t(h.key, h.params); -%>
+<header class="page-head">
+<% if (h.back) { %>  <p class="crumb"><a href="<%= h.back.href %>"><span aria-hidden="true">←</span> <%= h.back.label %></a></p>
+<% } -%>
+  <div class="page-head-row">
+    <div class="ht"><h1><%= heading %></h1><%- h.key ? tip(h.key, { name: heading, params: h.params }) : '' %><% if (h.tag) { %><span class="tag<%= h.tag.tone ? ' tag-' + h.tag.tone : '' %>"><%= h.tag.text %></span><% } %></div>
+<% if (h.actions && h.actions.length) { %>    <div class="page-actions"><% h.actions.forEach((a) => { %><a class="button<%= a.secondary ? ' button-secondary' : '' %>" href="<%= a.href %>"<%- a.download ? ' download target="_blank" rel="noopener"' : '' %>><%- a.icon ? icon(a.icon) : '' %><span><%= a.label %></span></a><% }) %></div>
+<% } -%>
+  </div>
+<% if (h.lead) { %>  <p class="page-lead"><%= h.lead %></p>
+<% } -%>
+</header>

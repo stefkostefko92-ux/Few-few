@@ -54,7 +54,7 @@ export async function setVerification(
 ): Promise<void> {
   const current = await tx.organization.findUniqueOrThrow({
     where: { id: organizationId },
-    select: { verifiedAt: true },
+    select: { verifiedAt: true, verificationCode: true },
   });
   const data: Prisma.OrganizationUpdateInput = { verificationStatus: status };
   if (status === 'APPROVED') {
@@ -65,6 +65,8 @@ export async function setVerification(
     data.verifiedAt = null;
     data.verificationRequiredSince = now;
     data.verificationRemindedAt = null;
+    // Фирмите отпреди проверката (EXEMPT) нямат код, а образците го носят (одит 3, №8).
+    if (!current.verificationCode) data.verificationCode = newVerificationCode();
   } else if (status === 'SUBMITTED' || status === 'REJECTED') {
     data.verifiedAt = null;
   }

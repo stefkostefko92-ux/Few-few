@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { DAY } from '../time.js';
+import { VAT_RATE_PERCENT, vatCents } from './billing-core.js';
 import { prorationCredit } from './proration.js';
 
 /**
@@ -26,6 +27,8 @@ export interface RefundNotice {
   amountCents: number;
   /** Колко е платено по плащането (евроцентове). */
   paidCents: number;
+  /** Стойността (с ДДС), покрита с приспадане от предишния план — също платена, но по друго плащане. */
+  creditedCents?: number;
   currency: string;
   paidAt: string | null;
   /** До кога (ISO) — само при плащане, което не активира план. */
@@ -55,7 +58,8 @@ export async function queueRefundNotice(
 
 /**
  * Неизползваното от платеното по действащия платен абонамент на фирмата към `now` — пропорционално на
- * оставащото време, от платената сума с ДДС, в цели центове надолу. `null` — няма какво да се връща
+ * оставащото време, от стойността на периода с ДДС (платеното и приспаднатото от предишния план — и то е
+ * платено, одит 2, №6), в цели центове надолу. `null` — няма какво да се връща
  * (безплатен, даден от мастъра или изтекъл период).
  */
 export async function unusedPaid(
@@ -65,6 +69,7 @@ export async function unusedPaid(
 ): Promise<{
   amountCents: number;
   paidCents: number;
+  creditedCents: number;
   currency: string;
   paymentId: string;
   paidAt: Date;
@@ -81,11 +86,21 @@ export async function unusedPaid(
   const last = await tx.payment.findFirst({
     where: { subscriptionId: subscription.id, status: 'COMPLETED', paidAt: { not: null } },
     orderBy: { paidAt: 'desc' },
-    select: { id: true, amountCents: true, currency: true, paidAt: true },
+    select: {
+      id: true,
+      amountCents: true,
+      netCents: true,
+      creditCents: true,
+      currency: true,
+      paidAt: true,
+    },
   });
   if (!last?.paidAt || last.amountCents <= 0) return null;
+  const net = last.netCents + last.creditCents;
+  const creditedCents =
+    last.creditCents > 0 ? net + vatCents(net, VAT_RATE_PERCENT) - last.amountCents : 0;
   const amountCents = prorationCredit({
-    paidNetCents: last.amountCents,
+    paidNetCents: last.amountCents + creditedCents,
     start: subscription.currentPeriodStart,
     end: subscription.currentPeriodEnd,
     now,
@@ -94,6 +109,7 @@ export async function unusedPaid(
   return {
     amountCents,
     paidCents: last.amountCents,
+    creditedCents,
     currency: last.currency,
     paymentId: last.id,
     paidAt: last.paidAt,

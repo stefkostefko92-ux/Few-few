@@ -1,20 +1,18 @@
 <%- include('../partials/app-head', { title: t('app.incoming.title') }) %>
 <% const day = (d) => d ? bgDate(d) : '—'; %>
-<p><a href="/app/o/<%= org.id %>">← <%= org.legalName %></a></p>
-<h1><%= t('app.incoming.title') %></h1>
+<%- include('../partials/page-head', { back: { href: '/app/o/' + org.id, label: org.legalName }, key: 'app.incoming.title', lead: t('app.incoming.intro') }) %>
 <% if (ok) { %><p class="ok" role="status"><%= tOr('app.incoming.ok.' + ok, t('app.catalog.saved.updated')) %></p><% } %>
 <% if (err) { %><p class="error" role="alert"><%= tOr('app.incoming.err.' + err, t('auth.errors.invalid')) %></p><% } %>
-<p class="muted"><%= t('app.incoming.intro') %></p>
 <% if (canWrite) { %>
-<form method="post" action="/app/o/<%= org.id %>/vhodyashti" enctype="multipart/form-data" class="panel stack narrow-form">
+<form id="kachvane" method="post" action="/app/o/<%= org.id %>/vhodyashti" enctype="multipart/form-data" class="panel stack narrow-form">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <%- include('../partials/file-pick', { name: 'file', accept: '.xml,application/xml,text/xml', label: t('app.incoming.file'), hint: t('app.incoming.fileHint'), hintId: 'incoming-file-help' }) %>
   <div><button type="submit"><%= t('app.incoming.upload') %></button></div>
 </form>
 <% } %>
-<% if (rows.length === 0) { %><p class="muted"><%= t('app.incoming.none') %></p><% } else { %>
+<% if (rows.length === 0) { %><%- include('../partials/empty', { text: t('app.incoming.none'), iconName: 'incoming', next: canWrite ? { href: '#kachvane', label: t('app.incoming.upload') } : null }) %><% } else { %>
 <div class="table-wrap"><table class="stack-table">
-  <thead><tr><th scope="col"><%= t('app.incoming.supplier') %></th><th scope="col"><%= t('app.incoming.number') %></th><th scope="col"><%= t('app.incoming.date') %></th><th scope="col"><%= t('app.incoming.due') %></th><th scope="col" class="num"><%= t('app.incoming.amount') %></th><th scope="col"><%= t('app.incoming.status') %></th></tr></thead>
+  <thead><tr><th scope="col" aria-label="<%= t('app.incoming.supplier') %>"><%= t('app.incoming.supplier') %><%- tip('app.incoming.supplier') %></th><th scope="col" aria-label="<%= t('app.incoming.number') %>"><%= t('app.incoming.number') %><%- tip('app.incoming.number') %></th><th scope="col" aria-label="<%= t('app.incoming.date') %>"><%= t('app.incoming.date') %><%- tip('app.incoming.date') %></th><th scope="col" aria-label="<%= t('app.incoming.due') %>"><%= t('app.incoming.due') %><%- tip('app.incoming.due') %></th><th scope="col" class="num" aria-label="<%= t('app.incoming.amount') %>"><%= t('app.incoming.amount') %><%- tip('app.incoming.amount') %></th><th scope="col" aria-label="<%= t('app.incoming.status') %>"><%= t('app.incoming.status') %><%- tip('app.incoming.status') %></th></tr></thead>
   <tbody>
   <% rows.forEach((r) => { %>
     <tr>
@@ -23,7 +21,7 @@
       <td data-label="<%= t('app.incoming.date') %>" class="mono"><%= day(r.issueDate) %></td>
       <td data-label="<%= t('app.incoming.due') %>" class="mono"><%= day(r.dueDate) %></td>
       <td data-label="<%= t('app.incoming.amount') %>" class="num mono"><%= money(r.payableCents, r.currency) %></td>
-      <td data-label="<%= t('app.incoming.status') %>"><span class="tag"><%= r.kind === 'upload' ? t('app.incoming.statuses.' + r.status) : t('app.inbox.status.' + r.status) %></span><% if (!r.valid) { %> <span class="tag tag-pending"><%= t('app.incoming.hasIssues') %></span><% } %><br><span class="hint"><%= t('app.incoming.sources.' + r.origin) %></span></td>
+      <td data-label="<%= t('app.incoming.status') %>"><span class="tag<%= r.status === 'PAID' || r.status === 'ACCEPTED' ? ' tag-active' : r.status === 'REJECTED' ? ' tag-revoked' : ' tag-pending' %>"><%= r.kind === 'upload' ? t('app.incoming.statuses.' + r.status) : t('app.inbox.status.' + r.status) %></span><% if (!r.valid) { %> <span class="tag tag-pending"><%= t('app.incoming.hasIssues') %></span><% } %><br><span class="hint"><%= t('app.incoming.sources.' + r.origin) %></span></td>
     </tr>
   <% }) %>
   </tbody>

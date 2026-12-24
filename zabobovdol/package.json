@@ -66,6 +66,8 @@
     "db:seed:euro": "tsx prisma/seed-euro.ts",
     "db:seed:ai": "tsx prisma/seed-ai.ts",
     "db:fix:decimals": "tsx prisma/fix-bg-decimals.ts",
+    "db:content": "tsx prisma/seed-ai.ts --once && tsx prisma/fix-outdated-texts.ts && tsx prisma/unpublish-drafts.ts",
+    "db:unpublish:drafts": "tsx prisma/unpublish-drafts.ts",
     "db:fix:texts": "tsx prisma/fix-outdated-texts.ts",
     "db:fix:email": "tsx prisma/fix-site-email.ts",
     "db:sync:guides": "tsx prisma/sync-missing-guides.ts",

@@ -1,26 +1,22 @@
 <%- include('../partials/app-head', { title: t('app.catalog.items') }) %>
-<p><a href="/app/o/<%= org.id %>">← <%= org.legalName %></a></p>
-<div class="head-row">
-  <h1><%= t('app.catalog.items') %></h1>
-  <a class="button" href="/app/o/<%= org.id %>/artikuli/nov"><%= t('app.catalog.newItem') %></a>
-</div>
+<%- include('../partials/page-head', { back: { href: '/app/o/' + org.id, label: org.legalName }, key: 'app.catalog.items', actions: [{ href: '/app/o/' + org.id + '/artikuli/nov', label: t('app.catalog.newItem') }] }) %>
 <% if (saved) { %><p class="ok" role="status"><%= t('app.catalog.saved.' + saved) %></p><% } %>
 <form method="get" class="search-row" role="search">
-  <label><span class="sr-only"><%= t('app.catalog.search') %></span><input type="search" name="q" value="<%= q %>" placeholder="<%= t('app.catalog.searchItems') %>"></label>
+  <div class="tf tf-inline"><label><span class="sr-only"><%= t('app.catalog.search') %></span><input type="search" name="q" value="<%= q %>" placeholder="<%= t('app.catalog.searchItems') %>"></label><%- tip('app.catalog.search') %></div>
   <% if (archived) { %><input type="hidden" name="arhiv" value="1"><% } %>
   <button type="submit" class="button-secondary"><%= t('app.catalog.search') %></button>
 </form>
 <p><a href="/app/o/<%= org.id %>/artikuli<%= archived ? '' : '?arhiv=1' %>"><%= archived ? t('app.catalog.showActive') : t('app.catalog.showArchived') %></a></p>
-<% if (items.length === 0) { %><p class="muted"><%= t('app.catalog.noneItems') %></p><% } else { %>
+<% if (items.length === 0) { %><%- include('../partials/empty', { text: t('app.catalog.noneItems'), iconName: 'items', next: q || archived ? { href: '/app/o/' + org.id + '/artikuli', label: t('app.catalog.showActive') } : { href: '/app/o/' + org.id + '/artikuli/nov', label: t('app.catalog.newItem') } }) %><% } else { %>
 <div class="table-wrap"><table class="stack-table">
-  <thead><tr><th scope="col"><%= t('app.catalog.name') %></th><th scope="col"><%= t('app.doc.unit') %></th><th scope="col" class="num"><%= t('app.doc.price') %></th><th scope="col"><%= t('app.doc.vatRate') %></th><th scope="col"><span class="sr-only"><%= t('app.catalog.actions') %></span></th></tr></thead>
+  <thead><tr><th scope="col" aria-label="<%= t('app.catalog.name') %>"><%= t('app.catalog.name') %><%- tip('app.catalog.name') %></th><th scope="col" aria-label="<%= t('app.doc.unit') %>"><%= t('app.doc.unit') %><%- tip('app.doc.unit') %></th><th scope="col" class="num" aria-label="<%= t('app.doc.price') %>"><%= t('app.doc.price') %><%- tip('app.doc.price') %></th><th scope="col" aria-label="<%= t('app.doc.vatRate') %>"><%= t('app.doc.vatRate') %><%- tip('app.doc.vatRate') %></th><th scope="col"><span class="sr-only"><%= t('app.catalog.actions') %></span></th></tr></thead>
   <tbody>
   <% items.forEach((i) => { %>
     <tr>
       <td data-label="<%= t('app.catalog.name') %>"><a href="/app/o/<%= org.id %>/artikuli/<%= i.id %>"><%= i.name %></a></td>
-      <td data-label="<%= t('app.doc.unit') %>" class="mono"><%= i.unitCode %></td>
+      <td data-label="<%= t('app.doc.unit') %>" class="mono"><%= t('app.units.' + i.unitCode) %></td>
       <td data-label="<%= t('app.doc.price') %>" class="num mono"><%= i.netPrice %></td>
-      <td data-label="<%= t('app.doc.vatRate') %>" class="mono"><%= i.vatCategory %> · <%= i.vatRate %>%</td>
+      <td data-label="<%= t('app.doc.vatRate') %>" class="mono"><%= t('app.vatCategories.' + i.vatCategory) %> · <%= i.vatRate %> %</td>
       <td class="actions">
         <form method="post" action="/app/o/<%= org.id %>/artikuli/<%= i.id %>/arhiv"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="archived" value="<%= archived ? '0' : '1' %>"><button type="submit" class="link"><%= archived ? t('app.catalog.restore') : t('app.catalog.archive') %></button></form>
       </td>
