@@ -12265,7 +12265,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 312
+        "lessons": 315
       },
       "evolution": [
         {
@@ -12753,9 +12753,20 @@
           "date": "2026-12-24",
           "event": "v29.9 — учене",
           "detail": "Научи: three CylinderGeometry с планарна текстура на горната капачка иска завъртане на мрежата… (+1 още)"
+        },
+        {
+          "version": "30.2.0",
+          "date": "2026-12-24",
+          "event": "v30.2 — учене",
+          "detail": "Научи: В three r184 PCFSoftShadowMap е заменен с PCFShadowMap, който вече сам ползва `light.sh… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-24",
+          "type": "learning",
+          "summary": "Научи: „В three r184 PCFSoftShadowMap е заменен с PCFShadowMap, който вече сам ползва `light.sh…\" (+2 още) · 1 в карантина"
+        },
         {
           "date": "2026-12-24",
           "type": "learning",
