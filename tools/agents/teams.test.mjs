@@ -138,10 +138,16 @@ test("рутинг: достъпността остава при Правния,
   }
 });
 
+test("рутинг: модулът movilift в rilievi не е платката", () => {
+  assert.notEqual(route("поправи формуляра movilift в rilievi").agent, "movilift");
+});
+
 test("рутинг: платката BR200 на MoviLift — при Movilift, таблото GEAT — при GEAT, и двете в екип „Таблата“", () => {
   for (const [task, agent] of [
     ["la scheda br200 movilift dà errore sul display", "movilift"],
     ["платката br200 дава грешка в асансьора", "movilift"],
+    ["chiedi all'agente movilift quale parametro cambiare", "movilift"],
+    ["movilift err 36 на дисплея", "movilift"],
     ["асансьорът с таблото geat спря", "geat"],
   ]) {
     const r = route(task);

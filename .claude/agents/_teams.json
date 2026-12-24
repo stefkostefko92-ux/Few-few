@@ -930,7 +930,15 @@
         "geat",
         "drive alex",
         "br200",
-        "movilift"
+        "agente movilift",
+        "агент movilift",
+        "платка movilift",
+        "платката movilift",
+        "scheda movilift",
+        "quadro movilift",
+        "табло movilift",
+        "таблото movilift",
+        "movilift err"
       ],
       "workflow": {
         "name": "Повреда на асансьорно табло",
@@ -943,7 +951,7 @@
           },
           {
             "agent": "asansyorchika",
-            "does": "само ако въпросът стига до норма: издание и точка",
+            "does": "само ако въпросът стига до норма: издание и точка; подава се въпросът, без стойности, кодове и клеми от бележките",
             "gate": "точка и издание"
           }
         ],
@@ -2334,13 +2342,21 @@
       "handoff": "Асансьорчика (норма), техник или производител (повреда извън бележките)",
       "human": "техникът на място решава и работи по веригата за сигурност",
       "keys": [
-        "movilift",
         "br200",
         "платка br200",
         "платката br200",
         "br-enc",
         "chm2s",
-        "scheda br200"
+        "scheda br200",
+        "agente movilift",
+        "агент movilift",
+        "платка movilift",
+        "платката movilift",
+        "scheda movilift",
+        "quadro movilift",
+        "табло movilift",
+        "таблото movilift",
+        "movilift err"
       ],
       "rules": [
         "Всяко твърдение с файл:ред от частните бележки; няма го — „не е в бележките“.",
