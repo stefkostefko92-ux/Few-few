@@ -1,18 +1,26 @@
 <%- include('../partials/app-head', { title: org.legalName }) %>
-<div class="head-row">
-  <div>
-    <h1><%= org.legalName %></h1>
-    <p class="mono muted"><%= lang === 'bg' ? 'ЕИК' : 'EIK' %> <%= org.eik %><%= org.vatNumber ? ' · ' + org.vatNumber : '' %></p>
-    <% if (access.viaFirmId) { %><p class="tag"><%= t('app.org.via') %></p><% } %>
-  </div>
-  <% if (canIssue) { %><a class="button" href="/app/o/<%= org.id %>/nov"><%= t('app.org.new') %></a><% } %>
-</div>
+<%- include('../partials/page-head', {
+  key: 'app.orgNav.overview', title: org.legalName,
+  lead: (lang === 'bg' ? 'ЕИК ' : 'EIK ') + org.eik + (org.vatNumber ? ' · ' + org.vatNumber : ''),
+  tag: access.viaFirmId ? { text: t('app.org.via') } : null,
+  actions: canIssue ? [{ href: '/app/o/' + org.id + '/nov', label: t('app.org.new') }] : [],
+}) %>
 <%
   const sm = summary;
   const monthName = new Intl.DateTimeFormat(lang === 'bg' ? 'bg-BG' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(sm.month + 'T00:00:00Z'));
   const lastHash = documents.length && documents[0].sha256 ? documents[0].sha256 : null;
   const shortHash = (h) => h.slice(0, 4) + '…' + h.slice(-4);
 %>
+<% if (total === 0 && !filtered) { %>
+<div class="ht"><h2><%= t('app.org.first.title') %></h2><%- tip('app.org.first.title') %></div>
+<% if (!canIssue) { %><%- include('../partials/empty', { text: t('app.org.none') }) %><% } else { %>
+<ol class="first-steps">
+  <li><p><%= t('app.org.first.issue') %></p><a class="button" href="/app/o/<%= org.id %>/nov"><%= t('app.org.first.go') %></a></li>
+  <li><p><%= t('app.org.first.party') %></p><a class="button-secondary" href="/app/o/<%= org.id %>/kontragenti/nov"><%= t('app.catalog.newParty') %></a></li>
+  <li><p><%= t('app.org.first.item') %></p><a class="button-secondary" href="/app/o/<%= org.id %>/artikuli/nov"><%= t('app.catalog.newItem') %></a></li>
+</ol>
+<% } %>
+<% } else { %>
 <section class="sum" aria-labelledby="sum-h">
   <canvas class="ribbon" aria-hidden="true"></canvas>
   <h2 id="sum-h" class="sr-only"><%= t('app.org.summary.title') %></h2>
@@ -25,62 +33,71 @@
     <div>
       <p class="lab"><%= t('app.org.summary.unpaid') %></p>
       <p class="fig"><%= money(sm.unpaidCents, 'EUR') %></p>
-      <p class="sum-sub"><%= t('app.org.summary.unpaidCount', { count: sm.unpaidCount }) %><% if (sm.overdueCount > 0) { %> · <span class="late"><%= t('app.org.summary.overdue', { count: sm.overdueCount }) %></span><% } %></p>
+      <p class="sum-sub"><a href="/app/o/<%= org.id %>?plashtane=neplateni"><%= t('app.org.summary.unpaidCount', { count: sm.unpaidCount }) %></a></p>
     </div>
     <div>
-      <p class="lab"><%= t('app.org.summary.vat') %></p>
-      <p class="fig"><%= money(sm.vatCents, 'EUR') %></p>
+      <p class="lab"><%= t('app.org.summary.overdueTitle') %></p>
+      <p class="fig<%= sm.overdueCount > 0 ? ' late' : '' %>"><%= sm.overdueCount %></p>
+<% if (sm.overdueCount > 0) { -%>
+      <p class="sum-sub"><a href="/app/o/<%= org.id %>?plashtane=prosrocheni"><%= t('app.org.filter.payments.prosrocheni') %> →</a></p>
+<% } -%>
     </div>
   </div>
 <% if (lastHash) { -%>
   <span class="micro" aria-hidden="true"><%= Array(6).fill((lang === 'bg' ? 'ФАКТУРИСТ' : 'FAKTURIST') + ' EN 16931 ' + lastHash).join(' ') %></span>
 <% } -%>
-  <p class="sum-note muted"><%= t('app.org.summary.eurOnly') %> <%= t('app.org.usage', { count: usage.issued }) %></p>
+  <p class="sum-note muted"><%= t('app.org.summary.vat') %>: <strong><%= money(sm.vatCents, 'EUR') %></strong>. <%= t('app.org.summary.eurOnly') %> <%= t('app.org.usage', { count: usage.issued }) %></p>
 </section>
 <% if (usage.overLimit) { %><p class="callout"><%= t('app.org.limit', { limit: usage.limit }) %></p><% } %>
-<h2><%= t('app.org.documents') %></h2>
+<div class="ht"><h2><%= t('app.org.documents') %></h2><%- tip('app.org.documents') %></div>
 <form method="get" class="doc-filter" role="search" aria-label="<%= t('app.org.filter.label') %>">
-  <label class="doc-filter-q"><span><%= t('app.org.filter.q') %></span><input type="search" name="q" value="<%= filter.q %>" maxlength="100" placeholder="<%= t('app.org.filter.qHint') %>"></label>
-  <label><span><%= t('app.org.type') %></span><select name="vid">
-    <option value=""><%= t('app.org.filter.all') %></option>
-    <% lists.types.forEach((code) => { %><option value="<%= code %>"<%= filter.type === code ? ' selected' : '' %>><%= t('app.types.' + code) %></option><% }) %>
-  </select></label>
-  <label><span><%= t('app.org.filter.status') %></span><select name="sastoyanie">
-    <option value=""><%= t('app.org.filter.all') %></option>
-    <% lists.statuses.forEach((code) => { %><option value="<%= code %>"<%= filter.status === code ? ' selected' : '' %>><%= t('app.statuses.' + code) %></option><% }) %>
-  </select></label>
-  <label><span><%= t('app.org.filter.payment') %></span><select name="plashtane">
-    <option value=""><%= t('app.org.filter.all') %></option>
-    <% lists.payments.forEach((code) => { %><option value="<%= code %>"<%= filter.payment === code ? ' selected' : '' %>><%= t('app.org.filter.payments.' + code) %></option><% }) %>
-  </select></label>
-  <label><span><%= t('app.org.filter.from') %></span><input type="date" name="ot" value="<%= filter.from %>"></label>
-  <label><span><%= t('app.org.filter.to') %></span><input type="date" name="do" value="<%= filter.to %>"></label>
+  <div class="tf"><label class="doc-filter-q"><span><%= t('app.org.filter.q') %></span><input type="search" name="q" value="<%= filter.q %>" maxlength="100" placeholder="<%= t('app.org.filter.qHint') %>"></label><%- tip('app.org.filter.q') %></div>
   <div class="doc-filter-actions">
     <button type="submit"><%= t('app.org.filter.apply') %></button>
     <% if (filtered) { %><a href="/app/o/<%= org.id %>"><%= t('app.org.filter.clear') %></a><% } %>
   </div>
+  <details class="filters"<%- filter.type || filter.status || filter.payment || filter.from || filter.to ? ' open' : '' %>>
+    <summary><%= t('app.org.filter.more') %></summary>
+    <div class="filter-grid">
+  <div class="tf"><label><span><%= t('app.org.type') %></span><select name="vid">
+    <option value=""><%= t('app.org.filter.all') %></option>
+    <% lists.types.forEach((code) => { %><option value="<%= code %>"<%= filter.type === code ? ' selected' : '' %>><%= t('app.types.' + code) %></option><% }) %>
+  </select></label><%- tip('app.org.type') %></div>
+  <div class="tf"><label><span><%= t('app.org.filter.status') %></span><select name="sastoyanie">
+    <option value=""><%= t('app.org.filter.all') %></option>
+    <% lists.statuses.forEach((code) => { %><option value="<%= code %>"<%= filter.status === code ? ' selected' : '' %>><%= t('app.statuses.' + code) %></option><% }) %>
+  </select></label><%- tip('app.org.filter.status') %></div>
+  <div class="tf"><label><span><%= t('app.org.filter.payment') %></span><select name="plashtane">
+    <option value=""><%= t('app.org.filter.all') %></option>
+    <% lists.payments.forEach((code) => { %><option value="<%= code %>"<%= filter.payment === code ? ' selected' : '' %>><%= t('app.org.filter.payments.' + code) %></option><% }) %>
+  </select></label><%- tip('app.org.filter.payment') %></div>
+  <div class="tf"><label><span><%= t('app.org.filter.from') %></span><input type="date" name="ot" value="<%= filter.from %>"></label><%- tip('app.org.filter.from') %></div>
+  <div class="tf"><label><span><%= t('app.org.filter.to') %></span><input type="date" name="do" value="<%= filter.to %>"></label><%- tip('app.org.filter.to') %></div>
+    </div>
+  </details>
 </form>
 <% if (total > 0) { %><p class="muted" role="status"><%= t(filtered ? 'app.org.filter.found' : 'app.org.filter.total', { count: total }) %></p><% } %>
-<% if (documents.length === 0) { %><p class="muted"><%= t(filtered ? 'app.org.filter.none' : 'app.org.none') %></p><% } else { %>
+<% if (documents.length === 0) { %><%- include('../partials/empty', { text: t(filtered ? 'app.org.filter.none' : 'app.org.none'), next: { href: '/app/o/' + org.id, label: t('app.org.filter.clear') } }) %><% } else { %>
 <div class="table-wrap"><table class="stack-table">
   <thead><tr>
-    <th scope="col"><%= t('app.org.number') %></th><th scope="col"><%= t('app.org.type') %></th><th scope="col"><%= t('app.org.date') %></th>
-    <th scope="col"><%= t('app.org.buyer') %></th><th scope="col" class="num"><%= t('app.org.total') %></th><th scope="col"><%= t('app.payment.title') %></th><th scope="col" class="hs"><%= t('app.org.summary.stamp') %></th>
+    <th scope="col" aria-label="<%= t('app.org.number') %>"><%= t('app.org.number') %><%- tip('app.org.number') %></th><th scope="col" aria-label="<%= t('app.org.type') %>"><%= t('app.org.type') %><%- tip('app.org.type') %></th><th scope="col" aria-label="<%= t('app.org.date') %>"><%= t('app.org.date') %><%- tip('app.org.date') %></th>
+    <th scope="col" aria-label="<%= t('app.org.buyer') %>"><%= t('app.org.buyer') %><%- tip('app.org.buyer') %></th><th scope="col" class="num" aria-label="<%= t('app.org.total') %>"><%= t('app.org.total') %><%- tip('app.org.total') %></th><th scope="col" aria-label="<%= t('app.payment.title') %>"><%= t('app.payment.title') %><%- tip('app.payment.title') %></th><th scope="col" class="hs" aria-label="<%= t('app.org.summary.stamp') %>"><%= t('app.org.summary.stamp') %><%- tip('app.org.summary.stamp') %></th>
   </tr></thead>
   <tbody>
   <% documents.forEach((d) => { %>
     <tr>
       <td data-label="<%= t('app.org.number') %>" class="serial"><a href="/app/o/<%= org.id %>/d/<%= d.id %>"><%= d.number || '—' %></a></td>
       <td data-label="<%= t('app.org.type') %>"><%= t('app.types.' + d.typeCode) %><% if (d.status !== 'ISSUED') { %> · <%= t('app.statuses.' + d.status) %><% } %></td>
-      <td data-label="<%= t('app.org.date') %>" class="mono"><%= d.issueDate.toISOString().slice(0, 10) %></td>
+      <td data-label="<%= t('app.org.date') %>" class="mono"><%= bgDate(d.issueDate) %></td>
       <td data-label="<%= t('app.org.buyer') %>"><%= d.buyerName %></td>
       <td data-label="<%= t('app.org.total') %>" class="num mono"><%= money(d.payableCents, d.currency) %></td>
-      <td data-label="<%= t('app.payment.title') %>"><% if (d.badge) { %><span class="tag<%= d.badge === 'overdue' ? ' tag-pending' : d.badge === 'PAID' ? ' tag-active' : '' %>"><%= d.badge === 'overdue' ? t('app.org.filter.overdue') : t('app.payment.states.' + d.badge) %></span><% } else { %>—<% } %></td>
+      <td data-label="<%= t('app.payment.title') %>"><% if (d.badge) { %><span class="tag<%= d.badge === 'overdue' ? ' tag-revoked' : d.badge === 'PAID' ? ' tag-active' : '' %>"><%= d.badge === 'overdue' ? t('app.org.filter.overdue') : t('app.payment.states.' + d.badge) %></span><% } else { %>—<% } %></td>
       <td data-label="<%= t('app.org.summary.stamp') %>" class="hs"><% if (d.sha256) { %><span class="stamp" title="<%= t('app.org.summary.stampTitle') %>"><%= shortHash(d.sha256) %></span><% } else { %>—<% } %></td>
     </tr>
   <% }) %>
   </tbody>
 </table></div>
 <%- include('../partials/pager', { pager }) %>
+<% } %>
 <% } %>
 <%- include('../partials/app-foot') %>

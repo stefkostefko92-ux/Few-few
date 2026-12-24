@@ -347,10 +347,32 @@ export function commandOf(argv) {
 /** Простите команди (масиви от думи) + низовете, които обвивката ще изпълни. */
 export function shellWords(src) {
   const s = String(src ?? "");
-  const cmds = [], subs = [], heredocs = [];
+  const cmds = [], subs = [], heredocs = [], meta = [];
   let argv = [], word = "", inWord = false;
-  const endWord = () => { if (inWord) argv.push(word); word = ""; inWord = false; };
-  const endCmd = () => { endWord(); if (argv.length) cmds.push(argv); argv = []; };
+  // meta[k].sub = командата тече в дете-обвивка (подобвивка `( … )`, звено на пайп, фон `&`, група `{ … }`): нейният
+  // `cd` НЕ мести обвивката отгоре (Разбивача, ретест на #574). Групата се брои консервативно — и без пайп.
+  // cdepth = дълбочина на съставни команди (for/while/until/if/case/select/{ … }): `;` вътре в тях не свършва `&&` веригата.
+  let depth = 0, brace = 0, cdepth = 0, pipeIn = false, start = null;
+  const endWord = () => {
+    if (inWord) {
+      if (!argv.length && word === "{") brace++;
+      if (!argv.length && word === "}") brace = Math.max(0, brace - 1);
+      if (!argv.length && /^(?:done|fi|esac|\})$/.test(word)) cdepth = Math.max(0, cdepth - 1);
+      if (!argv.length) start = { depth, brace, cdepth };
+      if (!argv.length && /^(?:for|while|until|if|case|select|\{)$/.test(word)) cdepth++;
+      argv.push(word);
+    }
+    word = ""; inWord = false;
+  };
+  const endCmd = (sep = "") => {
+    endWord();
+    if (argv.length) {
+      cmds.push(argv);
+      meta.push({ sub: (start?.depth ?? depth) > 0 || (start?.brace ?? brace) > 0 || pipeIn || sep === "|" || sep === "&", sep, cdepth: start?.cdepth ?? cdepth });
+      pipeIn = sep === "|";
+    } else if (sep === "|") pipeIn = true;
+    argv = []; start = null;
+  };
   const sub = (open) => { const k = closeParen(s, open); subs.push(s.slice(open + 1, k)); return k; };
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
@@ -392,12 +414,22 @@ export function shellWords(src) {
       }
       continue;
     }
-    if (/[;&|()]/.test(c)) { endCmd(); continue; }
+    if (/[;&|()]/.test(c)) {
+      // `|` сам (не `||`) и `|&` = пайп; `&` сам (не `&&`, `&>`, `>&`, `|&`) = фон; `(`/`)` = подобвивка.
+      const pipe = c === "|" && s[i + 1] !== "|" && s[i - 1] !== "|";
+      const bg = c === "&" && s[i + 1] !== "&" && s[i - 1] !== "&" && s[i + 1] !== ">" && !/[<>|]/.test(s[i - 1] ?? "");
+      const and = c === "&" && s[i + 1] === "&", or = c === "|" && s[i + 1] === "|";
+      endCmd(pipe ? "|" : bg ? "&" : and ? "&&" : or ? "||" : "");
+      if (and || or || (c === "|" && s[i + 1] === "&")) i++; // второто `&`/`|` е част от същия оператор
+      if (c === "(") depth++;
+      if (c === ")") depth = Math.max(0, depth - 1);
+      continue;
+    }
     if (/\s/.test(c)) { endWord(); continue; }
     word += c; inWord = true;
   }
   endCmd();
-  return { cmds, subs };
+  return { cmds, subs, meta };
 }
 
 /** `git push` към main/master: force (--force, -f, --force-with-lease), +refspec или изтриване. */
@@ -447,6 +479,9 @@ export function execStrings(argv) {
   if (SHELL_NAME.test(name)) after(/^-[a-zA-Z]*c[a-zA-Z]*$/);
   if (/^(?:su|flock|script)$/.test(name)) after(/^(?:-c|--command)$/);
   if (name === "eval") out.push(a.slice(1).join(" "));
+  // Отложено изпълнение (ретест на #574): тялото на trap и стойността на alias са команди като на `eval`.
+  if (name === "trap") { const k = a.findIndex((w, j) => j > 0 && !/^-/.test(w)); if (k > 0) out.push(a[k]); }
+  if (name === "alias") for (const w of a.slice(1)) { const m = /^[^=\s]+=([\s\S]+)$/.exec(w); if (m) out.push(m[1]); }
   if (name === "ssh") {
     let k = 1;
     while (k < a.length && a[k].startsWith("-")) k += /^-[bcDEeFIiJLlmOoPpQRSWw]$/.test(a[k]) ? 2 : 1;

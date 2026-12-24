@@ -8,8 +8,11 @@ node tools/mobile/store-readiness.mjs zabobovdol/android  # TWA (zabobovdol)
 - **store-readiness.mjs** — евристичен детектор за най-скъпите откази от магазина:
   тънка Capacitor обвивка с отдалечен `server.url` без нативни плъгини (**Apple 4.2**),
   тайни в бъндъла/конфига (не са тайни — декомпилират се), липсващ `PrivacyInfo.xcprivacy`,
-  липсващи Info.plist usage descriptions (NFC/Face ID), `@capacitor/preferences` за
-  чувствително (не е криптиран), TWA assetlinks напомняне (production SHA-256, Lighthouse ≥80).
+  липсващи Info.plist usage descriptions (NFC, Face ID, Bluetooth, камера — по реален символ в кода
+  или по зависимост-плъгин, не по дума в README), Android: опасни разрешения без заявка по време на работа и
+  `BLUETOOTH_SCAN/CONNECT` при minSdk < 31 без наследените `BLUETOOTH`/`BLUETOOTH_ADMIN` с `maxSdkVersion="30"`,
+  `@capacitor/preferences` за чувствително (не е криптиран), TWA assetlinks напомняне (production SHA-256,
+  Lighthouse ≥80). Тестове: `node --test tools/mobile/store-readiness.test.mjs`.
   Връща exit **1** при HIGH. Евристично е — **потвърди ръчно** срещу App Review / Play pre-launch report.
 
 ## Граница

@@ -9,6 +9,7 @@ import { CMD_NAME_L10N } from "../utils/commandLocalizations.js";
 export default {
   data: new ContextMenuCommandBuilder()
     .setName("Open ticket for user")
+    .setDMPermission(false)
     .setNameLocalizations(CMD_NAME_L10N["Open ticket for user"])
     .setType(ApplicationCommandType.User),
 

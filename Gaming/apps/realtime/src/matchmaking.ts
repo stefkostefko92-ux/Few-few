@@ -5,6 +5,7 @@ import { GAME_ENGINES, generateSeed, type AnyEngine } from "@aso/game-core";
 import {
   DEFAULT_BOT_DIFFICULTY,
   MAGNAT_PRESETS,
+  PROFILE_SCOPE,
   SOCKET_EVENTS,
   STARTING_MMR,
   buyInFor,
@@ -21,6 +22,9 @@ import { env } from "./env.js";
 import { logger } from "./logger.js";
 import { notifyBlocked, playBlockedAmong } from "./responsible.js";
 import { botName } from "./lobby.js";
+
+/** Слотът „рамка на аватара“ в инвентара (козметика за профила). */
+const FRAME_PREFIX = `${PROFILE_SCOPE}.FRAME.`;
 
 /** Резултат от влизане в опашка. */
 export type JoinQueueResult = "joined" | "no_engine" | "self_excluded" | "daily_limit" | "insufficient_chips";
@@ -155,7 +159,7 @@ export class Matchmaker {
     const match = await prisma.match.create({
       data: { game: lobby.game, mode: lobby.mode, seed },
     });
-    const seats = lobby.toRoomSeats(seed);
+    const seats = await this.withFrames(lobby.toRoomSeats(seed));
     // No member may be double-seated in another live match on this node.
     for (const s of seats) if (s.userId) this.activeRoomForUser(s.userId)?.resign(s.userId);
     const room = new GameRoom(this.io, match.id, lobby.game, seats, seed, lobby.config);
@@ -392,6 +396,29 @@ export class Matchmaker {
     }
   }
 
+  /**
+   * Сложените рамки на аватара (козметика за камъни) за човешките места —
+   * едно четене за цялата маса. Грешка в четенето не спира мача: без рамки.
+   */
+  private async withFrames(seats: RoomSeat[]): Promise<RoomSeat[]> {
+    const ids = seats.flatMap((s) => (s.userId && !s.isBot ? [s.userId] : []));
+    if (ids.length === 0) return seats;
+    let rows: Array<{ userId: string; cosmeticId: string }> = [];
+    try {
+      rows = await prisma.inventoryItem.findMany({
+        where: { userId: { in: ids }, equipped: true, cosmeticId: { startsWith: FRAME_PREFIX } },
+        select: { userId: true, cosmeticId: true },
+      });
+    } catch (err) {
+      logger.warn({ err }, "frames lookup failed — seating without frames");
+    }
+    const byUser = new Map(rows.map((r) => [r.userId, r.cosmeticId]));
+    return seats.map((s) => {
+      const frame = s.userId ? byUser.get(s.userId) : undefined;
+      return frame ? { ...s, frame } : s;
+    });
+  }
+
   /** Display names from the DB (node-agnostic), keyed by id. */
   private async namesFor(userIds: string[]): Promise<Map<string, string>> {
     if (userIds.length === 0) return new Map();
@@ -457,7 +484,7 @@ export class Matchmaker {
       });
     }
     const config = configFor(q);
-    const room = new GameRoom(this.io, match.id, q.game, seats, seed, config);
+    const room = new GameRoom(this.io, match.id, q.game, await this.withFrames(seats), seed, config);
     this.rooms.set(match.id, room);
     room.start();
     logger.info(

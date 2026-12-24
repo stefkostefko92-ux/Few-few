@@ -207,7 +207,11 @@ export async function submitVerification(input: SubmitInput): Promise<{ requestI
           kind: 'verification.received',
           toEmail: submitter.email,
           organizationId: input.organizationId,
-          payload: { legalName: org.legalName, organizationId: input.organizationId },
+          payload: {
+            legalName: org.legalName,
+            organizationId: input.organizationId,
+            firmId: input.viaFirmId,
+          },
         },
       });
       const masters = await tx.user.findMany({

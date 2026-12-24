@@ -25,5 +25,30 @@ export function firstSeen(key, now = Date.now()) {
   return true;
 }
 
+// ─── Събития, които могат да се повторят наистина ───────────────────────────
+// Влизане и излизане от гласов канал два пъти за минута са ДВЕ събития, а при два наши бота в сървъра
+// идват четири пъти. Затова се брои по клиент: n-тото от единия е копие, щом другият вече е видял n.
+// Единият може да е пропуснал събития (рестарт, без право). Тогава броят му изостава и новите събития
+// изглеждаха като копия. Затова копие е само онова, което водещият е видял току-що.
+const byClient = new Map(); // key → { counts: Map(clientId → n), at: Map(clientId → ms), expiresAt }
+const SAME_EVENT_MS = 10_000;
+
+/** true ако събитието още не е обработено през друг наш бот (3.19.0, Д18.16). */
+export function firstSeenBy(key, clientId, now = Date.now()) {
+  for (const [k, e] of byClient) { if (e.expiresAt <= now) byClient.delete(k); else break; }
+  const entry = byClient.get(key) || { counts: new Map(), at: new Map() };
+  let n = (entry.counts.get(clientId) || 0) + 1;
+  const most = Math.max(0, ...entry.counts.values());
+  const justSeen = [...entry.counts].some(([id, c]) => id !== clientId && c >= n && now - entry.at.get(id) <= SAME_EVENT_MS);
+  if (n <= most && !justSeen) n = most + 1;
+  entry.counts.set(clientId, n);
+  entry.at.set(clientId, now);
+  entry.expiresAt = now + TTL_MS;
+  byClient.delete(key); // най-новото отзад — метенето спира на първото живо
+  if (byClient.size >= MAX_ENTRIES) byClient.delete(byClient.keys().next().value);
+  byClient.set(key, entry);
+  return n > most;
+}
+
 /** Само за тестове. */
 export const __test = { seen, TTL_MS, MAX_ENTRIES };

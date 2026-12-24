@@ -1,6 +1,5 @@
 {
  "researchDate": "2026-09-17",
- "minDiscount": 0.15,
  "vatRateBg": 20,
  "vat": {
   "bg": "gross",
@@ -15,17 +14,16 @@
     "en": 658,
     "bg": 790
    },
-   "market": {
-    "it": 950,
-    "en": 950,
-    "bg": 1140
+   "otherVat": {
+    "it": "790 € IVA inclusa per i privati",
+    "en": "790 € incl. VAT for private customers",
+    "bg": "658 € без ДДС"
    },
    "days": [
     5,
     7
    ],
    "popular": false,
-   "discount": 16,
    "name": {
     "it": "Start",
     "en": "Start",
@@ -81,17 +79,16 @@
     "en": 1575,
     "bg": 1890
    },
-   "market": {
-    "it": 2300,
-    "en": 2300,
-    "bg": 2760
+   "otherVat": {
+    "it": "1.890 € IVA inclusa per i privati",
+    "en": "1,890 € incl. VAT for private customers",
+    "bg": "1 575 € без ДДС"
    },
    "days": [
     10,
     15
    ],
    "popular": true,
-   "discount": 17,
    "name": {
     "it": "Business",
     "en": "Business",
@@ -114,7 +111,7 @@
      "Design unico sul tuo brand",
      "Blog / news",
      "SEO · GEO · AEO completa: sitemap, llms.txt, schema FAQ, dati locali",
-     "Lighthouse 95+ garantito",
+     "Obiettivo Lighthouse 95+, misurato alla consegna",
      "Analytics senza cookie (GDPR)",
      "Hosting in UE 12 mesi + SSL",
      "2 giri di modifiche · 60 giorni di assistenza"
@@ -125,7 +122,7 @@
      "Unique design in your brand",
      "Blog / news",
      "Full SEO · GEO · AEO: sitemap, llms.txt, FAQ schema, local data",
-     "Lighthouse 95+ guaranteed",
+     "Lighthouse target 95+, measured at delivery",
      "Cookie-free analytics (GDPR)",
      "EU hosting 12 months + SSL",
      "2 rounds of changes · 60 days support"
@@ -136,7 +133,7 @@
      "Уникален дизайн по вашия бранд",
      "Блог / новини",
      "Пълно SEO · GEO · AEO: sitemap, llms.txt, FAQ схема, локални данни",
-     "Lighthouse 95+ гарантирано",
+     "Цел Lighthouse 95+, измерена при предаването",
      "Аналитика без бисквитки (GDPR)",
      "Хостинг в ЕС 12 мес. + SSL",
      "2 кръга корекции · 60 дни поддръжка"
@@ -150,17 +147,16 @@
     "en": 3575,
     "bg": 4290
    },
-   "market": {
-    "it": 5200,
-    "en": 5200,
-    "bg": 6240
+   "otherVat": {
+    "it": "4.290 € IVA inclusa per i privati",
+    "en": "4,290 € incl. VAT for private customers",
+    "bg": "3 575 € без ДДС"
    },
    "days": [
     20,
     30
    ],
    "popular": false,
-   "discount": 17,
    "name": {
     "it": "Premium",
     "en": "Premium",
@@ -219,17 +215,16 @@
     "en": 1825,
     "bg": 2190
    },
-   "market": {
-    "it": 2600,
-    "en": 2600,
-    "bg": 3120
+   "otherVat": {
+    "it": "2.190 € IVA inclusa per i privati",
+    "en": "2,190 € incl. VAT for private customers",
+    "bg": "1 825 € без ДДС"
    },
    "days": [
     15,
     25
    ],
    "popular": false,
-   "discount": 15,
    "name": {
     "it": "Shop",
     "en": "Shop",
@@ -290,13 +285,12 @@
     "en": 292,
     "bg": 350
    },
-   "market": {
-    "it": 500,
-    "en": 500,
-    "bg": 600
+   "otherVat": {
+    "it": "350 € con IVA",
+    "en": "350 € incl. VAT",
+    "bg": "292 € без ДДС"
    },
    "kind": "once",
-   "discount": 30,
    "name": {
     "it": "Lingua aggiuntiva (traduzione + hreflang)",
     "en": "Additional language (translation + hreflang)",
@@ -310,13 +304,12 @@
     "en": 100,
     "bg": 120
    },
-   "market": {
-    "it": 150,
-    "en": 150,
-    "bg": 180
+   "otherVat": {
+    "it": "120 € con IVA",
+    "en": "120 € incl. VAT",
+    "bg": "100 € без ДДС"
    },
    "kind": "once",
-   "discount": 19,
    "name": {
     "it": "Pagina aggiuntiva",
     "en": "Additional page",
@@ -330,13 +323,12 @@
     "en": 325,
     "bg": 390
    },
-   "market": {
-    "it": 480,
-    "en": 480,
-    "bg": 576
+   "otherVat": {
+    "it": "390 € con IVA",
+    "en": "390 € incl. VAT",
+    "bg": "325 € без ДДС"
    },
    "kind": "once",
-   "discount": 18,
    "name": {
     "it": "Logo e mini brand book",
     "en": "Logo and mini brand book",
@@ -350,13 +342,12 @@
     "en": 75,
     "bg": 90
    },
-   "market": {
-    "it": 110,
-    "en": 110,
-    "bg": 132
+   "otherVat": {
+    "it": "90 € con IVA",
+    "en": "90 € incl. VAT",
+    "bg": "75 € без ДДС"
    },
    "kind": "once",
-   "discount": 18,
    "name": {
     "it": "Copywriting per pagina",
     "en": "Copywriting per page",
@@ -370,13 +361,12 @@
     "en": 58,
     "bg": 69
    },
-   "market": {
-    "it": 85,
-    "en": 85,
-    "bg": 102
+   "otherVat": {
+    "it": "69 € con IVA",
+    "en": "69 € incl. VAT",
+    "bg": "58 € без ДДС"
    },
    "kind": "monthly",
-   "discount": 18,
    "name": {
     "it": "Manutenzione: aggiornamenti, backup, piccole modifiche, monitoraggio",
     "en": "Maintenance: updates, backups, small changes, monitoring",
@@ -390,13 +380,12 @@
     "en": 242,
     "bg": 290
    },
-   "market": {
-    "it": 350,
-    "en": 350,
-    "bg": 420
+   "otherVat": {
+    "it": "290 € con IVA",
+    "en": "290 € incl. VAT",
+    "bg": "242 € без ДДС"
    },
    "kind": "monthly",
-   "discount": 17,
    "name": {
     "it": "SEO: contenuti, link, audit tecnico, report mensile",
     "en": "SEO: content, links, technical audit, monthly report",
@@ -410,17 +399,16 @@
     "en": 13,
     "bg": 15
    },
-   "market": {
-    "it": 19,
-    "en": 19,
-    "bg": 23
+   "otherVat": {
+    "it": "15 € con IVA",
+    "en": "15 € incl. VAT",
+    "bg": "13 € без ДДС"
    },
    "kind": "monthly",
-   "discount": 21,
    "name": {
-    "it": "Hosting in UE + SSL + CDN (dopo il primo anno)",
-    "en": "EU hosting + SSL + CDN (after the first year)",
-    "bg": "Хостинг в ЕС + SSL + CDN (след първата година)"
+    "it": "Hosting in UE + SSL + backup (dopo il primo anno)",
+    "en": "EU hosting + SSL + backups (after the first year)",
+    "bg": "Хостинг в ЕС + SSL + резервни копия (след първата година)"
    }
   }
  ],
@@ -428,12 +416,10 @@
   "it": {
    "path": "/prezzi/",
    "eyebrow": "// PREZZI 2026",
-   "h1": "Prezzi trasparenti. Almeno il 15% sotto il mercato.",
+   "h1": "Prezzi trasparenti, scritti prima di iniziare.",
    "lede": "Ogni pacchetto è un prodotto finito: design, sviluppo, base SEO, 12 mesi di hosting in UE, SSL e formazione sull'uso.",
    "hud": "Prezzi IVA esclusa · L'IVA non si paga solo ed esclusivamente se sei un'azienda con partita IVA · I privati pagano sempre l'IVA (20%)",
-   "popular": "Il più scelto",
-   "market": "mercato",
-   "saving": "in meno",
+   "popular": "Consigliato",
    "delivery": "Consegna",
    "days": "giorni lavorativi",
    "choose": "Richiedi questo pacchetto",
@@ -446,12 +432,10 @@
   "en": {
    "path": "/en/pricing/",
    "eyebrow": "// PRICING 2026",
-   "h1": "Transparent prices. At least 15% below market.",
+   "h1": "Transparent prices, written down before we start.",
    "lede": "Every package is a finished product: design, development, SEO foundation, 12 months of EU hosting, SSL, and training on how to use it.",
    "hud": "Prices exclude VAT · VAT is waived only and exclusively for companies with a valid VAT number · Private individuals always pay VAT (20%)",
-   "popular": "Most popular",
-   "market": "market",
-   "saving": "cheaper",
+   "popular": "Recommended",
    "delivery": "Delivery",
    "days": "working days",
    "choose": "Request this package",
@@ -464,12 +448,10 @@
   "bg": {
    "path": "/bg/ceni/",
    "eyebrow": "// ЦЕНИ 2026",
-   "h1": "Прозрачни цени. Поне 15% под пазара.",
+   "h1": "Прозрачни цени, записани преди да започнем.",
    "lede": "Всеки пакет е завършен продукт: дизайн, разработка, SEO основа, хостинг в ЕС за 12 месеца, SSL, обучение как да го ползвате.",
    "hud": "Всички цени са с включен 20% ДДС · Фирми от ЕС извън България: без ДДС (reverse charge)",
-   "popular": "Най-избиран",
-   "market": "пазар",
-   "saving": "по-евтино",
+   "popular": "Препоръчан",
    "delivery": "Срок",
    "days": "работни дни",
    "choose": "Заяви този пакет",

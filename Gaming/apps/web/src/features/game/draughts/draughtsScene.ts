@@ -52,6 +52,35 @@ export class DraughtsScene {
   private ray = new Raycaster();
   private boardPlane = new Plane(new Vector3(0, 1, 0), -0.18);
   private pieceLayer = new Group();
+  /** Полетата на дъската — за темата (козметика BOARD). */
+  private sqLight?: MeshPhysicalMaterial;
+  private sqDark?: MeshPhysicalMaterial;
+  private walnutMap: MeshPhysicalMaterial["map"] = null;
+  private boardTheme: { a: string; b: string } | null = null;
+
+  /**
+   * Тема на дъската (козметика BOARD, както в 2D): светлите полета стават
+   * `a`, тъмните (игралните) `b` без ореховата текстура. `null` = орехът.
+   */
+  setBoardTheme(theme: { a: string; b: string } | null): void {
+    this.boardTheme = theme;
+    this.applyBoardTheme();
+    this.core?.invalidate();
+  }
+
+  private applyBoardTheme(): void {
+    const light = this.sqLight;
+    const dark = this.sqDark;
+    if (!light || !dark) return;
+    const t = this.boardTheme;
+    light.color.set(t ? t.a : "#ddcca3");
+    const map = t ? null : this.walnutMap;
+    if (dark.map !== map) {
+      dark.map = map;
+      dark.needsUpdate = true;
+    }
+    dark.color.set(t ? t.b : this.walnutMap ? 0xffffff : "#5f3f24");
+  }
   private hiLayer = new Group();
   private prev: Piece[] = [];
   private pops: { g: Group; born: number }[] = [];
@@ -150,10 +179,33 @@ export class DraughtsScene {
 
     const lightMat = new MeshPhysicalMaterial({ color: new Color("#ddccA3".toLowerCase()), roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.4 });
     const darkMat = new MeshPhysicalMaterial({ color: new Color("#5f3f24"), roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.4 });
+    this.sqLight = lightMat;
+    this.sqDark = darkMat;
     const sqGeo = new BoxGeometry(SQ * 0.99, 0.12, SQ * 0.99);
     // Инкрустация: тъмните полета — орех, светлите — само жилката под лака (кленов тон).
-    upgradeMaterial(darkMat, "walnut", { repeat: [1, 1], albedo: true, color: 0xffffff, roughness: 0.8, normalScale: 0.5, ao: 0.3, onReady: () => this.core.invalidate() });
-    upgradeMaterial(lightMat, "walnut", { repeat: [1, 1], roughness: 0.8, normalScale: 0.4, ao: 0.2, onReady: () => this.core.invalidate() });
+    upgradeMaterial(darkMat, "walnut", {
+      repeat: [1, 1],
+      albedo: true,
+      color: 0xffffff,
+      roughness: 0.8,
+      normalScale: 0.5,
+      ao: 0.3,
+      onReady: () => {
+        this.walnutMap = darkMat.map;
+        this.applyBoardTheme();
+        this.core.invalidate();
+      },
+    });
+    upgradeMaterial(lightMat, "walnut", {
+      repeat: [1, 1],
+      roughness: 0.8,
+      normalScale: 0.4,
+      ao: 0.2,
+      onReady: () => {
+        this.applyBoardTheme();
+        this.core.invalidate();
+      },
+    });
     for (let i = 0; i < 64; i++) {
       const col = i % 8;
       const row = Math.floor(i / 8);

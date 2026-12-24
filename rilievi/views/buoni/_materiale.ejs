@@ -1,0 +1,20 @@
+<%
+  // Ред с материал (`mat-<i>-…`): какво е монтирано, количеството и доставчикът — без подпис. В <template> за
+  // „Aggiungi un materiale“ — `i` и `n` са „__i__“ и „__n__“ (public/js/buoni.js ги сменя).
+  const p = 'mat-' + i + '-';
+  const v = (k) => typeof values[p + k] === 'string' ? values[p + k] : '';
+  const err = (k) => errors[p + k] ? messageOf(p + k) : '';
+  const aria = (k) => errors[p + k] ? ' aria-invalid="true" aria-describedby="err-' + p + k + '"' : '';
+  const lunghezza = { descrizione: max.materiale, quantita: max.quantita, fornitore: max.fornitore };
+%><li class="buono-riga" id="mat-<%= i %>" data-buono-riga>
+  <fieldset>
+  <legend class="buono-riga__titolo"><%= t('buoni.materiale.titolo', { n }) %></legend>
+  <div class="grid grid--righe">
+    <% for (const k of ['descrizione', 'quantita', 'fornitore']) { %><div class="field<%= k === 'descrizione' ? ' field--wide' : '' %>">
+      <label class="field__label" for="f-<%= p + k %>"><%= t('buoni.materiale.' + k) %></label>
+      <input class="input" id="f-<%= p + k %>" name="<%= p + k %>" type="text" maxlength="<%= lunghezza[k] %>" autocomplete="off" value="<%= v(k) %>"<%- aria(k) %>>
+      <div class="field__piede"><% if (err(k)) { %><p class="field__error" id="err-<%= p + k %>"><%= err(k) %></p><% } %></div>
+    </div><% } %>
+  </div>
+  </fieldset>
+</li>

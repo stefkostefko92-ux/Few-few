@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (giza) au angavu"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Sawazisha mipangilio, orodha ya zinazoruhusiwa na vichujio kwenye kila Chrome ambayo umeingia katika akaunti"
+    "message": "Sawazisha mipangilio, orodha ya zinazoruhusiwa na vichujio kwenye kila $1 ambayo umeingia katika akaunti"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Huondoa matangazo ya video kwenye YouTube. Zima ikiwa video hazichezi."
@@ -532,7 +532,7 @@
     "message": "Hupakuliwa kutoka $1 unapoiwasha"
   },
   "opt_lists_error": {
-    "message": "Chrome imekataa mchanganyiko huu wa orodha ($1). Zima baadhi yake."
+    "message": "$2 imekataa mchanganyiko huu wa orodha ($1). Zima baadhi yake."
   },
   "opt_badge_recommended": {
     "message": "inapendekezwa kwa lugha yako"
@@ -885,7 +885,7 @@
     "message": "Inapendekezwa: ulinzi kamili kwenye ukurasa wenyewe."
   },
   "modeStrictDesc": {
-    "message": "Hata ndani ya fremu zilizopachikwa: huficha zaidi, hutumia kumbukumbu zaidi."
+    "message": "Hata ndani ya fremu zilizopachikwa, na hati za matangazo na uchanganuzi za Google huzuiwa moja kwa moja badala ya kubadilishwa: huzuia zaidi, inaweza kuharibu baadhi ya tovuti."
   },
   "opt_who": {
     "message": "Tuliowazuia"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Huonyesha karibu na kila tokeo la Google, Bing na DuckDuckGo idadi ya vifuatiliaji ambavyo tovuti hiyo hupakia kwenye ukurasa wa wastani (data ya WhoTracks.me). Inafanya kazi kwenye kifaa hiki; hakuna kinachotumwa."
+  },
+  "ytBypassTitle": {
+    "message": "Matangazo yameruhusiwa kwenye YouTube hadi $1"
+  },
+  "ytBypassText": {
+    "message": "Video moja haikucheza uzuiaji ukiwa umewashwa, kwa hivyo matangazo yanacheza kwenye YouTube kwa muda. Uzuiaji unarudi wenyewe."
+  },
+  "ytBypassClipTitle": {
+    "message": "Matangazo yameruhusiwa kwenye video hii hadi $1"
+  },
+  "ytBypassClipText": {
+    "message": "Haikucheza uzuiaji ukiwa umewashwa. Uzuiaji unabaki umewashwa kwa video nyingine zote."
+  },
+  "ytBypassRetry": {
+    "message": "Jaribu tena sasa"
+  },
+  "opt_ytlog": {
+    "message": "Matukio ya YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Kilichotokea kwenye uchezaji wa YouTube hivi karibuni (matukio 50 ya mwisho), huhifadhiwa kwenye kifaa hiki tu: hakuna anwani, hakuna majina ya video. Klipu zikiacha kupakia, zinakili kwenye ujumbe wako kwetu."
+  },
+  "opt_ytlog_copy": {
+    "message": "Nakili"
+  },
+  "opt_ytlog_empty": {
+    "message": "Bado hakuna kitu."
   }
 }

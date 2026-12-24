@@ -9,6 +9,7 @@ import {
   type CategoryGroup,
   type GuideIndexItem,
 } from "@/lib/howto";
+import { RETIRED_GUIDE_SLUGS } from "@/lib/guide-redirects";
 
 export type GuideIndex = {
   /** Публикуваните ръководства без дублите — това се показва и влиза в sitemap. */
@@ -24,8 +25,12 @@ export type GuideIndex = {
 // (по-рано /kak-da теглеше всичко и рендираше ~660 KB). `cache` събира
 // повикванията от generateMetadata и страницата в една заявка на посещение.
 export const getGuideIndex = cache(async (): Promise<GuideIndex> => {
+  // Оттеглените (почти еднакви) ръководства ги пренасочва middleware-ът към каноничното
+  // (src/lib/guide-redirects.ts). Изключени са и тук — дори да са още публикувани (нов сийд),
+  // автоматичното пренасочване на дублите не бива да избере тях, иначе двата механизма се
+  // въртят в цикъл.
   const rows = await prisma.faq.findMany({
-    where: { published: true },
+    where: { published: true, slug: { notIn: [...RETIRED_GUIDE_SLUGS] } },
     select: {
       id: true,
       slug: true,

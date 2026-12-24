@@ -148,7 +148,7 @@
       </button>
     </span>
     <span id="shareStatus" class="sr-only" role="status"></span>
-    <span class="meta"><i id="listDot">filters</i><i class="v">v6.2.0</i></span>
+    <span class="meta"><i id="listDot">filters</i><i class="v">v6.6.0</i></span>
   </footer>
 
   <!-- Картата след успех: най-много два пъти, решава service worker-ът (reviewDue). Лист отдолу над
@@ -185,6 +185,18 @@
       <button id="receiptClose" class="review-later" type="button" data-i18n="cardClose">Close</button>
     </div>
     <button id="receiptNever" class="review-never" type="button" data-i18n="cardNever">Don't show this again</button>
+  </aside>
+
+  <!-- 6.5.1: на раздел с YouTube, докато рекламите там са разрешени (bypass-ът; SW: getStats.ytBypass) — защо и докога,
+       и „Опитай пак сега“. Същият лист като другите карти (не удължава popup-а); отзивът там никога не се иска. -->
+  <aside class="review yt" id="ytCard" aria-labelledby="ytTitle" aria-describedby="ytText" hidden>
+    <span class="review-star" aria-hidden="true"><span class="ico ic-alert"></span></span>
+    <h2 id="ytTitle">Ads allowed on YouTube for now</h2>
+    <p id="ytText" data-i18n="ytBypassText">A video would not play with blocking on, so ads play on YouTube for a while. Blocking comes back by itself.</p>
+    <div class="review-actions">
+      <button id="ytRetry" class="review-go" type="button" data-i18n="ytBypassRetry">Try again now</button>
+      <button id="ytClose" class="review-later" type="button" data-i18n="cardClose">Close</button>
+    </div>
   </aside>
 
   <script src="companies.js"></script>

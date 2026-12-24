@@ -43,6 +43,11 @@ export const AUDIT_ACTIONS = [
   'VERBALE_CREATE',
   'VERBALE_UPDATE',
   'VERBALE_CONFIRM',
+  // „Scheda presa impianto“ (src/prese/): създаване, промяна, потвърждение, имейл — без съдържанието и адреса.
+  'PRESA_CREATE',
+  'PRESA_UPDATE',
+  'PRESA_CONFIRM',
+  'PRESA_EMAIL',
   'ARGANO_CALCOLO',
   'ARGANO_CALCOLO_DELETE',
   'LIMITATORE_CALCOLO',
@@ -130,6 +135,9 @@ export const AUDIT_ACTIONS = [
   // Ключовете за API (src/api/chiavi.ts): кой ред — без ключа.
   'API_CHIAVE_CREATA',
   'API_CHIAVE_REVOCATA',
+  // Адресът на гестионала на фирмата (src/aziende/gestionale.ts): само хостът.
+  'AZIENDA_GESTIONALE',
+  'AZIENDA_GESTIONALE_CHIAVE',
   // Входът с доставчика на самоличност (D1): свързването и откачането (доставчикът, без самоличността)
   // и настройката на фирмата (включено ли е — без директорията и домейна).
   'ACCESSO_ESTERNO_COLLEGATO',
@@ -191,6 +199,7 @@ export interface AuditEntry {
     | 'cartello'
     | 'calcolo'
     | 'verbale'
+    | 'presa'
     | 'comunicazione'
     | 'violazione'
     | 'fornitore'

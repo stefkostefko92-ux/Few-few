@@ -97,4 +97,158 @@
       if (i + 1 >= Number(addLink.getAttribute('data-max'))) addLink.disabled = true;
     });
   }
+
+  // Графика на преглежданията в таблото: <canvas> (никога SVG), числата идват от сървъра
+  // в data-views (src/stats.js). Цветът е от темата (CSS color); пречертава се при смяна на ширината.
+  document.querySelectorAll('canvas.views-chart[data-views]').forEach(function (canvas) {
+    const values = canvas
+      .getAttribute('data-views')
+      .split(',')
+      .map(function (v) {
+        return Number(v) || 0;
+      });
+    if (values.length < 2 || !canvas.getContext) return;
+    const ratio =
+      Number(canvas.getAttribute('height')) / Number(canvas.getAttribute('width')) || 0.2;
+    function draw() {
+      const cssW = canvas.clientWidth || 300;
+      const cssH = Math.round(cssW * ratio);
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const max = Math.max.apply(null, values.concat(1));
+      const step = cssW / (values.length - 1);
+      const y = function (v) {
+        return cssH - (v / max) * (cssH - 4) - 2;
+      };
+      const color = getComputedStyle(canvas).color;
+      ctx.beginPath();
+      values.forEach(function (v, i) {
+        if (i === 0) ctx.moveTo(0, y(v));
+        else ctx.lineTo(i * step, y(v));
+      });
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.lineTo(cssW, cssH);
+      ctx.lineTo(0, cssH);
+      ctx.closePath();
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    draw();
+    let lastW = canvas.clientWidth;
+    window.addEventListener('resize', function () {
+      if (canvas.clientWidth !== lastW) {
+        lastW = canvas.clientWidth;
+        draw();
+      }
+    });
+  });
+
+  // ── Инсталируемо приложение (src/pwa.js, public/sw.js) ─────────────────────────
+  const installed =
+    window.matchMedia(
+      '(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui), (display-mode: window-controls-overlay)'
+    ).matches || window.navigator.standalone === true;
+
+  // Работникът (public/sw.js) не се регистрира за посетител на чужда визитка (/p/…) — той не е
+  // поискал приложение; в инсталираното приложение — навсякъде, и му казва, че е приложение
+  // (едва тогава пази визитки за офлайн).
+  if (
+    'serviceWorker' in navigator &&
+    window.isSecureContext &&
+    (installed || !/^\/p\//.test(location.pathname))
+  ) {
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then(function () {
+        return installed ? navigator.serviceWorker.ready : null;
+      })
+      .then(function (reg) {
+        if (reg && reg.active) reg.active.postMessage({ type: 'installed' });
+      })
+      .catch(function () {});
+  }
+
+  // В инсталираното приложение подсказката „Инсталирай“ в таблото е излишна.
+  if (installed) {
+    document.querySelectorAll('[data-app-hint]').forEach(function (el) {
+      el.hidden = true;
+    });
+  }
+
+  // Страницата /app: бутонът на браузъра (Chrome, Edge) и стъпките на устройството.
+  const root = document.querySelector('[data-install]');
+  if (!root) return;
+  const show = function (selector, on) {
+    const el = root.querySelector(selector);
+    if (el) el.hidden = !on;
+  };
+  show('[data-install-installed]', installed);
+
+  // Устройството — същото правило като deviceOf() в src/pwa.js; iPad с User-Agent на компютър
+  // се познава по докосването.
+  const ua = navigator.userAgent;
+  const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const os = ios
+    ? 'ios'
+    : /Android/i.test(ua)
+      ? 'android'
+      : /Macintosh/.test(ua) &&
+          /Safari\//.test(ua) &&
+          !/Chrome\/|Chromium\/|Edg\/|Firefox\//.test(ua)
+        ? 'mac'
+        : 'pc';
+  root.querySelectorAll('details[data-os]').forEach(function (d) {
+    const mine = d.getAttribute('data-os') === os;
+    d.open = mine;
+    const badge = d.querySelector('[data-install-yours]');
+    if (badge) badge.hidden = !mine;
+  });
+
+  show('[data-install-ios]', os === 'ios' && !installed);
+  const iosSteps = root.querySelector('[data-install-ios-steps]');
+  if (iosSteps) {
+    iosSteps.addEventListener('click', function () {
+      const d = root.querySelector('details[data-os="ios"]');
+      if (!d) return;
+      d.open = true;
+      d.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      const summary = d.querySelector('summary');
+      if (summary) summary.focus({ preventScroll: true });
+    });
+  }
+
+  const samsung = /SamsungBrowser\//.test(ua);
+  let offer = null;
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    offer = event;
+    if (!installed && !samsung) show('[data-install-ready]', true);
+  });
+  window.addEventListener('appinstalled', function () {
+    offer = null;
+    show('[data-install-ready]', false);
+    show('[data-install-done]', true);
+  });
+  const now = root.querySelector('[data-install-now]');
+  if (now) {
+    now.addEventListener('click', function () {
+      if (!offer) return;
+      const asked = offer;
+      offer = null;
+      asked.prompt();
+      asked.userChoice.then(function (choice) {
+        show('[data-install-ready]', false);
+        if (choice.outcome === 'accepted') show('[data-install-done]', true);
+      });
+    });
+  }
 })();

@@ -22,6 +22,24 @@
       "none": "Nessuna scheda per «{q}».",
       "tip": "Prova con una parte del numero, della matricola o della via: maiuscole e accenti non contano."
     },
+    "gestionale": {
+      "titolo": "Cerca nel gestionale",
+      "intro": "Scrivi la matricola: se l'impianto è nel gestionale dell'azienda, la scheda si apre con indirizzo, marca, portata, persone, fermate e anno già compilati. Non si salva nulla finché non premi «Salva scheda».",
+      "label": "Matricola dell'impianto",
+      "cerca": "Cerca",
+      "scegli": "Più impianti somigliano ({n}): scegli quello giusto.",
+      "esito": {
+        "nessuno": "Nel gestionale non c'è nessun impianto con la matricola «{matricola}». Puoi compilare la scheda a mano.",
+        "chiave": "Il gestionale ha rifiutato la chiave: un amministratore deve salvarne una nuova in Impostazioni → Chiavi API.",
+        "indirizzo": "L'indirizzo del gestionale non è raggiungibile in modo sicuro: un amministratore deve controllarlo in Impostazioni → Chiavi API.",
+        "rete": "Il gestionale non risponde. Riprova tra poco o compila la scheda a mano.",
+        "risposta": "Il gestionale ha risposto in un modo che il portale non riconosce. Compila la scheda a mano e avvisa l'amministratore."
+      }
+    },
+    "maiuscole": {
+      "label": "Scrivi tutto in maiuscolo",
+      "aiuto": "I testi della scheda e dei moduli d'ordine diventano maiuscoli, anche quelli già scritti. Numeri, date, scelte ed email restano come sono."
+    },
     "create": {
       "title": "Nuova scheda",
       "sub": "La data è quella di oggi: cambiala se il rilievo è di un altro giorno.",
@@ -148,6 +166,7 @@
     "download": "Scarica PDF",
     "print": "Stampa",
     "errorLabel": "{label} ({fornitore})",
+    "taglio": "Il modulo ha spazio per {n} caratteri: qui c'è solo l'inizio di «{testo}». Se serve, scrivi qui una versione più corta.",
     "avviso": {
       "terzo": "Questo modulo è di {fornitore}, che ne è titolare. Usalo solo per chiedere un preventivo o fare un ordine a {fornitore} e non diffonderlo per altri scopi (Condizioni, art. 6.8).",
       "ridisegnato": "Foglio di Rilievi Impianti ridisegnato sullo schema del modulo di {fornitore}. Usalo solo per chiedere un preventivo o fare un ordine a {fornitore} (Condizioni, art. 6.8)."
@@ -166,7 +185,6 @@
       "eo": "Ordine quadro",
       "gt": "Ordine quadro",
       "pa": "Dati argano",
-      "sg": "Ordine 2SG",
       "so": "Ordine 2SG",
       "ar": "Ordine AMI 100",
       "db": "Ordine bottoniere DMG"

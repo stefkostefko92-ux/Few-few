@@ -35,19 +35,32 @@ export const REQUIRED_PERMISSIONS = [
 // право и не идва с Manage Messages (docs.discord.com/developers/topics/permissions,
 // PIN_MESSAGES = 0x0008000000000000). Без него приветствието в тикета не се
 // закача, но тикетът работи.
+//
+// CreatePublicThreads (1<<35, 3.14.0): нишка под всяко съобщение за преглед на кандидатура
+// („Направи нишка към всяка кандидатура като Appy“). Без него кандидатурата се публикува,
+// само нишка няма — ботът дори не опитва (`startApplicationThread`).
+//
+// AddReactions (1<<6, 3.17.0, Р7.2): ✅/❌ на броенето и ролите по реакция слагат
+// реакция. Discord иска правото само когато никой още не е реагирал със същото емоджи
+// (docs.discord.com/developers/resources/message#create-reaction) — без него първата реакция
+// пада, всичко останало работи.
 export const RECOMMENDED_PERMISSIONS = [
   { flag: PermissionsBitField.Flags.PinMessages, name: "Pin Messages" },
+  { flag: PermissionsBitField.Flags.CreatePublicThreads, name: "Create Public Threads" },
+  { flag: PermissionsBitField.Flags.AddReactions, name: "Add Reactions" },
 ];
 
 // Same bits, as an integer — used to build the re-invite URL (matches the
 // permissions above; keep in sync if REQUIRED_PERMISSIONS/RECOMMENDED_PERMISSIONS change).
 // 361045814288 (без одитния дневник) | 1<<7 (ViewAuditLog) = 361045814416
-// | 1<<51 (PinMessages) = 2252160859499664.
-export const INVITE_PERMISSIONS_INT = 2252160859499664;
+// | 1<<51 (PinMessages) = 2252160859499664
+// | 1<<35 (CreatePublicThreads, 3.14.0) = 2252195219238032
+// | 1<<6 (AddReactions, 3.17.0) = 2252195219238096.
+export const INVITE_PERMISSIONS_INT = 2252195219238096;
 
 /**
  * @param {import("discord.js").Guild} guild
- * `missing` са само ЗАДЪЛЖИТЕЛНИТЕ права; препоръчителните (PinMessages) са отделно
+ * `missing` са само ЗАДЪЛЖИТЕЛНИТЕ права; препоръчителните (PinMessages, CreatePublicThreads, AddReactions) са отделно
  * в `recommendedMissing` — липсата им не е причина да се обявява грешка.
  * @returns {{ me: import("discord.js").GuildMember, results: {name:string,has:boolean}[], missing: {name:string,has:boolean}[], recommendedMissing: {name:string,has:boolean}[] }}
  */

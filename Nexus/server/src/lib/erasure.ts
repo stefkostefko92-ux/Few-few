@@ -35,6 +35,10 @@ export function eraseUser(db: Database.Database, uid: number): void {
   // 4) event_log живее извън FK каскадата и държи user_id + ip → чисти го
   //    (GDPR чл. 17 — одитната следа също се маха).
   db.prepare('DELETE FROM event_log WHERE user_id = ?').run(uid);
+  // 4б) Токените за нулиране на парола (таблицата се създава от routes/auth при старта) — иначе остават
+  //     сираци, а /reset с такъв токен стигаше до потребител, който вече го няма.
+  const hasResets = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'password_resets'").get();
+  if (hasResets) db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(uid);
   // 5) Самият потребител → каскадира през characters/*.
   db.prepare('DELETE FROM users WHERE id = ?').run(uid);
 }

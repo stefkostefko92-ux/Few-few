@@ -9,6 +9,7 @@ import { submitToIndexNow } from "@/lib/indexnow";
 import { clearAiConfigCache } from "@/lib/ai-config";
 import { isViberUrl } from "@/lib/push-core";
 import { parseFingerprints, DEFAULT_ANDROID_PACKAGE } from "@/lib/assetlinks";
+import { parseSeasonMode, SEASON_MODE_LABELS } from "@/lib/season-core";
 
 // Кодове за потвърждаване на собствеността в Google Search Console / Bing.
 export async function saveSeoVerification(formData: FormData): Promise<void> {
@@ -113,6 +114,23 @@ export async function saveViberChannel(formData: FormData): Promise<void> {
     action: "UPDATE",
     entity: "SiteSetting",
     summary: url ? "Зададен Viber канал" : "Премахнат Viber канал",
+  });
+
+  revalidatePath("/", "layout");
+  redirect("/admin/nastroyki?saved=1");
+}
+
+// Празнична украса: „Автоматично“ (1 декември – 7 януари), „Включена“ или „Изключена“.
+export async function saveSeasonalTheme(formData: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const mode = parseSeasonMode(formData.get("seasonalTheme"));
+
+  await setSetting(SETTING_KEYS.seasonalTheme, mode);
+
+  await logAudit(admin, {
+    action: "UPDATE",
+    entity: "SiteSetting",
+    summary: `Празнична украса: ${SEASON_MODE_LABELS[mode]}`,
   });
 
   revalidatePath("/", "layout");

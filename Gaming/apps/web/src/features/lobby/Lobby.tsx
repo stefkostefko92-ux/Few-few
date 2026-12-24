@@ -50,7 +50,8 @@ function GameTile({ game }: { game: GameCard }) {
             e.stopPropagation();
             openCosmetics(game.key);
           }}
-          className="absolute right-3 top-12 grid size-8 place-items-center rounded-full border border-brass-400/25 bg-felt-900/70 text-sm opacity-0 transition-opacity hover:border-brass-300 group-hover:opacity-100 focus-visible:opacity-100"
+          // Винаги видим (и на телефон): досега се показваше само при посочване с мишка.
+          className="absolute right-3 top-12 grid size-8 place-items-center rounded-full border border-brass-400/25 bg-felt-900/70 text-sm opacity-80 transition-opacity hover:border-brass-300 hover:opacity-100 focus-visible:opacity-100"
         >
           🎨
         </button>

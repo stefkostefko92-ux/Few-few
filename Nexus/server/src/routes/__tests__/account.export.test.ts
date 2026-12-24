@@ -1,6 +1,5 @@
-// Изолирана in-memory база — задай ПРЕДИ първия getDb().
-process.env.DB_PATH = ':memory:';
-process.env.JWT_SECRET = 'test-secret-not-for-prod';
+// Изолирана in-memory база — средата се задава в _testEnv, внесен ПРЪВ (ESM вдига import-ите).
+import './_testEnv';
 
 import test from 'node:test';
 import assert from 'node:assert';

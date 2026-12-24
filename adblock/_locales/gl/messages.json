@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (escuro) ou claro"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Mantén sincronizados os axustes, a lista de sitios permitidos e os filtros en todos os Chrome nos que iniciou sesión"
+    "message": "Mantén sincronizados os axustes, a lista de sitios permitidos e os filtros en todos os $1 nos que iniciou sesión"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Elimina os anuncios de vídeo en YouTube. Desactíveo se os vídeos non se reproducen."
@@ -532,7 +532,7 @@
     "message": "Descárgase de $1 cando a activa"
   },
   "opt_lists_error": {
-    "message": "Chrome rexeitou esta combinación de listas ($1). Desactive algunhas."
+    "message": "$2 rexeitou esta combinación de listas ($1). Desactive algunhas."
   },
   "opt_badge_recommended": {
     "message": "recomendada para o seu idioma"
@@ -885,7 +885,7 @@
     "message": "Recomendada: protección completa na propia páxina."
   },
   "modeStrictDesc": {
-    "message": "Tamén dentro dos marcos incrustados: agocha o máximo e usa máis memoria."
+    "message": "Tamén dentro dos marcos incrustados, e os scripts de publicidade e analítica de Google bloquéanse directamente en vez de substituírse: bloquea o máximo e pode romper algún sitio."
   },
   "opt_who": {
     "message": "A quen detivemos"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Mostra xunto a cada resultado de Google, Bing e DuckDuckGo cantos rastrexadores carga ese sitio nunha páxina media (datos de WhoTracks.me). Funciona neste dispositivo; non se envía nada."
+  },
+  "ytBypassTitle": {
+    "message": "Anuncios permitidos en YouTube ata as $1"
+  },
+  "ytBypassText": {
+    "message": "Un vídeo non se reproducía co bloqueo activado, así que durante un tempo se mostran anuncios en YouTube. O bloqueo volve só."
+  },
+  "ytBypassClipTitle": {
+    "message": "Anuncios permitidos neste vídeo ata as $1"
+  },
+  "ytBypassClipText": {
+    "message": "Non se reproducía co bloqueo activado. O bloqueo segue activo en todos os demais vídeos."
+  },
+  "ytBypassRetry": {
+    "message": "Tentar de novo agora"
+  },
+  "opt_ytlog": {
+    "message": "Eventos de YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Que pasou ultimamente coa reprodución en YouTube (os últimos 50 eventos), gardado só neste dispositivo: sen enderezos nin títulos de vídeos. Se os vídeos deixan de cargar, cópiaos na túa mensaxe para nós."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copiar"
+  },
+  "opt_ytlog_empty": {
+    "message": "Aínda nada."
   }
 }

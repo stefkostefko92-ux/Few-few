@@ -17,19 +17,14 @@ const DSP = `ДСП — Бобов дол: ул. „27-ми октомври“ 
 
 const NOTES: Record<string, string> = {
   "docs-noi-pensiya": NOI,
-  "m-noi-pensiya2": NOI,
   "docs-pik-noi": NOI,
-  "m-pik-noi2": NOI,
   "e-pensiya": NOI,
   "pn-dobavka-pensiya": NOI,
   "pn-kade-da-pitam": `${NOI}\n\nЗа социални помощи: ${DSP}`,
   "pn-kak-poluchavam-pensiya": NOI,
-  "pn-proveri-pensiya": NOI,
   "pn-telk": `За социална подкрепа след решение на ТЕЛК: ${DSP}`,
-  "d-celeva-pomosht-otoplenie": DSP,
   "pn-pomosht-otoplenie": DSP,
   "d-lichen-asistent": DSP,
-  "g-lichen-asistent-blizak": DSP,
   "d-pomoshti-vazrastni": DSP,
   "pn-dokumenti-socialna-pomosht": DSP,
 };

@@ -1,4 +1,4 @@
-// Supreme AdBlock surrogate for the Outbrain widget loader — clean-room, MIT.
+// Supreme AdBlock surrogate for the Outbrain widget loader — clean-room; proprietary, see LICENSE.
 // Pages reference OBR.extern.* after load; a missing OBR throws in their code.
 (function () {
   "use strict";

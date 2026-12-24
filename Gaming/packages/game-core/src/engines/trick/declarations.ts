@@ -3,8 +3,10 @@ import { rankOf, suitOf, type Card, type Suit } from "./cards.js";
 /**
  * Белот declarations (обяви) — терца / петдесет / сто / каре / белот (§4.1).
  * Pure, deterministic detection + resolution so it can be unit-tested and
- * replayed. Only the team with the single best sequence/carré scores all of
- * its sequence+carré declarations. Belote (K+Q of trump) is detected here for
+ * replayed. Sequences (терца/50/100) and carrés are compared SEPARATELY: the team
+ * with the best sequence scores all its sequences, the team with the best carré
+ * scores all its carrés; a carré does not eliminate a sequence (belot.bg „Правила“;
+ * bg.wikipedia „Белот“ — default without a side agreement). Belote (K+Q of trump) is detected here for
  * reference, but it is NOT scored by possession: belote-rebelote is awarded by
  * the play engine when both trump figures are actually played (see belote.ts).
  *
@@ -21,7 +23,7 @@ export interface Declaration {
   seat: number;
   kind: DeclKind;
   value: number;
-  /** Natural index of the top card (sequences) or the rank's index (carré). */
+  /** Natural index of the top card (sequences) or the rank's place in CARRE_ORDER (carré). */
   top: number;
   suit?: Suit;
   trump: boolean;
@@ -29,6 +31,13 @@ export interface Declaration {
 
 /** Natural card order for sequences (not the belote trick-strength order). */
 const NATURAL: Record<string, number> = { "7": 0, "8": 1, "9": 2, T: 3, J: 4, Q: 5, K: 6, A: 7 };
+
+/**
+ * Order of four-of-a-kind ranks (bg.wikipedia „Белот“, „Комбинации“): 7, 8, 10, Q, K, A, 9, J
+ * ascending. Points dominate (J 200 > 9 150 > the rest 100); among the 100-point
+ * carrés the higher rank wins: A > K > Q > 10.
+ */
+const CARRE_ORDER: Record<string, number> = { "7": 0, "8": 1, T: 2, Q: 3, K: 4, A: 5, "9": 6, J: 7 };
 
 const CARRE_VALUE: Record<string, number> = { J: 200, "9": 150, A: 100, T: 100, K: 100, Q: 100 };
 
@@ -67,7 +76,7 @@ export function detectHand(hand: Card[], mode: DeclMode, seat: number): Declarat
   for (const c of hand) byRank.set(rankOf(c), (byRank.get(rankOf(c)) ?? 0) + 1);
   for (const [rank, count] of byRank) {
     if (count === 4 && CARRE_VALUE[rank]) {
-      out.push({ seat, kind: "carre", value: CARRE_VALUE[rank]!, top: NATURAL[rank] ?? 0, trump: false });
+      out.push({ seat, kind: "carre", value: CARRE_VALUE[rank]!, top: CARRE_ORDER[rank] ?? 0, trump: false });
     }
   }
 
@@ -81,11 +90,9 @@ export function detectHand(hand: Card[], mode: DeclMode, seat: number): Declarat
   return out;
 }
 
-/** Comparison key for a sequence/carré (higher wins the team comparison). */
+/** Comparison key within ONE class (sequences or carrés): value, then top card / carré rank, then trump. */
 function strength(d: Declaration): number {
-  // carré category beats a same-value sequence; then value, top card, trump.
-  const category = d.kind === "carre" ? 1 : 0;
-  return d.value * 1000 + category * 500 + d.top * 10 + (d.trump ? 1 : 0);
+  return d.value * 1000 + d.top * 10 + (d.trump ? 1 : 0);
 }
 
 export interface ResolvedDeclarations {
@@ -96,33 +103,35 @@ export interface ResolvedDeclarations {
 }
 
 /**
- * Resolve declarations across all four hands. The team with the strongest single
- * sequence/carré scores ALL of its sequence+carré declarations; the other team
- * scores none of theirs. Belote (K+Q of trump) is deliberately excluded — it is
- * scored during play (belote-rebelote), not by possession at deal time.
- * Exact tie on the best sequence/carré → neither team scores those (rare).
+ * Resolve declarations across all four hands. Two independent comparisons:
+ *  - sequences (tierce/fifty/hundred): the team with the strongest sequence scores
+ *    ALL its sequences, the other team none; exact tie → nobody scores sequences;
+ *  - carrés: the team with the strongest carré (value J 200 > 9 150 > A/K/Q/10 100)
+ *    scores ALL its carrés, the other team none.
+ * A carré never eliminates a sequence and vice versa. Belote (K+Q of trump) is
+ * deliberately excluded — it is scored during play (belote-rebelote), not by
+ * possession at deal time.
  */
 export function resolveDeclarations(hands: Card[][], mode: DeclMode): ResolvedDeclarations {
   const teamOf = (seat: number) => seat % 2;
   const all = hands.flatMap((h, seat) => detectHand(h, mode, seat));
 
-  const combos = all.filter((d) => d.kind !== "belote");
-
   const teamPoints: [number, number] = [0, 0];
   const scored: Declaration[] = [];
 
-  if (combos.length > 0) {
+  for (const isCarre of [false, true]) {
+    const group = all.filter((d) => d.kind !== "belote" && (d.kind === "carre") === isCarre);
+    if (group.length === 0) continue;
     const bestOf = (t: number) =>
-      combos.filter((d) => teamOf(d.seat) === t).reduce((m, d) => Math.max(m, strength(d)), 0);
+      group.filter((d) => teamOf(d.seat) === t).reduce((m, d) => Math.max(m, strength(d)), 0);
     const a = bestOf(0);
     const b = bestOf(1);
-    const winner = a > b ? 0 : b > a ? 1 : -1; // -1 = exact tie, nobody scores
-    if (winner >= 0) {
-      for (const d of combos) {
-        if (teamOf(d.seat) === winner) {
-          teamPoints[winner as 0 | 1] += d.value;
-          scored.push(d);
-        }
+    const winner = a > b ? 0 : b > a ? 1 : -1; // -1 = exact tie, nobody scores this class
+    if (winner < 0) continue;
+    for (const d of group) {
+      if (teamOf(d.seat) === winner) {
+        teamPoints[winner as 0 | 1] += d.value;
+        scored.push(d);
       }
     }
   }

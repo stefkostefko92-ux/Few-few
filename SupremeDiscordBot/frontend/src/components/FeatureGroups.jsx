@@ -19,7 +19,6 @@ export const FEATURE_ICONS = {
   sticky: Pin,
   scheduled: CalendarClock,
   webhooks: Webhook,
-  ai: Sparkles,
   activityLog: ScrollText,
   welcomer: UserPlus,
   knowledgeBase: BookOpen,
@@ -30,7 +29,7 @@ export const FEATURE_ICONS = {
 
 // Ред вътре в групата = ред на важност.
 export const FEATURE_GROUPS = [
-  ["support", ["ticket", "forms", "canned", "knowledgeBase", "ai"]],
+  ["support", ["ticket", "forms", "canned", "knowledgeBase"]],
   ["community", ["reactionRoles", "giveaways", "polls", "welcomer", "game"]],
   ["safety", ["verification", "bait", "activityLog"]],
   ["automation", ["sticky", "scheduled", "webhooks"]],

@@ -1,6 +1,6 @@
 // backend/src/__tests__/launchPhase2Applications.test.js
-// Поток Т, фаза 2: Т6 (преглед условен по PENDING; обсъждане най-много веднъж и се затваря след
-// решението), Т11 (мениджърите на кандидатури могат да ревюират), Т10 (бекенд страната: pingRoleIds).
+// Поток Т, фаза 2: Т6 (преглед условен по PENDING; обсъждане най-много веднъж; затваря го екипът,
+// не решението — Д1–Д3), Т11 (мениджърите на кандидатури могат да ревюират), Т10 (pingRoleIds).
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import express from "express";
 import request from "supertest";
@@ -123,38 +123,104 @@ describe("Т6 — канал за обсъждане", () => {
     expect(r.status).toBe(502);
     expect(prismaMock.ticket.deleteMany.mock.calls[0][0].where).toMatchObject({ id: "t1" });
   });
-  it("решението затваря канала за обсъждане (условно) и казва на бота", async () => {
-    prismaMock.ticket.findFirst.mockResolvedValue({ id: "t1", channelId: "dc1", status: "OPEN" });
-    prismaMock.ticket.updateMany.mockResolvedValue({ count: 1 });
-    prismaMock.ticket.findUnique.mockResolvedValue({
-      id: "t1", serverId: GUILD, number: 7, creatorId: USER, assigneeId: null, archiveToken: "tok", messages: [],
-      creator: { id: USER, username: "u" }, assignee: null, panel: null, server: { name: "S", archiveChannelId: null, customBotName: null },
-    });
+  it("Д2: ботът получава и ticketId на запазеното място (за бутона „Затвори“)", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(null);
+    prismaMock.ticket.create.mockResolvedValue({ id: "t1" });
     prismaMock.ticket.update.mockResolvedValue({});
-    await botPost("/application/a1/review", { action: "deny", serverId: GUILD, reviewerId: "999999999999999999" });
-    await new Promise((r) => setTimeout(r, 20)); // затварянето на обсъждането не се чака от маршрута
-    // Условният запис е по id + сървър + „още отворен“ — същият като за всеки тикет (Т2).
-    const w = prismaMock.ticket.updateMany.mock.calls[0][0];
-    expect(w.where).toMatchObject({ id: "t1", serverId: GUILD, status: { in: ["OPEN", "CLAIMED"] } });
-    expect(notifyBot).toHaveBeenCalledWith("APPLICATION_DISCUSSION_CLOSE", expect.objectContaining({ serverId: GUILD, channelId: "dc1" }));
+    notifyBot.mockResolvedValue({ ok: true, channelId: "dc1" });
+    await botPost("/application/a1/discuss", { serverId: GUILD, reviewerId: "9" });
+    expect(notifyBot).toHaveBeenCalledWith("APPLICATION_DISCUSS", expect.objectContaining({ ticketId: "t1", applicationId: "a1" }));
   });
+});
 
-  // Ревю на Кодаджията (13.11.2026): това беше последният път, който затваряше „по
-  // старому“ — само статус. Разговорът с кандидата не се архивираше.
-  it("каналът за обсъждане се затваря като всеки тикет: с транскрипт и webhook TICKET_CLOSE", async () => {
-    prismaMock.ticket.findFirst.mockResolvedValue({ id: "t1", channelId: "dc1", status: "OPEN" });
+// docs/APPLICATION_DISCUSSION_SPEC.md (3.12.1) — собственикът: „The applications discussion
+// shouldn't be automatically closed, it should be manually closed by a member with the allowed
+// roles like the tickets.“ Решението само се обявява в канала; затваря екипът.
+describe("Д1 — решението НЕ затваря канала за обсъждане", () => {
+  const openDiscussion = () => prismaMock.ticket.findFirst.mockResolvedValue({ id: "t1", channelId: "dc1", status: "OPEN" });
+  const settle = () => new Promise((r) => setTimeout(r, 20)); // обявяването не се чака от маршрута
+  const notClosed = () => {
+    expect(prismaMock.ticket.updateMany, "тикетът на обсъждането не се затваря").not.toHaveBeenCalled();
+    expect(prismaMock.ticket.update.mock.calls.find(([q]) => q.data?.archiveHtml !== undefined), "без транскрипт").toBeFalsy();
+    expect(notifyBot).not.toHaveBeenCalledWith("APPLICATION_DISCUSSION_CLOSE", expect.anything());
+  };
+
+  it("бот (отказ): тикетът остава отворен, ботът обявява решението в канала", async () => {
+    openDiscussion();
+    const r = await botPost("/application/a1/review", { action: "deny", serverId: GUILD, reviewerId: "999999999999999999" });
+    expect(r.status).toBe(200);
+    await settle();
+    notClosed();
+    expect(prismaMock.ticket.findFirst.mock.calls[0][0].where).toMatchObject({ applicationId: "a1", serverId: GUILD });
+    expect(notifyBot).toHaveBeenCalledWith("APPLICATION_DISCUSSION_DECISION", expect.objectContaining({ serverId: GUILD, channelId: "dc1", outcome: "deny" }));
+  });
+  it("табло (одобрение): същото", async () => {
+    openDiscussion();
+    const r = await dash(`/${GUILD}/a1/review`, { action: "approve" });
+    expect(r.status).toBe(200);
+    await settle();
+    notClosed();
+    expect(notifyBot).toHaveBeenCalledWith("APPLICATION_DISCUSSION_DECISION", expect.objectContaining({ serverId: GUILD, channelId: "dc1", outcome: "approve" }));
+  });
+  it("затворен канал → нищо не се праща", async () => {
+    prismaMock.ticket.findFirst.mockResolvedValue({ id: "t1", channelId: "dc1", status: "CLOSED" });
+    await botPost("/application/a1/review", { action: "approve", serverId: GUILD, reviewerId: "9" });
+    await settle();
+    expect(notifyBot).not.toHaveBeenCalledWith("APPLICATION_DISCUSSION_DECISION", expect.anything());
+  });
+  it("без обсъждане или без канал → нищо не се праща", async () => {
+    await botPost("/application/a1/review", { action: "approve", serverId: GUILD, reviewerId: "9" });
+    prismaMock.ticket.findFirst.mockResolvedValue({ id: "t1", channelId: null, status: "OPEN" });
+    await botPost("/application/a1/review", { action: "approve", serverId: GUILD, reviewerId: "9" });
+    await settle();
+    expect(notifyBot).not.toHaveBeenCalledWith("APPLICATION_DISCUSSION_DECISION", expect.anything());
+  });
+});
+
+describe("Д3 — тикетът на кандидатура носи екипа на формата като панел", () => {
+  const appTicket = (over = {}) => ({ id: "t1", serverId: GUILD, creatorId: USER, channelId: "dc1", status: "OPEN", panelId: null, formId: null, applicationId: "a1", ...over });
+  const get = (u) => request(app()).get(`/api/bot${u}`).set("x-bot-secret", "test-bot-secret");
+
+  it("GET /ticket/:id → supportRoleIds = managerRoleIds; формата се търси в сървъра на тикета", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(appTicket());
+    const r = await get("/ticket/t1");
+    expect(r.status).toBe(200);
+    expect(r.body.panel).toMatchObject({ supportRoleIds: ["m1"], name: "F" });
+    expect(prismaMock.application.findFirst.mock.calls.at(-1)[0].where).toEqual({ id: "a1", serverId: GUILD });
+  });
+  it("GET /ticket/by-channel/:id → същият панел (за /ticket close)", async () => {
+    prismaMock.ticket.findFirst.mockResolvedValue(appTicket());
+    const r = await get("/ticket/by-channel/dc1");
+    expect(r.body.panel).toMatchObject({ supportRoleIds: ["m1"] });
+  });
+  it("лог каналът на сървъра е резервата (дневникът на затварянето)", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(appTicket());
+    prismaMock.server.findUnique.mockResolvedValue({ name: "S", logChannelId: "777777777777777777" });
+    const r = await get("/ticket/t1");
+    expect(r.body.panel.logChannelId).toBe("777777777777777777");
+  });
+  it("кандидатура от друг сървър (няма я в този) → без панел, нищо чуждо", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(appTicket());
+    prismaMock.application.findFirst.mockResolvedValue(null);
+    const r = await get("/ticket/t1");
+    expect(r.body.panel).toBeNull();
+  });
+  it("обикновен тикет без панел и форма → panel: null, кандидатури не се четат", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(appTicket({ applicationId: null }));
+    const r = await get("/ticket/t1");
+    expect(r.body.panel).toBeNull();
+    expect(prismaMock.application.findFirst).not.toHaveBeenCalled();
+  });
+  it("POST /ticket/:id/close → ботът затваря по екипа на формата", async () => {
     prismaMock.ticket.updateMany.mockResolvedValue({ count: 1 });
     prismaMock.ticket.findUnique.mockResolvedValue({
-      id: "t1", serverId: GUILD, number: 7, creatorId: USER, assigneeId: null, archiveToken: "tok", messages: [],
-      creator: { id: USER, username: "u" }, assignee: null, panel: null, server: { name: "S", archiveChannelId: null, customBotName: null },
+      ...appTicket(), number: 7, assigneeId: null, archiveToken: "tok", messages: [],
+      creator: { id: USER, username: "u" }, assignee: null, panel: null, form: null, server: { name: "S", archiveChannelId: null, customBotName: null },
     });
     prismaMock.ticket.update.mockResolvedValue({});
-    await botPost("/application/a1/review", { action: "approve", serverId: GUILD, reviewerId: "999999999999999999" });
-    await new Promise((r) => setTimeout(r, 20));
-    const saved = prismaMock.ticket.update.mock.calls.find(([q]) => q.data?.archiveHtml !== undefined);
-    expect(saved, "транскриптът на обсъждането трябва да се запише").toBeTruthy();
-    const events = (await import("../services/webhooks.js")).fireWebhooks.mock.calls.map((c) => c[1]);
-    expect(events).toContain("TICKET_CLOSE");
+    const r = await botPost("/ticket/t1/close", { serverId: GUILD, closedById: "333333333333333333" });
+    expect(r.status).toBe(200);
+    expect(r.body.panel).toMatchObject({ supportRoleIds: ["m1"] });
   });
 });
 

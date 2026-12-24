@@ -2,12 +2,22 @@ import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { normalizeSearch } from '../schede/search.js';
 import { dateFromDay, dayFromDate } from '../time.js';
-import type { BuonoData, ControlloBuono, RigaSequenza } from './form.js';
-import { CONTROLLO_KEYS, ESITI, ID_RIGA, MAX, MAX_SEQUENZE, type ControlloKey } from './voci.js';
+import type { BuonoData, Lavoro, Materiale, Verifica } from './form.js';
+import {
+  ESITI,
+  ID_RIGA,
+  MAX,
+  MAX_LAVORI,
+  MAX_MATERIALI,
+  PARTI,
+  STATI,
+  VERIFICHE,
+  type VerificaKey,
+} from './voci.js';
 
 /**
  * Записаният лист → `BuonoData` (същото, което формата дава), с недоверие към JSON-а: ред, който не е по
- * формата (пипнат на ръка, от бъдеща версия), не се чете; повторен id — също; над 30 — не. Проверка без
+ * формата (пипнат на ръка, от бъдеща версия), не се чете; повторен id — също; над тавана — не. Проверка без
  * отговор е „нищо“. Отпечатъците на подписите се смятат от това — каквото не се чете, не е подписано.
  */
 
@@ -15,39 +25,56 @@ const giorno = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
   .nullable();
-const esito = z.enum(ESITI).nullable();
 
-const rigaSchema = z
+const lavoroSchema = z
   .object({
     id: z.string().regex(ID_RIGA),
-    descrizione: z.string().min(1).max(MAX.descrizione).nullable(),
-    esito,
+    parte: z.enum(PARTI).nullable(),
+    descrizione: z.string().min(1).max(MAX.descrizione),
+    stato: z.enum(STATI).nullable(),
     data: giorno,
+  })
+  .strict();
+
+const materialeSchema = z
+  .object({
+    descrizione: z.string().min(1).max(MAX.materiale),
+    quantita: z.string().min(1).max(MAX.quantita).nullable(),
     fornitore: z.string().min(1).max(MAX.fornitore).nullable(),
   })
   .strict();
 
-const controlloSchema = z.object({ esito, data: giorno }).strict();
+const verificaSchema = z.object({ esito: z.enum(ESITI).nullable(), data: giorno }).strict();
 
-export function sequenzeSalvate(json: unknown): RigaSequenza[] {
+export function lavoriSalvati(json: unknown): Lavoro[] {
   if (!Array.isArray(json)) return [];
-  const out: RigaSequenza[] = [];
+  const out: Lavoro[] = [];
   const ids = new Set<string>();
   for (const item of json) {
-    const parsed = rigaSchema.safeParse(item);
+    const parsed = lavoroSchema.safeParse(item);
     if (!parsed.success || ids.has(parsed.data.id)) continue;
     ids.add(parsed.data.id);
     out.push(parsed.data);
-    if (out.length === MAX_SEQUENZE) break;
+    if (out.length === MAX_LAVORI) break;
   }
   return out;
 }
 
-export function controlliSalvati(json: unknown): Record<ControlloKey, ControlloBuono> {
+export function materialiSalvati(json: unknown): Materiale[] {
+  if (!Array.isArray(json)) return [];
+  return json
+    .flatMap((item) => {
+      const parsed = materialeSchema.safeParse(item);
+      return parsed.success ? [parsed.data] : [];
+    })
+    .slice(0, MAX_MATERIALI);
+}
+
+export function verificheSalvate(json: unknown): Record<VerificaKey, Verifica> {
   const obj = json && typeof json === 'object' && !Array.isArray(json) ? json : {};
-  const out = {} as Record<ControlloKey, ControlloBuono>;
-  for (const key of CONTROLLO_KEYS) {
-    const parsed = controlloSchema.safeParse((obj as Record<string, unknown>)[key]);
+  const out = {} as Record<VerificaKey, Verifica>;
+  for (const key of VERIFICHE) {
+    const parsed = verificaSchema.safeParse((obj as Record<string, unknown>)[key]);
     out[key] = parsed.success ? parsed.data : { esito: null, data: null };
   }
   return out;
@@ -57,59 +84,59 @@ const day = (value: Date | null): string | null => (value ? dayFromDate(value) :
 
 export interface BuonoRow {
   numero: string | null;
-  dataConferma: Date | null;
-  geometra: string | null;
-  ordine: string | null;
-  offerta: string | null;
+  committente: string | null;
+  indirizzo: string | null;
+  matricola: string | null;
+  riferimento: string | null;
+  responsabile: string | null;
   inizioPrevisto: Date | null;
   finePrevista: Date | null;
-  matricola: string | null;
-  ubicazione: string | null;
+  lavori: unknown;
+  materiali: unknown;
+  verifiche: unknown;
   pos: boolean | null;
-  note: string | null;
-  sequenze: unknown;
-  controlli: unknown;
-  noteControlli: string | null;
+  sicurezza: string | null;
+  interruzioni: string | null;
   inizioLavori: Date | null;
   inizioOra: string | null;
   fineLavori: Date | null;
   fineOra: string | null;
-  sospensioni: string | null;
   tecnici: string | null;
+  note: string | null;
 }
 
 export function datiDi(row: BuonoRow): BuonoData {
   return {
     numero: row.numero,
-    dataConferma: day(row.dataConferma),
-    geometra: row.geometra,
-    ordine: row.ordine,
-    offerta: row.offerta,
+    committente: row.committente,
+    indirizzo: row.indirizzo,
+    matricola: row.matricola,
+    riferimento: row.riferimento,
+    responsabile: row.responsabile,
     inizioPrevisto: day(row.inizioPrevisto),
     finePrevista: day(row.finePrevista),
-    matricola: row.matricola,
-    ubicazione: row.ubicazione,
+    lavori: lavoriSalvati(row.lavori),
+    materiali: materialiSalvati(row.materiali),
+    verifiche: verificheSalvate(row.verifiche),
     pos: row.pos,
-    note: row.note,
-    sequenze: sequenzeSalvate(row.sequenze),
-    controlli: controlliSalvati(row.controlli),
-    noteControlli: row.noteControlli,
+    sicurezza: row.sicurezza,
+    interruzioni: row.interruzioni,
     inizioLavori: day(row.inizioLavori),
     inizioOra: row.inizioOra,
     fineLavori: day(row.fineLavori),
     fineOra: row.fineOra,
-    sospensioni: row.sospensioni,
     tecnici: row.tecnici,
+    note: row.note,
   };
 }
 
 const SEARCHABLE = [
   'numero',
+  'committente',
+  'indirizzo',
   'matricola',
-  'ubicazione',
-  'ordine',
-  'offerta',
-  'geometra',
+  'riferimento',
+  'responsabile',
   'tecnici',
 ] as const;
 
@@ -118,25 +145,25 @@ export function colonneDi(data: BuonoData) {
   const day = (value: string | null) => (value ? dateFromDay(value) : null);
   return {
     numero: data.numero,
-    dataConferma: day(data.dataConferma),
-    geometra: data.geometra,
-    ordine: data.ordine,
-    offerta: data.offerta,
+    committente: data.committente,
+    indirizzo: data.indirizzo,
+    matricola: data.matricola,
+    riferimento: data.riferimento,
+    responsabile: data.responsabile,
     inizioPrevisto: day(data.inizioPrevisto),
     finePrevista: day(data.finePrevista),
-    matricola: data.matricola,
-    ubicazione: data.ubicazione,
+    lavori: data.lavori as unknown as Prisma.InputJsonArray,
+    materiali: data.materiali as unknown as Prisma.InputJsonArray,
+    verifiche: data.verifiche as unknown as Prisma.InputJsonObject,
     pos: data.pos,
-    note: data.note,
-    sequenze: data.sequenze as unknown as Prisma.InputJsonArray,
-    controlli: data.controlli as unknown as Prisma.InputJsonObject,
-    noteControlli: data.noteControlli,
+    sicurezza: data.sicurezza,
+    interruzioni: data.interruzioni,
     inizioLavori: day(data.inizioLavori),
     inizioOra: data.inizioOra,
     fineLavori: day(data.fineLavori),
     fineOra: data.fineOra,
-    sospensioni: data.sospensioni,
     tecnici: data.tecnici,
+    note: data.note,
     searchText: SEARCHABLE.map((key) => normalizeSearch(data[key] ?? ''))
       .filter(Boolean)
       .join(' '),

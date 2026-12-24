@@ -8,6 +8,7 @@ import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 export default {
   data: new SlashCommandBuilder()
     .setName("panel")
+    .setDMPermission(false)
     .setDescription("Manage ticket panels")
     .setDescriptionLocalizations(CMD_DESC_L10N.panel)
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)

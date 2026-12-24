@@ -35,7 +35,7 @@ const stripeInstance = {
   charges: { retrieve: vi.fn() },
   paymentIntents: { retrieve: vi.fn() },
 };
-vi.mock("stripe", () => ({ default: vi.fn(() => stripeInstance) }));
+vi.mock("stripe", () => ({ default: vi.fn(function () { return stripeInstance; }) })); // function, не arrow: vitest ≥4 строи мока с `new`
 vi.mock("../services/botNotifier.js", () => ({
   notifyBot: vi.fn(), dmUser: vi.fn(), reconcileWhitelabel: vi.fn(),
 }));
@@ -75,7 +75,6 @@ beforeEach(() => {
     id: "s1", plan: "whitelabel", isPremium: true, stripeStatus: "active",
     stripeSubscriptionId: "sub_1", stripeCustomerId: "cus_1",
   };
-  prismaMock.agency.findFirst.mockResolvedValue(null);
   prismaMock.server.findFirst.mockImplementation(async () => ({ ...server }));
   prismaMock.server.findUnique.mockImplementation(async () => ({ ...server }));
   // Записът се ОТРАЗЯВА — иначе второто събитие съди по застояло състояние.

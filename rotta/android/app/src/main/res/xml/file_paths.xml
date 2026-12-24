@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the private proofs folder (the camera, one capture) and the hours sheets in the cache (a PDF viewer). -->
+<paths>
+    <files-path name="proofs" path="proofs/" />
+    <cache-path name="hours" path="hours/" />
+</paths>

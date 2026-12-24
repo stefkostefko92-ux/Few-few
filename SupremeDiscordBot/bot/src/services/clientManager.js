@@ -20,7 +20,7 @@ import {
 import { readdirSync } from "fs";
 import { fileURLToPath, pathToFileURL } from "url";
 import { dirname, join } from "path";
-import api from "../utils/api.js";
+import api, { registerServer } from "../utils/api.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname  = dirname(__filename);
@@ -31,18 +31,64 @@ const bootLocks = new Map(); // serverId → Promise<Client|null>
 // Map: serverId → Discord.js Client instance
 const customClients = new Map();
 
+// ─── Кого още чакаме (3.19.0, Д18.20) ───────────────────────────────────────
+// Бранд бот, който се свързва, още няма сървъри в кеша и не може да редактира съобщенията си. „Няма го“
+// тогава е лъжа: платена роля се отчиташе за махната, а таблото казваше „публикувай пак“.
+const awaiting = new Set(); // сървъри, чийто бранд бот трябва да върви
+let listKnown = true;       // false между старта на процеса и първия прочетен списък
+
+/** index.js, преди login: кои сървъри имат бранд бот, още не се знае. */
+export function expectCustomClients() { listKnown = false; }
+
+/** Бранд ботът на сървъра трябва да върви, но още не е свързан (или не знаем дали има такъв). */
+export function brandPending(serverId) {
+  return !listKnown || (awaiting.has(serverId) && !customClients.get(serverId)?.isReady());
+}
+
+// Неуспех (бекендът или мрежата мълчат) се повтаря скоро, а не чак при метлата на 6 часа.
+const RETRY_MS = 60_000;
+const RETRY_MAX_MS = 30 * 60_000;
+let retryTimer = null;
+let retries = 0;
+function retryIfWaiting(mainClient) {
+  clearTimeout(retryTimer);
+  if (listKnown && ![...awaiting].some(brandPending)) { retries = 0; return; }
+  retryTimer = setTimeout(() => reconcileCustomClients(mainClient).catch(() => {}), Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** retries++));
+  retryTimer.unref?.();
+}
+
+// Главният е излязъл от сървъра, докато бранд ботът се свързва: дали сървърът е „напуснат“, се решава,
+// щом се разбере дали другият е вътре. Без това отказан токен оставяше сървъра „активен“ без нито един бот.
+const undecidedLeaves = new Set();
+export function decideLeaveLater(serverId) { undecidedLeaves.add(serverId); }
+async function settleLeaves(mainClient) {
+  if (mainClient?.isReady?.() === false) return;
+  for (const id of [...undecidedLeaves]) {
+    if (brandPending(id)) continue;
+    undecidedLeaves.delete(id);
+    if ([mainClient, customClients.get(id)].some((c) => c?.guilds?.cache?.has?.(id))) continue;
+    await api.delete(`/bot/server/${id}`).catch((err) => { undecidedLeaves.add(id); console.warn(`[ClientManager] ${id}: ${err?.message}`); });
+  }
+}
+const settle = async (mainClient) => { await settleLeaves(mainClient); retryIfWaiting(mainClient); };
+
+// Discord отказва самия токен или правата му: чакането не помага, само човек. При свързване грешката е без
+// код (@discordjs/ws), затова се гледа и текстът.
+const isHopeless = (err) => err?.code === "TokenInvalid" || /authentication failed|(disallowed|invalid) intents/i.test(err?.message || "");
+
 // Lazily-loaded event module list (loaded once on first boot)
 let cachedEvents = null;
 
 const SHARED_INTENTS = [
   GatewayIntentBits.Guilds,
   GatewayIntentBits.GuildMessages,
-  // Привилегирован intent (1<<15): нужен за четене на съдържанието на съобщения
-  // в тикет каналите (логване на диалога + AI auto-reply). Без него content идва
-  // празен. Включва се в Dev Portal на всеки white-label бот; review при 10000+.
+  // Привилегирован intent (1<<15): същите две употреби като главния бот —
+  // транскрипт в тикет каналите и категория „messages“ в лога; броенето не е
+  // употреба от 3.17.0 (виж bot/src/index.js и docs/DISCORD_VERIFICATION.md §3.1). Без него content
+  // идва празен. Включва се в Dev Portal на всеки white-label бот; review при 10 000+.
   GatewayIntentBits.MessageContent,
-  // Привилегирован intent (1<<1): нужен за разрешаване на ролите на члена при
-  // authz/verification и за GuildMember събития. Dev Portal + review при 10000+.
+  // Привилегирован intent (1<<1): GuildMember събитията (приветствие, autorole,
+  // запазени роли, лог „members“) — като главния бот. Dev Portal + review при 10 000+.
   GatewayIntentBits.GuildMembers,
   // Непривилегирован intent (1<<7): Server Event Logging на гласови действия
   // (voiceStateUpdate). Без него white-label ботът не вижда VOICE_STATE_UPDATE.
@@ -167,6 +213,21 @@ async function createConfiguredClient(mainClient, boundServerId) {
  * Fetches the decrypted token from the backend, logs in, registers commands
  * under the white-label bot's own application ID.
  */
+/**
+ * Регистрира slash командите на основния бот като guild команди на white-label клиента.
+ * Вика се при ClientReady и при GuildCreate за собствения сървър (покана след старта).
+ */
+async function registerWhiteLabelCommands(client, mainClient, serverId, token) {
+  const commands = [...mainClient.commands.values()].map((c) => c.data.toJSON());
+  try {
+    const rest = new REST().setToken(token);
+    await rest.put(Routes.applicationGuildCommands(client.user.id, serverId), { body: commands });
+    console.log(`   ↳ ${commands.length} slash commands registered for ${serverId}`);
+  } catch (err) {
+    console.error(`[ClientManager] Command registration failed for ${serverId}:`, err?.message);
+  }
+}
+
 export async function bootCustomClient(serverId, mainClient, { force = false } = {}) {
   // Already running — reuse. ОСВЕН при force: рестартът след смяна на токена
   // минаваше точно оттук и връщаше СТАРИЯ жив клиент, тоест новият токен
@@ -179,9 +240,13 @@ export async function bootCustomClient(serverId, mainClient, { force = false } =
   // реконсилиация + ръчен рестарт) създаваха ДВА клиента за един сървър —
   // единият оставаше завинаги без референция и течеше gateway сесия.
   const inFlight = bootLocks.get(serverId);
-  if (inFlight) return inFlight;
+  if (inFlight && !force) return inFlight;
+  // Тръгналото вдигане може вече да е прочело стария токен → първо то, после наново с новия.
+  if (inFlight) { await inFlight; return bootCustomClient(serverId, mainClient, { force }); }
 
   const promise = (async () => {
+  let client = null;
+  awaiting.add(serverId);
   try {
     // Fetch decrypted token via the bot-secret-protected endpoint
     const { data } = await api.get(`/bot/server/${serverId}/token`);
@@ -189,31 +254,28 @@ export async function bootCustomClient(serverId, mainClient, { force = false } =
       // Няма токен — планът е спрян или админът го е изтрил. Работещият клиент
       // трябва да СЛЕЗЕ, иначе white-label ботът продължава да обслужва сървър,
       // за който вече не се плаща.
-      if (customClients.has(serverId)) {
-        console.log(`[ClientManager] токенът за ${serverId} вече го няма — свалям работещия клиент`);
-        await shutdownCustomClient(serverId);
-      } else {
-        console.log(`[ClientManager] No custom token for ${serverId} — skipping`);
-      }
+      console.log(`[ClientManager] ${serverId}: няма токен — ${customClients.has(serverId) ? "свалям работещия клиент" : "пропускам"}`);
+      await shutdownCustomClient(serverId);
       return null;
     }
 
-    const client = await createConfiguredClient(mainClient, serverId);
+    client = await createConfiguredClient(mainClient, serverId);
 
     // Register slash commands once the client is ready
     client.once(Events.ClientReady, async () => {
       console.log(`🤖 White-label ready for ${serverId}: ${client.user.tag}`);
 
-      const commands = [...mainClient.commands.values()].map((c) => c.data.toJSON());
-      try {
-        const rest = new REST().setToken(data.token);
-        await rest.put(
-          Routes.applicationGuildCommands(client.user.id, serverId),
-          { body: commands }
-        );
-        console.log(`   ↳ ${commands.length} slash commands registered for ${serverId}`);
-      } catch (err) {
-        console.error(`[ClientManager] Command registration failed for ${serverId}:`, err?.message);
+      await registerWhiteLabelCommands(client, mainClient, serverId, data.token);
+
+      // Поканен, докато е бил спрян: guildCreate не идва наново, а ready.js върви само за главния
+      // бот → сървърът оставаше „напуснат“ в таблото, макар ботът да е в него (3.19.0, Д12.4).
+      const home = client.guilds.cache.get(serverId);
+      if (home) await registerServer(home).catch((err) => console.warn(`[ClientManager] ${serverId}: ${err?.message}`));
+      // Обратното: главният е излязъл, докато този се е свързвал, и е приел, че той е вътре (anotherBotIn).
+      // Маршрутът прави нещо само първия път, затова рестартите не повтарят нищо.
+      // Главният още не е свързан → празният му кеш не значи „няма го“.
+      else if (mainClient.isReady?.() !== false && !mainClient.guilds?.cache?.has?.(serverId)) {
+        await api.delete(`/bot/server/${serverId}`).catch((err) => console.warn(`[ClientManager] ${serverId}: ${err?.message}`));
       }
 
       // Брандиране: само името при вдигане. Аватарът иска изрична промяна —
@@ -224,12 +286,39 @@ export async function bootCustomClient(serverId, mainClient, { force = false } =
       memberCacheWarmer.warmAll(client).catch(() => {});
     });
 
+    // Покана на бранд бота в сървъра СЛЕД старта: при ClientReady Discord е върнал 50001
+    // (Missing Access), затова командите се регистрират пак тук (одит за готовност 14.12.2026).
+    client.on(Events.GuildCreate, (guild) => {
+      if (guild.id === serverId) registerWhiteLabelCommands(client, mainClient, serverId, data.token).catch(() => {});
+    });
+
+    // Необратимо затваряне (токенът е сменен в Discord, отнет intent): discord.js не опитва пак, а isReady()
+    // остава true. Мъртвият клиент щеше да се избира пръв за всяко действие, макар главният да може да го свърши.
+    client.on(Events.ShardDisconnect, ({ code } = {}) => {
+      if (customClients.get(serverId) !== client) return;
+      console.error(`[ClientManager] ${serverId}: Discord затвори връзката окончателно (${code}) — свалям бранд бота`);
+      shutdownCustomClient(serverId);
+    });
+
     await client.login(data.token);
+    if (!awaiting.has(serverId)) { // правото е паднало, докато се е свързвал
+      await client.destroy().catch(() => {});
+      return null;
+    }
+    // Новият е вътре → чак сега слиза предишният (смяна на токена или изпаднал клиент). Изпуснат от
+    // картата, той щеше да се свързва сам до безкрай и да отговаря успоредно с новия.
+    const previous = customClients.get(serverId);
     customClients.set(serverId, client);
+    if (previous && previous !== client) {
+      await previous.destroy().catch((err) => console.error(`[ClientManager] old client destroy for ${serverId}:`, err?.message));
+    }
     return client;
   } catch (err) {
     // Common: Invalid token (revoked), Used token (bot already running elsewhere), DisallowedIntents
     console.error(`[ClientManager] boot failed for ${serverId}: ${err?.code || ""} ${err?.message}`);
+    await client?.destroy().catch(() => {});
+    // Отказан токен: изпадналият предишен клиент няма да се върне сам. Работещият остава.
+    if (isHopeless(err) && !customClients.get(serverId)?.isReady()) await shutdownCustomClient(serverId);
     return null;
   }
   })();
@@ -301,12 +390,13 @@ export async function applyBranding(client, serverId, { withAvatar = false } = {
 
 /**
  * Shut down and remove the custom client for a server.
- * Called when a server downgrades from Premium or removes their custom token,
- * or when the bot is kicked from the guild.
+ * Called when a server downgrades from Premium or removes their custom token.
  */
 export async function shutdownCustomClient(serverId) {
+  awaiting.delete(serverId);
   const client = customClients.get(serverId);
   if (!client) return;
+  customClients.delete(serverId); // преди чакането: иначе изхвърля клиент, вдигнат междувременно
 
   try {
     await client.destroy();
@@ -314,8 +404,6 @@ export async function shutdownCustomClient(serverId) {
   } catch (err) {
     console.error(`[ClientManager] shutdown error for ${serverId}:`, err?.message);
   }
-
-  customClients.delete(serverId);
 }
 
 /**
@@ -323,27 +411,25 @@ export async function shutdownCustomClient(serverId) {
  * НАИСТИНА атомарно: вдигаме НОВИЯ клиент пръв и сваляме стария ЕДВА след
  * успешен login. Ако новият токен е невалиден (boot връща null), пазим стария
  * работещ клиент — иначе грешен токен сваляше напълно работещ white-label бот
- * офлайн (одит HIGH). bootCustomClient презаписва customClients при успех, а
- * при провал картата остава на стария клиент.
+ * офлайн (одит HIGH). И двете прави bootCustomClient: при успех сменя картата и
+ * сваля стария, при провал картата остава на стария клиент.
  */
 export async function restartCustomClient(serverId, mainClient) {
-  const old = customClients.get(serverId);
   // force: без него boot-ът вижда живия клиент и връща него — новият токен
   // никога не влизаше в сила.
   const fresh = await bootCustomClient(serverId, mainClient, { force: true });
+  await settle(mainClient);
   if (fresh) {
     // Рестартът идва от ИЗРИЧНА промяна на настройките (WHITELABEL_UPDATE) —
     // тук аватарът наистина трябва да се приложи.
     await applyBranding(fresh, serverId, { withAvatar: true });
-    // Новият е онлайн → чак сега махаме стария (ако е различна инстанция).
-    if (old && old !== fresh) {
-      try { await old.destroy(); } catch (err) { console.error(`[ClientManager] old client destroy for ${serverId}:`, err?.message); }
-    }
     return fresh;
   }
-  // Новият токен не тръгна → НЕ оставяй сървъра без бот; старият продължава.
-  console.warn(`[ClientManager] restart за ${serverId}: новият токен не тръгна — пазя работещия стар клиент`);
-  return old || null;
+  // Новият токен не тръгна → НЕ оставяй сървъра без бот; старият продължава. Махнат токен (без клиент в
+  // картата) → null, не угасеният клиент.
+  const kept = customClients.get(serverId) || null;
+  if (kept) console.warn(`[ClientManager] restart за ${serverId}: новият токен не тръгна — пазя работещия стар клиент`);
+  return kept;
 }
 
 /**
@@ -360,8 +446,11 @@ export function getClientForGuild(guildId, mainClient) {
  * Runs in batches to avoid hitting Discord's identify rate limit.
  */
 export async function bootAllCustomClients(mainClient) {
+  retries = 0;
   try {
     const { data: servers } = await api.get("/bot/servers/with-custom-tokens");
+    for (const s of servers || []) awaiting.add(s.id);
+    listKnown = true;
     if (!servers?.length) {
       console.log(`[ClientManager] no white-label servers to boot`);
       return;
@@ -385,6 +474,8 @@ export async function bootAllCustomClients(mainClient) {
   } catch (err) {
     // Non-fatal: main bot still works even if white-label boot fails
     console.error("[ClientManager] bootAll failed:", err?.message);
+  } finally {
+    await settle(mainClient);
   }
 }
 
@@ -395,7 +486,7 @@ export async function bootAllCustomClients(mainClient) {
  * ЗАЩО СЪЩЕСТВУВА (одит 07.08.2026): white-label клиентът се вдигаше при старт
  * (`bootAllCustomClients`) и се сваляше само когато токенът се смени
  * (`WHITELABEL_UPDATE` от servers.js). Но tier може да падне по НАПЪЛНО ДРУГИ
- * пътища, които не пипат токена: махане на сървър от agency seat, отмяна/refund/
+ * пътища, които не пипат токена: смяна на план, изтичане на безплатен грант, отмяна/refund/
  * chargeback на агенцията, дунинг деактивация, изтичане на grace. По всички тях
  * `customBotToken` си остава в базата — сменя се само ЕФЕКТИВНИЯТ план. Резултат:
  * бранд ботът продължаваше да обслужва сървър, който вече не плаща за него, до
@@ -420,8 +511,13 @@ export async function reconcileCustomClients(mainClient) {
     // „нула права“ и не сваляме живи клиенти. По-добре временно надживял клиент,
     // отколкото да свалим всички бранд ботове заради мрежов трепет.
     console.error("[ClientManager] reconcile: backend недостъпен — пропускам:", err?.message);
+    retryIfWaiting(mainClient);
     return { booted: 0, shutDown: 0, skipped: true };
   }
+
+  listKnown = true;
+  for (const id of [...awaiting]) if (!eligible.has(id) && !customClients.has(id)) awaiting.delete(id);
+  for (const id of eligible) awaiting.add(id);
 
   let shutDown = 0;
   // 1) Свали работещи клиенти, които вече НЯМАТ право.
@@ -447,6 +543,7 @@ export async function reconcileCustomClients(mainClient) {
   if (shutDown || booted) {
     console.log(`[ClientManager] reconcile: вдигнати ${booted}, свалени ${shutDown}`);
   }
+  await settle(mainClient);
   return { booted, shutDown, skipped: false };
 }
 

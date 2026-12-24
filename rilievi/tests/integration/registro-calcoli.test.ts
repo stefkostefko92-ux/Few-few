@@ -31,10 +31,9 @@ const ARGANO: Record<string, string> = {
   compensazione: 'nessuna',
 };
 const LIMITATORE: Record<string, string> = {
+  anno: '1990',
   vn: '1,6',
   tipo: 'progressivo',
-  norma: 'en81-20-2020',
-  intervento: 'limitatore',
 };
 const IMPIANTO = {
   indirizzo: 'Via Dante 2, 20121 Milano (MI)',

@@ -1,0 +1,83 @@
+// Опашката на телефона — решенията без IndexedDB (docs/spec/rapportino-offline.md,
+// т. 3, 6, 7).
+
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import {
+  esitoRisposta,
+  attesaDopo,
+  ATTESA_MAX_MS,
+  ATTESA_MIN_MS,
+  daInviare,
+  type VoceCoda,
+} from "../coda-offline";
+
+const voce = (v: Partial<VoceCoda>): VoceCoda => ({
+  chiave: "k",
+  utenteId: "u1",
+  ordineId: "o1",
+  creataAt: "2026-12-01T10:00:00.000Z",
+  tentativi: 0,
+  prossimoTentativoAt: null,
+  stato: "attesa",
+  rapportino: { descrizione: "x" },
+  ...v,
+});
+
+describe("отговорът на сървъра", () => {
+  test("2xx — готово", () => {
+    assert.equal(esitoRisposta(200), "fatto");
+    assert.equal(esitoRisposta(201), "fatto");
+  });
+  test("без мрежа, 5xx, 408 и 429 — нов опит", () => {
+    for (const s of [0, 500, 502, 503, 408, 429])
+      assert.equal(esitoRisposta(s), "riprova", String(s));
+  });
+  test("401 — чака нов вход, не се губи", () => {
+    assert.equal(esitoRisposta(401), "accesso");
+  });
+  test("друг 4xx — спира и чака човек", () => {
+    for (const s of [400, 403, 404, 409, 422])
+      assert.equal(esitoRisposta(s), "rifiutato", String(s));
+  });
+  test("подпис с 409 („вече подписан“) е готово", () => {
+    assert.equal(esitoRisposta(409, "firma"), "fatto");
+    assert.equal(esitoRisposta(409, "rapportino"), "rifiutato");
+  });
+});
+
+describe("чакането между опитите", () => {
+  test("расте двойно от 5 s и спира на 5 минути", () => {
+    assert.equal(ATTESA_MIN_MS, 5_000);
+    assert.equal(attesaDopo(0), ATTESA_MIN_MS);
+    assert.equal(attesaDopo(1), 5_000);
+    assert.equal(attesaDopo(2), 10_000);
+    assert.equal(attesaDopo(3), 20_000);
+    assert.equal(attesaDopo(50), ATTESA_MAX_MS);
+    assert.equal(ATTESA_MAX_MS, 300_000);
+  });
+});
+
+describe("какво се праща сега", () => {
+  const ora = new Date("2026-12-01T10:05:00.000Z");
+  test("само на влезлия потребител, по реда на записа, без отказаните", () => {
+    const v = [
+      voce({ chiave: "b", creataAt: "2026-12-01T10:02:00.000Z" }),
+      voce({ chiave: "a", creataAt: "2026-12-01T10:01:00.000Z" }),
+      voce({ chiave: "c", utenteId: "altro" }),
+      voce({ chiave: "d", stato: "rifiutato" }),
+      voce({ chiave: "e", prossimoTentativoAt: "2026-12-01T10:06:00.000Z" }),
+      voce({ chiave: "f", prossimoTentativoAt: "2026-12-01T10:04:00.000Z" }),
+    ];
+    assert.deepEqual(
+      daInviare(v, "u1", ora).map((x) => x.chiave),
+      ["f", "a", "b"].sort((x, y) => {
+        const t = (k: string) => v.find((z) => z.chiave === k)!.creataAt;
+        return t(x).localeCompare(t(y));
+      }),
+    );
+  });
+  test("без влязъл потребител — нищо", () => {
+    assert.deepEqual(daInviare([voce({})], null, ora), []);
+  });
+});

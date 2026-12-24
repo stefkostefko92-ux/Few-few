@@ -43,6 +43,24 @@ export function getToken(): string | null {
   return token;
 }
 
+/**
+ * Изход на сървъра (POST /api/auth/logout вдига token_version → всички сесии
+ * спират). СОБСТВЕН fetch, не request(): токенът се подава изрично (вече е
+ * изчистен от модула), а грешките не вдигат авто-logout/бан екрана. Best-effort
+ * — изходът в браузъра става и без отговор; keepalive оцелява смяната на страницата.
+ */
+export function serverLogout(tok: string): void {
+  try {
+    void fetch(BASE + '/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tok}` },
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    /* no-op */
+  }
+}
+
 // Глобален бан хендлър — при 403 { error:'banned' } сървърът е спрял
 // достъпа (акаунт/IP/устройство). Регистрира се от store-а, за да
 // покаже пълноекранен ban screen вместо генерична грешка.
@@ -53,6 +71,10 @@ export function setBannedHandler(fn: ((reason: string, until: number) => void) |
 
 // Изтекла/невалидна сесия (401, докато ИМАМЕ токен) → авто-logout, вместо
 // UI да засяда на генерично „Request failed (401)".
+// САМО при грешка на сесията: 401 „Current password is incorrect“ от смяната на
+// парола (или изтриването на акаунта) е грешка във формата, не изтекла сесия —
+// без този списък грешно въведената текуща парола изхвърляше играча.
+const SESSION_ERRORS = new Set(['Session expired', 'Invalid token', 'Authentication required']);
 let unauthorizedHandler: (() => void) | null = null;
 export function setUnauthorizedHandler(fn: (() => void) | null): void {
   unauthorizedHandler = fn;
@@ -77,7 +99,7 @@ async function request<T = any>(method: string, path: string, body?: any): Promi
     }
     // Изтекла сесия — само ако сме имали токен (иначе това е обикновен
     // неуспешен login/register, който НЕ трябва да прави redirect).
-    if (res.status === 401 && token) {
+    if (res.status === 401 && token && SESSION_ERRORS.has(String(data?.error))) {
       unauthorizedHandler?.();
     }
     // Zod's `.flatten()` ships back `{ formErrors, fieldErrors }` and most

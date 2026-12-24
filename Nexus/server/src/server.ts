@@ -1,13 +1,12 @@
 import 'dotenv/config';
 import './bootEnv'; // must run before any guard reads NODE_ENV
 import path from 'path';
-import fs from 'fs';
-import { renderShell, type SeoLocale } from './lib/seoHead';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
+import { makeAuthLimiter } from './lib/authLimits';
 import { getSetting } from './game/settings';
 
 import authRoutes from './routes/auth';
@@ -57,6 +56,7 @@ import dsaRoutes from './routes/dsa';
 import seasonRoutes from './routes/season';
 import { getDb } from './db';
 import { geoBlock, getGeoInfo } from './middleware/geo';
+import { mountSpa } from './seo/pages';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
@@ -132,8 +132,8 @@ const apiLimiter = rateLimit({
 app.use('/api', apiLimiter);
 
 // Лимитът е админ настройка (login_rate_max_per_min) — чете се при всяка
-// заявка (кеширано), затова промяна в панела важи веднага.
-const authLimiter = rateLimit({ windowMs: 60_000, limit: () => getSetting<number>('login_rate_max_per_min') });
+// заявка (кеширано), затова промяна в панела важи веднага. Изходът не се брои (lib/authLimits).
+const authLimiter = makeAuthLimiter(() => getSetting<number>('login_rate_max_per_min'));
 app.use('/api/auth', authLimiter);
 
 // Tighter per-IP throttling on the abuse-prone auth endpoints. /register
@@ -226,39 +226,11 @@ app.use('/api/mythic-plus', mythicPlusRoutes);
 app.use('/api/dsa', dsaRoutes);
 app.use('/api/season', seasonRoutes);
 
-// Serve client build if present (production). `index: false`: the shell is
-// rendered below (renderShell) so "/?lang=it|bg" gets its own canonical/lang
-// head — express.static would otherwise send the static index.html for "/".
+// Клиентският билд (production): статичните файлове (вкл. robots.txt,
+// sitemap.xml, llms.txt), SPA маршрутите със сървърно рендирани SEO
+// метаданни и истински 404 за всичко непознато — виж seo/pages.ts.
 const clientDist = path.resolve(__dirname, '../../client/dist');
-app.use(express.static(clientDist, { index: false }));
-
-// SEO routes — explicit so the content-type is set correctly and the SPA
-// fallback below never swallows them.
-app.get('/robots.txt', (_req, res) => {
-  res.set('Content-Type', 'text/plain; charset=utf-8');
-  res.sendFile(path.join(clientDist, 'robots.txt'));
-});
-app.get('/sitemap.xml', (_req, res) => {
-  res.set('Content-Type', 'application/xml; charset=utf-8');
-  res.sendFile(path.join(clientDist, 'sitemap.xml'));
-});
-
-let shellHtml: string | null = null;
-let seoLocales: Record<string, SeoLocale> | null = null;
-app.get('*', (req, res, next) => {
-  if (req.path.startsWith('/api')) return next();
-  try {
-    shellHtml ??= fs.readFileSync(path.join(clientDist, 'index.html'), 'utf8');
-  } catch {
-    return next();
-  }
-  if (seoLocales === null) {
-    try { seoLocales = JSON.parse(fs.readFileSync(path.join(clientDist, 'seo-locales.json'), 'utf8')); }
-    catch { seoLocales = {}; }
-  }
-  res.set('Content-Type', 'text/html; charset=utf-8');
-  res.send(renderShell(shellHtml, req.path, req.query.lang, seoLocales ?? {}));
-});
+mountSpa(app, { clientDist });
 
 // Global JSON error handler — anything uncaught in a route lands here.
 // Without this Express returns an HTML stack trace, which is both ugly to

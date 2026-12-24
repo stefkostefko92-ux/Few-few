@@ -1,0 +1,43 @@
+name: deja
+
+on:
+  push:
+    paths:
+      - 'deja/**'
+      - '.github/workflows/deja.yml'
+  pull_request:
+    paths:
+      - 'deja/**'
+      - '.github/workflows/deja.yml'
+
+concurrency:
+  group: deja-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least-privilege: продуктовият гейт само чете кода.
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: deja
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: deja/package-lock.json
+      # --ignore-scripts: onnxruntime-node (транзитивно от transformers.js) тегли GPU бинарни в postinstall,
+      # а разширението ползва само WASM-а в браузъра; билдът не ги иска.
+      - run: npm ci --ignore-scripts
+      - run: npm run format:check
+      - run: npm run build
+      # Единичните тестове без браузър; пълният `npm test` (Chromium, DEJA_CHROME) — локално преди commit.
+      - run: node test/i18n.mjs && node test/bookmarks-unit.mjs && node test/answer-unit.mjs

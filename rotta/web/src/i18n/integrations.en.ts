@@ -1,0 +1,127 @@
+import type { integrationsIt } from './integrations.it';
+
+/** Integrations: API keys and webhooks (SPEC inv. 104–105) — English. */
+export const integrationsEn: Record<keyof typeof integrationsIt, string> = {
+  'nav.integrations': 'Integrations',
+  'int.title': 'Integrations',
+  'int.lead':
+    'Connect your ERP, WMS or the client’s portal: with a key they read trips and send orders, and a signed webhook tells them when a trip or a stop changes.',
+  'int.docs': 'OpenAPI documentation',
+  'int.off': 'API and webhooks are not active. The owner turns them on.',
+  'int.mod.title': 'API and webhooks',
+  'int.mod.intro':
+    'A key gives an external system the trips and stops (without the driver’s name, positions, trip prices and notes, but with plate and times, from which the driver can be traced), the list of customers, the orders (with price and notes) and the POD PDF of completed deliveries, which holds the recipient’s name and address, outcome, delivery time, cash-on-delivery amounts, notes, parcels, signature, photos and scans; with the key the system can also send orders. A key limited to one customer sees only what that customer sees in the portal. Webhooks send only identifiers, references, statuses, outcomes and times. You choose the connected systems: inform the drivers and, if the systems are outside the European Economic Area, the safeguards for the transfer are up to you. They are turned on by accepting the version of the data processing agreement that describes them.',
+  'int.mod.enabled': 'API and webhooks active (agreement version {v}).',
+  'int.mod.disableHint':
+    'If you turn them off, keys stop working at once and queued webhooks are cancelled; keys and addresses stay listed and can be revoked or deleted.',
+  'int.mod.enable': 'Turn on API and webhooks',
+  'int.mod.disable': 'Turn off API and webhooks',
+
+  'int.keys.title': 'API keys',
+  'int.keys.lead':
+    'One key per system: if a system is retired or a key ends up in the wrong hands, you revoke just that one.',
+  'int.keys.new': 'New key',
+  'int.keys.empty': 'No keys yet. Create one for the first system to connect.',
+  'int.keys.name': 'Name',
+  'int.keys.nameHint': 'The system that uses it, for example “Warehouse ERP”.',
+  'int.keys.scopes': 'What it can do',
+  'int.keys.expires': 'Expires on',
+  'int.keys.expiresHint': 'Optional, at most 2 years from now.',
+  'int.keys.create': 'Create key',
+  'int.keys.lastUsed': 'last used {d}',
+  'int.keys.neverUsed': 'never used',
+  'int.keys.expiresOn': 'expires {d}',
+  'int.keys.expired': 'Expired',
+  'int.keys.revoked': 'Revoked',
+  'int.keys.active': 'Active',
+  'int.keys.revoke': 'Revoke',
+  'int.keys.revokeTitle': 'Revoke the key?',
+  'int.keys.revokeText':
+    '“{name}” stops working at once: the system using it gets 401. This cannot be undone.',
+  'int.keys.tokenTitle': 'The new key',
+  'int.keys.tokenLead':
+    'Copy it now into the system that will use it: Rotta will not show it again. If you lose it, revoke it and create a new one.',
+  'int.scope.trips:read': 'Read trips and stops',
+  'int.scope.orders:write': 'Send orders and read their status',
+  'int.scope.pod:read': 'Download the POD of completed deliveries',
+
+  'int.hooks.title': 'Webhooks',
+  'int.hooks.lead':
+    'Rotta calls your address when a trip or a stop changes. Every call is signed (Rotta-Signature, HMAC-SHA256): the receiving system checks the signature before trusting the content.',
+  'int.hooks.new': 'New address',
+  'int.hooks.empty': 'No addresses.',
+  'int.hooks.url': 'Address (https)',
+  'int.hooks.urlHint':
+    'Reachable from the internet; internal networks and redirects are not allowed.',
+  'int.hooks.events': 'Events',
+  'int.hooks.create': 'Add address',
+  'int.hooks.editTitle': 'Edit address',
+  'int.hooks.urlReauth':
+    'Changing the address sends the data somewhere else: confirm with your password and app code.',
+  'int.hooks.active': 'Active',
+  'int.hooks.off.MANUAL': 'Paused',
+  'int.hooks.off.FAILURES': 'Paused after 5 failed deliveries in a row',
+  'int.hooks.failures': '{n} failed deliveries in a row',
+  'int.hooks.failures.one': '{n} failed delivery',
+  'int.hooks.pause': 'Pause',
+  'int.hooks.resume': 'Resume',
+  'int.hooks.test': 'Send test',
+  'int.hooks.tested': 'Test queued: you will find it under deliveries.',
+  'int.hooks.deliveries': 'Deliveries',
+  'int.hooks.rotate': 'New secret',
+  'int.hooks.rotateTitle': 'New signing secret',
+  'int.hooks.rotateLead':
+    'The current secret stops working at once: update the receiving system with the new one.',
+  'int.hooks.delete': 'Delete',
+  'int.hooks.deleteTitle': 'Delete the address?',
+  'int.hooks.deleteText':
+    '{host} will no longer receive events and its delivery history is deleted.',
+  'int.hooks.secretTitle': 'The signing secret',
+  'int.hooks.secretLead':
+    'Copy it now into the receiving system: it is needed to check the signature and Rotta will not show it again.',
+  'int.event.trip.created': 'Trip created',
+  'int.event.trip.status_changed': 'Trip status',
+  'int.event.stop.status_changed': 'Stop status',
+  'int.event.stop.delayed': 'Delay reported',
+  'int.event.ping': 'Test',
+
+  'int.del.title': 'Deliveries to {host}',
+  'int.del.lead': 'The last 50, kept for 30 days. Only the outcome is shown, never the content.',
+  'int.del.empty': 'No deliveries yet.',
+  'int.del.status.PENDING': 'Queued',
+  'int.del.status.DELIVERED': 'Delivered',
+  'int.del.status.FAILED': 'Failed',
+  'int.del.status.CANCELLED': 'Cancelled',
+  'int.del.attempts': '{n} attempts',
+  'int.del.attempts.one': '{n} attempt',
+  'int.del.next': 'next {d}',
+  'int.del.retry': 'Retry',
+  'int.del.err.TIMEOUT': 'no answer within 10 s',
+  'int.del.err.DNS': 'name not found',
+  'int.del.err.BLOCKED_ADDRESS': 'internal network address, blocked',
+  'int.del.err.TLS': 'invalid certificate',
+  'int.del.err.CONNECTION': 'connection failed',
+  'int.del.err.SECRET': 'signing secret unreadable: generate a new secret',
+  'int.del.err.HTTP': 'HTTP response {code}',
+
+  'int.err.KEY_LIMIT': 'You already have 20 active keys: revoke one before creating another.',
+  'int.err.KEY_EXPIRY': 'The expiry must be in the future and within 2 years.',
+  'int.err.REVOKED': 'The key was already revoked.',
+  'int.err.REAUTH_FAILED': 'Wrong password or app code.',
+  'int.err.MODULE_OFF': 'API and webhooks are not active.',
+  'int.err.WEBHOOK_LIMIT': 'You already have 5 addresses: delete one before adding another.',
+  'int.err.URL_HTTPS': 'The address must start with https://.',
+  'int.err.URL_CREDENTIALS': 'Remove the user name and password from the address.',
+  'int.err.URL_PRIVATE':
+    'The address must be reachable from the internet, not from an internal network.',
+  'int.err.URL_INVALID': 'Invalid address.',
+  'int.err.URL_TOO_LONG': 'Address too long: at most 500 characters.',
+  'int.err.WEBHOOK_INACTIVE': 'The address is paused: resume it first.',
+  'int.err.ALREADY_PENDING': 'This delivery is already queued.',
+
+  'int.customer': 'Customer',
+  'int.customer.all': 'All customers (a system of your company)',
+  'int.customer.hint':
+    'For a client’s system choose that customer: it sees only its trips and stops, as in the portal, without the plate. It cannot be changed later.',
+  'int.customer.only': 'Only {name}',
+};

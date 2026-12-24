@@ -1,9 +1,10 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { SITE, PRIMARY_NAV, QUICK_DAILY } from "@/lib/site";
 import { SearchBar } from "@/components/SearchBar";
 import { Section, SectionHeader, EmptyState, FilterChips } from "@/components/ui";
 import { JsonLd } from "@/components/JsonLd";
-import { faqPageLd } from "@/lib/seo";
+import { canonical, itemListLd } from "@/lib/seo";
 import { plainText } from "@/lib/markdown";
 import { SERVICE_CATEGORY_LABELS, SERVICE_CATEGORY_ORDER } from "@/lib/categories";
 import { BannerCard, BannerEmptySlot } from "@/components/BannerCard";
@@ -29,6 +30,10 @@ import {
   getUpcomingEvents,
 } from "@/lib/cache";
 import { getViberChannelUrl } from "@/lib/settings";
+import { getSeason } from "@/lib/season";
+import { festiveGreeting } from "@/lib/season-core";
+import { Snowfall } from "@/components/festive/Snowfall";
+import { FestiveGreeting, FestiveOrnaments } from "@/components/festive/FestiveHero";
 import { nextBuses, pickTodayOutages, todayCalendar } from "@/lib/today";
 import { BUS } from "@/lib/bus-schedule";
 import { newsDate } from "@/lib/ingest-news-rss";
@@ -37,6 +42,31 @@ import { formatPhoneBg, isDialablePhone, nationalDigits } from "@/lib/phone";
 import { ChevronRight, Inbox, MapPin, Phone, Plus } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
+
+// canonical е само тук, за да не го наследяват страниците без свой (клиентските форми сочеха
+// към началната — #315). Метаданните на страницата заменят alternates от layout-а, затова
+// и RSS връзката е тук.
+export const metadata: Metadata = {
+  title: { absolute: "Бобов дол: телефони, автобус, аптека, новини · За Бобов дол" },
+  description:
+    "Телефони и услуги, автобус до Дупница, аптеки, спиране на ток и вода, новини и обяснения стъпка по стъпка. Независим портал за Бобов дол и селата.",
+  keywords: [
+    "Бобов дол",
+    "За Бобов дол",
+    "Бобов дол телефони",
+    "Бобов дол новини",
+    "автобус Бобов дол Дупница",
+    "дежурна аптека Бобов дол",
+    "община Бобов дол",
+    "Carbon Stealth",
+  ],
+  alternates: {
+    canonical: canonical("/"),
+    types: {
+      "application/rss+xml": [{ url: "/novini/rss.xml", title: `Новини — ${SITE.name}` }],
+    },
+  },
+};
 
 // Иконните квадратчета са в ЕДИН тон (brand). Червено — само „Пазете се от
 // измами“ (опасност), сиво — некролозите (траур). Пълни имена на класовете,
@@ -150,6 +180,7 @@ export default async function HomePage() {
     emergency,
     viberUrl,
     serviceCounts,
+    season,
   ] = await Promise.all([
     getTopFaqs(),
     getUpcomingEvents(),
@@ -162,7 +193,9 @@ export default async function HomePage() {
     orEmpty("спешни телефони", getEmergencyServices()),
     getViberChannelUrl(),
     orEmpty("услуги по категории", getServiceCategoryCounts()),
+    getSeason(),
   ]);
+  const festive = season === "christmas";
 
   const serviceCountOf = new Map(serviceCounts.map((c) => [c.category, c.count]));
   // Номер с грешна дължина не стои в спешната лента (виж isDialablePhone).
@@ -182,13 +215,14 @@ export default async function HomePage() {
 
   return (
     <>
+      {/* Карти-връзки към ръководствата (въпрос + кратък откъс), а не страница с
+          въпроси и пълни отговори — затова ItemList, не FAQPage (структурираните
+          данни трябва да съвпадат с видимото съдържание). */}
       {topFaqs.length > 0 && (
         <JsonLd
-          data={faqPageLd(
-            topFaqs.map((f) => ({
-              question: f.question,
-              answerText: plainText(f.answer, 300),
-            })),
+          data={itemListLd(
+            topFaqs.map((f) => ({ name: f.question, path: `/kak-da/${f.slug}` })),
+            "Популярни въпроси „Как да…“",
           )}
         />
       )}
@@ -198,13 +232,15 @@ export default async function HomePage() {
 
       {/* Заглавна секция. На телефон е по-ниска (без чиповете и с едно
           изречение увод), за да се вижда спешната лента и „Днес“ без скрол. */}
-      <section className="relative overflow-hidden bg-brand-800 text-white">
+      {/* По празниците (season.ts): нощно небе със сняг и заснежени далечни
+          хълмове (.xmas-sky в globals.css), пожелание и 3D топки. */}
+      <section className={`relative overflow-hidden bg-brand-800 text-white${festive ? " xmas-sky" : ""}`}>
         {/* Декоративен релеф на долината (намек за „долината с форма на боб“).
             fill-* (а не text-* + currentColor): текстовите цветове се
             пренасочват в тъмен режим и долната вълна ставаше светлосиня ивица. */}
         <svg
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full sm:h-28 lg:h-32"
+          className="hero-valley pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full sm:h-28 lg:h-32"
           viewBox="0 0 1440 200"
           preserveAspectRatio="none"
         >
@@ -217,12 +253,14 @@ export default async function HomePage() {
             className="fill-brand-900"
           />
         </svg>
+        {festive && <Snowfall />}
 
         {/* От xl знакът-воден знак е СОБСТВЕНА клетка на мрежата (не absolute
             над текста) — до увода и търсачката, над реда с чиповете. Не може да
             застъпи нищо при никоя ширина и размер на шрифта. Под xl го няма. */}
         <div className="container-content relative pb-10 pt-8 sm:pb-20 sm:pt-14 lg:pb-16 lg:pt-12 xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-x-12">
           <div className="relative min-w-0">
+            {festive && <FestiveGreeting text={festiveGreeting(now)} />}
             {/* Независимостта — още над прегъвката: това НЕ е сайтът на общината. */}
             <p className="eyebrow text-gold-300">
               Независима гражданска инициатива&nbsp;· {SITE.geo.region}
@@ -256,16 +294,21 @@ export default async function HomePage() {
             </Link>
           </div>
           {/* Версията с прозрачен фон — иначе белият фон личи като кутия.
-              Височина в px: не расте с шрифта от „Настройки за четене“. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/za-bobov-dol-mark.png"
-            alt=""
-            aria-hidden
-            className="pointer-events-none hidden h-[320px] w-auto select-none opacity-[0.07] xl:block"
-            width={320}
-            height={320}
-          />
+              Височина в px: не расте с шрифта от „Настройки за четене“.
+              По празниците на мястото на знака висят 3D топките. */}
+          {festive ? (
+            <FestiveOrnaments />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src="/brand/za-bobov-dol-mark.png"
+              alt=""
+              aria-hidden
+              className="pointer-events-none hidden h-[320px] w-auto select-none opacity-[0.07] xl:block"
+              width={320}
+              height={320}
+            />
+          )}
           {/* Ежедневните неща, които ги няма в картите отдолу — само от sm.
               От xl редът е под знака, на цялата ширина (не се пренася). */}
           <nav aria-label="Всеки ден" className="relative mt-4 hidden sm:block xl:col-span-2">
@@ -374,6 +417,22 @@ export default async function HomePage() {
             );
           })}
         </ul>
+
+        {/* Новият раздел — веднъж, под най-търсеното (в списъка отдолу е наред с другите). */}
+        <Link
+          href="/ai"
+          className="group mt-6 flex flex-col gap-4 rounded-2xl bg-brand-800 p-5 text-white transition-colors hover:bg-brand-900 sm:flex-row sm:items-center sm:gap-8 sm:p-7"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-2xl font-bold leading-snug">
+              Изкуствен интелект на разбираем език
+            </span>
+            <span className="mt-1 block text-lg text-brand-50">
+              Нов раздел: как да познаете фалшиво видео или глас и как телефонът да ви обясни трудно писмо.
+            </span>
+          </span>
+          <span className="btn-gold group-hover:bg-gold-300">Вижте 12-те урока</span>
+        </Link>
 
         <h3 className="h-sub mb-4 mt-10">Всички раздели</h3>
         {/* Ширината на колоната е в rem, не брой колони: при шрифт 112,5%/125%

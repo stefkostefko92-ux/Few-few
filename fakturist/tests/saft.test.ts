@@ -19,6 +19,7 @@ import {
   foreignCurrency,
   notRegistered,
   reverseCharge,
+  serviceAbroad,
   zeroRated,
 } from './fixtures/einvoice-samples.js';
 
@@ -146,6 +147,17 @@ test('100217 само за получател в друга държава чл�
   assert.deepEqual(result.manual, [{ number: 'R-US-1', reason: 'category' }]);
 });
 
+test('услуга с място извън страната (G, чл. 69, ал. 2) — 100218; към България — за ръчно', () => {
+  const bulgarian: InvoiceInput = { ...serviceAbroad, number: 'G-BG', buyer: domestic.buyer };
+  const result = salesInvoices({
+    documents: [doc(serviceAbroad), doc(bulgarian)],
+    accounts,
+    codes: NRA_CODES,
+  });
+  assert.deepEqual([...new Set(values(renderXml(result.xml), 'TaxCode'))], ['100218']);
+  assert.deepEqual(result.manual, [{ number: 'G-BG', reason: 'category' }]);
+});
+
 test('валута с курс, който не се записва точно с 4 знака (JPY 160 → 0.0063, ~0,8 %) — за ръчно', () => {
   const at = (currency: string, rate: string, number: string): InvoiceInput => ({
     ...foreignCurrency,
@@ -194,6 +206,7 @@ test('TaxCode по категорията — точно по лист TAX-IMP �
   assert.equal(code('Z', '0', 'Международен превоз, чл. 30 ЗДДС'), '100214');
   assert.equal(code('Z', '0', 'Доставка по чл. 173, ал. 1 ЗДДС'), '100216');
   assert.equal(code('G', '0'), '100214');
+  assert.equal(code('G', '0', 'чл. 86, ал. 3 и чл. 69, ал. 2 ЗДДС'), '100218', 'услуга извън ЕС');
   assert.equal(code('K', '0'), '100215');
   assert.equal(code('E', '0'), '100219');
   assert.equal(code('AE', '0'), null, 'без член — за ръчно');
@@ -419,4 +432,42 @@ test('настройките: сметка от 3 до 5 цифри без во�
     SaftSettingsForm.safeParse({ receivable: '411', revenue: '703', related: 'ЕИК' }).success,
     false,
   );
+});
+
+test('одит №23: README превежда всяка причина „за ръчно“', () => {
+  for (const reason of ['category', 'type', 'cancelled', 'currency'] as const) {
+    const readme = saftReadme({
+      orgName: 'Пекарна Зора ЕООД',
+      period: '2026-11',
+      accounts,
+      bundle: {
+        files: [],
+        included: 0,
+        manual: [{ number: '0000000009', reason }],
+        customers: 0,
+        products: 0,
+      },
+    });
+    assert.match(readme, /0000000009 — [а-я]/, reason);
+  }
+});
+
+test('одит №6: документ, анулиран преди датата си на издаване, не влиза в салдото', () => {
+  const documents = [
+    {
+      id: 'future',
+      customerId: 'C',
+      typeCode: '380',
+      precedingTypeCode: null,
+      currency: 'EUR',
+      eurExchangeRate: undefined,
+      issueDate: '2027-01-05',
+      cancelledOn: '2026-12-22',
+      payableCents: 12000n,
+    },
+  ];
+  const december = customerBalances(documents, [], '2026-12-01', '2026-12-31').get('C');
+  assert.equal(december?.closingCents ?? 0n, 0n);
+  const january = customerBalances(documents, [], '2027-01-01', '2027-01-31').get('C');
+  assert.deepEqual(january, { openingCents: 0n, closingCents: 0n });
 });

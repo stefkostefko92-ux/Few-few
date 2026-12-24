@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tối) hoặc sáng"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Đồng bộ cài đặt, danh sách cho phép và bộ lọc trên mọi Chrome mà bạn đã đăng nhập"
+    "message": "Đồng bộ cài đặt, danh sách cho phép và bộ lọc trên mọi $1 mà bạn đã đăng nhập"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Xóa quảng cáo video trên YouTube. Hãy tắt nếu video không phát được."
@@ -532,7 +532,7 @@
     "message": "Tải về từ $1 khi bạn bật"
   },
   "opt_lists_error": {
-    "message": "Chrome đã từ chối tổ hợp danh sách này ($1). Hãy tắt bớt một số danh sách."
+    "message": "$2 đã từ chối tổ hợp danh sách này ($1). Hãy tắt bớt một số danh sách."
   },
   "opt_badge_recommended": {
     "message": "đề xuất cho ngôn ngữ của bạn"
@@ -885,7 +885,7 @@
     "message": "Nên dùng: bảo vệ đầy đủ ngay trên trang."
   },
   "modeStrictDesc": {
-    "message": "Cả bên trong khung nhúng: ẩn được nhiều nhất, dùng nhiều bộ nhớ nhất."
+    "message": "Cả bên trong khung nhúng, và script quảng cáo, phân tích của Google bị chặn hẳn thay vì được thay thế: chặn nhiều nhất, có thể làm hỏng một số trang web."
   },
   "opt_who": {
     "message": "Những bên chúng tôi đã chặn"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Hiển thị cạnh mỗi kết quả trên Google, Bing và DuckDuckGo số trình theo dõi mà trang web đó tải trên một trang trung bình (dữ liệu WhoTracks.me). Hoạt động trên thiết bị này; không gửi đi bất cứ thứ gì."
+  },
+  "ytBypassTitle": {
+    "message": "Cho phép quảng cáo trên YouTube đến $1"
+  },
+  "ytBypassText": {
+    "message": "Một video không phát được khi bật chặn, nên quảng cáo sẽ phát trên YouTube trong một thời gian. Tính năng chặn sẽ tự bật lại."
+  },
+  "ytBypassClipTitle": {
+    "message": "Cho phép quảng cáo trong video này đến $1"
+  },
+  "ytBypassClipText": {
+    "message": "Video này không phát được khi bật chặn. Tính năng chặn vẫn bật cho mọi video khác."
+  },
+  "ytBypassRetry": {
+    "message": "Thử lại ngay"
+  },
+  "opt_ytlog": {
+    "message": "Sự kiện YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Những gì đã xảy ra với việc phát YouTube gần đây (50 sự kiện gần nhất), chỉ lưu trên thiết bị này: không có địa chỉ, không có tên video. Nếu video không tải được nữa, hãy sao chép chúng vào tin nhắn gửi cho chúng tôi."
+  },
+  "opt_ytlog_copy": {
+    "message": "Sao chép"
+  },
+  "opt_ytlog_empty": {
+    "message": "Chưa có gì."
   }
 }

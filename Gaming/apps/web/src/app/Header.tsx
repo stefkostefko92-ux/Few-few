@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { levelFromXp } from "@aso/shared";
-import { Badge, cn, MaskIcon, type IconName } from "../ui";
+import { AvatarFrame, Badge, cn, MaskIcon, type IconName } from "../ui";
+import { useOwnFrame } from "../features/shop/useEquippedCosmetic";
 import { useAuthStore, useStoreModal } from "../lib/store";
 import { api } from "../lib/api";
 import { afterLogout } from "../lib/session";
@@ -52,6 +53,7 @@ function initials(name: string): string {
 
 export function Header() {
   const { t, i18n } = useTranslation();
+  const ownFrame = useOwnFrame();
   const user = useAuthStore((s) => s.user);
   const openStore = useStoreModal((s) => s.openStore);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -231,12 +233,17 @@ export function Header() {
                 )}
                 data-testid="profile-button"
               >
-                <span
-                  aria-hidden
-                  className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-brass-300 via-brass-400 to-charcoal-900 text-xs font-bold tracking-wide text-charcoal-900 ring-2 ring-brass-300/30"
-                >
-                  {initials(user.displayName)}
-                </span>
+                <AvatarFrame frame={ownFrame}>
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "grid size-8 place-items-center rounded-full bg-gradient-to-br from-brass-300 via-brass-400 to-charcoal-900 text-xs font-bold tracking-wide text-charcoal-900",
+                      !ownFrame && "ring-2 ring-brass-300/30",
+                    )}
+                  >
+                    {initials(user.displayName)}
+                  </span>
+                </AvatarFrame>
                 <span className="hidden max-w-[9rem] truncate text-sm text-ink-100 xl:inline">
                   {user.displayName}
                 </span>
@@ -273,6 +280,7 @@ export function Header() {
                   </div>
                   <div className="p-1.5">
                     <MenuLink to="/account" icon="profile" label={t("nav.profile")} />
+                    <MenuLink to="/shop#cosmetics" icon="shop" label={t("nav.cosmetics")} />
                     <MenuLink
                       to="/account#responsible"
                       icon="shield"

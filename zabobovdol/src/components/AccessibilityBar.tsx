@@ -23,6 +23,10 @@ function applyBigTouch(on: boolean) {
 function applyDark(on: boolean) {
   document.documentElement.classList.toggle("dark", on);
 }
+// „Без движение“ (WCAG 2.2.2): спира празничния сняг и блещукането на светлините.
+function applyStill(on: boolean) {
+  document.documentElement.classList.toggle("still", on);
+}
 
 export function AccessibilityBar() {
   const pathname = usePathname();
@@ -31,6 +35,9 @@ export function AccessibilityBar() {
   const [bigTouch, setBigTouch] = useState(false);
   const [dark, setDark] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [still, setStill] = useState(false);
+  // Има ли празнична украса (html[data-season]) — само тогава има какво да спре „Без движение“.
+  const [festive, setFestive] = useState(false);
 
   // Зареждане на запазените предпочитания.
   useEffect(() => {
@@ -39,10 +46,14 @@ export function AccessibilityBar() {
       const c = localStorage.getItem("a11y-contrast") === "1";
       const t = localStorage.getItem("a11y-bigtouch") === "1";
       const d = localStorage.getItem("a11y-dark") === "1";
+      const s = localStorage.getItem("a11y-still") === "1";
       setFont(f);
       setContrast(c);
       setBigTouch(t);
       setDark(d);
+      setStill(s);
+      setFestive(!!document.documentElement.dataset.season);
+      applyStill(s);
       // Дали лентата е свита, се решава ПРЕДИ първото рисуване от вградения
       // скрипт в layout.tsx (клас `a11y-min` на <html>) — иначе на телефон тя
       // се рисуваше разгърната и после се свиваше, а страницата подскачаше.
@@ -131,6 +142,19 @@ export function AccessibilityBar() {
       applyBigTouch(next);
       try {
         localStorage.setItem("a11y-bigtouch", next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleStill = useCallback(() => {
+    setStill((prev) => {
+      const next = !prev;
+      applyStill(next);
+      try {
+        localStorage.setItem("a11y-still", next ? "1" : "0");
       } catch {
         /* ignore */
       }
@@ -256,14 +280,32 @@ export function AccessibilityBar() {
             По-лесно докосване
           </button>
 
+          {festive && (
+            <button
+              type="button"
+              onClick={toggleStill}
+              aria-pressed={still}
+              className={toggleCls(still)}
+              title="Спира падащия сняг и мигащите светлини"
+            >
+              {/* Знак от шрифта (не SVG): U+2744 + текстово изобразяване. */}
+              <span aria-hidden className="text-lg leading-none">
+                {"❄︎"}
+              </span>
+              Без движение
+            </button>
+          )}
+
           <Link
             href="/dostapnost"
             className="a11y-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-base font-semibold leading-tight text-brand-700 underline decoration-slate-300 underline-offset-4 hover:decoration-brand-700 sm:ml-auto"
             title="Помощ за достъпността и връзка без обаждане"
           >
             <Info className="h-5 w-5 shrink-0" aria-hidden />
+            {/* По празниците има и „Без движение“ — редът се събира само ако тук
+                остане „Помощ“ (пълното име — за екранния четец). */}
             <span>
-              Помощ<span className="max-[639px]:sr-only"> за достъпността</span>
+              Помощ<span className={festive ? "sr-only" : "max-[639px]:sr-only"}> за достъпността</span>
             </span>
           </Link>
         </div>

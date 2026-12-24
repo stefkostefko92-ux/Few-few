@@ -7,7 +7,6 @@ import api from "../utils/api.js";
 import { checkCooldown } from "../utils/cooldowns.js";
 import { friendlyError } from "../utils/friendlyError.js";
 import { loadPanel } from "../utils/panelCache.js";
-import { runFormSession } from "../utils/formSession.js";
 import { t, resolveLang, resolveLangSync } from "../i18n/index.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 
@@ -16,6 +15,7 @@ const COOLDOWN_SECONDS = 10;
 export default {
   data: new SlashCommandBuilder()
     .setName("new")
+    .setDMPermission(false)
     .setDescription("Open a new support ticket")
     .setDescriptionLocalizations(CMD_DESC_L10N.new)
     .addStringOption((opt) =>
@@ -94,17 +94,10 @@ export default {
     const ic = await import("../events/interactionCreate.js");
 
     // Задължителен формуляр (всеки бутон на панела е с формуляр): /new не може да
-    // покаже модал след defer → DM сесията като при бутона; при няколко различни
-    // формуляра не познаваме кой е нужен — насочваме към бутона на панела.
-    const buttons = panel.buttons || [];
-    if (buttons.length && buttons.every((b) => b.formId && b.form)) {
-      const forms = [...new Map(buttons.map((b) => [b.form.id, b.form])).values()];
-      if (forms.length !== 1) return interaction.editReply(t("tkt.useButtonForForm", lang));
-      const gate = ic.checkVerificationGate(interaction, panel);
-      if (!gate.allowed) return interaction.editReply({ content: gate.message });
-      await interaction.editReply(t("form.dmCheck", lang));
-      return runFormSession(interaction, forms[0], panel);
-    }
+    // покаже модал след defer → DM сесията като при бутона, с вратата на ФОРМАТА
+    // (v60/3.12); при няколко различни формуляра — към бутона на панела. Същото
+    // правило като контекстното меню „Create ticket from message“.
+    if (await ic.routeFormOnlyPanel(interaction, panel)) return;
 
     // Т8: ЕДИНЕН път — същият като бутон: Close/Claim/Transcript, приветствие,
     // наблюдатели, режим нишка, верификационна врата, лимит преди канал, лог.

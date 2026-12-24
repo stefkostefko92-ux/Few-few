@@ -7,8 +7,17 @@
 # all (reached over the internal compose network). Ports are env-overridable;
 # marketing defaults to 8090 (8080 is often taken on shared boxes).
 
+# Логовете на контейнерите — с ограничен размер (иначе json-file расте без
+# край). IP адреси в тях няма (api ги маха — logger.ts LOG_REDACT_PATHS).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   postgres:
+    logging: *default-logging
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -24,6 +33,7 @@ services:
       retries: 5
 
   redis:
+    logging: *default-logging
     image: redis:7-alpine
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
@@ -36,6 +46,7 @@ services:
       retries: 5
 
   api:
+    logging: *default-logging
     build:
       context: ..
       dockerfile: infra/Dockerfile.api
@@ -93,6 +104,7 @@ services:
       - "127.0.0.1:${API_HOST_PORT:-4500}:4500"
 
   realtime:
+    logging: *default-logging
     build:
       context: ..
       dockerfile: infra/Dockerfile.realtime
@@ -116,6 +128,7 @@ services:
       - "127.0.0.1:${RT_HOST_PORT:-4501}:4501"
 
   worker:
+    logging: *default-logging
     build:
       context: ..
       dockerfile: infra/Dockerfile.worker
@@ -133,6 +146,7 @@ services:
 
   # Play app (Vite SPA) — static, served under /app/ by its own nginx.
   web:
+    logging: *default-logging
     build:
       context: ..
       dockerfile: infra/Dockerfile.web
@@ -142,6 +156,7 @@ services:
 
   # Public marketing/SEO layer (Next.js static export).
   marketing:
+    logging: *default-logging
     build:
       context: ..
       dockerfile: infra/Dockerfile.marketing

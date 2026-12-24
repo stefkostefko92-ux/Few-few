@@ -1,59 +1,76 @@
 <%
-  // Листът за интервенция като на хартия (A4, бял и в тъмната тема): логото, номерът, главата, двете
-  // колони с точките — ☒ при отметнатите, — „Altro“, часовете, подписите (SVG от щрихите). Същото като в
-  // PDF-а (src/interventi/pdf.ts). На страницата за подписа (`senzaFirme`) подписите са под листа.
+  // „Rapporto di intervento“ на страницата (бял и в тъмната тема), същите блокове като PDF-а
+  // (src/interventi/pdf.ts): логото и заглавието, „Impianto“ и „Chiamata“, таблицата с работата, изходът и
+  // бележката, подписите (SVG от щрихите). На страницата за подписа (`senzaFirme`) подписите са под рапорта.
   const r = intervento;
   const az = r.azienda;
-  const segno = (on) => '<span class="foglio__box' + (on ? ' foglio__box--on' : '') + '" aria-hidden="true"></span>';
-  const stato = (on) => '<span class="visually-hidden">' + (on ? t('interventi.segnato') : t('interventi.nonSegnato')) + '</span>';
-  const colonne = [gruppi.slice(0, 3), gruppi.slice(3)];
-  const testo = (voce, value) => voce.testo.replace('{q}', value && value.q ? '\u0001' : '……');
+  const scelta = (gruppo, value) => value ? t('interventi.' + gruppo + '.' + value) : '—';
   const ore = (value) => value ? fmt.num(value) : '—';
-%><article class="foglio" aria-labelledby="foglio-title">
-  <header class="foglio__head">
-    <% if (az.logoType) { %><img class="foglio__logo" src="/aziende/<%= az.id %>/logo?v=<%= az.logoUpdatedAt ? az.logoUpdatedAt.getTime() : 0 %>" alt="<%= t('aziende.logoAlt', { name: az.name }) %>"<% if (az.logoWidth && az.logoHeight) { %> width="<%= az.logoWidth %>" height="<%= az.logoHeight %>"<% } %>><% } else { %><span class="foglio__azienda"><%= az.name %></span><% } %>
-    <div class="foglio__title">
-      <p><%= t('interventi.servizio') %></p>
-      <h2 id="foglio-title"><%= t('interventi.titolo') %> <span>n. <%= numero %></span></h2>
+  const orari = [r.oraArrivo, r.oraFine].filter(Boolean).join(' – ');
+%><article class="rapporto" aria-labelledby="rapporto-title">
+  <header class="rapporto__head">
+    <% if (az.logoType) { %><img class="rapporto__logo" src="/aziende/<%= az.id %>/logo?v=<%= az.logoUpdatedAt ? az.logoUpdatedAt.getTime() : 0 %>" alt="<%= t('aziende.logoAlt', { name: az.name }) %>"<% if (az.logoWidth && az.logoHeight) { %> width="<%= az.logoWidth %>" height="<%= az.logoHeight %>"<% } %>><% } else { %><span class="rapporto__azienda"><%= az.name %></span><% } %>
+    <div class="rapporto__titolo">
+      <h2 id="rapporto-title"><%= t('interventi.titolo') %></h2>
+      <p class="rapporto__numero">n. <%= numero %></p>
+      <p class="rapporto__quando"><%= fmt.day(r.data) %><% if (orari) { %> · <%= orari %><% } %></p>
     </div>
   </header>
-  <div class="foglio__testa">
-    <div>
-      <p><span class="foglio__k"><%= t('interventi.campo.data') %></span> <strong><%= fmt.day(r.data) %></strong>
-        <span class="foglio__turni"><% for (const turno of ['MATTINA', 'POMERIGGIO']) { %><span><%- segno(r.turno === turno) %><%- stato(r.turno === turno) %><%= t('interventi.turno.' + turno) %></span><% } %></span></p>
-      <p><span class="foglio__k"><%= t('interventi.campo.indirizzo') %></span> <strong><%= r.indirizzo || '—' %></strong></p>
-      <p><span class="foglio__k"><%= t('interventi.campo.citta') %></span> <strong><%= r.citta || '—' %></strong></p>
-    </div>
-    <div>
-      <p class="foglio__k"><%= t('interventi.campo.tecnici') %></p>
-      <p class="foglio__tecnici"><strong><%= r.tecnici || '—' %></strong></p>
-    </div>
+  <div class="rapporto__blocchi">
+    <section aria-labelledby="rapporto-impianto">
+      <h3 id="rapporto-impianto"><%= t('interventi.sezione.impianto') %></h3>
+      <dl>
+        <div><dt><%= t('interventi.campo.indirizzo') %></dt><dd><%= r.indirizzo || '—' %></dd></div>
+        <div><dt><%= t('interventi.campo.citta') %></dt><dd><%= r.citta || '—' %></dd></div>
+        <div><dt><%= t('interventi.campo.matricola') %></dt><dd><%= r.matricola || '—' %></dd></div>
+        <div><dt><%= t('interventi.campo.numeroImpianto') %></dt><dd><%= r.numeroImpianto || '—' %></dd></div>
+        <div><dt><%= t('interventi.campo.tecnici') %></dt><dd><%= r.tecnici || '—' %></dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="rapporto-chiamata">
+      <h3 id="rapporto-chiamata"><%= t('interventi.sezione.chiamata') %></h3>
+      <dl>
+        <div><dt><%= t('interventi.campo.motivo') %></dt><dd><%= scelta('motivo', r.motivo) %></dd></div>
+        <div><dt><%= t('interventi.campo.trovato') %></dt><dd><%= scelta('trovato', r.trovato) %></dd></div>
+        <div><dt><%= t('interventi.campo.segnalazione') %></dt><dd class="rapporto__testo"><%= r.segnalazione || '—' %></dd></div>
+      </dl>
+    </section>
   </div>
-  <p class="foglio__matricola"><%= t('interventi.campo.matricolaPdf') %> <strong><%= r.matricola || '—' %></strong> · <%= t('interventi.eseguite') %></p>
-  <div class="foglio__voci">
-    <% for (const colonna of colonne) { %><div>
-      <% for (const gruppo of colonna) { %><h3><%= gruppo.titolo %></h3>
-      <ul>
-        <% for (const voce of gruppo.voci) {
-             const key = codice(voce.n);
-             const value = voci[key];
-             const [prima, dopo] = testo(voce, value).split('\u0001'); %><li<% if (value && value.x) { %> class="is-on"<% } %>><%- segno(value && value.x) %><%- stato(value && value.x) %><b><%= key %></b> <span><%= prima %><% if (dopo !== undefined) { %><u><%= value.q %></u><%= dopo %><% } %><% for (const s of voce.scelte || []) { %> <span class="foglio__scelta"><%= s %> <%- segno(value && value.c && value.c.includes(s)) %><%- stato(value && value.c && value.c.includes(s)) %></span><% } %></span></li>
-        <% } %>
-      </ul>
-      <% } %>
-    </div><% } %>
-  </div>
-  <div class="foglio__altro">
-    <p><%- segno(Boolean(r.altro)) %><%- stato(Boolean(r.altro)) %><strong><%= t('interventi.campo.altro') %></strong></p>
-    <p class="foglio__altro-testo"><%= r.altro || '' %></p>
-  </div>
-  <p class="foglio__prove"><%- segno(r.prove) %><%- stato(r.prove) %><%= t('interventi.campo.prove') %> — <%= t('interventi.oreRiga', { tecnico: ore(r.oreTecnico), totale: ore(r.oreTotali) }) %></p>
-  <% if (typeof senzaFirme === 'undefined' || !senzaFirme) { %><div class="foglio__firme">
+  <section class="rapporto__lavori" aria-labelledby="rapporto-lavori">
+    <h3 id="rapporto-lavori"><%= t('interventi.sezione.lavori') %></h3>
+    <% if (lavori.length === 0) { %><p class="muted"><%= t('interventi.nessunLavoro') %></p>
+    <% } else { %><table class="rapporto__tabella">
+      <thead><tr>
+        <th scope="col"><%= t('interventi.colonnaLavori.parte') %></th>
+        <th scope="col"><%= t('interventi.colonnaLavori.azione') %></th>
+        <th scope="col"><%= t('interventi.colonnaLavori.descrizione') %></th>
+        <th scope="col"><%= t('interventi.colonnaLavori.quantita') %></th>
+      </tr></thead>
+      <tbody>
+        <% for (const l of lavori) { %><tr>
+          <td><strong><%= t('interventi.parte.' + l.parte) %></strong></td>
+          <td><%= t('interventi.azione.' + l.azione) %></td>
+          <td><%= l.descrizione || '—' %></td>
+          <td><%= l.quantita || '—' %></td>
+        </tr><% } %>
+      </tbody>
+    </table><% } %>
+  </section>
+  <section class="rapporto__esito" aria-labelledby="rapporto-esito">
+    <h3 id="rapporto-esito"><%= t('interventi.sezione.esito') %></h3>
+    <dl>
+      <div><dt><%= t('interventi.campo.esito') %></dt><dd><strong><%= scelta('esito', r.esito) %></strong></dd></div>
+      <div><dt><%= t('interventi.campo.prove') %></dt><dd><%= r.prove ? t('interventi.si') : t('interventi.no') %></dd></div>
+      <div><dt><%= t('interventi.campo.ore') %></dt><dd><%= t('interventi.oreRiga', { tecnico: ore(r.oreTecnico), totale: ore(r.oreTotali) }) %></dd></div>
+      <% if (r.note) { %><div class="rapporto__nota"><dt><%= t('interventi.campo.note') %></dt><dd class="rapporto__testo"><%= r.note %></dd></div><% } %>
+    </dl>
+  </section>
+  <% if (typeof senzaFirme === 'undefined' || !senzaFirme) { %><div class="rapporto__firme">
     <% for (const [chi, path, nome] of [['tecnico', firme.tecnico, r.firmaTecnicoNome], ['cliente', firme.cliente, r.firmaClienteNome]]) { %><figure>
       <figcaption><%= t('interventi.firma.' + chi) %>: <strong><%= nome || '—' %></strong></figcaption>
-      <% if (path) { %><svg class="foglio__firma" viewBox="0 0 600 200" role="img" aria-label="<%= t('interventi.firma.' + chi) %>"><path d="<%= path %>" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><% } else { %><p class="foglio__firma foglio__firma--vuota"><%= t('interventi.firma.vuota') %></p><% } %>
+      <% if (path) { %><svg class="rapporto__firma" viewBox="0 0 600 200" role="img" aria-label="<%= t('interventi.firma.' + chi) %>"><path d="<%= path %>" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><% } else { %><p class="rapporto__firma rapporto__firma--vuota"><%= t('interventi.firma.vuota') %></p><% } %>
     </figure><% } %>
   </div><% } %>
-  <% if (r.confermatoAt) { %><p class="foglio__confermato"><%= t('interventi.confermato', { at: fmt.dateTime(r.confermatoAt), name: r.confermatoBy ? r.confermatoBy.name : '—' }) %></p><% } %>
-  <% if (typeof impronta !== 'undefined' && impronta && r.confermatoAt) { %><p class="foglio__impronta"><%= t('interventi.sigillo.impronta') %>: <span class="impronta"><%= impronta %></span></p><% } %>
+  <% if (r.confermatoAt) { %><p class="rapporto__confermato"><%= t('interventi.confermato', { at: fmt.dateTime(r.confermatoAt), name: r.confermatoBy ? r.confermatoBy.name : '—' }) %></p><% } %>
+  <% if (typeof impronta !== 'undefined' && impronta && r.confermatoAt) { %><p class="rapporto__impronta"><%= t('interventi.sigillo.impronta') %>: <span class="impronta"><%= impronta %></span></p><% } %>
 </article>

@@ -7,7 +7,7 @@ process.env.PUBLIC_BASE_URL ??= 'https://rilievi.carbonstealth.eu';
 process.env.DATABASE_URL ??= 'postgresql://x:y@db:5432/rilievi';
 process.env.JWT_SECRET ??= 'a'.repeat(64);
 process.env.INTERVENTI_SEAL_KEY ??= 'b'.repeat(64);
-const { chiaveDa, nuovaChiave } = await import('../src/api/chiavi.js');
+const { AMBITI, ambitiDa, chiaveDa, nuovaChiave } = await import('../src/api/chiavi.js');
 const { hmacChiaveApi } = await import('../src/auth/chiavi.js');
 
 describe('API keys', () => {
@@ -36,5 +36,21 @@ describe('API keys', () => {
       'Bearer rk_ABC_def',
     ])
       assert.equal(chiaveDa(bad), null, String(bad));
+  });
+});
+
+describe('the rights of a key (ERP Ascensori, stage 2)', () => {
+  it('are the cards and the offers, in a fixed order, at least one', () => {
+    assert.deepEqual(AMBITI, ['schede', 'preventivi']);
+    // The old form (no choice on the page) — the cards, as every key before.
+    assert.deepEqual(ambitiDa(undefined, false), ['schede']);
+    assert.deepEqual(ambitiDa('preventivi', true), ['preventivi']);
+    assert.deepEqual(ambitiDa(['preventivi', 'schede', 'preventivi'], true), [
+      'schede',
+      'preventivi',
+    ]);
+    // The new form with nothing ticked, an unknown right or a forged shape — no key.
+    for (const bad of [undefined, [], ['schede', 'fatture'], [['schede']], 42])
+      assert.equal(ambitiDa(bad, true), null, JSON.stringify(bad));
   });
 });

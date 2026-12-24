@@ -11,7 +11,7 @@ import { SECTION } from "@/lib/section-names";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "Зов за помощ — взаимопомощ и благотворителност за възрастните в Бобов дол",
+  title: "Зов за помощ: взаимопомощ за възрастни в Бобов дол",
   description:
     "Място, където жителите на Бобов дол могат да потърсят помощ за възрастен човек или да предложат своята помощ и дарение. Заедно за по-добра грижа.",
   path: "/zov-za-pomosht",

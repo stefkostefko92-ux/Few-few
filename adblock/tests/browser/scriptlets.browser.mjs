@@ -226,7 +226,7 @@ try {
       let threw = false; try { void window.ads_block; } catch (e) { threw = e instanceof ReferenceError; }
       let evaled = 0; try { eval("evaled = 1; /* tigervip2 */"); } catch (e) {}
       let other = 0; try { eval("other = 1;"); } catch (e) {}
-      document.title = JSON.stringify({ threw, leftover: "__tbabScriptletEntities" in document, evaled, other });
+      document.title = JSON.stringify({ threw, leftover: "__tbabScriptletEntities" in document || "__tbabScriptletChunk" in document, evaled, other });
     </script>`);
   });
   await new Promise((res) => entSrv.listen(0, "127.0.0.1", res));
@@ -257,7 +257,15 @@ try {
     const www = await look("www.cambe.pr.gov.br");
     ok(`extension: the uBO rule for www.cambe.pr.gov.br runs there — that eval is refused, any other runs (${JSON.stringify(www)})`,
       www.evaled === 0 && www.other === 1);
-    void sw;
+    // 6.5: the uBO data is registered by top-level domain (.br and .org here); the engine takes it and removes it — hit or miss
+    ok("extension: the uBO data is consumed on a matching and an unrelated page alike (nothing left)", www.leftover === false && miss.leftover === false);
+    const regs = await sw.evaluate(() => chrome.scripting.getRegisteredContentScripts());
+    const ubo = regs.filter((r) => /^sa-ubo-d?\d+$/.test(r.id));
+    const idx = JSON.parse(readFileSync(join(ROOT, "scriptlets", "ubo_index.json"), "utf8"));
+    ok(`extension: one uBO registration per data file, on its top-level domains, every frame (${ubo.length} registrations, ${ubo.reduce((n, r) => n + r.matches.length, 0)} patterns)`,
+      ubo.length === idx.length && ubo.every((r) => /^sa-ubo-d\d+$/.test(r.id) && r.allFrames === true && r.world === "MAIN" && r.runAt === "document_start" &&
+        r.js[1] === "scriptlets/ubo_engine.js" && r.matches.every((m) => /^\*:\/\/\*\.[a-z][a-z0-9-]*\/\*$/.test(m))) &&
+      ubo.find((r) => r.matches.includes("*://*.br/*")) && ubo.find((r) => r.matches.includes("*://*.org/*")));
   } finally {
     await ectx.close();
     entSrv.close();

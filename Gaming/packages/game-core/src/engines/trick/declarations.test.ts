@@ -59,15 +59,79 @@ describe("belote declarations — team resolution", () => {
     expect(r.scored.some((d) => d.kind === "belote")).toBe(false);
   });
 
-  it("a carré outranks an equal-value sequence", () => {
+  it("sequences and carrés are compared separately: a tierce is NOT eliminated by an opposing carré of jacks", () => {
+    // belot.bg: „Еднакви карти (каре) не елиминират поредни (терца, кварта, квинта).“
     const hands = [
-      ["AS", "AH", "AD", "AC", "7H", "8C", "9C", "TC"], // seat 0 (team A): carré of aces (100)
-      ["7D", "8D", "9D", "TD", "JH", "QH", "KH", "2S".replace("2", "7")], // seat 1 (team B): fifty (50)
-      ["JS", "QS", "KS", "8H", "9H", "TH", "JC", "QC"], // seat 2
-      ["7C", "KC", "AH".replace("H", "S"), "QD", "KD", "9S", "8S", "TS"], // seat 3
+      ["7H", "8H", "9H", "AS", "AC"], // seat 0 (A): tierce
+      ["JS", "JH", "JD", "JC", "7D"], // seat 1 (B): carré of jacks
+      ["QS", "KD", "7C", "8S", "TC"], // seat 2 (A)
+      ["AD", "KC", "QH", "8D", "9C"], // seat 3 (B)
+    ];
+    const r = resolveDeclarations(hands, "S");
+    expect(r.teamPoints).toEqual([20, 200]);
+    expect(r.scored.map((d) => d.kind).sort()).toEqual(["carre", "tierce"]);
+  });
+
+  it("a fifty is not eliminated by an opposing carré of aces (both score)", () => {
+    const hands = [
+      ["7D", "8D", "9D", "TD", "JH"], // seat 0 (A): fifty
+      ["AS", "AH", "AD", "AC", "7C"], // seat 1 (B): carré of aces (100)
+      ["QS", "KH", "7S", "8C", "9H"], // seat 2
+      ["JS", "KC", "QC", "8H", "TC"], // seat 3
     ];
     const r = resolveDeclarations(hands, "D");
-    expect(r.teamPoints[0]).toBeGreaterThanOrEqual(100); // carré team wins
+    expect(r.teamPoints).toEqual([50, 100]);
+  });
+
+  it("a carré does not save the team's weaker sequence: the best sequence still decides sequences", () => {
+    const hands = [
+      ["AS", "AH", "AD", "AC", "7C"], // seat 0 (A): carré of aces (100)
+      ["7D", "8D", "9D", "TD", "JH"], // seat 1 (B): fifty
+      ["JS", "QS", "KS", "8H", "9H"], // seat 2 (A): tierce J-Q-K (spades)
+      ["8S", "9S", "TS", "QH", "KC"], // seat 3 (B): tierce 8-9-10 (spades)
+    ];
+    const r = resolveDeclarations(hands, "H");
+    // sequences: B's fifty beats A's tierce → B keeps fifty + tierce (70), A loses its tierce.
+    // carrés: only A has one → A keeps 100.
+    expect(r.teamPoints).toEqual([100, 70]);
+  });
+
+  it("the team with the best carré scores ALL its carrés; the other team's carrés drop", () => {
+    const hands = [
+      ["AS", "AH", "AD", "AC", "7C"], // seat 0 (A): carré of aces (100)
+      ["9S", "9H", "9D", "9C", "7D"], // seat 1 (B): carré of nines (150)
+      ["KS", "KH", "KD", "KC", "7S"], // seat 2 (A): carré of kings (100)
+      ["8S", "8H", "8D", "8C", "7H"], // seat 3 (B): eights — worthless
+    ];
+    const r = resolveDeclarations(hands, "S");
+    expect(r.teamPoints).toEqual([0, 150]);
+  });
+
+  it("carré order: J > 9 > A > K > Q > 10 (7,8,10,Q,K,A,9,J); carré of kings beats carré of tens", () => {
+    // bg.wikipedia „Белот“: редът за еднакви карти е 7, 8, 10, Q, K, A, 9, J.
+    const four = (r: string) => [`${r}S`, `${r}H`, `${r}D`, `${r}C`];
+    const winnerOf = (ra: string, rb: string) => {
+      const r = resolveDeclarations([four(ra), four(rb), [], []], "S");
+      return r.teamPoints[0] > r.teamPoints[1] ? "A" : r.teamPoints[1] > r.teamPoints[0] ? "B" : "none";
+    };
+    expect(winnerOf("T", "K")).toBe("B");
+    expect(winnerOf("K", "T")).toBe("A");
+    expect(winnerOf("Q", "K")).toBe("B");
+    expect(winnerOf("K", "A")).toBe("B");
+    expect(winnerOf("A", "9")).toBe("B");
+    expect(winnerOf("9", "J")).toBe("B");
+    expect(winnerOf("T", "Q")).toBe("B");
+  });
+
+  it("equal-strength opposing sequences cancel; carrés are unaffected", () => {
+    const hands = [
+      ["7H", "8H", "9H", "JC", "QC"], // seat 0 (A): tierce 7-8-9 hearts
+      ["7D", "8D", "9D", "KC", "QC"], // seat 1 (B): tierce 7-8-9 diamonds
+      ["TS", "TH", "TD", "TC", "7C"], // seat 2 (A): carré of tens
+      ["8S", "9S", "JS", "QD", "KH"], // seat 3 (B)
+    ];
+    const r = resolveDeclarations(hands, "S");
+    expect(r.teamPoints).toEqual([100, 0]);
   });
 
   it("returns zero when no declarations exist", () => {

@@ -20,6 +20,7 @@ import {
 } from "../auth/tokens.js";
 import { issueAuthToken, consumeAuthToken } from "../auth/authTokens.js";
 import { revokeUser } from "../auth/revocation.js";
+import { isRefreshRevoked, revokeRefreshToken } from "../auth/refreshDenylist.js";
 import { banDetails, isBanActive } from "../auth/bans.js";
 import {
   providerEnabled,
@@ -163,6 +164,12 @@ authRouter.post(
       throw unauthorized("Invalid refresh token");
     }
 
+    // Токен, отменен с „Изход“ — не подновява нищо (виж refreshDenylist).
+    if (await isRefreshRevoked(token)) {
+      clearAuthCookies(res);
+      throw unauthorized("Session ended");
+    }
+
     const user = await prisma.user.findUnique({ where: { id: claims.sub } });
     if (!user || user.deletedAt) {
       clearAuthCookies(res);
@@ -184,16 +191,46 @@ authRouter.post(
       throw bannedError(user);
     }
 
+    // Ротация: представеният токен се заменя с нов и спира да подновява (след
+    // кратък толеранс за паралелни табове) — откраднато копие не оцелява.
+    await revokeRefreshToken(token, claims.exp, "rotated");
     issueSession(res, user);
     res.json({ user: toPublicUser(user) });
   }),
 );
 
-/** POST /api/auth/logout */
-authRouter.post("/logout", (_req, res) => {
-  clearAuthCookies(res);
-  res.json({ ok: true });
-});
+/** POST /api/auth/logout — край на тази сесия: refresh токенът ѝ се отменя
+ *  (откраднато копие вече не подновява), бисквитките се чистят. */
+authRouter.post(
+  "/logout",
+  asyncHandler(async (req, res) => {
+    const token = req.cookies?.aso_rt as string | undefined;
+    if (token) {
+      try {
+        const claims = verifyRefreshToken(token);
+        await revokeRefreshToken(token, claims.exp);
+      } catch {
+        // невалиден/изтекъл токен — нищо за отменяне
+      }
+    }
+    clearAuthCookies(res);
+    res.json({ ok: true });
+  }),
+);
+
+/** POST /api/auth/logout-all — изход от всички устройства: вдига версията на
+ *  сесиите (всеки refresh токен спира) и отменя издадените access токени. */
+authRouter.post(
+  "/logout-all",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const userId = req.user!.sub;
+    await prisma.user.update({ where: { id: userId }, data: { tokenVersion: { increment: 1 } } });
+    await revokeUser(userId);
+    clearAuthCookies(res);
+    res.json({ ok: true });
+  }),
+);
 
 /** GET /api/auth/me */
 authRouter.get(

@@ -45,7 +45,7 @@ function Section({ s }) {
             клавиатура — WCAG 2.1.1; затова е tabIndex=0 с име. */}
         {s.table && (
           <div className="overflow-x-auto -mx-2 px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cs-cyan rounded" tabIndex={0} role="region" aria-label={`${s.heading} — table`}>
-            <table className="w-full text-sm border-collapse min-w-[28rem]">
+            <table className="w-full text-sm border-collapse min-w-[36rem]">
               <thead>
                 <tr className="text-left border-b border-cs-border">
                   {s.table.head.map((h) => <th key={h} scope="col" className="py-2 pr-4 font-semibold text-cs-text">{h}</th>)}

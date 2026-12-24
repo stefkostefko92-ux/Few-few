@@ -8,6 +8,8 @@
 
 import { Socket } from "net";
 import { VAT_GROUPS } from "../constants";
+import { findDeviceSerial, parseDeviceDateTime } from "./device-time";
+import { sentNothing } from "./outcome";
 import type {
   FiscalDriver,
   FiscalReceiptData,
@@ -31,6 +33,8 @@ const CMD = {
   CASH_IN_OUT: 70,
   REPORT: 69, // X/Z отчети
   STATUS: 74,
+  DATE_TIME: 62, // четене на часа на ФУ (т. 5)
+  DIAGNOSTIC: 90, // диагностика — съдържа ИН на ФУ (т. 8)
 } as const;
 
 const VAT_LETTER: Record<keyof typeof VAT_GROUPS, string> = {
@@ -103,27 +107,40 @@ export class DatecsLanFiscalDriver implements FiscalDriver {
 
   constructor(private cfg: DatecsConfig) {}
 
-  private async run(cmd: number, data: string): Promise<FiscalResult> {
+  private async run(cmd: number, data: string): Promise<FiscalResult & { text?: string }> {
     try {
       const buf = await sendFrame(this.cfg, cmd, data);
       if (!frameOk(buf)) {
         return { ok: false, error: "Фискалното устройство отказа командата (NAK)." };
       }
-      return { ok: true };
+      return { ok: true, text: buf.toString("latin1") };
     } catch (e) {
       return {
         ok: false,
+        uncertain: !sentNothing(e),
         error: `Datecs LAN ${this.cfg.host}:${this.cfg.port} — ${e instanceof Error ? e.message : String(e)}`,
       };
     }
   }
 
+  /** т. 8 и т. 5: ИН от диагностиката (90) и часът (62). Без тях връзката не се приема. */
   async status(): Promise<FiscalStatus> {
     const r = await this.run(CMD.STATUS, "");
+    if (!r.ok) return { ok: false, driver: this.id, detail: r.error ?? "Няма връзка." };
+    const diag = await this.run(CMD.DIAGNOSTIC, "");
+    const time = await this.run(CMD.DATE_TIME, "");
+    const deviceSerial = diag.ok ? findDeviceSerial(diag.text ?? "") ?? undefined : undefined;
+    const deviceDateTime = time.ok ? parseDeviceDateTime(time.text ?? "") ?? undefined : undefined;
     return {
-      ok: r.ok,
+      ok: true,
       driver: this.id,
-      detail: r.ok ? "Устройството отговаря." : r.error ?? "Няма връзка.",
+      deviceSerial,
+      deviceDateTime,
+      detail: !deviceSerial
+        ? "Устройството отговаря, но не върна ИН."
+        : !deviceDateTime
+          ? "Устройството отговаря, но не върна часа си."
+          : "Устройството отговаря.",
     };
   }
 
@@ -134,7 +151,7 @@ export class DatecsLanFiscalDriver implements FiscalDriver {
       CMD.OPEN_RECEIPT,
       `${data.operatorCode},${pass},${data.unp ?? "1"}\t`
     );
-    if (!open.ok) return open;
+    if (!open.ok) return { ...open, uncertain: false };
 
     for (const it of data.items) {
       // 49: {PluName}\t{TaxCd}{Price}[*{Qwan}][,Perc]
@@ -150,7 +167,7 @@ export class DatecsLanFiscalDriver implements FiscalDriver {
         CMD.SALE,
         `${it.name.slice(0, 36)}\t${VAT_LETTER[it.vatGroup]}${(it.unitPriceCents / 100).toFixed(2)}*${qty}${disc}`
       );
-      if (!sale.ok) return sale;
+      if (!sale.ok) return { ...sale, uncertain: false };
     }
 
     for (const p of data.payments) {
@@ -159,9 +176,10 @@ export class DatecsLanFiscalDriver implements FiscalDriver {
         CMD.TOTAL,
         `${p.type === "CASH" ? "0" : "1"}${(p.amountCents / 100).toFixed(2)}`
       );
-      if (!total.ok) return total;
+      if (!total.ok) return { ...total, uncertain: false };
     }
 
+    // затварянето без отговор → неизвестен изход (uncertain от run) — F2, #553
     return this.run(CMD.CLOSE_RECEIPT, "");
   }
 

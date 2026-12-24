@@ -2,36 +2,37 @@
 <% const day = (d) => bgDate(d); %>
 <% const eur = (c) => (lang === 'bg' ? (c / 100).toFixed(2).replace('.', ',') + ' €' : '€' + (c / 100).toFixed(2)); %>
 <% const planName = plan ? (lang === 'bg' ? plan.nameBg : plan.nameEn) : payment.planCode; %>
-<p><a href="/app/o/<%= orgId %>/plan">← <%= t('app.plan.title') %></a></p>
-<h1><%= t('app.plan.orderTitle', { reference: payment.reference || '' }) %></h1>
+<%- include('../partials/page-head', { back: { href: '/app/o/' + orgId + '/plan', label: t('app.plan.title') }, key: 'app.plan.orderTitle', params: { reference: payment.reference || '' }, lead: t('app.plan.orderLead') }) %>
 <% if (err) { %><p class="error" role="alert"><%= tOr('app.plan.err.' + err, t('auth.errors.invalid')) %></p><% } %>
 <% if (payment.status === 'COMPLETED') { %>
   <p class="ok" role="status"><%= t('app.plan.paid', { date: day(payment.paidAt || payment.createdAt) }) %></p>
+<% } else if (refunding) { %>
+  <p class="callout" role="status"><%= t('app.plan.refunding', { amount: money(refunding.taken.cents, refunding.taken.currency), date: day(refunding.dueBy) }) %></p>
 <% } else if (refresh) { %>
   <p class="notice" role="status"><%= t('app.plan.processing') %></p>
 <% } %>
 <dl class="facts">
-  <div><dt><%= t('app.plan.planLabel') %></dt><dd><%= planName %> · <%= t('app.plan.interval.' + payment.interval) %></dd></div>
+  <div><dt><%= t('app.plan.planLabel') %><%- tip('app.plan.planLabel') %></dt><dd><%= planName %> · <%= t('app.plan.interval.' + payment.interval) %></dd></div>
   <% if (payment.creditCents > 0) { %>
-  <div><dt><%= t('app.plan.listPrice') %></dt><dd class="mono"><%= eur(payment.netCents + payment.creditCents) %></dd></div>
-  <div><dt><%= t('app.plan.creditLong') %></dt><dd class="mono">− <%= eur(payment.creditCents) %></dd></div>
+  <div><dt><%= t('app.plan.listPrice') %><%- tip('app.plan.listPrice') %></dt><dd class="mono"><%= eur(payment.netCents + payment.creditCents) %></dd></div>
+  <div><dt><%= t('app.plan.creditLong') %><%- tip('app.plan.creditLong') %></dt><dd class="mono">− <%= eur(payment.creditCents) %></dd></div>
   <% } %>
-  <div><dt><%= t('app.plan.net') %></dt><dd class="mono"><%= eur(payment.netCents) %></dd></div>
-  <div><dt><%= t('app.plan.vat') %> <%= payment.vatRate %> %</dt><dd class="mono"><%= eur(payment.vatCents) %></dd></div>
-  <div><dt><%= t('app.plan.total') %></dt><dd class="mono strong"><%= eur(payment.amountCents) %></dd></div>
-  <div><dt><%= t('app.plan.status') %></dt><dd><span class="tag<%= payment.status === 'COMPLETED' ? ' tag-active' : payment.status === 'PENDING' ? ' tag-pending' : '' %>"><%= t('app.plan.statuses.' + payment.status) %></span></dd></div>
-  <% if (payment.invoiceDocument) { %><div><dt><%= t('app.plan.invoice') %></dt><dd><% if (inboxEntryId) { %><a href="/app/o/<%= orgId %>/shkafche/<%= inboxEntryId %>"><%= payment.invoiceDocument.number %></a><% } else { %><span class="mono"><%= payment.invoiceDocument.number %></span><% } %></dd></div><% } %>
+  <div><dt><%= t('app.plan.net') %><%- tip('app.plan.net') %></dt><dd class="mono"><%= eur(payment.netCents) %></dd></div>
+  <div><dt><%= t('app.plan.vat') %> <%= payment.vatRate %> %<%- tip('app.plan.vat') %></dt><dd class="mono"><%= eur(payment.vatCents) %></dd></div>
+  <div><dt><%= t('app.plan.total') %><%- tip('app.plan.total') %></dt><dd class="mono strong"><%= eur(payment.amountCents) %></dd></div>
+  <div><dt><%= t('app.plan.status') %><%- tip('app.plan.status') %></dt><dd><span class="tag<%= payment.status === 'COMPLETED' ? ' tag-active' : payment.status === 'PENDING' ? ' tag-pending' : '' %>"><%= t('app.plan.statuses.' + (refunding ? 'REFUNDING' : payment.status)) %></span></dd></div>
+  <% if (payment.invoiceDocument) { %><div><dt><%= t('app.plan.invoice') %><%- tip('app.plan.invoice') %></dt><dd><% if (inboxEntryId) { %><a href="/app/o/<%= orgId %>/shkafche/<%= inboxEntryId %>"><%= payment.invoiceDocument.number %></a><% } else { %><span class="mono"><%= payment.invoiceDocument.number %></span><% } %></dd></div><% } %>
 </dl>
 
 <% if (payment.status === 'PENDING' && payment.provider === 'MANUAL' && supplier && supplier.iban) { %>
 <section class="panel">
-  <h2><%= t('app.plan.transferTitle') %></h2>
+  <div class="ht"><h2><%= t('app.plan.transferTitle') %></h2><%- tip('app.plan.transferTitle') %></div>
   <dl class="facts">
-    <div><dt><%= t('app.plan.beneficiary') %></dt><dd><%= supplier.legalName %></dd></div>
+    <div><dt><%= t('app.plan.beneficiary') %><%- tip('app.plan.beneficiary') %></dt><dd><%= supplier.legalName %></dd></div>
     <div><dt>IBAN</dt><dd class="mono"><%= supplier.iban %></dd></div>
     <% if (supplier.bic) { %><div><dt>BIC</dt><dd class="mono"><%= supplier.bic %></dd></div><% } %>
-    <div><dt><%= t('app.plan.amount') %></dt><dd class="mono strong"><%= eur(payment.amountCents) %></dd></div>
-    <div><dt><%= t('app.plan.reference') %></dt><dd class="mono strong"><%= payment.reference %></dd></div>
+    <div><dt><%= t('app.plan.amount') %><%- tip('app.plan.amount') %></dt><dd class="mono strong"><%= eur(payment.amountCents) %></dd></div>
+    <div><dt><%= t('app.plan.reference') %><%- tip('app.plan.reference') %></dt><dd class="mono strong"><%= payment.reference %></dd></div>
   </dl>
   <p class="hint"><%= t('app.plan.transferNote') %></p>
   <p><a class="button button-secondary" href="/app/o/<%= orgId %>/plan/<%= payment.id %>/proforma.pdf" download target="_blank" rel="noopener"><%= t('app.plan.proforma') %></a></p>
@@ -42,7 +43,7 @@
 <p class="callout"><%= t('app.plan.err.expired') %> <a href="/app/o/<%= orgId %>/plan"><%= t('app.plan.title') %></a></p>
 <% } else if (payment.status === 'PENDING' && payment.provider === 'REVOLUT' && !refresh) { %>
 <section class="panel">
-  <h2><%= t('app.plan.cardTitle') %></h2>
+  <div class="ht"><h2><%= t('app.plan.cardTitle') %></h2><%- tip('app.plan.cardTitle') %></div>
   <p class="hint"><%= t('app.plan.cardNote') %></p>
   <% if (payment.checkoutUrl) { %>
     <p><a class="button" href="<%= payment.checkoutUrl %>" rel="noopener noreferrer"><%= t('app.plan.payNow', { amount: eur(payment.amountCents) }) %></a></p>
@@ -53,6 +54,6 @@
 <% } %>
 
 <% if (payment.status === 'PENDING') { %>
-<form method="post" action="/app/o/<%= orgId %>/plan/<%= payment.id %>/otkazhi" class="plan-cancel"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="link"><%= t('app.plan.cancel') %></button></form>
+<div class="plan-cancel"><%- include('../partials/confirm', { label: t('app.plan.cancel'), what: t('app.plan.cancelWhat'), action: '/app/o/' + orgId + '/plan/' + payment.id + '/otkazhi' }) %></div>
 <% } %>
 <%- include('../partials/app-foot') %>

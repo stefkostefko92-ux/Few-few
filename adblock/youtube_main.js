@@ -33,9 +33,9 @@
 //       "SSAP, AD") is jumped over to its end — the response holds nothing to prune;
 //     - a refusal (UNPLAYABLE, pointing at the ad-blocker help page) or a player
 //       stuck at 0x0 with an empty buffer is retried in place (loadVideoById) with
-//       the next request shape — 6.1.1, as the uBO quick fixes of 2026-11: a watch
-//       page tries clientScreen CHANNEL, params YAHI, isInlinePlaybackNoAd, params
-//       oAEBogYBLg; an embed CHANNEL and params eAFgAQ; each with a "#reloadxhr"
+//       the next request shape — 6.1.1, as the uBO quick fixes (6.2.3: of 2026-12-04): a watch
+//       page tries clientScreen CHANNEL, params oAEBogYBLg, params eAFgAQ;
+//       an embed CHANNEL and params eAFgAQ; each with a "#reloadxhr"
 //       referer. A refusal ends with one more try as sent; a stuck start, its shapes
 //       tried, goes back to requests as built and leaves the rest to youtube_skip.
 //       A stuck start is retried as soon as the player itself says so (a second of
@@ -46,11 +46,28 @@
 //  8. (6.1.1) The first player answer of a full page load (var ytInitialPlayerResponse)
 //     is cleaned here too, as it is assigned: it was left to the uBO rules for the
 //     host, which do not run on the Basic level — a reload there played the ad.
+//  9. (6.6.0) An ad BEFORE the clip. Nothing gets past the hooks through an address object that
+//     answers differently on its second read, a Request of another frame, a blank frame reached by
+//     index in the tick it was inserted (this script now runs in blank frames too), or the Shorts
+//     answers. An ad break that starts all the same is answered once per clip: the clip is loaded
+//     again in place, from where it was. When every try is spent, youtube_skip hears it at once.
 // Feed / search / next responses lose their ad renderers the same way (text in,
 // text out), and a reel sequence its ad entries. Nothing here touches the video
 // stream or its signatures.
 (function () {
   "use strict";
+
+  // 6.6.0: a blank frame of a YouTube page (about:blank, srcdoc, blob: — registered with matchOriginAsFallback), at
+  // its very start, before the page can take a pristine fetch out of it. frameElement.contentWindow goes through the
+  // PARENT's hooked getter, so the parent's copy of this script hooks the frame: one set of hooks, one toString map
+  // (two copies would show: the parent's toString does not know the other's proxies). A parent without our hooks — a
+  // bypassed clip, an allowed site — leaves the frame alone too; a sandboxed one is out of the page's reach anyway.
+  try {
+    if (!/^https?:$/.test(location.protocol)) {
+      if (window.frameElement) void window.frameElement.contentWindow;
+      return;
+    }
+  } catch { return; }
 
   const WWW = (() => { try { return location.hostname === "www.youtube.com"; } catch { return false; } })();
   const PROTECTED = new Set([
@@ -72,7 +89,9 @@
   let requestFlags = [];
   // uBO: no-xhr-if /\/api\/stats\/atr\?…/ method:POST — the ATR ping that carries the ad state.
   const ATR_RE = /\/api\/stats\/atr\?.+?&rt=\d+\.\d+.+?&volume=\d+&cbr=.+?&fexp=v1%[-%0-9C]{300,}&.+?&muted=\d(&vis=3)?&docid=/;
-  const PLAYER_RE = /\/youtubei\/v1\/(player|get_watch)(\?|$)|\/playlist\?list=|\/watch\?[tv]=/;
+  // + navigation/resolve_url: its endpoint.watchEndpoint.unserializedPrefetchData.playerResponse carries the ads (uBO, 2026-12)
+  // + reel/reel_item_watch (6.6.0): the answer that starts a Shorts clip, its playerResponse carries the ads
+  const PLAYER_RE = /\/youtubei\/v1\/(player|get_watch|navigation\/resolve_url|reel\/reel_item_watch)(\?|$)|\/playlist\?list=|\/watch\?[tv]=/;
   const PLAYER_REQ_RE = /\/youtubei\/v1\/player(\?|$)/;
   const FEED_RE = /\/youtubei\/v1\/(browse|search|next|guide|reel\/reel_watch_sequence)(\?|$)/;
   let RENDERER_RE = null;
@@ -101,10 +120,14 @@
   const rethrow = (e) => { throw scrub(e); };
 
   // ---- request shapes after a refusal or a stuck start (www.youtube.com) -------
-  // The order of the uBO quick fixes (2026-11; "lactmilli" — params 8AUB with a fresh lactMilliseconds —
-  // was dropped there for "oaeb"). Every shaped request also carries the "#reloadxhr" referer; the player's
-  // tracking URL then says so, which tells a stuck answer to a shaped request from one to a request as built.
-  const WATCH_SHAPES = ["channel", "yahi", "inline", "oaeb"];
+  // The order of the uBO quick fixes (2026-12-04: watch channel, oaeb, eafg; embed channel, eafg). "yahi" and
+  // "inline" (isInlinePlaybackNoAd) are gone from there — each was a retry that cost a stuck start of 1–10 s on a
+  // flagged client, and isInlinePlaybackNoAd on a watch page is itself a signal. "lactmilli" went earlier.
+  // uBO carries the shape in the user-agent of ytcfg (hence its rule that strips it again from comment requests);
+  // we only edit the /player body and never write to the user-agent, so nothing needs stripping.
+  // Every shaped request also carries the "#reloadxhr" referer; the player's tracking URL then says so, which
+  // tells a stuck answer to a shaped request from one to a request as built.
+  const WATCH_SHAPES = ["channel", "oaeb", "eafg"];
   const EMBED_SHAPES = ["channel", "eafg"];
   let shape = "";        // what /player requests carry now ("" = exactly as YouTube built them)
   let left = null;       // the shapes still to try on this page (null = the full list for its kind)
@@ -142,9 +165,8 @@
     if (!watch && !embed && !embedCfg) return text;
     if (watch) {
       if (shape === "channel" && client && client.clientName === "WEB") client.clientScreen = "CHANNEL";
-      if (shape === "yahi") o.params = "YAHI";
       if (shape === "oaeb") o.params = "oAEBogYBLg";
-      if (shape === "inline" && cpc && typeof cpc === "object") cpc.isInlinePlaybackNoAd = true;
+      if (shape === "eafg") o.params = "eAFgAQ";
     }
     if (embedCfg) {
       if (shape === "channel" && client && client.clientName === "WEB_EMBEDDED_PLAYER") client.clientScreen = "CHANNEL";
@@ -238,7 +260,8 @@
     } catch { return text; }
   }
   const classify = (url) => (PLAYER_RE.test(url) ? "player" : FEED_RE.test(url) ? "feed" : "");
-  const transform = (kind, text) => (kind === "player" ? renameText(text) : kind === "feed" ? pruneFeedText(text) : text);
+  // a feed can carry prefetched player answers (Shorts): their ad fields go too
+  const transform = (kind, text) => (kind === "player" ? renameText(text) : kind === "feed" ? pruneFeedText(renameText(text)) : text);
 
   // ---- request flags (opt-in) with the plain-retry fallback ------------------
   function setPath(obj, path) {
@@ -262,7 +285,7 @@
   };
 
   // ---- the hooks, installed on a window (the page and each same-origin iframe)
-  const armed = new WeakSet();
+  const armed = new WeakSet(); // by realm (its Object), not by window: a frame keeps its window object when it navigates
   // proxy → the native it wraps. Function.prototype.toString answers for the
   // native, so fetch.toString() is exactly "function fetch() { [native code] }"
   // (a bare Proxy would say "function () { [native code] }" — no name, a tell).
@@ -273,8 +296,9 @@
     return p;
   };
   function install(win) {
-    if (!win || armed.has(win)) return;
-    armed.add(win);
+    const realm = win && (win.Object || win);
+    if (!realm || armed.has(realm)) return;
+    armed.add(realm);
     const hook = (obj, prop, makeApply) => {
       try {
         const orig = obj && obj[prop];
@@ -289,12 +313,17 @@
         FP.toString = cloaked(ts, (t, thisArg, args) => {
           let o = thisArg, n = 0;
           while (n++ < 8 && shadow.has(o)) o = shadow.get(o);
-          return Reflect.apply(t, o, args);
+          // fnToString knows what scriptlets/main.js wrapped before us (its own map); the text of a function is the
+          // same in every frame. Anything else goes to the native of this frame, whose error the page expects.
+          return Reflect.apply(typeof o === "function" ? fnToString : t, o, args);
         });
       }
     } catch {}
     const Resp = win.Response;
     const Req = win.Request;
+    // A Request of any frame is one to the native; its brand-checked getter tells, `instanceof` does not.
+    const reqUrl = (() => { try { return Object.getOwnPropertyDescriptor(Req.prototype, "url").get; } catch { return null; } })();
+    const requestUrl = (i) => { try { return reqUrl && i && typeof i === "object" ? Reflect.apply(reqUrl, i, []) : null; } catch { return null; } };
 
     // Rebuild a fetch response with transformed text, same status/headers/url.
     function rewrite(res, kind) {
@@ -313,8 +342,18 @@
     const settle = (p) => (p && typeof p.then === "function" ? Reflect.apply(nativeThen, p, [undefined, rethrow]) : p);
 
     hook(win, "fetch", () => function (target, thisArg, args) {
-      let url = "";
-      try { const i = args[0]; url = typeof i === "string" ? i : (i && i.url) || String(i); } catch {}
+      let url = "", isReq = false;
+      try {
+        const i = args[0];
+        if (typeof i === "string") url = i;
+        else {
+          const u = requestUrl(i);
+          if (u !== null) { url = u; isReq = true; }
+          // Any other object is turned into its address here, once, and that address is what goes out: the page
+          // sees one read, as with the native, and cannot show us one address and the network another (6.6.0).
+          else if (args.length) { url = `${i}`; args = [url].concat(Array.prototype.slice.call(args, 1)); }
+        }
+      } catch {} // its toString threw: the native will say so itself
       const kind = classify(url);
       if (!kind) return settle(Reflect.apply(target, thisArg, args));
       try {
@@ -323,7 +362,7 @@
           const init = args[1];
           if (init && typeof init.body === "string") {
             args = [args[0], Object.assign({}, init, { body: shapeBody(init.body) })].concat(Array.prototype.slice.call(args, 2));
-          } else if (Req && args[0] instanceof Req && !init && args[0].method === "POST") {
+          } else if (isReq && !init && args[0].method === "POST") {
             const req = args[0];
             return settle(req.clone().text().then((t) => {
               const s = shapeBody(t);
@@ -358,7 +397,13 @@
     if (X && X.prototype) {
       const meta = new WeakMap();
       hook(X.prototype, "open", () => function (target, thisArg, args) {
-        try { meta.set(thisArg, { method: String(args[0] || "GET").toUpperCase(), url: String(args[1] || "") }); } catch {}
+        try {
+          // as in fetch: an address object is read once, and what was read is what is opened
+          if (args.length > 1 && (typeof args[0] !== "string" || typeof args[1] !== "string")) {
+            args = [`${args[0]}`, `${args[1]}`].concat(Array.prototype.slice.call(args, 2));
+          }
+          meta.set(thisArg, { method: String(args[0] || "GET").toUpperCase(), url: String(args[1] || "") });
+        } catch {}
         return Reflect.apply(target, thisArg, args);
       });
       hook(X.prototype, "send", () => function (target, thisArg, args) {
@@ -397,7 +442,8 @@
             }
             if (v && typeof v === "object" && !m.done) { // responseType "json"
               m.done = true;
-              if (kind === "player") renameInObject(v, 0); else { pruneRenderers(v, 0); pruneReelAds(v); }
+              renameInObject(v, 0);
+              if (kind === "feed") { pruneRenderers(v, 0); pruneReelAds(v); }
             }
           } catch {}
           return v;
@@ -536,6 +582,7 @@
 
   // ---- the player: stitched ads, refusals, stuck starts (www.youtube.com) ------
   const STUCK_MS = 10 * 1000;            // a stuck start the player did not report: retried after this long
+  const STUCK_NEXT_MS = 6 * 1000;        // …and after this long once a retry of the clip got stuck as well
   const TOLD_MS = 1000;                  // …one it did report: once the stuck state has held this long
   const SIGNAL_MS = 3 * 1000;            // the player's word counts this long
   const SETTLE_MS = 8 * 1000;            // a reload's own answer gets this long to replace the old one
@@ -545,6 +592,8 @@
   let answerAt = 0;                         // when the answer to the last retry landed (older words were about the old one)
   let reloadStart = 0, playlistDone = true; // where the retried clip starts; its playlist is back
   let lastCurrent = -1, playingTicks = 0;   // the clip has been playing for this many ticks in a row
+  let clipAt = 0, adTried = false;          // where the clip itself is (never an ad's own time); its ad was answered once
+  let refusedTold = null;                   // the refusal youtube_skip was told about
   // UNPLAYABLE with the ad-blocker help page as the way out (a captcha is not us).
   function refused(ps) {
     if (!ps || ps.status !== "UNPLAYABLE") return false;
@@ -573,26 +622,48 @@
   }
   // youtube_skip (isolated world) starts its stall clock again on every retry: its reload and the six-hour
   // bypass are for a clip that still does not start once these retries are over, not for one being retried.
-  function announceRetry() {
-    try { if (NativeEvent && nativeDispatch) Reflect.apply(nativeDispatch, document, [new NativeEvent("tbab-yt-retry")]); } catch {}
+  // 6.6.0 "spent": stuck, and nothing left to try here — youtube_skip gives the last answer a few seconds, not
+  // another 25. "refused": the same after a refusal, which is YouTube's own word on ad blockers.
+  function announce(what) {
+    try { if (NativeEvent && nativeDispatch) Reflect.apply(nativeDispatch, document, [new NativeEvent("tbab-yt-" + what)]); } catch {}
   }
-  // The clip again, in place, with the first shape of `next`. Nothing is counted when it cannot be retried.
-  function retry(mp, resp, next) {
+  // youtube_skip reloaded the page because every shape failed on this clip (its note: "<clip>:<time>"): the new
+  // document does not go through them again.
+  const SPENT_FOR_MS = 3 * 60 * 1000;
+  function spentBefore(id) {
+    try {
+      const [c, at] = String(sessionStorage.getItem("ytps_sp") || "").split(":");
+      return !!id && c === id && Date.now() - Number(at) < SPENT_FOR_MS;
+    } catch { return false; }
+  }
+  // The clip again, in place, from `at` (else where its address says it starts). False: it cannot be loaded yet.
+  function reload(mp, resp, at) {
     const id = resp && resp.videoDetails && resp.videoDetails.videoId;
     if (!id || typeof mp.loadVideoById !== "function") return false;
-    let start = 0;
-    try {
-      const cfg = resp.playerConfig && resp.playerConfig.playbackStartConfig;
-      start = (cfg && Number(cfg.startSeconds)) || parseInt(new URLSearchParams(location.search).get("t"), 10) || 0;
-    } catch {}
-    left = next; shape = next[0] || ""; retries++;
+    let start = at;
+    if (!start) {
+      start = 0;
+      try {
+        const cfg = resp.playerConfig && resp.playerConfig.playbackStartConfig;
+        start = (cfg && Number(cfg.startSeconds)) || parseInt(new URLSearchParams(location.search).get("t"), 10) || 0;
+      } catch {}
+    }
     reloadedFrom = resp; reloadedAt = Date.now(); reloadStart = start; playlistDone = false;
     stuckSince = 0; signalAt = 0; playingTicks = 0;
     armSignals();
-    announceRetry();
+    announce("retry");
     try { mp.loadVideoById(id, start); } catch {}
     return true;
   }
+  // …with the first shape of `next`. Nothing is counted when it cannot be retried.
+  function retry(mp, resp, next) {
+    const was = shape;
+    shape = next[0] || "";
+    if (!reload(mp, resp, 0)) { shape = was; return false; }
+    left = next; retries++;
+    return true;
+  }
+  const adOnScreen = (mp) => { try { return mp.classList.contains("ad-showing"); } catch { return false; } };
   // loadVideoById drops the playlist the clip was played from: once the retried clip runs, it is put back
   // (as in the uBO quick fix) — otherwise the next clip of the list never comes.
   function restorePlaylist(mp, prog) {
@@ -620,18 +691,21 @@
     try { prog = mp.getProgressState ? mp.getProgressState() : null; } catch {}
     const id = (resp && resp.videoDetails && resp.videoDetails.videoId) || "";
     // a new clip (a gap while reloading is not one): its own retries and its own list of shapes
-    if (id && id !== clip) { clip = id; retries = 0; stuckSince = 0; left = null; playlistDone = true; playingTicks = 0; armSignals(); }
+    if (id && id !== clip) { clip = id; retries = 0; stuckSince = 0; left = null; playlistDone = true; playingTicks = 0; clipAt = 0; adTried = false; armSignals(); }
     // the answer to the last retry has landed: what the player said before it was about the old one
     if (reloadedFrom && resp && resp !== reloadedFrom) { reloadedFrom = null; answerAt = Date.now(); }
-    // the clip plays (2 s of progress with a picture): the natives go back
+    // the clip plays (2 s of its own progress, with a picture): the natives go back
     const cur = prog && typeof prog.current === "number" ? prog.current : -1;
-    if (stats && stats.resolution && stats.resolution !== "0x0" && cur > lastCurrent + 0.1 && lastCurrent >= 0) playingTicks++;
+    const ssap = !!stats && typeof stats.debug_info === "string" && stats.debug_info.indexOf("SSAP, AD") === 0;
+    const ad = adOnScreen(mp);
+    if (!ad && !ssap && cur > 0 && !(reloadedFrom && Date.now() - reloadedAt < SETTLE_MS)) clipAt = cur;
+    if (!ad && stats && stats.resolution && stats.resolution !== "0x0" && cur > lastCurrent + 0.1 && lastCurrent >= 0) playingTicks++;
     else playingTicks = 0;
     lastCurrent = cur;
     if (playingTicks >= 4) disarmSignals();
     // 1) an ad stitched into the stream: jump to its end
-    if (stats && typeof stats.debug_info === "string" && stats.debug_info.indexOf("SSAP, AD") === 0) {
-      stuckSince = 0;
+    if (ssap) {
+      stuckSince = 0; adTried = true; // (its boundaries are the stream's: loading the clip again brings it back)
       if (!ssapOn) return;
       const len = Number(resp && resp.videoDetails && resp.videoDetails.lengthSeconds) || 0;
       const now = Date.now();
@@ -642,31 +716,41 @@
       }
       return;
     }
-    restorePlaylist(mp, prog);
-    if (!shapesOn || retries >= MAX_RETRIES) return;
-    if (left === null) left = (onEmbed() ? EMBED_SHAPES : WATCH_SHAPES).slice();
-    // the clip was just retried: the player still holds the old answer until the new one lands
-    if (reloadedFrom && Date.now() - reloadedAt < SETTLE_MS && (resp === reloadedFrom || !resp)) return;
-    // 2) refused: the next shape (a refusal moves past the first one, as uBO's does); once the list is
-    //    empty the clip goes out once more as built, then nothing
-    if (resp && refused(resp.playabilityStatus)) {
-      if (left.length) retry(mp, resp, left.slice(1));
+    // 2) an ad break that started all the same (its answer came some other way): the clip is loaded again, once. The
+    //    new request goes through our hooks, so its answer has no ad to start. Still there after that → youtube_skip
+    //    mutes it and its Skip button stays visible (youtube_ads.css).
+    if (ad) {
+      stuckSince = 0;
+      if (!adTried && shapesOn && !(reloadedFrom && Date.now() - reloadedAt < SETTLE_MS)) adTried = reload(mp, resp, clipAt);
       return;
     }
-    // 3) stuck at 0x0 with an empty buffer (visible tab, online): after a second when the player has said so
-    //    since the last answer landed, after STUCK_MS when it has not
+    restorePlaylist(mp, prog);
+    if (!shapesOn) return;
+    if (left === null) left = spentBefore(id) ? [] : (onEmbed() ? EMBED_SHAPES : WATCH_SHAPES).slice();
+    if (retries >= MAX_RETRIES) left = [];
+    // the clip was just retried: the player still holds the old answer until the new one lands
+    if (reloadedFrom && Date.now() - reloadedAt < SETTLE_MS && (resp === reloadedFrom || !resp)) return;
+    // 3) refused: the next shape (a refusal moves past the first one, as uBO's does); once the list is
+    //    empty the clip goes out once more as built, then youtube_skip is told
+    if (resp && refused(resp.playabilityStatus)) {
+      if (left.length) retry(mp, resp, left.slice(1));
+      else if (refusedTold !== resp) { refusedTold = resp; announce("refused"); }
+      return;
+    }
+    // 4) stuck at 0x0 with an empty buffer (visible tab, online): after a second when the player has said so
+    //    since the last answer landed, after STUCK_MS (a clip already retried: STUCK_NEXT_MS) when it has not
     let online = true;
     try { online = navigator.onLine !== false; } catch {}
     if (!stats || !stuck(mp, stats) || !online || document.visibilityState === "hidden") { stuckSince = 0; return; }
     const now = Date.now();
     if (!stuckSince) stuckSince = now;
     const told = signalAt > 0 && signalAt >= answerAt && now - signalAt < SIGNAL_MS;
-    if (now - stuckSince < (told ? TOLD_MS : STUCK_MS)) return;
+    if (now - stuckSince < (told ? TOLD_MS : retries ? STUCK_NEXT_MS : STUCK_MS)) return;
     // the shape in force got stuck too → the next one
     const next = left.length && (shapedAnswer(resp) || (shape && shape === left[0])) ? left.slice(1) : left;
-    // every shape tried: requests go out as built again, no further retry here — youtube_skip's stall clock,
-    // no longer restarted, decides (a page reload, then the bypass)
-    if (!next.length) { left = next; shape = ""; stuckSince = 0; signalAt = 0; return; }
+    // every shape tried: requests go out as built again, no further retry here — youtube_skip is told and
+    // decides (a page reload, then the bypass for this clip)
+    if (!next.length) { left = next; shape = ""; stuckSince = 0; signalAt = 0; announce("spent"); return; }
     retry(mp, resp, next);
   }
   if (WWW && nativeSetInterval) {

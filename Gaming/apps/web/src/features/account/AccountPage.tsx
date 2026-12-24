@@ -18,6 +18,8 @@ export function AccountPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
+  const [allBusy, setAllBusy] = useState(false);
+  const [allFailed, setAllFailed] = useState(false);
   const { hash } = useLocation();
   const [fourColor, setFourColorState] = useState(getFourColor());
   // VIP абонатът управлява/отказва абонамента и оттук (не само от магазина).
@@ -33,6 +35,19 @@ export function AccountPage() {
   }, [hash, ready]);
 
   if (!user) return null;
+
+  async function onLogoutAll() {
+    setAllBusy(true);
+    setAllFailed(false);
+    try {
+      await api.logoutAll();
+      afterLogout();
+      navigate("/login", { replace: true });
+    } catch {
+      setAllBusy(false);
+      setAllFailed(true);
+    }
+  }
 
   async function onDelete() {
     setBusy(true);
@@ -125,6 +140,18 @@ export function AccountPage() {
           <Button variant="ghost" onClick={() => setConfirmOpen(true)} className="flex-1 !text-loss-ink">
             {t("account.deleteAccount")}
           </Button>
+        </div>
+        {/* Изгубен телефон, чужд компютър: край на всички сесии наведнъж. */}
+        <div className="mt-4 border-t border-brass-400/10 pt-4">
+          <p className="text-sm text-ink-muted">{t("account.logoutAllHint")}</p>
+          <Button variant="ghost" loading={allBusy} onClick={() => void onLogoutAll()} className="mt-2" data-testid="logout-all">
+            {t("account.logoutAll")}
+          </Button>
+          {allFailed ? (
+            <p className="mt-2 text-sm text-loss-ink" role="alert">
+              {t("errors.generic")}
+            </p>
+          ) : null}
         </div>
       </Panel>
 

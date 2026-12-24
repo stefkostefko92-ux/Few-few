@@ -1,24 +1,23 @@
 {
   "argano": {
     "titolo": "Calcolo argano",
-    "sottotitolo": "Verifiche per l'argano nuovo o modificato, con le formule della relazione tecnica RT-E MOD (UNI 10411-1:2024; UNI 10411-11:2024 per gli impianti marcati CE).",
-    "normativa": "Verifiche secondo la relazione tecnica RT-E MOD (UNI 10411-1:2024, impianti non marcati CE): aderenza con i coefficienti C1 e C2 e pressione specifica secondo l'appendice D (D.1, D.2) della UNI 10411-1:2024.",
+    "sottotitolo": "Verifiche per l'argano nuovo o modificato (UNI 10411-1:2024; UNI 10411-11:2024 per gli impianti marcati CE).",
+    "normativa": "Verifiche secondo la UNI 10411-1:2024 (impianti non marcati CE): aderenza con i coefficienti C1 e C2 e pressione specifica secondo l'appendice D (D.1, D.2).",
     "indietro": "Torna alla scheda",
     "apri": "Calcolo argano",
-    "proposto": "Dati proposti dal modulo «Dati argano» della scheda: sono quelli dell'argano esistente. Controllali e inserisci quelli dell'argano nuovo.",
+    "proposto": "Dati proposti dal modulo «Dati argano» e dalla scheda: sono quelli dell'impianto esistente. Controllali e inserisci quelli dell'argano nuovo.",
     "salvatoIl": "Salvato il {quando} da {nome}",
     "conflitto": "Nel frattempo qualcuno ha salvato un altro calcolo per questa scheda. I tuoi dati sono qui sotto: controllali e salva di nuovo.",
     "calcola": "Calcola e salva",
     "pdf": "Scarica PDF",
     "stampa": "Apri il PDF",
     "soloLettura": "Puoi vedere il calcolo ma non modificarlo.",
-    "dati": "Dati dell'impianto e dell'argano",
     "matricola": "Matricola",
     "nImpianto": "N° impianto",
     "si": "Sì",
     "funiNuove": "Sì, funi nuove",
     "funiVerifica": "No, solo verifica delle funi esistenti",
-    "nota": "Le formule sono quelle della relazione tecnica RT-E MOD, riportate senza modifiche: il risultato è lo stesso del foglio Excel. Il calcolo non sostituisce la verifica del progettista.",
+    "nota": "Il calcolo non sostituisce la verifica del progettista.",
     "nessunCalcolo": "Il calcolo non è ancora stato salvato.",
     "elenco": {
       "titolo": "Calcolo argano",
@@ -73,27 +72,32 @@
       }
     },
     "sezione": {
+      "libretto": "Dati da libretto",
+      "rilevato": "Dati da rilevare sull'impianto",
       "impianto": "Impianto",
-      "argano": "Argano nuovo",
+      "argano": "Nuovo argano",
       "funi": "Funi di trazione",
-      "compensazione": "Compensazione"
+      "compensazione": "Compensazione",
+      "funiCompensazione": "Funi e compensazione"
     },
     "campo": {
       "portata": "Portata (kg)",
       "massaCabina": "Massa totale cabina (kg)",
       "massaContrappeso": "Massa totale contrappeso (kg)",
+      "numeroCavi": "Numero cavi flessibili",
+      "massaCavo": "Massa di un cavo flessibile (kg/m)",
       "velocita": "Velocità preesistente (m/s)",
       "corsa": "Corsa (m)",
       "sospensione": "Sospensione",
       "macchina": "Locale macchina",
       "azionamento": "Azionamento",
-      "giriMotore": "Giri motore (giri/min)",
+      "giriMotore": "Giri motore nuovo (giri/min)",
       "velocitaVvvf": "Velocità di esercizio con inverter (m/s)",
       "motoreVvvf": "Motore (con inverter)",
-      "rapporto": "Rapporto di riduzione",
-      "rapportoA": "Rapporto di riduzione",
-      "rapportoB": "Rapporto di riduzione",
-      "diametroPuleggia": "Diametro puleggia di trazione (mm)",
+      "rapporto": "Rapporto di riduzione nuovo",
+      "rapportoA": "Rapporto di riduzione nuovo",
+      "rapportoB": "Rapporto di riduzione nuovo",
+      "diametroPuleggia": "D1 — diametro puleggia di trazione nuova (mm)",
       "gola": "Tipo di gola",
       "angoloGola": "Angolo di gola γ o β (°)",
       "angoloAvvolgimento": "Angolo di avvolgimento (°)",
@@ -116,24 +120,59 @@
       "compMetaCorsa": "Catene da metà corsa al contrappeso",
       "massaTenditore": "Massa tenditore (kg)",
       "diametroTenditore": "Diametro puleggia tenditore (mm)",
-      "decelerazioneRidotta": "Decelerazione ridotta a 0,5 m/s²"
+      "decelerazioneRidotta": "Decelerazione ridotta a 0,5 m/s²",
+      "annoCollaudo": "Anno di collaudo",
+      "marca": "Marca",
+      "piani": "Piani",
+      "capienza": "Capienza (persone)",
+      "funiNumeroLibretto": "Numero funi",
+      "funiDiametroLibretto": "Diametro funi (mm)",
+      "funiTrefoliLibretto": "Trefoli",
+      "angoloGolaDichiarato": "Gradi gola dichiarati (°)",
+      "diametroPuleggiaRilevato": "Diametro puleggia di trazione (mm)",
+      "mano": "Mano",
+      "rapportoRilevato": "Rapporto di riduzione",
+      "rapportoRilevatoA": "Rapporto di riduzione",
+      "rapportoRilevatoB": "Rapporto di riduzione",
+      "gole": "Numero gole",
+      "funiDiametro": "Diametro funi (mm)",
+      "avvolgimentoRilevato": "Avvolgimento (°)",
+      "motoreRilevato": "Motore",
+      "potenzaInverter": "Potenza inverter (kW)",
+      "potenzaKw": "Potenza motore (kW)",
+      "potenzaCv": "Potenza motore (CV)",
+      "giriRilevati": "Giri motore (giri/min)",
+      "poli": "Poli",
+      "tensioneFreno": "Tensione freno (V)",
+      "diametroRinvio": "Diametro puleggia di rinvio (mm)",
+      "avvolgimentoA": "A — distanza verticale tra i centri delle pulegge (mm)",
+      "avvolgimentoCalata": "Calata funi (mm)",
+      "avvolgimentoD2": "D2 — diametro puleggia di rinvio (mm)"
     },
     "hint": {
+      "massaCavo": "Il peso di un solo cavo: il calcolo lo moltiplica per il numero dei cavi. Vuoto: 0,64 kg/m, media per un cavo a 20 conduttori.",
       "velocita": "Quella dell'impianto prima della modifica: la nuova velocità si confronta con questa.",
       "giriMotore": "Per 1 o 2 velocità: la velocità dopo la modifica si calcola dai giri.",
       "velocitaVvvf": "Con inverter: dai giri e dalla frequenza necessari per questa velocità.",
       "rapporto": "Ad esempio 1 : 50 oppure 2 : 53.",
-      "angoloGola": "Cuneo: angolo γ della gola. Semicircolare: angolo β dell'intaglio; con «Funi nuove» la relazione tecnica usa questo valore come angolo γ della gola, con β = 1,83 rad (circa 105°).",
-      "funiSostituzione": "Cambia il coefficiente di attrito per le gole semicircolari, come nella relazione tecnica.",
-      "decelerazioneRidotta": "Come nella relazione tecnica, solo se l'aderenza non è verificata con la decelerazione normale.",
+      "angoloGola": "Cuneo: angolo γ della gola. Semicircolare: angolo β dell'intaglio; con «Funi nuove» il calcolo usa questo valore come angolo γ della gola, con β = 1,83 rad (circa 105°).",
+      "funiSostituzione": "Cambia il coefficiente di attrito per le gole semicircolari.",
+      "decelerazioneRidotta": "Solo se l'aderenza non è verificata con la decelerazione normale.",
       "altro": "Per una fune che non è nelle tabelle TELCAL e DONATI.",
       "funeCordatura": "Crociata o parallela (Lang), destra o sinistra: le tabelle non la indicano.",
       "altroFormazione": "Ad esempio 8×19 Seale + FC.",
       "altroClasse": "Ad esempio 1570 oppure 1370/1770.",
-      "compAltro": "Solo per una fune o una catena di compensazione che non è nelle tabelle della relazione tecnica.",
-      "gola": "Con gola semicircolare senza intaglio e funi solo verificate la relazione tecnica non ha una formula per l'attrito: l'aderenza risulta non verificata.",
-      "compMisura": "Dalle tabelle della relazione tecnica, catene o funi secondo la compensazione scelta. Se non c'è, scegli «Altra misura» e scrivi i dati qui sotto.",
-      "motoreVvvf": "1000 giri/min: motore a 6 poli. 1500 giri/min: a 4 poli."
+      "compAltro": "Solo per una fune o una catena di compensazione che non è nell'elenco.",
+      "gola": "Con gola semicircolare senza intaglio e funi solo verificate il calcolo non ha una formula per l'attrito: l'aderenza risulta non verificata.",
+      "compMisura": "Catene o funi secondo la compensazione scelta. Se non c'è, scegli «Altra misura» e scrivi i dati qui sotto.",
+      "motoreVvvf": "1000 giri/min: motore a 6 poli. 1500 giri/min: a 4 poli.",
+      "diametroPuleggia": "Proposto dal rilievo: cambialo se la puleggia nuova è diversa, ad esempio 520 al posto di 500, o più grande per ridurre la pressione.",
+      "avvolgimentoRilevato": "Quello di adesso. Se l'argano cambia, il nuovo angolo si calcola in «Nuovo argano».",
+      "avvolgimentoA": "In verticale, dal centro della puleggia di rinvio al centro della puleggia di trazione. Con un telaio di interfaccia: dalla puleggia di rinvio al piano di appoggio del nuovo telaio, più dal centro della puleggia di trazione alla base del suo telaio.",
+      "avvolgimentoCalata": "La distanza tra le funi che scendono alla cabina e quelle che scendono al contrappeso.",
+      "avvolgimentoD2": "Proposto dal rilievo. Conta solo insieme ad A e alla calata.",
+      "angoloQuote": "Calcolato dalle quote qui sopra: per scriverlo a mano lascia vuoti A e calata.",
+      "rapportoRilevato": "Ad esempio 1 : 50 oppure 2 : 53."
     },
     "opzione": {
       "sospensione": {
@@ -175,6 +214,15 @@
         "nessuna": "Nessuna",
         "catene": "Catene",
         "funi": "Funi"
+      },
+      "mano": {
+        "dx": "Destra (dx)",
+        "sx": "Sinistra (sx)"
+      },
+      "motoreRilevato": {
+        "1V": "AC1 (1 velocità)",
+        "2V": "AC2 (2 velocità)",
+        "VVVF": "Inverter"
       }
     },
     "errore": {
@@ -184,7 +232,8 @@
       "option": "Scelta non valida.",
       "integer": "Inserisci un numero intero.",
       "tooLong": "Testo troppo lungo: al massimo 40 caratteri.",
-      "classe": "Scrivi la classe in N/mm², ad esempio 1570 oppure 1370/1770."
+      "classe": "Scrivi la classe in N/mm², ad esempio 1570 oppure 1370/1770.",
+      "geometria": "Con queste quote la fune non si avvolge sulla puleggia: controlla A, calata, D1 e D2."
     },
     "flash": {
       "salvato": "Calcolo argano salvato."
@@ -217,8 +266,8 @@
       "caricoFune": "Carico su ogni fune",
       "sollecitazione": "Sollecitazione su ogni fune",
       "sicurezza": "Coefficiente di sicurezza (oltre {min})",
-      "diametroMinimo": "Diametro minimo della puleggia (40 × d)",
-      "rapportoDiametri": "Rapporto D/d (almeno 40)",
+      "diametroMinimo": "Diametro minimo delle pulegge (40 × d)",
+      "rapportoDiametri": "Rapporto D/d della puleggia di trazione (almeno 40)",
       "compensazione": "Compensazione",
       "compMassaLineare": "Massa lineare della compensazione",
       "compCabina": "Massa della compensazione con la cabina in alto",
@@ -237,8 +286,24 @@
       "velocitaFuni": "Velocità delle funi",
       "caricoStatico": "Carico statico massimo",
       "p": "Pressione specifica",
-      "pLim": "Pressione limite (12,5 + 4 v) / (1 + v) × 0,981 (relazione tecnica), v = velocità delle funi",
-      "datiAMano": "Dati a mano"
+      "pLim": "Pressione limite (12,5 + 4 v) / (1 + v) × 0,981, v = velocità delle funi",
+      "datiAMano": "Dati a mano",
+      "rapportoRinvio": "Rapporto D/d della puleggia di rinvio (almeno 40)",
+      "avvolgimento": "Angolo di avvolgimento",
+      "avvB": "B — distanza orizzontale tra i centri delle pulegge",
+      "avvR1": "r1 — raggio della puleggia di trazione",
+      "avvR2": "r2 — raggio della puleggia di rinvio",
+      "avvRadianti": "Angolo di avvolgimento in radianti",
+      "avvGradi": "Angolo di avvolgimento in gradi",
+      "macchina": "Carico statico sulla macchina (stimato)",
+      "macCabina": "Massa totale cabina",
+      "macContrappeso": "Massa totale contrappeso",
+      "macPortata": "Portata",
+      "macCavi": "Cavi flessibili ({massa} kg/m per la corsa)",
+      "macCompensazione": "Compensazione",
+      "macTenditore": "Massa tenditore",
+      "macTotale": "Carico statico sulla macchina",
+      "macTotaleTaglia": "Carico statico sulla macchina (somma divisa per {taglia}, sospensione 1:{taglia})"
     },
     "esito": {
       "velocita": {
@@ -260,7 +325,10 @@
       "pressione": {
         "ok": "Pressione specifica entro il limite.",
         "no": "Pressione specifica oltre il limite: serve una puleggia più grande o più funi."
-      }
+      },
+      "avvolgimento": "L’angolo viene ricavato dalle quote ed è quello utilizzato per la verifica di aderenza. La correttezza del risultato è pertanto subordinata all’esattezza delle quote di riferimento.",
+      "macchina": "Valore stimato: per ogni cavo flessibile vale la media di un cavo a 20 conduttori lungo quanto la corsa. Il tecnico la controlla sull'impianto.",
+      "macchinaCavi": "Valore stimato: la massa dei cavi flessibili è quella al metro inserita, per il numero dei cavi e la lunghezza della corsa. Il tecnico la controlla sull'impianto."
     },
     "scheda": {
       "titolo": "Caratteristiche della fune scelta",
@@ -269,8 +337,39 @@
       "classe": "Classe di resistenza dei fili",
       "sezione": "Sezione",
       "rottura": "Carico di rottura minimo",
-      "massa": "Massa lineare",
-      "nota": "Dalle tabelle della relazione tecnica RT-E MOD."
+      "massa": "Massa lineare"
+    },
+    "avvolgimento": {
+      "titolo": "Angolo di avvolgimento dalle quote",
+      "testo": "Solo con il locale macchina in alto. Scrivi A, la calata funi e D2: D1 è la puleggia di trazione nuova qui sopra. Lo schema mostra dove si prende ogni misura. L'angolo si calcola da solo e va nella verifica di aderenza. Tutte le misure sono in mm.",
+      "mancano": "Per calcolare l'angolo servono A, calata, D1 e D2.",
+      "fuoriLimite": "Controlla le quote: A e calata tra 1 e 20.000 mm, D1 e D2 tra 50 e 2.000 mm.",
+      "risultato": "Risultato del calcolo"
+    },
+    "schema": {
+      "descrizione": "Schema delle misure: in alto la puleggia di trazione (diametro D1, raggio r1), più in basso e di lato la puleggia di rinvio (diametro D2, raggio r2). A è la distanza verticale tra i centri delle due pulegge, B quella orizzontale. La calata funi è la distanza tra le due funi che scendono. α è l'angolo con cui la fune avvolge la puleggia di trazione.",
+      "guida": "Quando scrivi in un campo, nello schema si evidenzia la sua misura.",
+      "trazione": "Puleggia di trazione",
+      "rinvio": "Puleggia di rinvio",
+      "nota": "Schema non in scala",
+      "d1": "D1",
+      "d2": "D2",
+      "r1": "r1",
+      "r2": "r2",
+      "a": "A",
+      "b": "B",
+      "calata": "Calata funi",
+      "alfa": "α"
+    },
+    "avviso": {
+      "trazione": "Puleggia di trazione D1 = {diametro} mm: sotto il minimo di {minimo} mm (40 volte la fune da {d} mm).",
+      "rinvio": "Puleggia di rinvio D2 = {diametro} mm: sotto il minimo di {minimo} mm (40 volte la fune da {d} mm)."
+    },
+    "foglio": {
+      "d1": "D1 — diametro puleggia di trazione (mm)",
+      "firma": "Verifica del tecnico abilitato o del direttore tecnico dell'azienda che esegue la modifica",
+      "qualifica": "Qualifica e, se iscritto, n. di iscrizione all'albo",
+      "piede": "Strumento di supporto al calcolo: privo di validità senza verifica e firma del tecnico abilitato o del direttore tecnico dell'azienda che esegue la modifica."
     }
   }
 }

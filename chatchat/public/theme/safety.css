@@ -1,0 +1,147 @@
+/* Blocchi di sicurezza (colore + icona piena + testo) e passi con filo verticale. */
+
+/* ---- sicurezza ---- */
+.ico {
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 0;
+  line-height: 0;
+  color: transparent;
+  clip-path: none;
+  padding: 0;
+  background-color: currentColor;
+  -webkit-mask: var(--ico) center / contain no-repeat;
+  mask: var(--ico) center / contain no-repeat;
+}
+.ico-warn,
+.safety-caution .ico-warn,
+.tag .ico-warn {
+  --ico: url('/theme/ico/warn.png');
+  background-color: var(--warn-line);
+  clip-path: none;
+  padding: 0;
+}
+.ico-stop,
+.safety-blocked .ico-stop {
+  --ico: url('/theme/ico/stop.png');
+  background-color: var(--stop-line);
+  clip-path: none;
+}
+.ico-info {
+  --ico: url('/theme/ico/info.png');
+  background-color: var(--accent);
+}
+.tag .ico-warn {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.safety {
+  gap: 0.75rem;
+  border-radius: var(--radius);
+}
+.safety .ico {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.safety-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.safety-caution {
+  padding: 0.7rem 1rem;
+  background-color: var(--warn-bg);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 8px,
+    color-mix(in srgb, var(--warn-line) 9%, transparent) 8px 16px
+  );
+  border: 2px solid var(--warn-line);
+  border-left-width: 10px;
+}
+.safety-blocked {
+  padding: 0.8rem 1rem;
+  background-color: var(--stop-bg);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 8px,
+    color-mix(in srgb, var(--stop-line) 9%, transparent) 8px 16px
+  );
+  border: 2px solid var(--stop-line);
+  border-left-width: 10px;
+}
+.safety-blocked .safety-title {
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+.tag {
+  padding: 0.15rem 0.55rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-sm);
+}
+.tag-warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border-color: var(--warn-line);
+}
+.tag-confirm {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+
+/* ---- passi: filo verticale, numero quadrato ---- */
+.checks {
+  gap: 0.7rem;
+}
+.check {
+  padding: 0.7rem 0.8rem 0.7rem 3.2rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+.check::before {
+  left: 0.65rem;
+  top: 0.65rem;
+  width: 1.9rem;
+  height: 1.9rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--ink-2);
+  border-radius: 2px;
+  font: 600 0.9rem var(--mono);
+  z-index: 1;
+}
+.check:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 1.55rem;
+  top: 2.7rem;
+  bottom: -0.75rem;
+  width: 2px;
+  background: var(--line-strong);
+}
+.check-critical {
+  background: var(--surface-2);
+  border: 1px solid var(--warn-line);
+  border-left: 6px solid var(--warn-line);
+  color: var(--ink);
+}
+.check-critical::before {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border-color: var(--warn-line);
+}
+.check-action {
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.check-expected {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+.check-expected strong {
+  color: var(--ink);
+}

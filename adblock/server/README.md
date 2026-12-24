@@ -10,6 +10,35 @@ the bundled logic interprets. Nothing in it is executed. This keeps the
 extension MV3 / Web Store compliant (remote *code* is banned, remote *data* is
 not — the same model uBlock/AdGuard use for filter lists).
 
+## Daily domains (on the server, twice a day)
+
+The published `filters.json` is **not** the file in this folder. `adblock-filters.timer` runs
+`tools/live_filters.mjs` on our server at about 05:23 and 17:23. It takes the manual fields from this file and adds
+the domains EasyList, EasyPrivacy and the uBlock Origin filters have gained since the lists in the package were built.
+Only bare `||domain^` rules go in: this channel cannot carry a condition, so a rule with options never does. A domain
+with an exception in any of the lists, a protected host and shared hosting are left out.
+
+- A domain stays until the package has carried it for 21 days (people on the older version still need it), and goes at
+  once when the list authors remove it. At most 6000, newest first.
+- `version` becomes `YYYYMMDDNN` and only grows; one from the future is never signed (it would lock every client out of
+  later updates). Keep the small number in this file: it is never published over a
+  higher one.
+- A list that does not download, is cut short or brings more than 4000 new domains at once is not used. The last
+  domains stay and the manual fields still go out. After 3 days without a good download the service turns `failed`.
+- The generator runs without rights and never sees the key. `publish.sh` (root) checks the file again, signs it, checks
+  the signature against the keys in `background.js` and only then replaces the published pair.
+
+An emergency change (a YouTube switch, a selector): edit this file, merge, deploy `adblock`. The deploy runs the
+service, so the change is published in the same step.
+
+```bash
+systemctl list-timers adblock-filters.timer          # next run
+journalctl -u adblock-filters -n 20 --no-pager       # what the last run did
+sudo systemctl start adblock-filters                 # run now
+# "… нови домейна наведнъж": look at the lists; if they are right, accept once and publish
+sudo touch /run/adblock-filters-accept && sudo systemctl start adblock-filters
+```
+
 ## Hosting
 
 Serve this file at `https://adblock.carbonstealth.eu/filters.json` with

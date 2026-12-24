@@ -1,48 +1,100 @@
-import { numero as formatoNumero } from '../argano/formato.js';
+import { numero as cifre } from '../argano/formato.js';
 import type { Translator } from '../i18n.js';
-import {
-  normaDeiLimiti,
-  numero,
-  primaDelCe,
-  type DatiLimitatore,
-  type RisultatoLimitatore,
-} from './calcolo.js';
+import type { DatiLimitatore, RisultatoLimitatore } from './calcolo.js';
+import type { VerificaFune } from './fune.js';
+import { arrotondaGiu, type LimitiIntervento, type Norma } from './norme.js';
 
 /**
- * Резултатът с думи — един и същ на страницата и в PDF-а, без обяснения (собственикът, 7 ноември 2026 —
- * „il risultato senza troppe spiegazioni“): между кои стойности се настройва V1 (с 2 знака — по тях се
- * настройва), точният праг на нормата, кога действа контактът и по коя норма и точка са границите; иначе —
- * защо няма праг и пак по коя норма.
+ * Резултатът с думи — един и същ на страницата и в PDF-а (листът „Limitatore“ на RT-E 1.36: данните, скоростта на
+ * сработване с нормата и точката ѝ, ограничителят и въжето с OK/NO, изискванията към новия ограничител). Числата
+ * за настройка — с 2 знака; коефициентът и D/d — отрязани надолу (7,96 не става „8,0 — NO“).
  */
 
-export interface SintesiLimitatore {
-  vn: string;
-  tipo: string;
-  /** Нормата при монтажа — цялото име. */
-  norma: string;
-  /** Какво се сменя заедно с ограничителя. */
-  intervento: string;
-  /** „UNI EN 81-20:2020 — UNI 10411-1:2024, punto 18“ — по коя норма и точка са границите. */
-  applicata: string;
-  /** „da 1,84 a 2,15 m/s“ — null, когато няма допустим праг. */
-  v1: string | null;
-  /** „da 1,84 m/s (incluso) a 2,15625 m/s (escluso)“ — null, когато няма допустим праг. */
-  limite: string | null;
-  /** „Prima di V1“ или „Al più tardi a V1“. */
-  contatto: string | null;
-  /**
-   * D.P.R. 1497/1963 с моментален парашут над 0,50 m/s: при montalettighe кат. A там е нужен прогресивен
-   * (art. 32.3) — картата не знае категорията, затова само предупреждение.
-   */
-  avviso: string | null;
-  /** Защо няма праг (недопустим вид, норма без стойности в нашите бележки). */
-  motivo: string | null;
+export interface RigaSintesi {
+  chiave: string;
+  etichetta: string;
+  valore: string;
+  esito?: 'ok' | 'no';
 }
 
-/** Числото по италиански, без излишни нули: 2,15625 · 1,5 · 1,6. */
+export interface SintesiLimitatore {
+  dati: RigaSintesi[];
+  /** Голямото число: между кои стойности се настройва V1 — или защо парашутът не е допустим. */
+  esito: { taratura: string } | { no: string };
+  velocita: RigaSintesi[];
+  avvisi: string[];
+  fune: { righe: RigaSintesi[]; nota: string } | null;
+  requisiti: { titolo: string; voci: string[] };
+}
+
+/** Числото по италиански, без излишни нули: 2,15625 · 1,5 · 0,85. */
 function cifra(v: number, decimaliMax = 5): string {
-  const fisso = formatoNumero(v, decimaliMax);
-  return fisso.includes(',') ? fisso.replace(/0+$/, '').replace(/,$/, '') : fisso;
+  const s = cifre(v, decimaliMax);
+  return s.includes(',') ? s.replace(/0+$/, '').replace(/,$/, '') : s;
+}
+
+const nomeNorma = (t: Translator, n: Norma) => t(`limitatore.nomeNorma.${n}`);
+
+function rigaMassimo(t: Translator, l: LimitiIntervento): string {
+  const v = cifra(l.max.valore);
+  if (l.aumento !== null) return t('limitatore.r.maxAumento', { v, perc: l.aumento });
+  if (l.formula) return t('limitatore.r.maxFormula', { v });
+  return t('limitatore.r.maxSotto', { v });
+}
+
+/** Защо парашутът не е допустим — с нормата и точката. */
+function motivo(d: DatiLimitatore, r: RisultatoLimitatore, t: Translator): string {
+  if (!r.norma) return t('limitatore.errore.dopo1999');
+  if (r.norma === 'dpr-1497-1963') return t('limitatore.no.dpr');
+  if (d.tipo === 'ammortizzato') return t('limitatore.no.dmAmmortizzato');
+  return t(
+    r.ammissione === 'serveAmmortizzato'
+      ? 'limitatore.no.dmIstantaneo'
+      : 'limitatore.no.dmIstantaneoOltre',
+  );
+}
+
+const ok = (t: Translator, buono: boolean) => (buono ? t('limitatore.f.ok') : t('limitatore.f.no'));
+
+function righeFune(t: Translator, v: VerificaFune): RigaSintesi[] {
+  const { limitatore: l, fune: f } = v;
+  const nome = l.nome ?? t('limitatore.f.altro');
+  const descrizioneFune = [
+    [f.marca, `Ø ${cifra(f.diametro)} mm`].filter(Boolean).join(' '),
+    f.trefoli !== null ? t('limitatore.f.trefoli', { n: f.trefoli }) : null,
+    f.formazione,
+    f.preformata ? t('limitatore.f.preformata') : null,
+    t('limitatore.f.carico', { carico: cifre(f.carico, 0) }),
+  ].filter((x): x is string => Boolean(x));
+  const riga = (chiave: string, valore: string, buono: boolean): RigaSintesi => ({
+    chiave,
+    etichetta: t(`limitatore.f.${chiave}`),
+    valore: `${valore} — ${ok(t, buono)}`,
+    esito: buono ? 'ok' : 'no',
+  });
+  return [
+    {
+      chiave: 'limitatore',
+      etichetta: t('limitatore.f.limitatore'),
+      valore: t('limitatore.f.limitatoreValore', {
+        nome,
+        forza: cifre(l.forza, 0),
+        puleggia: cifra(l.puleggia),
+      }),
+    },
+    { chiave: 'fune', etichetta: t('limitatore.f.fune'), valore: descrizioneFune.join(' · ') },
+    riga('diametro', `${cifra(f.diametro)} mm`, v.diametroOk),
+    riga('forza', `${cifre(l.forza, 0)} N`, v.forzaOk),
+    riga('coefficiente', cifre(arrotondaGiu(v.coefficiente, 1), 1), v.coefficienteOk),
+    riga(
+      'rapporto',
+      t('limitatore.f.rapportoValore', {
+        r: cifre(arrotondaGiu(v.rapporto, 2), 2),
+        dmin: cifra(v.dMin),
+      }),
+      v.rapportoOk,
+    ),
+  ];
 }
 
 export function sintesiLimitatore(
@@ -50,47 +102,71 @@ export function sintesiLimitatore(
   r: RisultatoLimitatore,
   t: Translator,
 ): SintesiLimitatore {
-  const ammesso = numero(r.sogliaMax) && r.max2 !== null;
-  const max = numero(r.sogliaMax) ? r.sogliaMax : 0;
-  const contatto = ammesso && r.momento ? t(`limitatore.esito.${r.momento}`) : null;
-  // UNI 10411-1:2024 за уредбите отпреди CE, UNI 10411-11:2024 за CE — точката по смяната.
-  const gruppo = primaDelCe(d.norma) ? 'primaCe' : 'ce';
-  // Без долен праг (D.P.R. 1497/1963, art. 32.2) — само „fino a“; горният праг е включен (+40/33/25 %),
-  // а при V ≤ 0,60 m/s — „sotto 0,85 m/s“, изключен.
-  const conMinimo = ammesso && r.sogliaMin !== null && r.min2 !== null;
-  const dpr = normaDeiLimiti(d) === 'dpr-1497-1963';
-  const limiteSenzaMinimo = () =>
-    r.maxIncluso && r.aumento !== null
-      ? t('limitatore.r.limiteFino', { max: cifra(max), perc: 100 + r.aumento })
-      : t('limitatore.r.limiteSotto', { max: cifra(max) });
+  const dati: RigaSintesi[] = [
+    { chiave: 'anno', etichetta: t('limitatore.r.anno'), valore: String(d.anno) },
+    {
+      chiave: 'norma',
+      etichetta: t('limitatore.r.norma'),
+      valore: r.norma ? nomeNorma(t, r.norma) : '—',
+    },
+    { chiave: 'vn', etichetta: t('limitatore.r.vn'), valore: `${cifra(d.vn)} m/s` },
+    {
+      chiave: 'tipo',
+      etichetta: t('limitatore.r.tipo'),
+      valore: t(`limitatore.opzione.tipo.${d.tipo}`),
+    },
+  ];
+  const l = r.limiti;
+  // Без стойност между двете граници (B27) няма какво да се настрои: голямото число е предупреждението, а
+  // границите остават в редовете отдолу.
+  const esito: SintesiLimitatore['esito'] = !l
+    ? { no: motivo(d, r, t) }
+    : !l.verificata
+      ? { no: t('limitatore.avviso.nonVerificata') }
+      : {
+          taratura:
+            l.min2 !== null
+              ? t('limitatore.r.v1Valore', { da: cifre(l.min2, 2), a: cifre(l.max2, 2) })
+              : t('limitatore.r.v1Fino', { a: cifre(l.max2, 2) }),
+        };
+  const velocita: RigaSintesi[] = [];
+  if (l?.min)
+    velocita.push({
+      chiave: 'min',
+      etichetta: t('limitatore.r.min'),
+      valore: t('limitatore.r.minValore', { v: cifra(l.min.valore) }),
+    });
+  if (l)
+    velocita.push({ chiave: 'max', etichetta: t('limitatore.r.max'), valore: rigaMassimo(t, l) });
+  velocita.push({
+    chiave: 'contatto',
+    etichetta: t('limitatore.r.contatto'),
+    valore: t(`limitatore.r.${r.contatto}`),
+  });
+  if (r.norma)
+    velocita.push({
+      chiave: 'limiti',
+      etichetta: t('limitatore.r.limiti'),
+      valore: t('limitatore.r.limitiValore', {
+        norma: t(`limitatore.siglaNorma.${r.norma}`),
+        punto: t(`limitatore.puntoLimiti.${r.norma}`),
+      }),
+    });
+  const avvisi: string[] = [];
+  if (r.montalettighe && l) avvisi.push(t('limitatore.avviso.montalettighe'));
+  if (r.confine && r.norma)
+    avvisi.push(t('limitatore.avviso.confine', { anno: d.anno, norma: nomeNorma(t, r.norma) }));
   return {
-    vn: `${cifra(d.vn)} m/s`,
-    tipo: t(`limitatore.opzione.tipo.${d.tipo}`),
-    // В резултата и в PDF-а — цялото име; в менюто — краткото (събира се на телефон).
-    norma: t(`limitatore.nomeNorma.${d.norma}`),
-    intervento: t(`limitatore.opzione.intervento.${d.intervento}`),
-    applicata: t('limitatore.r.applicataValore', {
-      norma: t(`limitatore.nomeNorma.${normaDeiLimiti(d)}`),
-      punto: t(`limitatore.riferimento.${gruppo}.${d.intervento}`),
-    }),
-    v1: !ammesso
-      ? null
-      : conMinimo
-        ? t('limitatore.r.v1Valore', {
-            da: formatoNumero(r.min2!, 2),
-            a: formatoNumero(r.max2!, 2),
-          })
-        : t('limitatore.r.v1Fino', { a: formatoNumero(r.max2!, 2) }),
-    limite: !ammesso
-      ? null
-      : conMinimo
-        ? t('limitatore.r.limiteValore', { min: cifra(r.sogliaMin!), max: cifra(max) })
-        : limiteSenzaMinimo(),
-    contatto,
-    avviso:
-      ammesso && dpr && d.tipo !== 'progressivo' && d.vn > 0.5
-        ? t('limitatore.esito.montalettighe')
-        : null,
-    motivo: ammesso ? null : t(`limitatore.esito.${String(r.sogliaMax)}`),
+    dati,
+    esito,
+    velocita,
+    avvisi,
+    fune: r.fune ? { righe: righeFune(t, r.fune), nota: t('limitatore.f.notaForza') } : null,
+    requisiti: {
+      titolo: t('limitatore.requisiti.titolo'),
+      voci: ['conformita', 'componente', 'dichiarazione'].map((k) =>
+        t(`limitatore.requisiti.${k}`),
+      ),
+    },
   };
 }

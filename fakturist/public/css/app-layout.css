@@ -1,0 +1,137 @@
+/*
+ * Общата подредба на страниците в приложението и мастър панела:
+ *   .page-head   къде съм · какво е това · за какво служи · главното действие (views/partials/page-head.ejs)
+ *   .rows        „ред настройки“: вляво какво е, вдясно полетата
+ *   .empty       празен списък със следваща стъпка (views/partials/empty.ejs)
+ *   .confirm     опасно действие на две стъпки (views/partials/confirm.ejs)
+ *   .filters     филтри, прибрани, докато не потрябват
+ */
+.page-head {
+  margin: 0 0 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+.crumb {
+  margin: 0 0 0.4rem;
+  font-size: 0.92rem;
+}
+.page-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.page-head .ht {
+  margin: 0;
+  min-width: 0;
+}
+.page-head h1 {
+  font-size: clamp(1.7rem, 1.35rem + 1.2vw, 2.3rem);
+  overflow-wrap: anywhere;
+}
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.page-lead {
+  max-width: 68ch;
+  margin: 0.5rem 0 0;
+  color: var(--ink-2);
+}
+
+.rows {
+  display: grid;
+  gap: 0;
+}
+.rows > section,
+.rows > form > section {
+  display: grid;
+  gap: 1rem 2rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--rule);
+}
+.rows > section:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.rows > section > header :is(h2, h3) {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.rows > section > header p {
+  margin: 0.4rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+@media (min-width: 62rem) {
+  .rows > section,
+  .rows > form > section {
+    grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr);
+  }
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 2rem 1.25rem;
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  text-align: center;
+}
+.empty p {
+  max-width: 52ch;
+  margin: 0;
+}
+.empty-text {
+  font-weight: 600;
+}
+.empty-ico .ico {
+  width: 2rem;
+  height: 2rem;
+  color: var(--tq);
+}
+
+.confirm > summary {
+  display: inline-block;
+  min-height: 1.5rem;
+  color: var(--bad);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  list-style: none;
+}
+.confirm > summary::-webkit-details-marker {
+  display: none;
+}
+.confirm[open] > summary {
+  color: var(--ink-2);
+}
+.confirm-box {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  max-width: 24rem;
+  margin-top: 0.5rem;
+  padding: 0.8rem;
+  border: 1px solid var(--bad);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  text-align: start;
+}
+.confirm-box p {
+  margin: 0;
+}
+
+.filters > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}

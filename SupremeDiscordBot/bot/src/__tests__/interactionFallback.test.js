@@ -98,10 +98,11 @@ describe("вътрешните маршрути резолвват канали 
 
   it("има помощник guildChannel, който минава през guild.channels", () => {
     expect(INDEX).toContain("async function guildChannel(");
-    const i = INDEX.indexOf("async function guildChannel(");
-    const body = INDEX.slice(i, i + 600);
-    expect(body).toContain("guild.channels");
-    expect(body).not.toContain("client.channels.fetch");
+    const SCOPE = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../services/guildScope.js"), "utf-8")
+      .split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
+    expect(SCOPE).toContain("guild.channels");
+    expect(SCOPE).not.toMatch(/\.channels\.fetch\((?!channelId\))/);
+    expect(SCOPE).not.toMatch(/\bc(lient)?\.channels\b/);
   });
 
   it("НИТО един маршрут със serverId не резолвва глобално", () => {
@@ -216,4 +217,20 @@ describe("реакциите не бият Discord преди кеша", () => {
       expect(lookup, "REST заявката се прави преди кеша").toBeLessThan(fetch);
     });
   }
+});
+
+// Тестер (15.12.2026): отговор от таблото → „ботът е недостъпен“, а ботът е жив
+// и просто не може да пише. Отказът трябва да носи причината от Discord.
+describe("отговорът от таблото казва защо не е доставен", () => {
+  const INDEX = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), "../index.js"),
+    "utf-8",
+  );
+  const BLOCK = INDEX.slice(INDEX.indexOf('app.post("/internal/ticket-reply"'), INDEX.indexOf("// ─── Резервни копия"));
+
+  it("провалът на channel.send връща съобщението на Discord, не общ текст", () => {
+    expect(BLOCK).toMatch(/sendError = err/);
+    expect(BLOCK).toMatch(/reason: `Discord refused the message: \$\{/);
+    expect(BLOCK).not.toContain('reason: "Failed to send the reply to Discord"');
+  });
 });

@@ -5,6 +5,7 @@ import { accountColoriRouter } from './account-colori.js';
 import { accountRouter } from './account.js';
 import { authCodiceRouter } from './auth-codice.js';
 import { authRouter } from './auth.js';
+import { calcoloAnteprimaRouter } from './calcolo-argano-anteprima.js';
 import { calcoloElencoRouter } from './calcolo-argano-elenco.js';
 import { calcoloLiberoRouter } from './calcolo-argano-libero.js';
 import { calcoloArganoRouter } from './calcolo-argano.js';
@@ -32,6 +33,8 @@ export const calcoloRouter: Router = Router();
 calcoloRouter.use(
   calcoloArganoRouter,
   calcoloElencoRouter,
+  // Преди `/calcolo-argano/:id`: ъгълът на обхват, докато се пише.
+  calcoloAnteprimaRouter,
   calcoloLiberoRouter,
   calcoloLimitatoreRouter,
   limitatoreElencoRouter,

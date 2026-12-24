@@ -76,6 +76,15 @@ describe("Sentry не изнася архивния токен и IP адрес�
     expect(ev.user).toEqual({ id: "u1" });
   });
 
+  // @sentry/node 10 пише query частта на изходящите заявки в ОТДЕЛНО поле на следата
+  // (`data["http.query"]`) — режеше се само `data.url` (ревю на Кодаджията 16.12.2026).
+  it("следите (breadcrumbs) губят и отделното поле с query частта", () => {
+    const ev = { breadcrumbs: [{ category: "http", data: { url: "https://x/api?q=SECRET_TEXT", "http.query": "?q=SECRET_TEXT", "http.fragment": "#SECRET_TEXT", method: "GET" } }] };
+    const out = JSON.stringify(scrubEvent(ev));
+    expect(out).not.toContain("SECRET_TEXT");
+    expect(ev.breadcrumbs[0].data.method).toBe("GET");
+  });
+
   it("и двата пътя към Sentry минават през филтъра (транзакциите НЕ минават през beforeSend)", () => {
     const src = code(join(SRC, "instrument.js"));
     expect(src).toMatch(/beforeSendTransaction\(event\)\s*\{\s*return scrubEvent\(event\);/);
@@ -93,9 +102,11 @@ describe("access логът — без архивния токен и без к�
     expect(redactSecretParams("/api/servers/1/tickets?page=2")).toBe("/api/servers/1/tickets?page=2");
   });
 
-  it("morgan пише маскирания адрес в двата формата (:url е подменен)", () => {
+  // 17.12.2026: по-строго — в лога влиза само пътят (logPath), query частта изобщо не
+  // (requestLogFormat.test.js проверява реалния ред).
+  it("morgan пише само пътя в двата формата (:url е подменен с logPath)", () => {
     const src = code(join(SRC, "index.js"));
-    expect(src).toMatch(/morgan\.token\("url",[^\n]*redactSecretParams\(/);
+    expect(src).toMatch(/morgan\.token\("url",[^\n]*logPath\(/);
   });
 });
 

@@ -1,0 +1,37 @@
+/** L'ordine delle fermate proposto da Rotta (SPEC inv. 99) — italiano (le chiavi). */
+export const optimizeIt = {
+  'opt.title': 'Ordine delle fermate',
+  'opt.hint':
+    'Rotta propone un ordine più rapido con gli indirizzi salvati, sempre con il carico prima della sua consegna e tenendo conto delle finestre orarie. L’ordine cambia solo quando salvi il viaggio.',
+  'opt.run': 'Ottimizza l’ordine',
+  'opt.apply': 'Applica l’ordine',
+  'opt.applied': 'Ordine applicato: salva il viaggio per confermarlo.',
+  'opt.same': 'L’ordine attuale è già il migliore.',
+  'opt.unsaved': 'Salva prima il viaggio: c’è una fermata nuova.',
+  'opt.few': 'Servono almeno due fermate ancora da fare.',
+  'opt.now': 'Ordine attuale',
+  'opt.proposed': 'Proposta',
+  'opt.km': 'Chilometri',
+  'opt.time': 'Tempo totale (guida, attese e soste)',
+  'opt.late': 'Fermate in ritardo',
+  'opt.duration': '{h} h {m} min',
+  'opt.minutes': '{m} min',
+  'opt.lateValue': '{n} ({min} min)',
+  'opt.route': '{from}, {to}.',
+  'opt.from.LAST_DONE': 'Partenza dall’ultima fermata fatta',
+  'opt.from.DEPOT': 'Partenza dalla sede',
+  'opt.from.FREE': 'Partenza dalla prima fermata',
+  'opt.to.DEPOT': 'rientro in sede',
+  'opt.to.FREE': 'fine all’ultima fermata',
+  'opt.noWindows': 'Senza ora di partenza del viaggio le finestre orarie non contano.',
+  'opt.fixed':
+    'Nell’ordine attuale una consegna viene prima del suo carico: la proposta lo corregge.',
+  'opt.err.NO_COORDS':
+    'Alcune fermate non hanno ancora la posizione sulla mappa: controlla gli indirizzi, salva e riprova tra qualche minuto.',
+  'opt.err.ROUTING_OFF': 'Il calcolo dei percorsi non è attivo sulla piattaforma.',
+  'opt.err.NO_ROUTE': 'Tra due fermate non c’è un percorso su strada: controlla gli indirizzi.',
+  'opt.err.ROUTING_FAILED': 'Il calcolo dei percorsi non risponde. Riprova tra poco.',
+  'opt.err.TOO_MANY_STOPS': 'Troppe fermate da ordinare: al massimo 98.',
+  'opt.err.STOPS_CHANGED': 'Le fermate sono cambiate: salva il viaggio e riprova.',
+  'opt.err.TRIP_CLOSED': 'Il viaggio è chiuso: l’ordine non si cambia più.',
+};

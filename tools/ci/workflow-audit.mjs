@@ -56,6 +56,10 @@ for (const f of files) {
     const isSha = /^[0-9a-f]{40}$/i.test(ref);
     if (!isSha && !OFFICIAL.test(action))
       add("warn", "unpinned-action", f, i + 1, `Third-party action \`${action}@${ref}\` не е пинат по пълен commit SHA → supply-chain риск (таговете са подвижни).`);
+    // SHA пин без `# vX` до него (01.12.2026, Конвейерът): пинът е верен, но нечетим — човек не вижда коя версия е,
+    // а Dependabot обновява коментара само ако го има.
+    if (isSha && !/#\s*v?\d/.test(lines[i].slice(lines[i].indexOf(ref) + ref.length)))
+      add("info", "sha-pin-no-version", f, i + 1, `\`${action}@${ref.slice(0, 12)}…\` е пинат по SHA без коментар с версията — добави \`# vX.Y.Z\` до него.`);
   }
 
   // 3) pull_request_target + checkout на PR код (опасно)

@@ -8,7 +8,7 @@ A/B 27.10.2026 на 5 агента: без него 9/9 и pass^k 5/5 срещу
 
 ## Агентите — `.claude/agents/`
 
-35 purpose-built subagents (BG system prompt, least-privilege `tools`), each with
+37 purpose-built subagents (BG system prompt, least-privilege `tools`), each with
 **durable verified memory** + a **hook-enforced self-learning loop**
 (`SubagentStart`/`SubagentStop` → `_memory/<id>.md`; verified-only,
 source-or-nothing, secrets hard-dropped). Every agent also preloads the **security
@@ -30,11 +30,11 @@ that file **and** `agents-dashboard/agents.json` in sync when you change an agen
 fail-closed) and orchestrates by Anthropic's agent canon. Run `oversee.mjs` after any change to the agent layer.
 
 **Екипи (`.claude/agents/_teams.json` → `_teams.md`, `teams.mjs`).** Екипът дава входна точка вместо
-плосък ростер и държи веригите къси (всяка стъпка плаща префикса наново). Всеки агент е в **точно един** от 10 екипа; екипът има водач, основен поток **≤3 стъпки** с гейт
+плосък ростер и държи веригите къси (всяка стъпка плаща префикса наново). Всеки агент е в **точно един** от 11 екипа; екипът има водач, основен поток **≤3 стъпки** с гейт
 между тях и **човешка точка**, 5 тестови задачи, 3 вероятни провала и метрики, сочещи реални наши
 инструменти. Картата на агента (екип · тръгва при · получава · връща · предава на · човек) се инжектира
 при старт **след** статичния префикс — кешът остава общ. `teams.mjs --check` (в `gate.mjs`) гейтва
-целостта и че 50-те задачи рутират точно (и без равенство вътре в екипа); рутингът е лексикален помощник за старт, не съдия — нищо или
+целостта и че 55-те задачи рутират точно (и без равенство вътре в екипа); рутингът е лексикален помощник за старт, не съдия — нищо или
 равенство → AI-джията. Нов агент или екип се доказва с верига в `flow-ledger.mjs`, спряла заради липсата.
 
 **Loop/automation слой (`tools/agents/loops/`).** Лостът е loop-ът, не единичният промпт (идея от
@@ -84,7 +84,7 @@ loop-engineering, написана нашия начин — zero-dep, fail-clos
 преписвай на ръка) това е **~350k т, 40% от цялата цена на колаборацията**; ако префиксът се
 плащаше веднъж на верига (system-ниво), щяха да паднат ~237k. Затова: **къси, целенасочени вериги
 са по-евтини от дълги обзорни**, а всеки токен, отрязан от префикса, се умножава по броя стъпки
-(74), не по броя агенти (35). `--check` гейтва дела на повторението. Соло задача ≠ верига — не
+(74), не по броя агенти (37). `--check` гейтва дела на повторението. Соло задача ≠ верига — не
 обявявай самостоятелна работа за „поток“ (данъкът на 2-стъпков поток от леки агенти е ~49%).
 
 **Версиите са днешни, не спомени (`version-freshness.mjs`).** Продуктът диктува мажора (чети
@@ -374,9 +374,21 @@ are never touched — a bare `git commit` once swallowed an open 746-commit merg
 `main` in and pushes, one standing PR brings it home, and `memory-preload` reads pending lessons meanwhile.
 Lessons left in task branches are invisible to new sessions (measured 2026-09-23: 562 verified lessons in
 32 branches); `tools/agents/harvest-memory.mjs` recovers them and the gate's `harvest` check keeps it visible.
-**Learning ⇒ the fleet Artifact is republished, always** (owner's rule, 2026-09-23): `tools/docs/build-artifact.mjs`
-builds from the `agents/memory` tip, and the `artifact-sync.mjs` Stop hook sends a session back once when
-this clone learned something not yet published (same URL, then `--mark-published <sha>`).
+**Learning ⇒ the fleet Artifact is republished, always** (owner's rule, 2026-09-23): `tools/docs/artifact-dir.mjs`
+builds a FOLDER of small files from the `agents/memory` tip (2026-12-11: the three monoliths of
+`build-artifact.mjs`, ≈6 MB, could not be read before publishing, so publishing stalled). Both pages are thin
+shells; code is in files; data is ONE file per agent for both pages (`data/agents/<id>.json`, trimmed to the
+union of what the pages read) plus one `data/index.json`; the chat persona is assembled in the browser from the
+profile (no file); mascots are `.webp`; `docs.js` is an index linking to GitHub. Flow: list the live files
+(`list_files` → JSON) → `artifact-dir.mjs <dir> --live <json>` prints new/changed files, KB to read, `remove`
+paths and batches ≤150 KB in safe order (data → code → shells) → `publish_files` (patch) at the same URL →
+`artifact-dir.mjs --mark-published <sha> <dir>`. One agent's lesson ≈ its file + the index (tens of KB).
+The `artifact-sync.mjs` Stop hook sends a session back once when this clone learned something not yet published.
+**Learning ⇒ `main` within 2 days** (owner, 2026-12-12): the „standing“ memory PR was never automatic — after #572
+(01.12) none was opened and 129 records sat only in `agents/memory` until #615 (12.12); agents saw them (pending
+lessons), but `main` and everything built from it lagged. The `memory-to-main.mjs` Stop hook compares the
+lesson files of `origin/main` and `agents/memory` by CONTENT (cloud clones are shallow) and sends the session back
+once when a verified lesson older than 2 days is missing from `main`: PR, gate on a copy, merge with `sha=`.
 Details → `.claude/hooks/README.md`.
 
 *Reserve for someday (not adopted):* the `awesome-claude-skills` catalog lists 78+ Composio SaaS

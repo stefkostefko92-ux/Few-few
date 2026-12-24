@@ -8,7 +8,7 @@ import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
 import { VALID_EVENTS, validateWebhookUrl } from "../services/webhooks.js";
 import { requirePremium, getServerTier } from "../lib/premium.js";
-import { encrypt } from "../lib/crypto.js";
+import { encrypt, decryptSafe } from "../lib/crypto.js";
 
 const router = Router();
 router.use(requireAuth, loadUser);
@@ -19,10 +19,36 @@ router.use(requireAuth, loadUser);
 // Стандартът (GitHub, Stripe) е един: показва се при въвеждане, после само
 // „има/няма". Клиентът получава `hasSecret`, за да знае дали подписването е
 // включено, без да види ключа.
+//
+// К9.2 (docs/AGENCY_REMOVAL_SPEC.md): същото важи и за АДРЕСА. Адресът на
+// Discord уебкук (…/webhooks/<id>/<token>) е самото право за писане в канала.
+// Клиентът получава само `urlPreview` — произход + път, последният сегмент
+// маскиран; заявката (?…) и фрагментът отпадат. Неотворим адрес → null.
 function publicHook(h) {
   if (!h) return h;
-  const { secret, ...rest } = h;
-  return { ...rest, hasSecret: Boolean(secret) };
+  const { secret, url, ...rest } = h;
+  return { ...rest, hasSecret: Boolean(secret), urlPreview: urlPreview(url) };
+}
+
+const MASK = "••••";
+
+function urlPreview(stored) {
+  // Прегледът се смята от ДЕШИФРИРАНИЯ адрес; грешен ключ → null (шифротекстът не излиза).
+  const plain = decryptSafe(stored);
+  if (!plain) return null;
+  let u;
+  try { u = new URL(plain); } catch { return null; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const segs = u.pathname.split("/").filter(Boolean);
+  // Дълъг числов id (снежинка) — само първите 3 цифри + „…“, както в спеца.
+  const shown = segs.slice(0, -1).map((s) => (/^\d{7,}$/.test(s) ? `${s.slice(0, 3)}…` : s));
+  return `${u.origin}/${[...shown, MASK].join("/")}`;
+}
+
+// undefined = не пипай · низ = шифрован при покой (К9.1). Празен адрес схемата не пуска.
+function urlWrite(v) {
+  if (v === undefined) return {};
+  return { url: encrypt(v) };
 }
 
 // undefined = не пипай · null/"" = махни · низ = смени (шифрован при покой).
@@ -67,6 +93,7 @@ router.post("/:serverId/webhooks", requireServerAdmin, requirePremium("integrati
     const hook = await prisma.webhook.create({
       data: {
         ...parsed.data,
+        ...urlWrite(parsed.data.url),         // след spread-а: шифротекст вместо открития адрес
         ...secretWrite(parsed.data.secret),   // след spread-а: замества открития текст
         serverId: req.params.serverId,
         createdBy: req.user.id,
@@ -96,7 +123,8 @@ router.put("/:serverId/webhooks/:id", requireServerAdmin, requirePremium("integr
       // затова „не пипай" трябва да е изричен договор, не случайност.
       // А2: включване наново нулира броячa — иначе webhook, изключен след 10
       // провала, се изключва пак при първия следващ провал.
-      data: { ...parsed.data, ...secretWrite(parsed.data.secret), ...(parsed.data.enabled === true ? { failCount: 0 } : {}) },
+      // К9.1: `url` липсва → остава; подаден → шифрован (проверката за SSRF е горе, върху открития).
+      data: { ...parsed.data, ...urlWrite(parsed.data.url), ...secretWrite(parsed.data.secret), ...(parsed.data.enabled === true ? { failCount: 0 } : {}) },
     });
     res.json(publicHook(hook));
   } catch (err) { next(err); }

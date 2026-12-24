@@ -25,10 +25,13 @@ scriptlets/             scriptlet engine (##+js): policy.js (ЕДИНСТВЕН 
                         политиката — инлайнва се в engine-а, importScripts в SW, content
                         script ПРЕДИ content.js в изолирания свят, vm в билда) + engine.js
                         (clean-room код) + list.txt (данни) → main.js
-                        (пече се от build_scriptlets.mjs; MAIN world при document_start) + ubo_engine.js (същият
-                        engine в ролята „парче“: чете само `__tbabScriptletChunk` на своето uBO парче — main.js вече
-                        НЕ носи 16 817-те хоста като excludeMatches; Chrome копира всеки регистриран шаблон във всеки
-                        renderer, дублираният списък струваше ~4 MB на процес)
+                        (пече се от build_scriptlets.mjs; MAIN world при document_start) + ubo/dNN.js + ubo_engine.js
+                        (6.5: данните на uBO по домейн от първо ниво — `sa-ubo-dNN` на `*://*.<tld>/*` по ubo_index.json,
+                        всички рамки; низове: 256 кофи по FNV-1a на хоста + директивите по 32 на низ, `tools/ubo_data.mjs`;
+                        engine-ът в ролята „парче“ търси само веригата от хостове на страницата (`uboLookup`) и спира ПРЕДИ
+                        политиката, ако я няма. Разборът струва ~7 µs на KB във всяка рамка — .com е 476 KB (не се дели
+                        с шаблон), другите TLD са в групи ≤ 64 KB. До 6.4: 64 парчета на 16 817 шаблона — Chrome копира
+                        всеки регистриран шаблон във всеки renderer, ~9 MB на процес на страница; не връщай шаблони по хост)
 youtube_loader.js       подава live добавките (данни) на youtube_main чрез DOM събитие
 youtube_main.js         MAIN world (регистриран от SW) — маха рекламите от player/feed отговорите като текст;
                         5.7: скок над вшита реклама (SSAP), формите на /player след отказ, „abnormality“ колбекът
@@ -68,8 +71,12 @@ popup/ · options/       UI (popup + настройки; карти „Филт�
                         WebGL2 (без библиотека) САМО за преосветяване по курсора — след първото
                         рисуване, не при reduced-motion/-data/автоматизация/софтуерен GL. Състоянието
                         идва от `#hero[data-state]` (protected|paused|off|allowed), пише го popup.js.
-                        Liquid Glass: стъклото е само CSS (backdrop-filter + маскиран ръб ::after + --mx/--my
-                        от popup.js), сиянието е body::before; prefers-reduced-transparency → плътни панели.
+                        Liquid Glass 2: фонът е жив — popup/aurora.js (canvas 2D, метабол петна, зарежда го
+                        popup.js СЛЕД първото рисуване; първият кадър е CSS body::before; reduced-motion → статичен кадър;
+                        палитрата се чете от --lq-* ) + стъкло с дебелина (::before тяло + ::after ръб със свой backdrop-filter —
+                        НЕ влагай backdrop-filter в родител с backdrop-filter: би бил корен и детето не вижда фона) +
+                        --mx/--my от popup.js. Текстът върху петната се мери по пиксели (--plate), не само с axe.
+                        prefers-reduced-transparency → плътни панели.
                         НЕ ползвай localStorage в popup-а (първият достъп ~40 ms) и не връщай three.js в пакета.
                         **↶ N** (5.5.0, отмяна на picker-а) е бутон до „Скрий елемент“, не отделен ред: пълното
                         изречение е aria-label/title; ако редът прелее, `.actions.squeeze` оставя на Settings само
@@ -86,6 +93,9 @@ popup/ · options/       UI (popup + настройки; карти „Филт�
                         (receiptOf — веднъж на месец, данните „около“) са същият лист; **най-много една карта на отваряне,
                         отзивът с предимство** (showCard), а reviewDue НЕ гледа признаците (иначе е филтър по мнение) —
                         гейт в tests/cards.test.mjs. „Сподели“ копира чистия адрес на листинга само за CWS инсталация.
+                        **YouTube bypass (6.5.1):** на раздел с YouTube, докато рекламите там са разрешени (`getStats.ytBypass`),
+                        същият лист казва докога + „Try again now“ (`ytBypassEnd` → SW, презарежда раздела); идва след отзива,
+                        но SW не иска отзив на такъв раздел (`reviewAsk` гледа `ytHere`). 6.6.0: `ytBypass.clip` → „…on this video“, само на раздела с този клип. Никога вграден ред — 595 px от 600.
 blocked/                страницата вместо опасен сайт: динамично redirect правило (regexSubstitution →
                         chrome.runtime.getURL — затова е WAR БЕЗ use_dynamic_url), приоритет 2 (под разрешен сайт,
                         пауза и YouTube bypass). „Продължи“ само през SW (`proceedDangerous`: http(s), хост от URLhaus)
@@ -95,9 +105,9 @@ report/                 „Сайтът е счупен?" — бързи поп�
 welcome/                първо пускане: бързи избори (setFeatures/setList — features се праща ЦЯЛ), вносът, клавишите
 icons/ · _locales/      икони · локализация
 tools/                  build_filters.mjs (EasyList→DNR + каталога tools/lists.json → rules/list_<id>.json,
-                        rules/cosmetic_<id>.json, rules/lists.json, THIRD_PARTY_NOTICES.txt; синхронизира
-                        rule_resources в manifest-а) + build_scriptlets.mjs (+ uBO scriptlet-и на 64 парчета
-                        по хост в scriptlets/ubo/) + генератори + package.sh (Chrome + Firefox zip)
+                        rules/cosmetic_<id>.json, rules/cosmetic/<id>/NN.json + keys.bin, rules/lists.json, THIRD_PARTY_NOTICES.txt;
+                        синхронизира rule_resources в manifest-а) + build_scriptlets.mjs (+ uBO scriptlet-ите в
+                        scriptlets/ubo/dNN.js по TLD) + генератори + package.sh (Chrome + Firefox zip)
                         + compare_blockers.mjs (публични тестове срещу конкурентите — числата за landing-а)
                         + promo/ (промо клипове в стила на boy/: film.html 16:9 за YouTube/сайта/CWS (`--cut store`
                         — без сравнение и без „free“) + film-social.html 9:16 за Reels/TikTok/Shorts (`--cut social`:
@@ -110,6 +120,15 @@ tools/                  build_filters.mjs (EasyList→DNR + каталога too
                         версия, нито при промяна в popup-а/сайта/текстовете — не пускай render.mjs, не предлагай
                         нов рендер и не пиши стъпки „смени клипа“ в кита/документите. Последният рендер е store
                         cut 5.1.8. Инструментите остават в репото само за изрично искане на собственика.
+                        Изрично искане 2026-12-01 → cut `youtube` (film-youtube.html + .js, 42 s, ъпдейтите
+                        6.0 → 6.2.0, по-грубият: удари/тръс/тъмен удар, бийт; без SVG — пукнатините са canvas;
+                        сравнението с източник и дата; гейт tests/promo.test.mjs). Новите звуци в audio.py
+                        (slam/hit/riser/glitch, beat, ducks, rain/drone) са само за cut, който ги поиска —
+                        звукът на старите три е байт по байт същият. Музиката (`music.py`, хибриден трейлър:
+                        струнни ostinato, валдхорни/тромбони, брас, хор, тимпани/тайко, барабани, пиано) е
+                        композирана в код и се свири от ЗАПИСАНИ инструменти — MuseScore General през FluidSynth
+                        (`midi.py`; `apt-get install fluidsynth musescore-general-soundfont`); синтезът звучеше като
+                        игра от 80-те (собственикът, 2026-12-01) — не връщай осцилаторите за мелодия/акорди.
                         + popup_shield3d.mjs (three.js от CDN САМО в инструмента → popup/img/; `PW_ROOT=$(npm root -g) node tools/popup_shield3d.mjs`;
                         `--hero <png>` = голям щит за промото)
                         + store_promo.mjs (промо плочка 440×280 + marquee 1400×560: 3D щитът, ударен от мълния — БЕЗ текст,
@@ -161,19 +180,24 @@ PW_ROOT=$(npm root -g) npm run test:browser   # реален Chromium: cookies.j
 PW_ROOT=$(npm root -g) npm run landing:assets # server/*.webp: бранд щитът + РЕАЛНИЯТ popup (след промяна на popup/версия)
 PW_ROOT=$(npm root -g) node tools/perf_speedtest.mjs [--old <разархивиран zip>]  # цена на главната нишка (Speedtest-подобно); след промяна в content scripts/CSS
 node tools/build_scriptlets.mjs --check       # scriptlets/main.js свеж спрямо list.txt
-bash tools/package.sh                         # билд + самопроверка на пакета
+bash tools/package.sh                         # билд + самопроверка на пакета; пада, ако вградена листа е по-стара от 14 дни (tools/lists_age.mjs; URLhaus — предупреждение, 90 дни — отказ)
+PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание, ръчно, на живо: worker-ът на плейъра още има amazon-ivs-wasmworker и нашата обвивка го подменя; twitchWorker чисти жив рекламен плейлист (изход 3 = не е имало реклама — пусни пак). Не е в CI
 ```
 
 ## Инварианти (не чупи)
 
 - **Режими (6.0).** content.js/.css, cosmetic_generic.css, cookies, antiadblock и picker НЕ са в manifest-а:
   SW ги регистрира по `lib/modes.js` (`syncPageScripts`, persistAcrossSessions). Basic — нищо наше на страницата
-  (и без main.js/uBO парчета/gpc.js, без meta.js; YouTube/Twitch остават — свой превключвател: изключват се САМО
+  (и без main.js/uBO данните/gpc.js, без meta.js; YouTube/Twitch остават — свой превключвател: изключват се САМО
   за разрешен сайт, никога по Basic — 6.1.1, гейт в tests/twitch.test.mjs + youtube.browser); Standard — само
   top frame + cookies.js в рамките на CMP-тата (`CMP_FRAME_HOSTS` == регекса в cookies.js, гейт); Strict — всички
   рамки (поведението на 5.8). **main.js следва същия план** (`-content` записите: Standard — главната рамка,
-  Strict — всички, id `sa-scriptlets[-strict|-standard]`); uBO парчетата остават във всички рамки (поправки по
-  хост). Нов страницов скрипт = ред в `PAGE_SCRIPTS`, не в manifest-а. Всяко писане на mode/siteModes вика
+  Strict — всички, id `sa-scriptlets[-strict|-standard]`); uBO данните (`sa-ubo-dNN`) остават във всички рамки (поправки по
+  хост). **Изключение от Basic (честно):** uBO entity данните
+  (`scriptlets/ubo/entities.js`, `example.*`) са статичен manifest скрипт с ~1 600 `include_globs` (MAIN, всички рамки) и се
+  зареждат на съвпадащите хостове и при Basic — по-тесен механизъм няма (`registerContentScripts` няма `includeGlobs`, а
+  шаблон за съвпадение не замества наставката). Преместването им при `main.js` (6.2.3 опит) струваше +0,7 MB на всяка Standard
+  страница и CPU на всяко зареждане — отхвърлено. Нов страницов скрипт = ред в `PAGE_SCRIPTS`, не в manifest-а. Всяко писане на mode/siteModes вика
   `syncPageScripts` + `syncScriptlets` само (без storage слушател — двойна работа: всяко scripting извикване
   струва на Chrome ~0,6 s, смяна на режим ≈ 2 s). И двете минават през ЕДНА опашка (`scriptingChain`), всяко
   извикване — през `scripting()` с таймаут 20 s (обещание, което Chrome не разреши, не държи опашката вечно), и
@@ -187,14 +211,24 @@ bash tools/package.sh                         # билд + самопровер�
   всяка заявка — 1 блокирана заявка показваше 7). `blocks()` = `logListKey() !== null` и не е в `rules/passive.json`
   (генерира го `tools/build_who.mjs` с who.json; `--check` в tests/who.test.mjs — пусни го след build_filters).
   Белегът по раздел е в `storage.session` (`countBlocked`), никога в паметта на SW.
+- **Козметиката по сайт е на части (6.5).** `rules/cosmetic/<src>/NN.json` (по FNV-1a на ключа, ~40 KB) + `keys.bin`
+  (сортираните хешове на ключовете, uint32 LE); `cosmetic_<id>.json`/`cosmetic_specific.json` носят само `{css, parts}`.
+  SW (`cosmeticFromParts`) чете част САМО за ключ от `keys.bin` и пази ≤ 48 части (LRU) — никога цял лист в паметта
+  (6.4: 4,8 MB JSON → ~42 MB от процеса и ~100 ms при всяко събуждане). `cosmeticHash`/`cosmeticPart` са в SW и в
+  build_filters.mjs (MIT) — еднакви, гейт в tests/cosmetic_parts.test.mjs.
 - **Allow правила по двойки (6.1).** `allowAllRequests` се закача за рамката при потвърждаване на навигацията —
   ранна заявка може да мине покрай него (измерено: 1/6 паузи, 1/10 разрешавания). Паузата = 69999 allowAllRequests
   + 69997 `allow` с празно условие; всеки разрешен сайт = 90000+2i allowAllRequests + 90000+2i+1 `allow` по
   `initiatorDomains`. Нов вид „разреши“ → същото. Всички записи на динамични правила (без отдалечените листи) — през
   `inDnrQueue`.
 - **Вложени нива (6.1).** `excludeMatches` винаги бие `matches`: планът в `lib/modes.js` е по региони с отделна
-  регистрация за всяко ниво на влагане (`sa-page-<ниво>[N]-*`); uBO парчетата/gpc изключват Basic родител само
+  регистрация за всяко ниво на влагане (`sa-page-<ниво>[N]-*`); uBO данните/gpc изключват Basic родител само
   точно, ако под него има сайт с друго ниво (`basicExcludes`). Гейт: случайните дървета в tests/modes.test.mjs.
+- **Препълване на статичните правила (6.2.3).** `applyState`: при отказ на Chrome листите падат по стъпки (`listDropLadder`):
+  `ag-base-more` → регионалните (най-голямата първа, по `network` в lists.json) → `ag-base`, `ag-social` → всички; ядрото никога.
+  Паднало = `listsDropped` в storage → health. Нов списък с рулсет влиза в стълбата по `group` — не го оставяй без `network`.
+  Гейт: tests/overflow.test.mjs.
+
 - **Политики за организации (6.1, `docs/ENTERPRISE.md`).** `chrome.storage.managed` → `lib/managed.js`
   (`clean` → `apply` в storage.local → `allows` във всеки обработчик, `locks` за UI). Налага се при инсталация,
   старт, внос, синхронизация и промяна на политиката (`storage.onChanged` area "managed"). Нов потребителски път към
@@ -207,6 +241,11 @@ bash tools/package.sh                         # билд + самопровер�
   `adblock.carbonstealth.eu/filters.json` (+ `.sig` — Ed25519 подпис, проверява
   се при конфигуриран ключ) — само ДАННИ (домейни, CSS селектори, YT полета),
   които се валидират строго и не се изпълняват. Данни са разрешени в MV3; код не е.
+- **filters.json на живо ≠ server/filters.json.** Публикуваният файл се генерира на сървъра два пъти на ден
+  (`tools/live_filters.mjs` + `deploy/adblock-filters/`): ръчните полета от репото + новите домейни (само голи `||домейн^`) от
+  EasyList, EasyPrivacy и uBO, които пакетът няма. Версията там е `ГГГГММДДNN` и само расте; `version` в репото остава малка.
+  Нов ключ във файла → `KEYS` в `check()` (иначе publish.sh отказва) + `sanitizeConfig`. Подробно: `server/README.md`. Гейтове:
+  `tests/live_filters.test.mjs`, `tools/vps/adblock-filters.test.mjs`.
 - **Scriptlets (`##+js`):** точно uBOL моделът — КОДЪТ (`scriptlets/engine.js`) е
   фиксиран в пакета; per-site директивите се **пекат при билда** от `list.txt` в
   `scriptlets/main.js` (+ `scriptlets/ubo/`). **От 5.1.4 няма канал на живо:** нито код,
@@ -214,7 +253,7 @@ bash tools/package.sh                         # билд + самопровер�
   `scriptlets` във `filters.json` се игнорира (CWS: нищо изтеглено не управлява MAIN
   world). Нула eval.
   **Веригата от хостове (6.2.0):** пълният хост, после родителите (`www.reddit.com` → `www.reddit.com`,
-  `reddit.com`); дубликат тича веднъж. Хостове, чиято работа върши наш код, се махат от uBO парчетата при билда
+  `reddit.com`); дубликат тича веднъж. Хостове, чиято работа върши наш код, се махат от uBO данните при билда
   (`OWN_HOSTS` в build_scriptlets: днес `www.youtube.com` → `youtube_main.js`). `set-constant` по верига слага
   капана и върху обекта, който страницата присвоява по-късно (тест в engine.test).
   Билд-валидаторът е allowlist на имена + строга проверка на аргументите;
@@ -232,31 +271,66 @@ bash tools/package.sh                         # билд + самопровер�
   състояние (регексът на uBO) се отговаря локално; таймерът 17000 ms (fake buffering) → 17 ms.
   **Без** request флагове по подразбиране (isInlinePlaybackNoAd на watch страница е сигнал);
   filters.json `requestFlags` може да ги пусне, с plain-retry резервата. `youtube_skip` само mute +
-  родния Skip — **никога** 16× (YouTube го брои). Ако YouTube все пак откаже, bypass-ът (6 ч) маха
-  и `sa-youtube`, и scriptlet-ите от YouTube страниците.
+  родния Skip — **никога** 16× (YouTube го брои). Ако YouTube все пак откаже, bypass-ът маха
+  и `sa-youtube`, и scriptlet-ите — от 6.6.0 само от страниците на отказания клип (виж „Bypass по клип“).
 - **YouTube 5.7 (флагнат клиент: вшита реклама, отказ, 0x0, изкуствено забавяне).** По метода на поддръжниците на uBO,
   като НАШ код в `youtube_main.js` (само www.youtube.com, не за Premium): реклама, вшита в потока („SSAP, AD“ в
   `getStatsForNerds`) → `seekTo` до края ѝ през API-то на плейъра — единственото позволено превъртане, и никога ако
   „продължителността на рекламата“ е тази на клипа; `<video>` не се пипа. Отказ (UNPLAYABLE → answer/3037019 +
   WEB_PAGE_TYPE_UNKNOWN, без captcha) или засядане на 0x0 → `loadVideoById` на място със следващата форма, всяка
   веднъж, изчаква новия отговор (8 s); ПРЕДИ отказ/засядане заявката не се пипа. **6.1.1 — формите са тези на uBO
-  quick-fixes (2026-11):** watch channel → yahi → inline (isInlinePlaybackNoAd) → oaeb (params oAEBogYBLg) → както е;
-  embed channel → eafg (eAFgAQ); всяка с `#reloadxhr` referer (по него отговор на оформена заявка се познава в
+  quick-fixes (6.2.3: 2026-12-04):** watch channel → oaeb (params oAEBogYBLg) → eafg (eAFgAQ) → както е; embed channel →
+  eafg; `yahi`/`inline` са махнати (uBO ги няма; провален опит = 1–10 s черен екран, isInlinePlaybackNoAd е сигнал).
+  uBO носи формата в userAgent на ytcfg (и чисти `createCommentParams`); ние пипаме само тялото на /player и
+  **никога user-agent-а** — не го променяй (тест „no marker“). Всяка с `#reloadxhr` referer (по него отговор на оформена заявка се познава в
   `videostatsPlaybackUrl`). Смени ли uBO реда — същото тук + tests/youtube.test.mjs. Засядането: щом плейърът го
   каже (`Map.prototype.has("onSnackbarMessage")` или самостоятелен Uint8Array от 104/105 байта в `push` — куките
   само записват часа, четат през родните getter-и) и засядането се задържи 1 s, иначе след 10 s; дума отпреди
   отговора на последния опит не се брои. Куките стоят САМО докато клипът тръгва (watch/embed, нов клип, опит) и се
   махат след 2 s игра — `push` е най-горещата функция на страницата. Списъкът с форми е по клип. Всеки опит праща `tbab-yt-retry` на документа
   (родният dispatchEvent, взет преди страницата) → `youtube_skip` рестартира часовника си (25 s спиране и 8 s
-  Playback ID; най-много 1/s и 20 на страница): bypass-ът от 6 ч е само след изчерпани опити. Отказ завършва с
+  Playback ID; най-много 1/s и 20 на страница): bypass-ът е само след изчерпани опити. **6.2.3:** засядане и Playback ID са „два удара“ (първият е един обикновен
+  reload, вторият в 3 мин → bypass); bypass по засядане е **30 мин** (`reason:"stall"`, отделен
+  брояч до 12), колко и докъде за другите — „Bypass по клип“; скрит таб не е засядане. Отказ завършва с
   един опит „както е“; засядане — с формите и после заявки както са, без нов опит. След опит в плейлист плейлистът се връща.
   **Вграденият `ytInitialPlayerResponse` (пълно зареждане)** го чисти `youtube_main` при присвояване (неприсвоен
   капан се маха при DOMContentLoaded) — правилата на uBO
-  за `www.youtube.com` НЕ тичат (двигателят търси правилата по хоста без „www.“ — отделен дефект, 21 www-ключа) и на
+  за `www.youtube.com` се махат нарочно още при билда (`OWN_HOSTS` в tools/build_scriptlets.mjs — `youtube_main.js`
+  върши тяхната работа; от 6.2.0 двигателят иначе намира www-ключовете през `hostChain`, 20 такива днес) и на
   Basic изобщо ги няма. „abnormality“ колбекът (иглата е сглобена, за да не я съдържа нашата функция) не тича. Аварийни стопове —
   `youtube.noShapes` / `youtube.noSsapJump` (булеви). **Изключение от „никога googlevideo“:** само фалшивата заявка с
   `expire` в миналото — динамично правило 69998 от днешната дата (`fakeGvRule`, опреснява се на 12 ч), НИКОГА фиксиран
   регекс (този на uBO хваща истински заявки от януари 2027); RE2 има 2 KB лимит — `tests/ytrules.test.mjs`.
+- **Bypass по клип (6.6.0) — рекламата ПРЕДИ клипа.** До 6.5.1 един провален клип пускаше рекламите във всеки YouTube раздел
+  за 30 мин–6 ч. Сега `ytBypassStep(reason, clip, past, again, now)` в SW решава колко широко: първи отказ → само този клип,
+  30 мин; същият клип пак, без id или още един до час (засядане — още два) → целият YouTube 30 мин; трети отказ за 6 ч →
+  6 ч (засядане — никога). Storage: `ytBypassUntil`, `ytBypassReason`, `ytBypassClips` (id-та, САМО докато трае; празно = целият
+  YouTube), `ytBypassPast` (часове, ≤ 20, без id). Клипът се изключва с `excludeMatches` (`ytClipPatterns` — шаблоните на Chrome
+  покриват и query-то) и правило 70000 с `regexFilter` + `isUrlFilterCaseSensitive` (id-тата различават главни/малки).
+  Решава адресът, с който документът е ЗАРЕДЕН: `youtube_skip` (`leftCleanPage`) презарежда веднъж при следващ клип в чист
+  документ и при връщане към bypass-натия клип в защитен. Клип, който засяда и чист → `ytBypassFailed` (само reason stall): bypass-ът
+  пада (от няколко клипа — само този), 30 мин клипът не се пипа, и при диалога на YouTube. Засядане и Playback ID се гледат само на
+  адрес с клип: визуализация на началната страница не отваря нищо. Бележките в `sessionStorage` са `ytps_*` — без наше име, ключовете
+  са видими за страницата (гейт в yt_preroll.test). `syncScriptlets` сменя `excludeMatches` на място (`updateContentScripts`) — разрегистриране +
+  регистриране оставяше другите раздели миг без защита.
+- **Пробила реклама (6.6.0).** `ad-showing` при включена защита → `reload()` на същия клип от `clipAt`, ВЕДНЪЖ на клип
+  (`adTried`); SSAP не се презарежда (границите са на потока). Опитите свършат → `tbab-yt-spent` / `tbab-yt-refused` на документа →
+  `youtube_skip` чака 4 s (не 25) или иска bypass веднага. `youtube_ads.css` не крие `.video-ads`, докато върви реклама (Skip).
+- **Празни рамки (6.6.0).** `sa-youtube` е с `matchOriginAsFallback`: в about:blank/srcdoc/blob рамка скриптът само чете
+  `window.frameElement.contentWindow` → куките слага РОДИТЕЛСКОТО копие (един комплект, една карта за toString). Второ копие
+  в рамката би се видяло. Кука, която чете адрес от обект, го чете ВЕДНЪЖ и праща прочетеното.
+- **Домейните от filters.json са в `liveDomains`, не в `liveConfig` (6.6.0).** `liveConfig` се чете във ВСЯКА рамка (content.js,
+  youtube_loader, youtube_skip) — в него само козметика, YouTube имена, търсачки и броят (`domains`). Нов голям списък → отделен ключ.
+- **Дневник на YouTube (6.5.1).** `storage.local.ytLog` — последните 50 `{t, k, n?, r?}`: вид от затворен списък
+  (`YT_PAGE_EVENTS` от страницата през `ytEvent`; `bypass`/`bypass-end` пише само SW), число (секунди/минути), причина от
+  `YT_BYPASS_REASONS`. **Никога адрес, заглавие, id на клип или текстът на грешката** (носи Playback ID). `ytEvent` — само
+  YouTube рамка, бюджет 30/10 s в SW + `MAX_PAGE_EVENTS` в youtube_skip; записите през една опашка (`ytLogChain`). Не е в
+  `EXPORT_KEYS`; „Reset statistics“ го трие; изброен в PRIVACY.md и server/privacy.html. Показва го options/ytlog.js.
+  `ytBypass` винаги носи `reason` (stall | playback | enforcement); пази се `ytBypassReason` — тази, която е определила края.
+  Всяка промяна на bypass-а (`ytBypass`, `endYtBypass`, `reconcileYtBypass`) — през `ytState` (една опашка): засечени
+  „Try again now“ и нов bypass иначе разминават storage и правило 70000. `endYtBypass("expired")` при `until` в бъдещето
+  само превъоръжава алармата.
+  Гейт: tests/yt_bypass.test.mjs + събитията в tests/youtube.test.mjs.
 - **Невидимост (5.7).** Всяка кука (youtube_main, twitch_main, `cloak` в engine.js) маха своите `chrome-extension://`
   редове от `e.stack` при хвърляне — `Function.prototype.toString.call({})` трябва да хвърля като родния. **Никакви
   обвивки на `appendChild`/`insertBefore`/`append`/`prepend`** в YouTube: под всеки вмъкнат елемент стоеше наш кадър;
@@ -300,7 +374,7 @@ bash tools/package.sh                         # билд + самопровер�
   сканират целия документ при всяка промяна: само добавените поддървета, промени само на
   текст не струват нищо, една `querySelectorAll` на списък, не на селектор.
 - **Content script ≠ страница на разширението:** SW приема от content script само
-  `smartHit`, `getCosmetic`, `saveCustomSelector`, `ytBypass`, `cookieRejected`; всичко
+  `smartHit`, `getCosmetic`, `saveCustomSelector`, `ytBypass`, `ytBypassFailed`, `ytEvent`, `cookieRejected`, `searchTrackers`; всичко
   друго (вкл. `undoHidden`, `importForeign`, `setAllow` с `minutes`, `siteBlock`, `proceedDangerous`) — само от
   popup/options/report/welcome/blocked
   (`sender.url` на разширението).
@@ -315,9 +389,20 @@ bash tools/package.sh                         # билд + самопровер�
   винаги `build_scriptlets.mjs` (uBO листът се сменя). Един
   невалиден `urlFilter` проваля ЦЕЛИЯ ruleset в Chrome — `tests/rules.test.mjs` и
   реалното зареждане в browser теста го пазят.
-- **Езици:** ≥54 (днес **70 езика = 73 папки**: es/es_419, pt_BR/pt_PT, zh_CN/zh_TW са варианти — твърдим
-  броя ЕЗИЦИ, гейт в `tests/store.test.mjs`; магазинът показва 63, защото af, be, bs, cy, gl, is, kk, km, mn,
-  zu не са в листинга му — Chrome пак ги ползва), всеки с пълни ключове и същите `$1` плейсхолдъри
+- **AdGuard Base + Social (6.2.3):** `ag-base` (вариантът `2_without_easylist.txt` — НЕ `2.txt`: EasyList вече е наш) и `ag-social`,
+  група `general`, `default: on`, GPL-3.0; заглавията в Настройки са данни на каталога (не `messages.json`). Билдът ги дедуплицира спрямо
+  включените по подразбиране рулсети (`dedupe`), реже мрежовата част до `netCap` (2000) за `list_ag-base`, а остатъкът отива в
+  `list_ag-base-more` (`default: off`, `splitTo`). **Бюджетът е твърд:** по подразбиране ≤ 27 000 и с най-голямата регионална ≤ 29 900
+  (`tests/rules.test.mjs`) — ако седмичният билд го наруши, смалява се `netCap`, не се маха гейтът. Козметика: само `##`; процедурен
+  оператор във `:has(...)` (LinkedIn „Sponsored“) **се изпълнява** от content.js (6.2.3: `<proc-engine>` блок, `inc` вериги — само добавените поддървета,
+  бюджет 4 000 елемента/кадър) и билдът пропуска САМО формите, които парсерът му връща `null` (комбинатор след `:has()`, `:has(+ …)`, действие/`:xpath` вътре,
+  `:not(процедурно)`); нов оператор в engine-а → пази гейта `tests/procedural_has.test.mjs`. `AG_COSMETIC_DENY` държи един ред, твърде широк за нас. Scriptlet-ите
+  им са във ВЪТРЕШНИЯ файл на uBO (`scriptlets/list_ubo.txt`) и следват превключвателя на uBO листа. Никога „AdGuard“ в листинга/сайта, лого или
+  „от/одобрено от AdGuard“ (само бележки и docs); `tests/adguard.test.mjs`.
+- **Езици:** ≥54 (днес **70 езика = 73 папки**: es/es_419, pt_BR/pt_PT, zh_CN/zh_TW са варианти; магазинът
+  показва 63, защото af, be, bs, cy, gl, is, kk, km, mn, zu не са в листинга му — Chrome пак ги ползва). **Сайтът,
+  llms.txt и описанието за магазина твърдят 63** — числото на самия магазин (собственикът, 2026-12-09; папките без
+  `store/cws-unlisted.json`, гейт в `tests/store.test.mjs`). Всеки език е с пълни ключове и същите `$1` плейсхолдъри
   (`tests/i18n.test.mjs`). Нов ключ → във ВСИЧКИ `_locales`. CSS — логически свойства
   (`margin-inline-start`, `inset-inline-*`), за да работи RTL.
 - **Името (`extName` = заглавието в магазина):** марката „Supreme AdBlock“ не се превежда; от 5.5.1 само

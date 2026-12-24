@@ -15,10 +15,27 @@ import {
   getServer,
 } from "./api.js";
 import { buildReviewEmbed } from "./embed.js";
-import { SUCCESS, DANGER } from "./colors.js";
+import { startApplicationThread, fullAnswersMessages, postFullAnswers } from "./applicationReview.js";
+import { SUCCESS, DANGER, INFO } from "./colors.js";
+import { isDmClosedError } from "./discordErrors.js";
 
 import { sessionStore } from "./sessionStore.js";
-import { t, resolveLang } from "../i18n/index.js";
+import { t, resolveLang, resolveLangForGuild } from "../i18n/index.js";
+import { checkAccessGate, formGateSettings, hasAccessGate } from "./accessGate.js";
+import { claim, trackComponents } from "./liveComponents.js";
+import { randomUUID } from "node:crypto";
+
+/**
+ * Идентификатор на този процес. Ключалката на DM формата живее в Redis (15 мин), а
+ * колекторите — в паметта: след рестарт ключалка от предишния процес е мъртва и само
+ * заключваше човека („вече е активна“) — одит за готовност 14.12.2026.
+ */
+export const BOOT_ID = randomUUID();
+
+/** true = ключалката е от друг (предишен) процес → колекторите ѝ вече ги няма. */
+export function isStaleFormLock(lock) {
+  return !!lock && lock.boot !== BOOT_ID;
+}
 
 // ─── Споделена regex валидация (DM сесия + modal път) ────────────────────────
 // ReDoS защита (OWASP A05): validationRegex идва от конфигурацията на формата
@@ -154,11 +171,22 @@ export async function runFormSession(interaction, form, panel) {
   // една активна форма на потребител — с изричен ключ-ключалка.
   const userLockKey = `lock:${interaction.user.id}`;
 
+  // Мъртва ключалка от предишен процес (рестарт по средата на формата) се чисти заедно
+  // със сесията си — иначе човекът остава заключен до изтичането ѝ.
+  const existingLock = await sessionStore.get(userLockKey);
+  if (isStaleFormLock(existingLock)) {
+    await sessionStore.delete(userLockKey);
+    if (existingLock.formId) await sessionStore.delete(`${interaction.user.id}:${existingLock.formId}`);
+  }
   if (await sessionStore.has(sessionKey) || await sessionStore.has(userLockKey)) {
     try {
       const dmChannel = await interaction.user.createDM();
       await dmChannel.send(t("form.alreadyActive", lang));
-    } catch {}
+    } catch (err) {
+      // 3.18.2: ЛС не стигна — човекът вижда „провери ЛС“, а там няма нищо. Казваме го в отговора.
+      console.warn(`Form already active, DM failed: ${err?.name || "Error"} ${err?.code ?? ""} ${err?.message}`);
+      await interaction.editReply(t("form.alreadyActive", lang)).catch(() => {});
+    }
     return;
   }
 
@@ -179,19 +207,23 @@ export async function runFormSession(interaction, form, panel) {
     guildId: interaction.guildId,
     channelId: interaction.channelId,
     lang,
+    startedAt: Date.now(), // „Duration“ в съобщението за преглед (3.13.0, А5)
   };
 
   await sessionStore.set(sessionKey, session);
-  await sessionStore.set(userLockKey, { formId: form.id });
+  await sessionStore.set(userLockKey, { formId: form.id, boot: BOOT_ID });
 
   try {
     const dmChannel = await interaction.user.createDM();
     await sendQuestion(interaction.client, dmChannel, session, sessionKey);
   } catch (err) {
-    console.error("Failed to DM user for form:", err.message);
+    console.error(`Failed to DM user for form: ${err?.name || "Error"} ${err?.code ?? ""} ${err?.message}`);
     await sessionStore.delete(sessionKey);
     await sessionStore.delete(`lock:${session.userId}`);
-    await interaction.editReply(t("form.dmFailed", lang)).catch(() => {});
+    // 3.18.2: „разреши ЛС“ САМО при кодовете на Discord за затворени ЛС (50007, 50278). Всичко друго
+    // беше казвано като затворени ЛС — и грешка в нашия код (INFO без импорт) живя месец, скрита зад него.
+    const key = isDmClosedError(err) ? "form.dmFailed" : "form.startFailed";
+    await interaction.editReply(t(key, lang)).catch(() => {});
   }
 }
 
@@ -228,8 +260,49 @@ async function sendQuestion(client, dmChannel, session, sessionKey) {
   }
 }
 
+/**
+ * Опциите на падащото меню: до 25, по 100 знака, без празни и без повторени
+ * СЛЕД рязането — Discord отхвърля меню с еднакви value-та и DM сесията
+ * замръзваше (одит 15.12.2026).
+ */
+export function selectChoiceValues(raw) {
+  const out = [];
+  for (const c of Array.isArray(raw) ? raw : []) {
+    if (c == null) continue;
+    const v = String(c).slice(0, 100);
+    if (!v.trim() || out.includes(v)) continue;
+    out.push(v);
+    if (out.length === 25) break;
+  }
+  return out;
+}
+
+/** Край на сесията: и отговорите, и ключалката „една форма на човек“. */
+async function endSession(session, sessionKey) {
+  await sessionStore.delete(sessionKey);
+  await sessionStore.delete(`lock:${session.userId}`);
+}
+
+/**
+ * Обработка на отговор от колектор. Колекторът не чака обещанието, затова грешка тук (най-често ЛС,
+ * затворено по средата) оставаше необработена, а човекът — заключен в мъртва форма до 15 минути.
+ */
+async function guardStep(dmChannel, session, sessionKey, step) {
+  try {
+    await step();
+  } catch (err) {
+    console.error(`[formSession] стъпката се провали (form=${session.form?.id}): ${err?.code ?? ""} ${err?.message}`);
+    await endSession(session, sessionKey).catch(() => {});
+    if (!isDmClosedError(err)) await dmChannel.send(t("form.submitFailed", session.lang || "en")).catch(() => {});
+  }
+}
+
+/**
+ * Въпрос с меню. Слуша и менюто, и написаното: „cancel“ и „skip“ са обещани под всеки въпрос, а
+ * точно написана опция е избор. `settle` пуска само ПЪРВИЯ отговор (Д3.5).
+ */
 async function sendSelectQuestion(client, dmChannel, session, sessionKey, question) {
-  const choices = (question.choices || []).slice(0, 25);
+  const choices = selectChoiceValues(question.choices);
   if (!choices.length) {
     // Misconfigured question — fall through as text
     await sendTextQuestion(client, dmChannel, session, sessionKey, question);
@@ -239,43 +312,83 @@ async function sendSelectQuestion(client, dmChannel, session, sessionKey, questi
   const isMulti = question.type === "MULTI_SELECT";
   const maxValues = isMulti ? Math.min(choices.length, 25) : 1;
   const lang = session.lang || "en";
+  const customId = `form_select:${sessionKey}:${question.id}`;
 
   const menu = new StringSelectMenuBuilder()
-    .setCustomId(`form_select:${sessionKey}:${question.id}`)
+    .setCustomId(customId)
     .setPlaceholder(t("form.selectPlaceholder", lang))
     .setMinValues(1)
     .setMaxValues(maxValues)
     .addOptions(
-      choices.map((c) => ({
-        label: String(c).slice(0, 100),
-        value: String(c).slice(0, 100),
-      }))
+      choices.map((c) => ({ label: c, value: c }))
     );
 
-  await dmChannel.send({ components: [new ActionRowBuilder().addComponents(menu)] });
+  const release = trackComponents([customId]);
+  try {
+    await dmChannel.send({ components: [new ActionRowBuilder().addComponents(menu)] });
+  } catch (err) {
+    release();
+    throw err;
+  }
 
-  const collector = dmChannel.createMessageComponentCollector({
-    filter: (i) =>
-      i.user.id === session.userId &&
-      i.customId.startsWith(`form_select:${sessionKey}`),
-    time: SESSION_TIMEOUT_MS,
-    max: 1,
-  });
-
-  // NOTE: never attach the collector to the session object — sessions are
+  // NOTE: never attach the collectors to the session object — sessions are
   // JSON.stringify'd into Redis and a Collector holds a circular client ref.
-
-  collector.on("collect", async (i) => {
-    await i.deferUpdate();
-    await processAnswer(client, dmChannel, session, sessionKey, question, i.values.join(", "));
+  const picked = dmChannel.createMessageComponentCollector({
+    // Точният customId: менюто на предишен въпрос остава в ЛС и не бива да отговаря на този.
+    filter: (i) => i.user.id === session.userId && i.customId === customId,
+    time: SESSION_TIMEOUT_MS,
+  });
+  const typed = dmChannel.createMessageCollector({
+    filter: (m) => m.author.id === session.userId,
+    time: SESSION_TIMEOUT_MS,
   });
 
-  collector.on("end", async (_, reason) => {
-    if (reason === "time") {
-      await sessionStore.delete(sessionKey);
-      await sessionStore.delete(`lock:${session.userId}`);
-      dmChannel.send(t("form.timeout", session.lang || "en")).catch(() => {});
+  let settled = false;
+  const settle = () => {
+    if (settled) return false;
+    settled = true;
+    release();
+    picked.stop("answered");
+    typed.stop("answered");
+    return true;
+  };
+  const step = (fn) => guardStep(dmChannel, session, sessionKey, fn);
+
+  picked.on("collect", (i) => {
+    claim(i);
+    const first = settle();
+    return step(async () => {
+      // Провал тук (изтекло взаимодействие) е само липсваща отметка в Discord — отговорът е налице.
+      await i.deferUpdate().catch((err) => console.warn(`[formSession] deferUpdate: ${err?.code ?? ""} ${err?.message}`));
+      if (first) await processAnswer(client, dmChannel, session, sessionKey, question, i.values.join(", "));
+    });
+  });
+
+  typed.on("collect", (msg) => step(async () => {
+    if (settled) return;
+    const content = msg.content.trim();
+    const word = content.toLowerCase();
+    // „cancel“ е преди опциите (обещан е „по всяко време“); „skip“ е след тях — може да е опция.
+    if (word === "cancel") {
+      settle();
+      await endSession(session, sessionKey);
+      await dmChannel.send(t("form.cancelled", lang));
+      return;
     }
+    const choice = choices.find((c) => c === content) ?? choices.find((c) => c.trim().toLowerCase() === word);
+    if (choice !== undefined || (word === "skip" && !question.required)) {
+      if (settle()) await processAnswer(client, dmChannel, session, sessionKey, question, choice ?? "");
+      return;
+    }
+    await dmChannel.send(t(word === "skip" ? "form.requiredWarning" : "form.useMenu", lang));
+  }));
+
+  picked.on("end", (_, reason) => {
+    if (!settle()) return; // отговорено или прекратено
+    void step(async () => {
+      await endSession(session, sessionKey);
+      if (reason === "time") await dmChannel.send(t("form.timeout", lang));
+    });
   });
 }
 
@@ -287,12 +400,11 @@ async function sendTextQuestion(client, dmChannel, session, sessionKey, question
     max: 1,
   });
 
-  collector.on("collect", async (msg) => {
+  collector.on("collect", (msg) => guardStep(dmChannel, session, sessionKey, async () => {
     const content = msg.content.trim();
 
     if (content.toLowerCase() === "cancel") {
-      await sessionStore.delete(sessionKey);
-      await sessionStore.delete(`lock:${session.userId}`);
+      await endSession(session, sessionKey);
       await dmChannel.send(t("form.cancelled", lang));
       return;
     }
@@ -345,7 +457,7 @@ async function sendTextQuestion(client, dmChannel, session, sessionKey, question
       const verdict = await validateAnswerAgainstRegex(question, content);
       if (!verdict.ok) {
         await dmChannel.send(
-          t("form.invalidFormat", lang, { reason: question.validationMessage || "Answer does not match the expected format. Please try again." })
+          t("form.invalidFormat", lang, { reason: question.validationMessage || t("form.invalidFormatDefault", lang) })
         );
         await sendQuestion(client, dmChannel, session, sessionKey);
         return;
@@ -353,12 +465,11 @@ async function sendTextQuestion(client, dmChannel, session, sessionKey, question
     }
 
     await processAnswer(client, dmChannel, session, sessionKey, question, content);
-  });
+  }));
 
   collector.on("end", async (_, reason) => {
     if (reason === "time") {
-      await sessionStore.delete(sessionKey);
-      await sessionStore.delete(`lock:${session.userId}`);
+      await endSession(session, sessionKey).catch(() => {});
       dmChannel.send(t("form.timeout", lang)).catch(() => {});
     }
   });
@@ -380,8 +491,10 @@ async function processAnswer(client, dmChannel, session, sessionKey, question, a
     session.currentIndex++;
   }
 
-  // Persist updated session (currentIndex + new answer)
+  // Persist updated session (currentIndex + new answer). Ключалката се подновява със сесията —
+  // иначе след 15 мин попълване изтичаше и втора форма можеше да тръгне в същите ЛС.
   await sessionStore.set(sessionKey, session);
+  await sessionStore.set(`lock:${session.userId}`, { formId: session.form.id, boot: BOOT_ID });
 
   await sendQuestion(client, dmChannel, session, sessionKey);
 }
@@ -389,8 +502,7 @@ async function processAnswer(client, dmChannel, session, sessionKey, question, a
 // ─── Session completion ───────────────────────────────────────────────────────
 
 async function finishSession(client, dmChannel, session, sessionKey) {
-  await sessionStore.delete(sessionKey);
-  await sessionStore.delete(`lock:${session.userId}`);
+  await endSession(session, sessionKey);
   const lang = session.lang || "en";
 
   // ПОТВЪРЖДАВАМЕ СЛЕД ПОДАВАНЕТО, не преди.
@@ -418,13 +530,14 @@ async function finishSession(client, dmChannel, session, sessionKey) {
     if (!opened.ok) return;
   }
 
+  // Формата вече е подадена: затворени междувременно ЛС не са провал на подаването.
   await dmChannel.send({
     embeds: [{
       title: t("form.submittedTitle", lang),
       description: t("form.submittedBody", lang),
       color: SUCCESS,
     }],
-  });
+  }).catch((err) => console.warn(`[form] потвърждението не стигна: ${err?.code ?? ""} ${err?.message}`));
 }
 
 // ─── Shared finishing path (also used by the modal submit handler — v2.9) ────
@@ -495,12 +608,11 @@ export async function openTicketFromForm(client, session, ctx) {
   }
   if (!interactionLike?.member) return { ok: false };
 
-  // Въпрос → отговор (по етикет), без празните — стойности, а не ID-та на въпроси.
-  const formAnswers = {};
-  for (const q of session.questions || []) {
-    const a = session.answers?.[q.id];
-    if (a !== undefined && String(a).trim() !== "") formAnswers[q.label || q.id] = String(a);
-  }
+  // Двойки [въпрос, отговор] по реда на въпросите, без празните. Не обект: два въпроса с еднакъв
+  // текст делят един ключ и първият отговор изчезваше (Д11).
+  const formAnswers = (session.questions || [])
+    .map((q) => [q.label || q.id, String(session.answers?.[q.id] ?? "")])
+    .filter(([, a]) => a.trim() !== "");
 
   // Динамичен импорт: interactionCreate.js ползва този модул статично (без цикъл при зареждане).
   const { createTicketFromPanel } = await import("../events/interactionCreate.js");
@@ -516,11 +628,26 @@ export async function openTicketFromForm(client, session, ctx) {
 
 // ─── Application submission ───────────────────────────────────────────────────
 
+/** Текстът на отказа от вратата на формата или null. Без член (напуснал) → отказ. */
+async function applicationGateDenial(client, session) {
+  const settings = formGateSettings(session.form);
+  if (!hasAccessGate(settings)) return null;
+  const guild = client.guilds?.cache?.get(session.guildId)
+    || await client.guilds?.fetch?.(session.guildId).catch(() => null);
+  const member = guild ? await guild.members.fetch(session.userId).catch(() => null) : null;
+  const gate = checkAccessGate({ member, settings, lang: session.lang || "en" });
+  return gate.allowed ? null : gate.message;
+}
+
 /**
  * @returns {Promise<{ok:true}|{ok:false, code?:string, remainingSeconds?:number}>}
  *   Отказът се ВРЪЩА, за да може викащият да каже на човека какво е станало.
  */
 async function handleApplicationSubmission(client, session) {
+  // 3.12 (ревю): вратата пак при подаване — член, получил забранена роля по време на
+  // DM сесията (до 15 мин), не подава. Членът се взима само ако формата има врата.
+  const denied = await applicationGateDenial(client, session);
+  if (denied) return { ok: false, code: "ACCESS_DENIED", error: denied };
   try {
     // Step 1: Create the application record first to get its real DB ID.
     // We pass null for reviewMessageId — we'll update it after posting the embed.
@@ -545,14 +672,19 @@ async function handleApplicationSubmission(client, session) {
 
     // Step 2: Post review embed in the server using the REAL application ID.
     const reviewChannelId = session.form.reviewChannelId;
-    if (!reviewChannelId) return { ok: true }; // няма канал за ревю — записана е, без embed
+    const guild = client.guilds.cache.get(session.guildId);
+    if (!reviewChannelId) {
+      // Записана е, но няма къде да се покаже. Преди: тихо `ok` — кандидатът чуваше
+      // „подадена е“, а екипът не научаваше никога (одит 15.12.2026).
+      await warnUnpostableReview(guild, session, "app.review.logNoChannel");
+      return { ok: true };
+    }
 
     // Cross-tenant guard: reviewChannelId е нескопиран потребителски вход
     // (forms.js createFormSchema го приема като гол z.string()). Глобалният
     // channel кеш резолвва канал в ЧУЖД guild → кандидатура с лични данни би
     // се публикувала в чужд сървър. Резолвваме В РАМКИТЕ на guild-а на сесията
     // и проверяваме принадлежността, преди да пуснем PII навън. Одит 11.08.2026.
-    const guild = client.guilds.cache.get(session.guildId);
     const reviewChannel = guild
       ? await guild.channels.fetch(reviewChannelId).catch(() => null)
       : null;
@@ -568,15 +700,28 @@ async function handleApplicationSubmission(client, session) {
     // „неуспех“ за кандидата — иначе чува „опитай пак“, а при лимит 1 няма втори
     // опит и екипът не вижда нищо. Човекът чува „подадена е“, екипът — предупреждение.
     let msg;
+    let discordUserName = null; // за името на нишката (А15)
+    let tooLong = false;        // А20: отговорите не се побират цели → отиват в нишката (А22/А23)
+    let reviewLang = "en";      // езикът на сървъра — за бележката и пълните отговори (А21/А22)
     try {
       const discordUser = await client.users.fetch(session.userId);
+      discordUserName = discordUser?.username || null;
+      // А5: „Joined server“ — членът се търси в СЪЩИЯ сървър; няма го → редът отпада.
+      // Липсващ член (или кеш без members) не спира публикуването — само редът липсва.
+      const member = await Promise.resolve()
+        .then(() => guild.members.fetch(session.userId))
+        .catch(() => null);
 
-      const { embeds, components } = buildReviewEmbed(
+      reviewLang = await resolveLangForGuild(session.guildId); // кеширан; при грешка — "en"
+      const built = buildReviewEmbed(
         application,           // contains real .id used for button customIds
         session.form.name,
         discordUser,
-        session.questions
+        session.questions,
+        { guildId: session.guildId, member, startedAt: session.startedAt, submittedAt: Date.now(), lang: reviewLang },
       );
+      const { embeds, components } = built;
+      tooLong = built.tooLong;
 
       // Ролите за известяване от настройката на формуляра (`pingRoleIds`) — досега
       // настройката беше мъртва. Само роли на ТОЗИ сървър; `allowedMentions` пуска
@@ -596,8 +741,34 @@ async function handleApplicationSubmission(client, session) {
       return { ok: true };
     }
 
-    // Step 3: Update the application with the Discord message reference
-    await updateApplicationReviewMessage(application.id, msg.id, reviewChannelId);
+    // Step 3: Update the application with the Discord message reference. Д8: кандидатурата е записана
+    // и публикувана — провал тук (втори опит, после лог) не е „неуспех“ за кандидата.
+    const saveRef = () => updateApplicationReviewMessage(application.id, msg.id, reviewChannelId);
+    await saveRef().catch(saveRef).catch((err) =>
+      console.error(`[applications] съобщението за преглед на ${application.id} не се записа: ${err?.message}`));
+
+    // А15/А16 (3.14.0): „Направи нишка към всяка кандидатура като Appy“ — публична нишка от
+    // съобщението за обсъждане в екипа. Не се чака: кандидатурата е подадена и потвърждението не
+    // бива да виси заради второстепенна заявка (429). Без правото или при грешка — тихо, не хвърля.
+    const threadP = startApplicationThread(msg, {
+      channel: reviewChannel,
+      guild,
+      username: discordUserName,
+      formName: session.form.name,
+    });
+    // А22–А24 (3.15.0): твърде дълга кандидатура — пълните отговори в нишката (или в канала, ако
+    // нишка няма). Не се чака: кандидатът получава потвърждението веднага; грешка → само лог.
+    if (tooLong) {
+      // Същите отговори като в embed-а: записаните от бекенда (резерв — сесията). Строят се в
+      // `.then` — грешка там е само лог, никога провал на вече публикуваната кандидатура (А24).
+      void threadP
+        .then((thread) => postFullAnswers({
+          thread, channel: reviewChannel, guild,
+          payloads: fullAnswersMessages(session.questions, application.answers ?? session.answers,
+            { lang: reviewLang, formName: session.form.name, applicantId: session.userId }),
+        }))
+        .catch((err) => console.warn(`[applications] пълните отговори не се публикуваха: ${err?.message}`));
+    }
     return { ok: true };
   } catch (err) {
     console.error("Failed to submit application:", err.message);
@@ -610,7 +781,7 @@ async function handleApplicationSubmission(client, session) {
  * публикува (изтрит канал, липсващи права). Предупреждение в лог канала на
  * сървъра, на езика на сървъра. Никога не хвърля — това е известие, не работа.
  */
-async function warnUnpostableReview(guild, session) {
+async function warnUnpostableReview(guild, session, key = "app.review.logUnpostable") {
   if (!guild) return;
   try {
     const server = await getServer(guild.id);
@@ -618,7 +789,7 @@ async function warnUnpostableReview(guild, session) {
     const logChannel = await guild.channels.fetch(server.logChannelId).catch(() => null);
     if (!logChannel?.send) return;
     await logChannel.send({
-      content: t("app.review.logUnpostable", server.language || "en", { user: `<@${session.userId}>` }),
+      content: t(key, server.language || "en", { user: `<@${session.userId}>` }),
       allowedMentions: { parse: [] },
     });
   } catch (err) {

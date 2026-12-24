@@ -12,7 +12,7 @@
 // Проверява две неща, които само браузър вижда:
 //   1. ХОРИЗОНТАЛЕН ПРЕЛИВ: scrollWidth > clientWidth на <html> значи страница,
 //      която мърда настрани под пръста — първокласен дефект, не козметика.
-//   2. ПОРТАЛЪТ НА РОЛИТЕ: отваря се списъкът и се мери реалният му
+//   2. СПИСЪКЪТ НА РОЛИТЕ: отваря се списъкът и се мери реалният му
 //      правоъгълник — трябва да е ИЗЦЯЛО във viewport-а (точно това се чупеше:
 //      списъкът се режеше от overflow контейнера на модала).
 //
@@ -91,11 +91,11 @@ const FIX = {
   // MP_LANG=bg (или друг локал) — същите екрани на езика на акаунта; дългите
   // преводи са първото, което чупи ред. Табовете с английски имена тогава се пропускат.
   "GET /api/auth/me": { id: "u1", username: "stefan", globalRole: "MAIN_OWNER", role: "MAIN_OWNER", language: process.env.MP_LANG || "en", mfa: { enabled: true, required: true, enrollmentRequired: false, verifiedInSession: true } },
-  "GET /api/admin/system": { now: new Date().toISOString(), backend: { version: "3.4.0", node: "v22", uptimeSec: 100, env: "test" }, db: { ok: true, latencyMs: 1 }, redis: { ok: true, configured: true, latencyMs: 1 }, bot: { ok: true, gateway: "connected", brandBots: { total: 1, ready: 1, down: 0 } }, migration: { latest: "20260823000000_v49_user_mfa", finishedAt: new Date().toISOString(), pending: 0 }, jobs: { dunning: { lastOk: new Date().toISOString(), lastFail: null } }, billing: { provider: "discord", discordConfigured: true, stripeLegacy: false }, webhooks: { failing: 1, items: [{ id: "w1", serverId: SID, name: "Zapier", failCount: 3, lastStatus: 500, lastDeliveryAt: new Date().toISOString(), enabled: true }] }, config: { mfaEnforced: true, adminIpAllowlist: { enabled: false, entries: 0 }, securityAlertsDm: true, transcriptEncryption: true, sentry: true, gemini: true, aiTrainingAttested: false, redisUrl: true, frontendUrl: "https://x", trustProxy: ["loopback"] } },
+  "GET /api/admin/system": { now: new Date().toISOString(), backend: { version: "3.4.0", node: "v22", uptimeSec: 100, env: "test" }, db: { ok: true, latencyMs: 1 }, redis: { ok: true, configured: true, latencyMs: 1 }, bot: { ok: true, gateway: "connected", brandBots: { total: 1, ready: 1, down: 0 } }, migration: { latest: "20260823000000_v49_user_mfa", finishedAt: new Date().toISOString(), pending: 0 }, jobs: { dunning: { lastOk: new Date().toISOString(), lastFail: null } }, billing: { provider: "discord", discordConfigured: true, stripeLegacy: false }, webhooks: { failing: 1, items: [{ id: "w1", serverId: SID, name: "Zapier", failCount: 3, lastStatus: 500, lastDeliveryAt: new Date().toISOString(), enabled: true }] }, config: { mfaEnforced: true, adminIpAllowlist: { enabled: false, entries: 0 }, securityAlertsDm: true, transcriptEncryption: true, sentry: true, redisUrl: true, frontendUrl: "https://x", trustProxy: ["loopback"] } },
   "GET /api/admin/support-invite": { url: "https://discord.gg/supreme", publicPath: "/support" },
   "GET /api/admin/security": { mfaEnforced: true, staff: [{ id: "u1", username: "stefan", globalRole: "MAIN_OWNER", mfaEnabled: true, mfaEnabledAt: new Date().toISOString(), backupCodesLeft: 9, sessions: 1, createdAt: new Date().toISOString() }, { id: "u2", username: "ana", globalRole: "SUPPORT_STAFF", mfaEnabled: false, mfaEnabledAt: null, backupCodesLeft: 0, sessions: 0, createdAt: new Date().toISOString() }], sessions: { total: 3 }, bruteForce: { blocked: [{ scope: "auth", key: "203.0.113.7", label: "203.0.113.x", failures: 9, blockedUntil: new Date(Date.now() + 60000).toISOString(), retryAfterSec: 60 }], trackedEntries: 4, redis: true, windowSec: 900, steps: [{ failures: 5, blockMs: 60000 }] }, apiKeys: { active: 1, revoked: 0, items: [{ id: "k1", serverId: SID, userId: "u1", name: "ci", keyPrefix: "sb_ab", scopes: ["tickets:read"], lastUsedAt: null, expiresAt: null, revokedAt: null, requestCount: 3, createdAt: new Date().toISOString() }] }, blacklisted: 0, events: [{ id: "e1", createdAt: new Date().toISOString(), action: "MFA_ENABLED", actor: { id: "u1", username: "stefan" }, targetId: "u1" }] },
   "GET /api/admin/billing": { config: { provider: "discord", discord: { enabled: true, configured: true, storeUrl: "https://discord.com/application-directory/1/store" }, stripe: { purchasesEnabled: false, legacyManagement: false } }, discord: [{ id: SID, name: "T19C", plan: "premium", discordEntitlementId: "e1", discordSkuId: "s1", discordSubscriptionId: "x", discordSubscriptionStatus: 0, statusLabel: "active", discordCurrentPeriodEnd: new Date().toISOString(), premiumSince: new Date().toISOString() }], stripe: [], agencies: [], graceServers: 0, lastReconcileGrantAt: null },
-  "GET /api/admin/fleet": { withToken: [{ id: SID, name: "T19C", plan: "agency10", planSource: "stripe", customBotName: "T19 Bot", agencyId: "ag1", accessUntil: null }], bot: { gateway: "connected", brandBots: { total: 1, ready: 1, down: 0 }, uptime: 100 } },
+  "GET /api/admin/fleet": { withToken: [{ id: SID, name: "T19C", plan: "free", planSource: null, customBotName: "T19 Bot", grantPlan: "whitelabel", accessUntil: null }], bot: { gateway: "connected", brandBots: { total: 1, ready: 1, down: 0 }, uptime: 100 } },
   "GET /api/admin/game/season": { current: { id: "S1", code: "S1", name: "Season 1 — First Light", startsAt: "2026-09-21T00:00:00Z", endsAt: "2026-12-14T00:00:00Z", companionIds: ["gold-midas", "cobalt-stellaris"], active: true, ended: false }, seasons: [{ id: "S1", code: "S1", name: "Season 1 — First Light", startsAt: "2026-09-21T00:00:00Z", endsAt: "2026-12-14T00:00:00Z", companionIds: ["gold-midas", "cobalt-stellaris"], active: true, ended: false }], catalog: [{ id: "lime-blip", name: "Blip", rarity: "common", rarityEmoji: "⚪", family: "Lime", imageUrl: "/game/companions/lime-blip-1.jpg", seasonal: false }, { id: "gold-midas", name: "Midas", rarity: "legendary", rarityEmoji: "🟡", family: "Gold", imageUrl: "/game/companions/gold-midas-1.jpg", seasonal: true }, { id: "cobalt-stellaris", name: "Stellaris", rarity: "legendary", rarityEmoji: "🟡", family: "Cobalt", imageUrl: "/game/companions/cobalt-stellaris-1.jpg", seasonal: true }] },
   "GET /api/admin/dsr/requests": { requests: [{ id: "r1", createdAt: new Date().toISOString(), action: "DSR_ERASED", targetId: "123", actor: { id: "u1", username: "stefan" }, metadata: { scope: "identity", via: "bot" } }] },
   [`GET /api/game/${SID}`]: { settings: { serverId: SID, enabled: true, xpPerMessage: 15, messageCooldownSec: 60, xpPerVoiceMinute: 5, announceChannelId: null, levelUpMessage: true, levelRoles: [{ level: 5, roleId: "700000000000000001" }], dailySparks: 50, spawnEnabled: true, spawnChannelIds: [], countingChannelId: null, triviaChannelId: null, triviaSchedule: null, questChannelId: null, questEnabled: true, battlesEnabled: true }, limits: { shopItems: 5, levelRoles: 5, activeQuests: 1, companionSlots: 1 }, isPremium: false, stats: { players: 12, totalXp: 48210, totalMessages: 3200, totalVoiceMinutes: 640, sparksInCirculation: 2100, shopItems: 1, top: [{ userId: "333333333333333333", xp: 9000, level: 12, sparks: 300, streak: 9 }] }, levelTable: [{ level: 1, xp: 100 }, { level: 5, xp: 1000 }, { level: 10, xp: 4675 }] },
@@ -107,12 +107,12 @@ const FIX = {
   [`GET /api/game/${SID}/minigames`]: { counting: { channelId: "500000000000000002", current: 87, high: 312 }, trivia: { channelId: "500000000000000003", schedule: "weekly", rounds: 9, recent: [{ id: "r1", source: "BANK", question: "What is the capital of Australia?", winnerId: "333333333333333333", createdAt: new Date().toISOString(), closedAt: new Date().toISOString(), answers: 6 }, { id: "r2", source: "KB", question: "Which knowledge-base article answers this? “Refunds are processed within 14 days…”", winnerId: null, createdAt: new Date(Date.now() - 86400000).toISOString(), closedAt: new Date(Date.now() - 86400000).toISOString(), answers: 3 }], winners: [{ userId: "333333333333333333", wins: 4 }] } },
   "GET /api/auth/mfa/status": { enabled: false, enabledAt: null, required: false, enrollmentRequired: false, verifiedInSession: false, backupCodesLeft: 0, issuer: "Supreme Bot" },
   [`GET /api/servers/${SID}`]: {
-    id: SID, name: "T19C", icon: null, plan: "agency10", isPremium: true, hasWhiteLabel: true,
-    agencyCovered: true, agencySeatsUsed: 2, agencySeatLimit: 10,
+    id: SID, name: "T19C", icon: null, plan: "whitelabel", isPremium: true, hasWhiteLabel: true,
     welcomerEnabled: true, welcomerChannelId: "222222222222222222", welcomerMessage: "Здравей {user}!",
     welcomerEmbedColor: "#8fe600", welcomerDmEnabled: false, welcomerDmMessage: "",
     autoroleIds: [roles[5].id], autoroleBotIds: [], language: "en",
-    aiRepliesEnabled: false, roundRobinEnabled: false,
+    // 3.17.0: списъкът с хора се рисува — дългото име трябва да се побира.
+    roundRobinEnabled: true, roundRobinStaffIds: ["333333333333333333", "444444444444444444"], archiveRetentionDays: 30,
     _count: { tickets: 42, panels: 3, forms: 2 },
   },
   "GET /api/servers": [{ id: SID, name: "T19C", icon: null, botAdded: true, isPremium: true }],
@@ -159,6 +159,11 @@ const FIX = {
   [`GET /api/forms/${SID}`]: [
     { id: "f1", name: "Staff Application", isApplication: true, questions: [], acceptRoleIds: [], denyRoleIds: [],
       removeRoleIds: [], managerRoleIds: [], pingRoleIds: [], published: true },
+    // Формата от снимката на собственика (iPad, 16.12.2026): описанието се смачкваше до една
+    // дума на ред. Стои тук, за да хваща проверката за смачкан текст точно този случай.
+    { id: "f2", name: "NLR Police Complaint", isApplication: false, description: "Ако искате да се оплачете от полицията това е мястото.",
+      questions: [{ id: "q1", label: "Какво е вашето оплакване към полицията?", type: "paragraph", required: true, branches: {} }],
+      acceptRoleIds: [], denyRoleIds: [], removeRoleIds: [], managerRoleIds: [], pingRoleIds: [], published: true },
   ],
   // Два тикета (отворен и поет) — за да има бутон „Управлявай“ и дълги имена за прелива.
   [`GET /api/tickets/${SID}`]: { total: 2, tickets: [
@@ -177,16 +182,16 @@ const FIX = {
     { id: "333333333333333333", username: "a-very-long-username-that-should-wrap", discriminator: "0", avatar: null, globalRole: "SUPPORT_STAFF", isBlacklisted: false, blacklistReason: null, blacklistedAt: null, blacklistedUntil: null, language: "en", createdAt: new Date().toISOString(), _count: { tickets: 0, applications: 0, serverMembers: 1 } },
   ] },
   "GET /api/admin/servers": { total: 140, page: 1, limit: 50, servers: [
-    { id: SID, name: "T19C", icon: null, plan: "agency10", planSource: "stripe", isPremium: true, agencyId: "ag1", agency: { plan: "agency10" }, createdAt: new Date().toISOString(), _count: { tickets: 3, panels: 1, forms: 1, members: 5 } },
-    { id: "444444444444444444", name: "Free community with a long name", icon: null, plan: "free", planSource: null, isPremium: false, agencyId: null, createdAt: new Date().toISOString(), _count: { tickets: 0, panels: 0, forms: 0, members: 1 } },
+    { id: SID, name: "T19C", icon: null, plan: "free", planSource: null, isPremium: true, grantPlan: "whitelabel", grantUntil: new Date(Date.now() + 86400000 * 30).toISOString(), createdAt: new Date().toISOString(), _count: { tickets: 3, panels: 1, forms: 1, members: 5 } },
+    { id: "444444444444444444", name: "Free community with a long name", icon: null, plan: "free", planSource: null, isPremium: false, grantPlan: null, createdAt: new Date().toISOString(), _count: { tickets: 0, panels: 0, forms: 0, members: 1 } },
   ] },
   "GET /api/admin/payments": { payments: [], total: 0, collectedThisMonth: 0, page: 1, limit: 100 },
   "GET /api/admin/audit-logs": { total: 250, page: 1, limit: 100, logs: [
     { id: "a1", createdAt: new Date().toISOString(), action: "GAME_MEMBER_ADJUSTED", actorId: "u1", actor: { id: "u1", username: "stefan", avatar: null }, serverId: SID, targetId: "222222222222222222", metadata: { xpDelta: 100, sparksDelta: -20, reason: "refund" } },
   ] },
   "GET /api/admin/fleet/bots": { botReachable: true, botError: null, bots: [
-    { id: SID, name: "T19C", plan: "whitelabel", planSource: "discord", customBotName: "T19 Bot", customBotAvatar: null, customBotPausedAt: null, agencyId: null, accessUntil: null, live: { ready: true, tag: "T19 Bot#0001", applicationId: "1", ping: 42, readySince: new Date().toISOString() } },
-    { id: "444444444444444444", name: "Paused brand", plan: "agency10", planSource: "stripe", customBotName: null, customBotAvatar: null, customBotPausedAt: new Date().toISOString(), agencyId: "ag1", accessUntil: null, live: null },
+    { id: SID, name: "T19C", plan: "whitelabel", planSource: "discord", customBotName: "T19 Bot", customBotAvatar: null, customBotPausedAt: null, grantPlan: null, accessUntil: null, live: { ready: true, tag: "T19 Bot#0001", applicationId: "1", ping: 42, readySince: new Date().toISOString() } },
+    { id: "444444444444444444", name: "Paused brand", plan: "free", planSource: null, customBotName: null, customBotAvatar: null, customBotPausedAt: new Date().toISOString(), grantPlan: "whitelabel", accessUntil: null, live: null },
   ] },
   "GET /api/admin/game/servers/": { server: { id: SID, name: "T19C" }, total: 60, page: 1, limit: 25, members: [
     { userId: "222222222222222222", username: "maria", xp: 12450, level: 14, seasonXp: 3000, sparks: 870, streak: 6, messages: 400, voiceMinutes: 120, activeCompanionId: null, updatedAt: new Date().toISOString(), companions: 3, levelFromXp: 14 },
@@ -220,7 +225,7 @@ const FIX = {
     ] },
   ] },
   [`GET /api/billing/config`]: { provider: "discord", discord: { enabled: true, configured: true, applicationId: "app", storeUrl: "https://discord.com/application-directory/app/store", plans: { premium: { label: "Premium", monthlyEur: "4.99", skuId: "s1", url: "https://discord.com/application-directory/app/store/s1" }, whitelabel: { label: "White-label", monthlyEur: "9.99", skuId: "s2", url: "https://discord.com/application-directory/app/store/s2" } } }, stripe: { purchasesEnabled: false, legacyManagement: false } },
-  [`GET /api/billing/${SID}`]: { provider: "discord", isPremium: true, plan: "agency10", source: "agency", agencyCovered: true, agencyOwnedByMe: true, discord: {}, stripe: { legacy: false, portalAvailable: false } },
+  [`GET /api/billing/${SID}`]: { provider: "discord", isPremium: true, plan: "whitelabel", source: "grant", grant: { plan: "whitelabel", until: new Date(Date.now() + 86400000 * 30).toISOString(), reason: "agency_ended" }, discord: {}, stripe: { legacy: false, portalAvailable: false } },
 };
 
 // MP_DEBUG=1 печата коя заявка кой fixture получава (точно / по префикс / празно).
@@ -241,6 +246,8 @@ const PAGES = [
   { path: "/", name: "login" },
   { path: "/bg", name: "landing-bg" },
   { path: "/status", name: "status" },
+  { path: "/privacy", name: "privacy-policy" },
+  { path: "/dashboard/privacy-settings", name: "privacy-settings" },
   { path: "/commands", name: "commands-public" },
   { path: "/features", name: "features-hub" },
   { path: "/features/discord-ticket-system", name: "features-tickets" },
@@ -269,9 +276,10 @@ const PAGES = [
   { path: `/dashboard/${SID}/backups`, name: "backups-open", click: BACKUP_VIEW },
   // Редакторите с избора „Банер в Discord“ (Токсична броня, 28.11.2026).
   { path: `/dashboard/${SID}/panels`, name: "panels-editor", click: `^${DICT["panels.new"]}$` },
+  // v60 — настройките на тикета са във формата: нова тикет-форма показва всички секции.
+  { path: `/dashboard/${SID}/forms`, name: "forms-editor", click: `^${DICT["forms.new"]}$` },
   { path: `/dashboard/${SID}/verification`, name: "verification-editor", click: `^${DICT["panels.new"]}$` },
   { path: "/dashboard/backups", name: "my-backups" },
-  { path: `/dashboard/${SID}/kb?tab=ai`, name: "kb-ai" },
   // Старият адрес трябва да отвори новата страница, не „404“.
   { path: `/dashboard/${SID}/automation`, name: "automation-moved" },
   { path: `/dashboard/${SID}/game`, name: "game" },
@@ -329,17 +337,96 @@ async function shot(page, file) {
   await page.screenshot({ path: file, timeout: 15_000 }).catch((e) => console.log(`  · снимката ${file.split("/").pop()} пропусната (${e.message.split("\n")[0]})`));
 }
 
+// ─── Матрицата от устройства ────────────────────────────────────────────────
+// Собственикът, снимка от iPad 16.12.2026: „The tablet UI is kinda buggy“, после „optimize the
+// interface for all kinds of devices and resolutions. We can't fall on stuff like this“. До
+// 3.15.0 тук имаше два размера — 390 и 1280; всичко между тях (таблетите, където md:/lg:
+// точките се разминават), под тях (малък телефон) и над тях (широк монитор) не се мереше и
+// формите се смачкваха до една дума на ред при зелен гейт. Сега всяка точка на прекъсване
+// има изглед от двете си страни. `touch` = пръст (докосване вместо посочване).
+//   phone-small 320 — най-тесният още продаван Android/iPhone SE 1;  mobile 390 — iPhone 14;
+//   phone-landscape 844×390 — нисък екран (модали, фиксирани ленти);  tablet-mini 744 — iPad
+//   mini портрет (между sm и md);  tablet-portrait 820 — iPad 10/Air;  tablet-pro 1024 — точно
+//   на lg (менюто става постоянно);  tablet-landscape 1180;  desktop 1280;  laptop 1366×768 —
+//   най-честият лаптоп;  wide 1920;  ultrawide 2560 — съдържанието не бива да се разлива.
+const VIEWS = [
+  { tag: "phone-small", viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true },
+  { tag: "mobile", viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  { tag: "phone-landscape", viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true },
+  { tag: "tablet-mini", viewport: { width: 744, height: 1133 }, isMobile: true, hasTouch: true },
+  { tag: "tablet-portrait", viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true },
+  { tag: "tablet-pro", viewport: { width: 1024, height: 1366 }, isMobile: true, hasTouch: true },
+  { tag: "tablet-landscape", viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true },
+  // MP_TALL=2600 — висок десктоп за ПРЕГЛЕД на цяла страница на една снимка (таблото скролира
+  // вътре в <main>, затова fullPage не помага). Гейтът върви без него, на 800.
+  { tag: "desktop", viewport: { width: 1280, height: Number(process.env.MP_TALL) || 800 } },
+  { tag: "laptop", viewport: { width: 1366, height: 768 } },
+  { tag: "wide", viewport: { width: 1920, height: 1080 } },
+  { tag: "ultrawide", viewport: { width: 2560, height: 1440 } },
+];
+// MP_VIEWS=tablet-landscape,mobile — само тези изгледи (диагностика или дъщерен процес).
+const VIEWS_ONLY = (process.env.MP_VIEWS || "").split(",").filter(Boolean);
+const unknownViews = VIEWS_ONLY.filter((v) => !VIEWS.some((x) => x.tag === v));
+if (unknownViews.length) { console.error(`✗ непознат изглед: ${unknownViews.join(", ")} (има: ${VIEWS.map((v) => v.tag).join(", ")})`); process.exit(2); }
+
+// Без MP_VIEWS — пълната матрица, по един дъщерен процес на изглед, MP_JOBS наведнъж (по
+// подразбиране до 4). Последователно 11 изгледа са ~30 минути на език; паралелно — колкото
+// най-бавният плюс опашката. Изходът на всеки изглед се печата цял, щом той приключи, за да не
+// се смесват редовете; кодът на излизане е най-лошият от всички (2 = неизмерено > 1 = провал).
+if (!VIEWS_ONLY.length && process.env.MP_SERIAL !== "1") {
+  const { spawn } = await import("node:child_process");
+  const { availableParallelism, cpus } = await import("node:os");
+  const jobs = Math.max(1, Number(process.env.MP_JOBS) || Math.min(4, availableParallelism?.() || cpus().length));
+  console.log(`mobile-proof: ${VIEWS.length} изгледа, ${jobs} наведнъж (MP_LANG=${process.env.MP_LANG || "en"})`);
+  const queue = [...VIEWS];
+  let worst = 0;
+  const failed = [];
+  // Увиснал изглед (Chromium, страница) не бива да държи гейта вечно: след MP_CHILD_TIMEOUT_MS
+  // (по подразбиране 30 мин) детето се убива с цялата си група (и браузъра) и броим провал.
+  // Всяко дете е в своя група процеси, затова Ctrl+C/SIGTERM на родителя се препраща ръчно —
+  // иначе остават сираци Chromium (ревю на Кодаджията, 16.12.2026).
+  const CHILD_MS = Number(process.env.MP_CHILD_TIMEOUT_MS) || 30 * 60_000;
+  const live = new Set();
+  const killTree = (child) => {
+    try { process.kill(-child.pid, "SIGKILL"); } catch { try { child.kill("SIGKILL"); } catch { /* вече го няма */ } }
+  };
+  for (const sig of ["SIGINT", "SIGTERM"]) {
+    process.on(sig, () => { for (const c of live) killTree(c); console.error(`\n✗ mobile-proof: прекъснат (${sig})`); process.exit(2); });
+  }
+  const runOne = (view) => new Promise((resolve) => {
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], {
+      env: { ...process.env, MP_VIEWS: view.tag }, stdio: ["ignore", "pipe", "pipe"], detached: true,
+    });
+    live.add(child);
+    let out = "";
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; killTree(child); }, CHILD_MS);
+    child.stdout.on("data", (d) => { out += d; });
+    child.stderr.on("data", (d) => { out += d; });
+    child.on("close", (code, signal) => {
+      clearTimeout(timer);
+      live.delete(child);
+      process.stdout.write(out);
+      if (timedOut) console.error(`  ✗ ${view.tag}: не приключи за ${Math.round(CHILD_MS / 60_000)} мин — спрян`);
+      if (code !== 0 || timedOut) failed.push(`${view.tag} (${timedOut ? "увисна" : code === null ? `сигнал ${signal}` : `код ${code}`})`);
+      worst = Math.max(worst, code === 2 ? 2 : code === 0 && !timedOut ? 0 : 1);
+      resolve();
+    });
+  });
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    for (let v = queue.shift(); v; v = queue.shift()) await runOne(v);
+  }));
+  if (failed.length) { console.error(`\n✗ mobile-proof: падат изгледи: ${failed.join(", ")}`); process.exit(worst || 1); }
+  console.log(`\n✓ mobile-proof: всичките ${VIEWS.length} изгледа — във viewport, нула преливи, нула смачкан текст, нула JS грешки.`);
+  process.exit(0);
+}
+
 const browser = await launch();
 const srv = await serveDist();
 const base = `http://127.0.0.1:${srv.address().port}`;
 mkdirSync(SHOTS, { recursive: true });
 
-for (const view of [
-  { tag: "mobile", viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-  // MP_TALL=2600 — висок десктоп за ПРЕГЛЕД на цяла страница на една снимка (таблото скролира
-  // вътре в <main>, затова fullPage не помага). Гейтът върви без него, на 800.
-  { tag: "desktop", viewport: { width: 1280, height: Number(process.env.MP_TALL) || 800 } },
-]) {
+for (const view of VIEWS.filter((v) => !VIEWS_ONLY.length || VIEWS_ONLY.includes(v.tag))) {
   const ctx = await browser.newContext({ ...view, tag: undefined });
   // Външни заявки (аватари от cdn.discordapp.com в тестовите данни, шрифтове,
   // CDN-и) минаваха през мрежата и `page.goto(waitUntil: "load")` ги чакаше —
@@ -396,6 +483,45 @@ for (const view of [
     // По маркер, не по текст: екранът вече е на езика на страницата (23.10.2026).
     const crashed = await page.evaluate(() => !!document.querySelector("[data-error-boundary]") || /Something went wrong/i.test(document.body?.innerText || ""));
     note(!crashed, `${name}: страницата рендерира (не екрана на ErrorBoundary)`);
+    // Банерът за бисквитки при първо посещение: целият е в екрана и всеки негов бутон се стига —
+    // иначе на нисък екран (телефон легнал, 844×390) изборът е недостъпен, а страницата отдолу е
+    // покрита. Мери се веднъж на изглед — банерът е един и същ навсякъде.
+    if (name === "login") {
+      const BANNER = '[role=dialog][aria-describedby="cookie-consent-description"]';
+      const measureBanner = () => page.evaluate((sel) => {
+        const d = document.querySelector(sel);
+        if (!d) return null;
+        const r = d.getBoundingClientRect();
+        const vw = window.innerWidth, vh = window.innerHeight;
+        // Само видимите контроли (скритите имат правоъгълник 0×0 и иначе минават като „стигат се“).
+        const ctrls = [...d.querySelectorAll("button, input")].filter((c) => { const b = c.getBoundingClientRect(); return b.width > 0 && b.height > 0; });
+        const reach = ctrls.map((c) => {
+          c.scrollIntoView({ block: "nearest" });
+          const br = c.getBoundingClientRect();
+          return br.top >= 0 && br.bottom <= vh && br.left >= 0 && br.right <= vw;
+        });
+        return { inside: r.top >= 0 && r.left >= 0 && r.bottom <= vh + 1 && r.right <= vw + 1, share: Math.round((r.width * r.height) / (vw * vh) * 100), btns: ctrls.length, reach: reach.every(Boolean) };
+      }, BANNER);
+      const banner = await measureBanner();
+      if (!banner) note(false, `${name}: банерът за бисквитки не се показа при първо посещение`);
+      else {
+        note(banner.inside && banner.reach, `${name}: банерът за бисквитки е в екрана и бутоните му (${banner.btns}) се стигат`);
+        note(banner.share <= 60, `${name}: банерът покрива ≤60% от екрана (${banner.share}%)`);
+        // Последният бутон е „Настройки“: с отворените избори банерът е най-висок — точно тогава
+        // на нисък екран бутоните падаха под ръба. Не се мери площта: човекът сам ги е отворил.
+        const opened = await page.locator(`${BANNER} button`).last().click({ timeout: 3000 }).then(() => true, () => false);
+        await page.waitForTimeout(150);
+        const open = opened ? await measureBanner() : null;
+        if (!open || open.btns <= banner.btns) note(false, `${name}: настройките на банера не се отвориха`);
+        else note(open.inside && open.reach, `${name}: с отворени настройки банерът е в екрана и контролите му (${open.btns}) се стигат`);
+      }
+    }
+    // Банерът е проверен — оттук човекът вече е избрал (както в живота: банерът е само при
+    // първо посещение). Иначе на нисък телефон (320×568) той стои на всяка следваща страница
+    // и закрива разделите, по които тестът кликва („Forms“ в админа) — фалшив провал.
+    if (name === "login" || (ONLY.length && !ONLY.includes("login"))) {
+      await page.evaluate(() => { try { localStorage.setItem("supreme-bot-cookie-consent", JSON.stringify({ version: 1, timestamp: new Date().toISOString(), essential: true, analytics: false, marketing: false })); } catch {} });
+    }
     const over = await page.evaluate(() => {
       const el = document.documentElement;
       return { sw: el.scrollWidth, cw: el.clientWidth };
@@ -487,8 +613,119 @@ for (const view of [
     });
     note(spilling.length === 0,
       `${name}: нищо не излиза през рамката на карта${spilling.length ? " → " + spilling.join(" · ") : ""}`);
+
+    // Смачкан текст: текст от ≥3 думи, в който всяка дума е на свой ред — колоната е по-тясна
+    // от една дума. Прелив няма, всичко е „във viewport“, а страницата е нечетима: точно така
+    // изглеждаше описанието на формата на iPad („Ако / искате / да / се…“, собственикът, снимка
+    // 16.12.2026), докато горните проверки бяха зелени. Броят се редовете на самия текстов възел
+    // (Range.getClientRects дава по един правоъгълник на ред), не височината на елемента.
+    const squished = await page.evaluate(() => {
+      const bad = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n && bad.length < 5; n = walker.nextNode()) {
+        const text = n.textContent.replace(/\s+/g, " ").trim();
+        const words = text.split(" ").filter((w) => w.length > 1);
+        if (words.length < 3) continue;
+        const el = n.parentElement;
+        if (!el || el.closest('[aria-hidden="true"], .sr-only, script, style, noscript, svg')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+        const lines = new Set(rects.map((r) => Math.round(r.top))).size;
+        if (lines >= 3 && lines >= words.length) {
+          bad.push(`<${el.tagName.toLowerCase()} class="${String(el.className).slice(0, 50)}"> „${text.slice(0, 40)}“ — ${lines} реда за ${words.length} думи`);
+        }
+      }
+      return bad;
+    });
+    note(squished.length === 0,
+      `${name}: нула смачкан текст (по дума на ред)${squished.length ? " → " + squished.join(" · ") : ""}`);
+
+    // Разполовена дума: обикновена дума (само букви), пренесена по средата — „connect|ed“,
+    // „configur|ed“ в плочките на админа на таблет (одит 16.12.2026). Идентификатори, адреси,
+    // числа и код (цифри, _, /, @, :) се пренасят нарочно и не се броят. Мери се ВСЯКА дума
+    // поотделно (Range по нейните знаци): „not config|ured“ е 2 реда за 2 думи и броенето на
+    // редове срещу думи го пропускаше (ревю на Кодаджията). Дума, която не е само букви, се
+    // прескача сама, без да изключва целия текст.
+    const brokenWords = await page.evaluate(() => {
+      const bad = [];
+      // Само букви: тирето е законно място за пренос („anti-bot“, слъговете на каналите).
+      const WORD = /^\p{L}[\p{L}'’]*[,.;:!?“”"»)]*$/u;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let n = walker.nextNode(); n && bad.length < 5; n = walker.nextNode()) {
+        const raw = n.textContent;
+        if (!raw.trim()) continue;
+        const el = n.parentElement;
+        if (!el || el.closest('[aria-hidden="true"], .sr-only, script, style, noscript, svg')) continue;
+        for (const m of raw.matchAll(/\S+/g)) {
+          const lead = m[0].match(/^[„“"«(]*/)[0].length;
+          const word = m[0].slice(lead);
+          if (word.length < 2 || !WORD.test(word)) continue;
+          range.setStart(n, m.index + lead);
+          range.setEnd(n, m.index + m[0].length);
+          const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+          if (new Set(rects.map((r) => Math.round(r.top))).size > 1) {
+            bad.push(`<${el.tagName.toLowerCase()} class="${String(el.className).slice(0, 50)}"> „${word}“ в „${raw.trim().slice(0, 40)}“`);
+            break;
+          }
+        }
+      }
+      return bad;
+    });
+    note(brokenWords.length === 0,
+      `${name}: нула разполовени думи${brokenWords.length ? " → " + brokenWords.join(" · ") : ""}`);
+
+    // Цел за пръст (WCAG 2.2 AA 2.5.8, точното правило): на сензорен екран всеки бутон, връзка и
+    // поле е поне 24×24 CSS px — ИЛИ кръг с диаметър 24px с център в средата му не застъпва друга
+    // цел, нито кръга на друга малка цел (изключението за разстояние). Изключения по стандарта:
+    // връзка в изречение (inline) и скрит елемент. Playwright кликва и през мъничко, пръстът не.
+    if (view.hasTouch) {
+      const tiny = await page.evaluate(() => {
+        const sel = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=checkbox], [role=switch], [role=option]';
+        const targets = [];
+        for (const el of document.querySelectorAll(sel)) {
+          if (el.closest('[aria-hidden="true"], [inert], .sr-only')) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          const st = getComputedStyle(el);
+          if (st.visibility === "hidden" || Number(st.opacity) === 0) continue;
+          // Вложена цел (бутон в етикет, връзка в бутон) — целта е външната.
+          if (el.parentElement?.closest(sel)) continue;
+          let rect = r;
+          // Чекбокс/радио в етикет — целта е етикетът.
+          if (el.matches("input[type=checkbox], input[type=radio]") && el.closest("label")) rect = el.closest("label").getBoundingClientRect();
+          // Връзка в изречение: родителят има и друг текст около нея.
+          if (el.tagName === "A" && st.display.startsWith("inline")) {
+            const p = el.parentElement;
+            if (p && [...p.childNodes].some((c) => c !== el && c.nodeType === 3 && c.textContent.trim())) continue;
+          }
+          targets.push({ el, rect, small: rect.width < 24 || rect.height < 24 });
+        }
+        const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        const distToRect = (p, r) => Math.hypot(Math.max(r.left - p.x, 0, p.x - r.right), Math.max(r.top - p.y, 0, p.y - r.bottom));
+        const bad = [];
+        for (const t of targets) {
+          if (!t.small) continue;
+          const c = centre(t.rect);
+          const clash = targets.some((o) => o !== t && (distToRect(c, o.rect) < 12 || (o.small && Math.hypot(centre(o.rect).x - c.x, centre(o.rect).y - c.y) < 24)));
+          if (!clash) continue;
+          const label = (t.el.getAttribute("aria-label") || t.el.textContent || t.el.getAttribute("placeholder") || t.el.tagName).trim().replace(/\s+/g, " ").slice(0, 30);
+          bad.push(`<${t.el.tagName.toLowerCase()} „${label}“ ${Math.round(t.rect.width)}×${Math.round(t.rect.height)}>`);
+          if (bad.length >= 6) break;
+        }
+        return bad;
+      });
+      note(tiny.length === 0, `${name}: целите за пръст — ≥24×24 или с място около тях (WCAG 2.5.8)${tiny.length ? " → " + tiny.join(" · ") : ""}`);
+    }
     await shot(page, join(SHOTS, `${view.tag}-${name}.png`));
   }
+
+  // Обиколката по-горе мери страниците при ПЪРВО посещение — с банера за бисквитки, на всеки
+  // размер. Оттук нататък се пробват действия (модали, списъци) като човек, който вече е
+  // избрал: на нисък екран (844×390, 320×568) банерът иначе стои върху бутоните и Playwright
+  // чака до таймаут. Същият ключ и версия като CookieConsent.jsx.
+  await page.evaluate(() => { try { localStorage.setItem("supreme-bot-cookie-consent", JSON.stringify({ version: 1, timestamp: new Date().toISOString(), essential: true, analytics: false, marketing: false })); } catch {} });
 
   // ─── Порталът на ролите: отвори и премери ────────────────────────────────
   // Автоматичните роли са раздел на „Посрещане и роли“ (до 12.11.2026 — дъното на „Настройки“).
@@ -520,22 +757,378 @@ for (const view of [
       await page.setViewportSize(vp);
       await page.waitForTimeout(150);
     }
-    await addRole.evaluate((el, scroll) => { new Function("el", `return (${scroll})(el)`)(el); el.click(); }, scrollToEdge.toString());
+    // Позицията на бутона В МОМЕНТА на отваряне (преди клика) — доказателство, че тестът
+    // изобщо тества ръба; в средата на екрана и счупен код минава. След клика списъкът
+    // (в потока на страницата) сам превърта модала, за да се вижда целият.
+    const btnBottom = await addRole.evaluate((el, scroll) => {
+      new Function("el", `return (${scroll})(el)`)(el);
+      const b = Math.round(el.getBoundingClientRect().bottom);
+      el.click();
+      return b;
+    }, scrollToEdge.toString());
     await page.waitForTimeout(250);
-    // Позицията на бутона В МОМЕНТА на отваряне — доказателство, че тестът
-    // изобщо тества ръба; в средата на екрана и счупен код минава.
-    const btnBottom = await addRole.evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
     note(btnBottom > vp.height - 200, `${view.tag}: бутонът е НА ръба при отваряне (bottom=${btnBottom} от ${vp.height})`);
-    const box = await page.locator("[data-picker-portal]").first().boundingBox().catch(() => null);
+    const box = await page.locator("[data-picker-list]").first().boundingBox().catch(() => null);
     if (!box) note(false, `${view.tag}: списъкът с роли не се отвори`);
     else {
       const inside = box.x >= -1 && box.y >= -1 && box.x + box.width <= vp.width + 1 && box.y + box.height <= vp.height + 1;
       note(inside, `${view.tag}: списъкът с роли е изцяло във viewport (${Math.round(box.y)}+${Math.round(box.height)} от ${vp.height})`);
       note(box.height >= 150, `${view.tag}: списъкът е използваем на височина (${Math.round(box.height)}px)`);
       await shot(page, join(SHOTS, `${view.tag}-role-picker-open.png`));
+
+      await page.keyboard.press("Escape");
     }
     await page.setViewportSize(view.viewport);
   } else note(false, `${view.tag}: бутонът „Add role…" липсва на „Посрещане и роли“`);
+
+  // ─── Списъкът с роли се затваря САМО от човека (редакторът на форма) ────
+  // Собственикът, 15.12.2026: „When I click on add role it waits 1 second and
+  // automatically closes. Fix once and for all“. Тук се пуска точно този път:
+  // „Нов формуляр“ → „Екип и тагване“ → „Добави роля“. Чистият Chromium не затваря
+  // нищо сам, затова се пускат и нещата от истинския браузър: синтетични събития от
+  // разширение и превод на страницата (Google Translate сменя текстовите възли с <font>
+  // и пази само елементи с translate="no").
+  await page.goto(`${base}/dashboard/${SID}/forms`, { waitUntil: "load" }).catch(() => {});
+  await page.waitForTimeout(900);
+  const newForm = page.getByRole("button", { name: new RegExp(`^${DICT["forms.new"]}$`) }).first();
+  if (await newForm.count()) {
+    await newForm.click();
+    await page.waitForTimeout(600);
+    const dialog = page.locator("[role=dialog]").first();
+    const add = dialog.locator(`button:has-text("${ADD_ROLE}")`).first();
+    const list = page.locator("[data-picker-list]");
+    const openCount = async () => list.count();
+    await add.scrollIntoViewIfNeeded();
+    await add.click();
+    await page.waitForTimeout(2500);
+    const stays = await openCount() === 1 && await list.first().isVisible();
+    note(stays, `${view.tag}: списъкът с роли стои отворен след 2,5 s`);
+
+    await page.evaluate(() => {
+      document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    await page.waitForTimeout(300);
+    note(await openCount() === 1 && await dialog.count() === 1, `${view.tag}: синтетичен mousedown и Escape не затварят списъка (нито редактора)`);
+
+    await page.evaluate(() => {
+      const root = document.querySelector("[role=dialog]");
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (w.nextNode()) {
+        const n = w.currentNode;
+        if (n.nodeValue.trim() && !n.parentElement.closest('[translate="no"]')) nodes.push(n);
+      }
+      for (const n of nodes) {
+        const f1 = document.createElement("font"), f2 = document.createElement("font");
+        f2.textContent = n.nodeValue;
+        f1.appendChild(f2);
+        n.parentNode.replaceChild(f1, n);
+      }
+    });
+    const search = list.first().locator("input").first();
+    await search.fill("o");
+    await page.waitForTimeout(200);
+    await search.fill("");
+    const chipsBefore = await dialog.locator('button[aria-label^="' + DICT["picker.removeRole"].split("{")[0] + '"]').count();
+    await list.first().locator("[role=option] button").first().click();
+    await page.waitForTimeout(300);
+    const chipsAfter = await dialog.locator('button[aria-label^="' + DICT["picker.removeRole"].split("{")[0] + '"]').count();
+    const crashedT = await page.evaluate(() => !!document.querySelector("[data-error-boundary]"));
+    note(!crashedT && await openCount() === 1 && chipsAfter === chipsBefore + 1,
+      `${view.tag}: списъкът оцелява превод на страницата (избор ${chipsBefore}→${chipsAfter})`);
+
+    await dialog.locator("h2").first().click();
+    await page.waitForTimeout(300);
+    note(await openCount() === 0 && await dialog.count() === 1, `${view.tag}: истински клик извън списъка го затваря`);
+
+    await add.click();
+    await page.waitForTimeout(300);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    note(await openCount() === 0 && await dialog.count() === 1, `${view.tag}: Escape затваря само списъка, не редактора`);
+
+    // aria-labelledby = „<надписът на полето> <видимият текст на бутона>“ — първото е надписът.
+    const labelId = (await add.getAttribute("aria-labelledby"))?.split(" ")[0];
+    const before = await dialog.locator('button[aria-label^="' + DICT["picker.removeRole"].split("{")[0] + '"]').count();
+    if (labelId) await page.locator(`[id="${labelId}"]`).click();
+    await page.waitForTimeout(300);
+    const after = await dialog.locator('button[aria-label^="' + DICT["picker.removeRole"].split("{")[0] + '"]').count();
+    note(!!labelId && before > 0 && after === before && await openCount() === 0,
+      `${view.tag}: клик върху името на полето не маха роля (${before}→${after})`);
+    await shot(page, join(SHOTS, `${view.tag}-forms-role-picker.png`));
+    await page.keyboard.press("Escape");
+  } else note(false, `${view.tag}: бутонът „${DICT["forms.new"]}“ липсва на „Формуляри“`);
+
+  // ─── „?“ до всяка опция (3.11.0) ─────────────────────────────────────────
+  // Собственикът, 15.12.2026: „I want a ? close to every single option that explains what
+  // that option is used for“. Статичният договор (helpEverywhere.test.js) казва, че „?“ го
+  // има; тук се доказва, че работи: посочване (телефон: докосване) и клавиатура показват
+  // обяснението на езика на акаунта като плаващ балон, „?“ в надписа не фокусира полето, „?“
+  // в ред с отметка не я превключва, нищо не мърда и балонът не прелива на телефон.
+  // Банерът за бисквитки (fixed, отдолу) покрива реда с отметка на 390px — човек го приема
+  // първо, затова записваме съгласие като реален втори визит (виж и стъпката за лентата).
+  await page.evaluate(() => { try { localStorage.setItem("supreme-bot-cookie-consent", JSON.stringify({ version: 1, timestamp: new Date().toISOString(), essential: true, analytics: false, marketing: false })); } catch {} });
+  await page.goto(`${base}/dashboard/${SID}/forms`, { waitUntil: "load" }).catch(() => {});
+  await page.waitForTimeout(900);
+  const newForm2 = page.getByRole("button", { name: new RegExp(`^${DICT["forms.new"]}$`) }).first();
+  if (await newForm2.count()) {
+    await newForm2.click();
+    await page.waitForTimeout(600);
+    const dialog = page.locator("[role=dialog]").first();
+    const helps = dialog.locator("[data-help]");
+    note(await helps.count() >= 15, `${view.tag}: редакторът на форма има „?“ до опциите (${await helps.count()})`);
+    const HELP_TEXTS = new Set(Object.entries(DICT).filter(([k]) => k.startsWith("help.")).map(([, v]) => v));
+
+    // 3.13.0 — собственикът: „The use of the ? around the whole panel should be on mouse hover
+    // and not on mouse click. On mouse click the UI gets pretty buggy.“ Компютър: посочване
+    // показва плаващ балон, кликът не го превключва, излизането го скрива. Телефон: докосване.
+    // И в двата случая балонът е в екрана, а съдържанието под него не мърда.
+    const first = helps.first();
+    await first.scrollIntoViewIfNeeded();
+    const noteEl = dialog.locator("[data-help-text]");
+    const layoutOf = () => page.evaluate(() => {
+      const d = document.querySelector("[role=dialog]");
+      const h = d?.querySelector("[data-help]");
+      const lbl = h?.closest("label, div");
+      return { h: Math.round(h?.getBoundingClientRect().top ?? 0), next: Math.round(lbl?.nextElementSibling?.getBoundingClientRect().top ?? 0), sh: d?.scrollHeight };
+    });
+    const before = await layoutOf();
+    const touch = !!view.hasTouch; // телефон и таблет — пръст; десктоп — мишка
+    if (touch) await first.tap(); else await first.hover();
+    await page.waitForTimeout(350);
+    const shown = await noteEl.count() === 1 ? (await noteEl.first().innerText()).trim() : "";
+    note(HELP_TEXTS.has(shown) && await first.getAttribute("aria-expanded") === "true",
+      `${view.tag}: ${touch ? "докосване" : "посочване"} на „?“ показва обяснението („${shown.slice(0, 40)}…“)`);
+    const focusedTag = await page.evaluate(() => document.activeElement?.tagName);
+    note(focusedTag !== "INPUT" && focusedTag !== "TEXTAREA" && focusedTag !== "SELECT",
+      `${view.tag}: „?“ в надписа не фокусира полето (фокус: ${focusedTag})`);
+    const after = await layoutOf();
+    note(after.h === before.h && after.next === before.next && after.sh === before.sh,
+      `${view.tag}: отвореният балон не мести съдържанието (${before.next}→${after.next}, височина ${before.sh}→${after.sh})`);
+    const fit = await page.evaluate(() => {
+      const d = document.querySelector("[role=dialog]");
+      const n = d?.querySelector("[data-help-text]");
+      const r = n?.getBoundingClientRect();
+      return { dsw: d?.scrollWidth, dcw: d?.clientWidth, right: r ? Math.round(r.right) : 0, left: r ? Math.round(r.left) : 0, top: r ? Math.round(r.top) : 0, bottom: r ? Math.round(r.bottom) : 0, vw: window.innerWidth, vh: window.innerHeight };
+    });
+    note(fit.dsw <= fit.dcw + 1 && fit.left >= 0 && fit.right <= fit.vw && fit.top >= 0 && fit.bottom <= fit.vh,
+      `${view.tag}: балонът е в екрана, без прелив (${fit.left}–${fit.right} от ${fit.vw}, ${fit.top}–${fit.bottom} от ${fit.vh})`);
+    await shot(page, join(SHOTS, `${view.tag}-help-open.png`));
+    if (!touch) {
+      await page.evaluate(AXE_SRC);
+      const a11y = await page.evaluate(async () => {
+        const r = await window.axe.run(document.querySelector("[role=dialog]"), { resultTypes: ["violations"], rules: { "color-contrast": { enabled: false } } });
+        return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} ×${v.nodes.length}`);
+      });
+      note(a11y.length === 0, `${view.tag}: достъпност с отворено обяснение — ${a11y.length ? a11y.join(", ") : "нула сериозни"}`);
+      // Клик с мишка НЕ затваря (старото превключване беше „бъгавото“).
+      await first.click();
+      await page.waitForTimeout(250);
+      note(await noteEl.count() === 1, `${view.tag}: клик по „?“ не скрива обяснението`);
+      // Излизане → скрито.
+      const db = await dialog.boundingBox();
+      await page.mouse.move(db.x + 6, db.y + 6);
+      await page.waitForTimeout(400);
+      note(await noteEl.count() === 0, `${view.tag}: показалецът излиза — обяснението се скрива`);
+      await first.evaluate((el) => el.blur());
+    } else {
+      await first.tap();
+      await page.waitForTimeout(250);
+      note(await noteEl.count() === 0, `${view.tag}: второ докосване на „?“ скрива обяснението`);
+      await first.evaluate((el) => el.blur());
+    }
+
+    // Клавиатура: фокус показва, Escape скрива само балона (диалогът остава).
+    await first.focus();
+    await page.waitForTimeout(250);
+    note(await noteEl.count() === 1, `${view.tag}: фокус от клавиатурата върху „?“ показва обяснението`);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+    note(await noteEl.count() === 0 && await dialog.isVisible(), `${view.tag}: Escape скрива обяснението, диалогът остава`);
+    await first.evaluate((el) => el.blur(), null, { timeout: 3000 }).catch(() => {});
+
+    // Ред с отметка: „?“ не я превключва и отметката не мърда.
+    // Само видим ред: част от отметките са в свити секции (Playwright `:visible`).
+    const rowHelp = dialog.locator("label:has(input[type=checkbox]) [data-help]:visible").first();
+    if (await rowHelp.count()) {
+      const box = rowHelp.locator("xpath=ancestor::label[1]//input[@type='checkbox']").first();
+      const was = await box.isChecked();
+      await rowHelp.scrollIntoViewIfNeeded();
+      const yBefore = (await box.boundingBox())?.y ?? 0;
+      if (touch) await rowHelp.tap({ timeout: 5000 }).catch(() => {});
+      else { await rowHelp.hover(); await page.waitForTimeout(250); await rowHelp.click({ timeout: 5000 }).catch(() => {}); }
+      await page.waitForTimeout(250);
+      note(await box.isChecked() === was && await noteEl.count() === 1,
+        `${view.tag}: „?“ в ред с отметка показва обяснението и не я превключва (${was}→${await box.isChecked()})`);
+      const yAfter = (await box.boundingBox())?.y ?? 0;
+      note(Math.abs(yAfter - yBefore) <= 1, `${view.tag}: отметката не мърда при отворено обяснение (${Math.round(yBefore)}→${Math.round(yAfter)})`);
+      await noteEl.first().click({ timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(200);
+      note(await box.isChecked() === was, `${view.tag}: клик по текста на обяснението не превключва отметката`);
+      await shot(page, join(SHOTS, `${view.tag}-help-checkbox.png`));
+    } else note(false, `${view.tag}: в редактора няма ред с отметка и „?“`);
+    await page.keyboard.press("Escape");
+  } else note(false, `${view.tag}: бутонът „${DICT["forms.new"]}“ липсва на „Формуляри“ („?“)`);
+
+  // ─── Забранени роли във вратата (3.12.0) ─────────────────────────────────
+  // Собственикът, 15.12.2026: „an option in every verification gate for forms and
+  // applications that forbid users to open tickets if they have certain role“. Тук:
+  // кандидатура → „Изискване за верификация“ → полето за забранени роли с „?“; една и
+  // съща роля и в двата списъка → жълто предупреждение; нищо не прелива на телефон.
+  await page.goto(`${base}/dashboard/${SID}/forms`, { waitUntil: "load" }).catch(() => {});
+  await page.waitForTimeout(900);
+  const newForm3 = page.getByRole("button", { name: new RegExp(`^${DICT["forms.new"]}$`) }).first();
+  if (await newForm3.count()) {
+    await newForm3.click();
+    await page.waitForTimeout(600);
+    const dialog = page.locator("[role=dialog]").first();
+    await dialog.locator('select:has(option[value="true"])').first().selectOption("true");
+    await page.waitForTimeout(300);
+    const gate = dialog.locator("details", { has: page.locator(`summary:has-text("${DICT["panels.sec.verifyGate"]}")`) }).first();
+    await gate.locator("summary").first().click();
+    await page.waitForTimeout(300);
+    const blockedLabel = gate.getByText(DICT["ui.blockedRolesAny"], { exact: false }).first();
+    note(await blockedLabel.isVisible().catch(() => false), `${view.tag}: кандидатурата има поле „${DICT["ui.blockedRolesAny"]}“`);
+    note(await gate.locator("[data-help]").count() >= 3, `${view.tag}: във вратата има „?“ и за забранените роли`);
+
+    const list = page.locator("[data-picker-list]");
+    const adds = gate.locator(`button:has-text("${ADD_ROLE}")`);
+    const pickFirst = async (n) => {
+      await adds.nth(n).scrollIntoViewIfNeeded();
+      await adds.nth(n).click();
+      await page.waitForTimeout(300);
+      await list.first().locator("[role=option] button:not([disabled])").first().click().catch(() => {});
+      await page.waitForTimeout(200);
+      await dialog.locator("h2").first().click();
+      await page.waitForTimeout(200);
+    };
+    const warn = gate.getByText(DICT["panels.gate.overlap"], { exact: false });
+    note(await warn.count() === 0, `${view.tag}: без обща роля няма предупреждение`);
+    if (await adds.count() >= 2) {
+      await pickFirst(0);
+      await pickFirst(1);
+      note(await warn.first().isVisible().catch(() => false), `${view.tag}: една роля и изискана, и забранена → предупреждение`);
+    } else note(false, `${view.tag}: във вратата няма два бутона „${ADD_ROLE}“`);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    note(overflow <= 1, `${view.tag}: вратата не прелива (${overflow}px)`);
+    await (await warn.count() ? warn.first() : gate).scrollIntoViewIfNeeded().catch(() => {});
+    await shot(page, join(SHOTS, `${view.tag}-forms-blocked-roles.png`));
+    await page.keyboard.press("Escape");
+  } else note(false, `${view.tag}: бутонът „${DICT["forms.new"]}“ липсва на „Формуляри“ (забранени роли)`);
+
+  // ─── Напомняне за кандидатура без решение (3.13.0) ───────────────────────
+  // Собственикът, 15.12.2026: „tag a certain role if a decision hasn't been taken in a
+  // certain time, so no application gets forgotten“. Тук: кандидатура → двете полета с „?“
+  // видими (не в „Разширени“); часове без роли → жълто предупреждение; нищо не прелива.
+  await page.goto(`${base}/dashboard/${SID}/forms`, { waitUntil: "load" }).catch(() => {});
+  await page.waitForTimeout(900);
+  const newForm4 = page.getByRole("button", { name: new RegExp(`^${DICT["forms.new"]}$`) }).first();
+  if (await newForm4.count()) {
+    await newForm4.click();
+    await page.waitForTimeout(600);
+    const dialog = page.locator("[role=dialog]").first();
+    await dialog.locator('select:has(option[value="true"])').first().selectOption("true");
+    await page.waitForTimeout(300);
+    const rolesLabel = dialog.getByText(DICT["ui.reminderRoles"], { exact: false }).first();
+    const hoursLabel = dialog.getByText(DICT["ui.reminderAfterHours"], { exact: false }).first();
+    note(await rolesLabel.isVisible().catch(() => false), `${view.tag}: кандидатурата има поле „${DICT["ui.reminderRoles"]}“`);
+    note(await hoursLabel.isVisible().catch(() => false), `${view.tag}: кандидатурата има поле „${DICT["ui.reminderAfterHours"]}“`);
+    const hours = dialog.locator('input[type=number][max="720"]').first();
+    const incomplete = dialog.getByText(DICT["forms.reminderIncomplete"], { exact: false });
+    note(await incomplete.count() === 0, `${view.tag}: празно напомняне — без предупреждение`);
+    await hours.scrollIntoViewIfNeeded().catch(() => {});
+    await hours.fill("24");
+    await page.waitForTimeout(200);
+    note(await incomplete.first().isVisible().catch(() => false), `${view.tag}: часове без роли → предупреждение „${DICT["forms.reminderIncomplete"].slice(0, 30)}…“`);
+    // „?“ до часовете: посочване/докосване показва точно своето обяснение.
+    const hoursRow = hoursLabel.locator("xpath=ancestor::label[1]");
+    const tip = hoursRow.locator("[data-help]").first();
+    if (await tip.count()) {
+      if (view.hasTouch) await tip.tap().catch(() => {}); else await tip.hover().catch(() => {});
+      await page.waitForTimeout(300);
+      note(await page.getByRole("tooltip").filter({ hasText: DICT["help.forms.reminderAfterHours"].slice(0, 25) }).first().isVisible().catch(() => false),
+        `${view.tag}: „?“ до „${DICT["ui.reminderAfterHours"]}“ показва обяснението`);
+    } else note(false, `${view.tag}: до „${DICT["ui.reminderAfterHours"]}“ няма „?“`);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    note(overflow <= 1, `${view.tag}: напомнянето не прелива (${overflow}px)`);
+    await shot(page, join(SHOTS, `${view.tag}-forms-reminder.png`));
+    await page.keyboard.press("Escape");
+  } else note(false, `${view.tag}: бутонът „${DICT["forms.new"]}“ липсва на „Формуляри“ (напомняне)`);
+
+  // ─── Разклонения и проверка на отговора (3.19.0, Д15) ────────────────────
+  // Рекламираха се, но в таблото нямаше как да се настроят. Тук е целият път: опции → нов въпрос
+  // отдолу → „Да“ води към него → записът носи връзката още първия път; отказан шаблон отваря точния
+  // въпрос с обяснение и фокус; на Free полетата са заключени.
+  {
+    const saves = [];
+    let premium = true;
+    await page.route(`**/api/forms/${SID}`, async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      saves.push(JSON.parse(route.request().postData()));
+      return saves.length === 1
+        ? route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "x", code: "INVALID_REGEX", question: 1 }) })
+        : route.fulfill({ status: 201, contentType: "application/json", body: "{}" });
+    });
+    await page.route(`**/api/servers/${SID}`, (route) => route.fulfill({ status: 200, contentType: "application/json",
+      body: JSON.stringify({ ...fixtureFor("GET", `/api/servers/${SID}`), isPremium: premium }) }));
+    const openNew = async () => {
+      await page.goto(`${base}/dashboard/${SID}/forms`, { waitUntil: "load" }).catch(() => {});
+      await page.waitForTimeout(900);
+      await page.getByRole("button", { name: new RegExp(`^${DICT["forms.new"]}$`) }).first().click();
+      await page.waitForTimeout(500);
+      return page.locator("[role=dialog]").first();
+    };
+    const dialog = await openNew();
+    const label = () => dialog.getByPlaceholder(DICT["forms.ph.question"]);
+    const typeOf = () => dialog.locator('select:has(option[value="MULTI_SELECT"])');
+    const branchOf = (choice) => dialog.getByLabel(DICT["forms.branch.aria"].replace("{choice}", choice));
+    await dialog.getByPlaceholder(DICT["forms.ph.staffApp"]).fill("Whitelist");
+    await label().fill("Играл ли си преди?");
+    await typeOf().selectOption("SELECT");
+    await dialog.getByPlaceholder(DICT["forms.choicesPh"]).fill("Да\nНе");
+    note(await dialog.getByText(DICT["forms.branch.noTargets"]).isVisible().catch(() => false), `${view.tag}: последен въпрос → казва, че няма накъде да води`);
+    await dialog.getByRole("button", { name: DICT["forms.addQuestion"] }).click();
+    await label().fill("Discord ID");
+    const pattern = dialog.getByPlaceholder("^[0-9]{17,20}$");
+    await pattern.fill("(a+)+");
+    note(await dialog.getByText(DICT["forms.check.unsafe"]).isVisible().catch(() => false), `${view.tag}: опасен шаблон → обяснение, докато се пише`);
+    await pattern.fill("^[0-9]+$");
+    note(await dialog.getByText(DICT["forms.check.unsafe"]).count() === 0, `${view.tag}: поправен шаблон → обяснението изчезва`);
+    await dialog.getByRole("button", { name: /Играл ли си преди/ }).first().click();
+    await branchOf("Да").selectOption({ label: "2. Discord ID" });
+    await dialog.getByPlaceholder(DICT["forms.choicesPh"]).fill("Да!\nНе");
+    note((await branchOf("Да!").inputValue().catch(() => "")) !== "", `${view.tag}: преименувана опция пази целта си`);
+    await branchOf("Да!").scrollIntoViewIfNeeded().catch(() => {});
+    await shot(page, join(SHOTS, `${view.tag}-forms-branches.png`));
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    note(overflow <= 1, `${view.tag}: разклоненията не преливат (${overflow}px)`);
+    const save = dialog.getByRole("button", { name: DICT["forms.create"] });
+    await save.click();
+    await page.waitForTimeout(500);
+    const [first] = saves;
+    note(!!first && first.questions[0].branches["Да!"] === first.questions[1].tempId && !!first.questions[1].tempId,
+      `${view.tag}: първото „Запази“ носи връзката към новия въпрос`);
+    note(await dialog.getByText(DICT["forms.check.invalid"], { exact: true }).isVisible().catch(() => false), `${view.tag}: отказан шаблон → обяснение до полето на точния въпрос`);
+    note(await pattern.evaluate((el) => el === document.activeElement).catch(() => false), `${view.tag}: отказан шаблон → фокусът е в полето му`);
+    await shot(page, join(SHOTS, `${view.tag}-forms-pattern-error.png`));
+    await save.click();
+    await page.waitForTimeout(500);
+    note(saves.length === 2 && await page.locator("[role=dialog]").count() === 0, `${view.tag}: приет запис → редакторът се затваря`);
+
+    premium = false;
+    const free = await openNew();
+    note(await free.getByPlaceholder("^[0-9]{17,20}$").isDisabled().catch(() => false), `${view.tag}: Free → шаблонът се вижда заключен`);
+    await free.locator('select:has(option[value="MULTI_SELECT"])').selectOption("SELECT");
+    await free.getByPlaceholder(DICT["forms.choicesPh"]).fill("Да");
+    await free.getByRole("button", { name: DICT["forms.addQuestion"] }).click();
+    await free.getByRole("button", { name: new RegExp(DICT["forms.untitledQuestion"]) }).first().click();
+    note(await free.getByLabel(DICT["forms.branch.aria"].replace("{choice}", "Да")).isDisabled().catch(() => false), `${view.tag}: Free → разклонението се вижда заключено`);
+    await shot(page, join(SHOTS, `${view.tag}-forms-rules-free.png`));
+    await page.unroute(`**/api/forms/${SID}`);
+    await page.unroute(`**/api/servers/${SID}`);
+    await page.keyboard.press("Escape");
+  }
 
   // ─── Долният блок на страничната лента: името и менюто за език ──────────
   // Собственикът, снимка 17.09.2026: името се режеше до една буква („Z"), а
@@ -549,10 +1142,12 @@ for (const view of [
   await page.evaluate(() => { try { localStorage.setItem("supreme-bot-cookie-consent", JSON.stringify({ version: 1, timestamp: new Date().toISOString(), essential: true, analytics: false, marketing: false })); } catch {} });
   await page.goto(`${base}/dashboard`, { waitUntil: "load" }).catch(() => {});
   await page.waitForTimeout(900);
-  if (view.tag === "mobile") { await page.click('button[aria-controls="dashboard-sidebar"]').catch(() => {}); await page.waitForTimeout(300); }
+  // Под lg (1024px) менюто е чекмедже — телефон и таблет в портрет (Layout.jsx, 16.12.2026).
+  const drawer = view.viewport.width < 1024;
+  if (drawer) { await page.click('button[aria-controls="dashboard-sidebar"]').catch(() => {}); await page.waitForTimeout(300); }
   // По концепцията (10.10.2026) профилът и езикът са в ГОРНАТА лента на
   // десктоп, а на телефон — в долния блок на чекмеджето. Мерим видимото копие.
-  const holder = view.tag === "mobile" ? "#dashboard-sidebar" : "#main-content > header";
+  const holder = drawer ? "#dashboard-sidebar" : "#main-content > header";
   const nameBox = await page.evaluate((sel) => {
     const root = document.querySelector(sel);
     const el = root && [...root.querySelectorAll("p, span")].find((x) => x.textContent.trim() === "stefan" && x.offsetParent !== null);
@@ -573,6 +1168,36 @@ for (const view of [
     }
     await page.keyboard.press("Escape");
   } else note(false, `${view.tag}: бутонът за език липсва (${holder})`);
+
+  // Под lg горната лента я няма — търсенето по страници е в чекмеджето (ревю на Кодаджията:
+  // на 768–1023px то беше изчезнало). Пише се началото на „Моите бекъпи“ от самото меню
+  // (езикът е какъвто е), Enter трябва да отвори страницата и да затвори чекмеджето.
+  if (drawer) {
+    const toggle = page.locator('button[aria-controls="dashboard-sidebar"]');
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") { await toggle.click().catch(() => {}); await page.waitForTimeout(300); }
+    const search = page.locator("#dashboard-sidebar input[role=combobox]");
+    const label = ((await page.locator('#dashboard-sidebar nav a[href="/dashboard/backups"]').first().textContent().catch(() => "")) || "").trim();
+    if (!(await search.count())) note(false, `${view.tag}: търсенето липсва в чекмеджето`);
+    else if (!label) note(false, `${view.tag}: „Моите бекъпи“ липсва в менюто — няма какво да се търси`);
+    else {
+      await search.fill(label.slice(0, 4));
+      await page.waitForTimeout(150);
+      const opt = await page.evaluate(() => {
+        const o = document.querySelector("#dashboard-sidebar [role=listbox] [role=option]");
+        if (!o) return null;
+        const r = o.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { inside: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth, onTop: !!hit && o.contains(hit) };
+      });
+      note(!!opt && opt.inside && opt.onTop, `${view.tag}: търсенето в чекмеджето показва резултат, видим и стигаем`);
+      await shot(page, join(SHOTS, `${view.tag}-drawer-search.png`));
+      await search.press("Enter");
+      await page.waitForTimeout(400);
+      const closed = (await toggle.getAttribute("aria-expanded")) === "false";
+      note(new URL(page.url()).pathname === "/dashboard/backups" && closed,
+        `${view.tag}: Enter в търсенето отваря страницата и затваря чекмеджето (${new URL(page.url()).pathname}, затворено: ${closed})`);
+    }
+  }
 
   if (consoleErrors.length) note(false, `${view.tag}: JS грешки: ${[...new Set(consoleErrors)].slice(0, 3).join(" · ")}`);
   await ctx.close();

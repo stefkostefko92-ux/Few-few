@@ -2,6 +2,9 @@ import { pdfDelBuono } from '../buoni/documento.js';
 import { buonoPerId, buoniDi } from '../buoni/elenco.js';
 import { nomeFilePreventivo, pdfDelPreventivo } from '../preventivi/documento.js';
 import { preventiviDi, preventivoPerId } from '../preventivi/elenco.js';
+import { sigilloPresaIntatto } from '../prese/conferma.js';
+import { renderPresaPdf } from '../prese/pdf.js';
+import { presaPerId, preseConfermateDi } from '../prese/service.js';
 import { prisma } from '../db.js';
 import { config } from '../config.js';
 import { viewHelpers } from '../http/view.js';
@@ -42,9 +45,10 @@ export async function fileGeneratiDi(
   aziendaId: string,
   conVersioni: readonly string[],
 ): Promise<FileGenerato[]> {
-  const [interventi, verbali, buoni, preventivi, logo] = await Promise.all([
+  const [interventi, verbali, prese, buoni, preventivi, logo] = await Promise.all([
     interventiConfermatiDi(aziendaId),
     verbaliConfermatiDi(aziendaId),
+    preseConfermateDi(aziendaId),
     buoniDi(aziendaId),
     preventiviDi(aziendaId),
     aziendaLogo(aziendaId),
@@ -58,7 +62,7 @@ export async function fileGeneratiDi(
   const out: FileGenerato[] = [];
   for (const r of interventi) {
     out.push({
-      nome: `documenti/interventi/modulo-${numeroModulo(r.numero)}-${dayFromDate(r.data)}.pdf`,
+      nome: `documenti/interventi/rapporto-${numeroModulo(r.numero)}-${dayFromDate(r.data)}.pdf`,
       genera: async () => {
         const row = await interventoPerId(r.id);
         return row && sigilloIntatto(row) ? renderInterventoPdf(row, opzioni) : null;
@@ -77,6 +81,16 @@ export async function fileGeneratiDi(
         },
       });
     }
+  }
+  // „Scheda presa impianto“ — само потвърдените, с непокътнат печат.
+  for (const r of prese) {
+    out.push({
+      nome: `documenti/prese/presa-${dayFromDate(r.data)}-${r.id}.pdf`,
+      genera: async () => {
+        const row = await presaPerId(r.id);
+        return row && sigilloPresaIntatto(row) ? renderPresaPdf(row, opzioni) : null;
+      },
+    });
   }
   // „Buono di lavoro“ — всеки лист, такъв, какъвто е (подписите с проверката им, както в портала).
   for (const r of buoni) {

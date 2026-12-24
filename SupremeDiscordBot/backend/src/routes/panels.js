@@ -27,7 +27,7 @@ export const PREMIUM_PANEL_LIMIT = 50;
 export const BASE_PANEL_LIMIT = 1;
 
 // Map of panel fields → premium feature keys, for bulk validation on POST/PUT
-const PANEL_PREMIUM_FIELDS = {
+export const PANEL_PREMIUM_FIELDS = {
   observerRoleIds:      "panel.observerRoles",
   dmOnOpen:             "panel.dmOnOpen",
   dmOnOpenMessage:      "panel.dmOnOpen",
@@ -58,7 +58,7 @@ router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
 
 // ─── POST /api/panels/:serverId ───────────────────────────────────────────────
 
-const createPanelSchema = z.object({
+export const createPanelSchema = z.object({
   name: z.string().min(1).max(50),
   title: z.string().min(1).max(256),
   description: z.string().max(4096).optional(),
@@ -67,6 +67,9 @@ const createPanelSchema = z.object({
   imageUrl: z.string().url().optional().or(z.literal("")),
   categoryId: z.string().optional(),
   supportRoleIds: z.array(z.string()).default([]),
+  // v59 — кого тагва ботът при нов тикет. По желание: старите payload-и минават.
+  pingMode:    z.enum(["SUPPORT", "CUSTOM", "NONE"]).optional(),
+  pingRoleIds: z.array(z.string().regex(/^\d{17,20}$/)).max(25).optional(),
   maxOpenPerUser: z.number().int().min(1).max(10).optional(),
   namingTemplate: z.string().optional(),
   // ─── v1.5 TicketTool parity fields ─────────────────────────────────────────
@@ -261,14 +264,19 @@ router.put("/:serverId/:panelId", requireServerAdmin, async (req, res, next) => 
     // Тих провал тук значи „Запазено" в таблото + СТАР панел в Discord —
     // лъжещ успех. Записът е валиден, затова не връщаме грешка, а botWarning.
     let botWarning = null;
+    let botWarningCode = null;
     if (panel.messageId && panel.channelId) {
       const r = await notifyBotVerbose("PANEL_UPDATE", { panelId: panel.id, serverId: req.params.serverId });
       if (r?.botError) {
         botWarning = `Saved, but the spawned message was not updated: ${String(r.botError).slice(0, 300)}`;
+      } else if (r?.stale) {
+        // Съобщението или каналът са изтрити — таблото превежда кода.
+        botWarning = "Saved, but the panel message no longer exists in Discord. Publish the panel again.";
+        botWarningCode = "stale";
       }
     }
 
-    res.json(botWarning ? { ...panel, botWarning } : panel);
+    res.json(botWarning ? { ...panel, botWarning, ...(botWarningCode && { botWarningCode }) } : panel);
   } catch (err) {
     next(err);
   }

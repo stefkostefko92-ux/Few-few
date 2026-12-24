@@ -52,6 +52,11 @@ export const writeLimiter = limiter(60_000, 60, {
   skip: (req) => SAFE_METHODS.has(req.method),
 });
 
+/** „Cerca nel gestionale“ (етап 3, път B): всяко търсене е заявка към чужд сървър — таван по акаунт. */
+export const gestionaleLimiter = limiter(60_000, 20, {
+  keyGenerator: (req) => (req.principal ? `u:${req.principal.user.id}` : networkKey(req)),
+});
+
 /** PDF-ът се смята на сървъра — таван по акаунт срещу натоварване. */
 export const pdfLimiter = limiter(60_000, 30, {
   keyGenerator: (req) => (req.principal ? `u:${req.principal.user.id}` : networkKey(req)),
@@ -62,6 +67,14 @@ export const pdfLimiter = limiter(60_000, 30, {
  * наведнъж, а повтореното идва от паметта на процеса. По акаунт.
  */
 export const vistaLimiter = limiter(60_000, 120, {
+  keyGenerator: (req) => (req.principal ? `u:${req.principal.user.id}` : networkKey(req)),
+});
+
+/**
+ * Прегледът на ъгъла на обхват, докато се пише (`/calcolo-argano/avvolgimento.json`): само смятане, без
+ * база; браузърът чака 300 ms след последния знак. По акаунт.
+ */
+export const anteprimaLimiter = limiter(60_000, 300, {
   keyGenerator: (req) => (req.principal ? `u:${req.principal.user.id}` : networkKey(req)),
 });
 

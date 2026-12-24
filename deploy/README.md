@@ -89,11 +89,46 @@ ZIP отпреди месец.
   „`cp .env.example`". После `SupremeDiscordBot/deploy.sh` (Docker Compose
   билд + вдигане; миграциите се пускат от backend entrypoint-а; регистрира slash командите).
   Health на публичния frontend порт `127.0.0.1:8080`; останалите services са вътрешни.
-  **Бекъпи:** `pg_dump` ПРЕДИ миграциите в `/var/backups/supreme/pre-deploy-<TS>.dump`
-  (провал на дъмпа спира деплоя), а след успешен health се инсталира дневният
-  криптиран бекъп (`supreme-backup.timer`, 03:00 UTC, 30 дни задържане — DPA §5.1).
-  Еднократно ръчно: паролата `/root/.supreme-backup-pass` + първи тестов restore →
-  `SupremeDiscordBot/deploy/BACKUP.md`.
+  **Бекъпи:** `pg_dump` ПРЕДИ миграциите, по тръба направо към `gpg` (AES-256, същата
+  парола `SUPREME_BACKUP_PASS_FILE`, по подразбиране `/root/.supreme-backup-pass`) →
+  `/var/backups/supreme/pre-deploy-<TS>.dump.gpg` (600); явен дъмп не докосва диска.
+  Fail-closed: липсва `gpg` или паролата, `pg_dump`/`gpg` пада или декриптираното не
+  започва с `PGDMP` → деплоят спира с причината и командата за поправка (изключение:
+  няма работещ `supremebot_postgres` при пръв деплой → снимката се прескача). Задържане:
+  след успешна снимка се трият по-старите от 30 дни и остават най-много 5; дневният
+  таймер чисти по-старите от 30 дни и без деплой. Старите явни `pre-deploy-*.dump` и
+  `pre-restore-*.dump` отпреди криптирането се трият сами над 30 дни; по-новите —
+  деплоят предупреждава с броя им и командата
+  `rm -f /var/backups/supreme/pre-deploy-*.dump /var/backups/supreme/pre-restore-*.dump`. След успешен health се инсталира
+  дневният криптиран бекъп (`supreme-backup.timer`, 03:00 UTC, 30 дни задържане — DPA §5.1).
+  Еднократно ръчно: паролата `/root/.supreme-backup-pass` (без нея няма и деплой, щом
+  базата върви) + първи тестов restore → `SupremeDiscordBot/deploy/BACKUP.md`.
+  От 3.18.0 `deploy.sh` спира **преди** подмяната на контейнерите, ако `ENCRYPTION_KEY` в
+  `backend/.env` не е 64 hex знака или `agency-sunset.mjs --check` върне 1 (вдига само
+  `postgres` с `--no-recreate --wait`; работещите контейнери не се пипат). След миграция v65
+  откат на кода към <3.18.0 не се поддържа — `supreme_rollback_hint` го казва и не предлага
+  `SKIP_SCHEMA_CHECK` (`SupremeDiscordBot/deploy/RELEASE-3.18.0.md`).
+  **Access лог на обратния прокси на хоста (VP5/LG10).** Политиката обещава, че браузърът,
+  препращачът и query низът не се пазят. Двата лога в репото го спазват (контейнерният nginx
+  с формат `supreme_noargs`, backend без UA/referrer), но сайт-блокът на хоста за
+  `supremebot.carbonstealth.eu` не е в репото и вижда клиентското IP, UA и пълния адрес.
+  Проверка **само за четене** на сървъра:
+  ```bash
+  sudo grep -rlsF 'supremebot.carbonstealth.eu' /etc/nginx /etc/caddy
+  sudo grep -rnsE 'supremebot\.carbonstealth\.eu|access_log|^[[:space:]]*log([[:space:]]|\{|$)' /etc/nginx /etc/caddy
+  ```
+  Тълкуване: nginx `server` блок без собствен `access_log` наследява този от `http` (в Ubuntu —
+  `/var/log/nginx/access.log`, формат `combined` с UA и referrer) — това **не** е изключено.
+  Caddy без `log` в сайт-блока не пише access лог. Препоръка — като при adblock по-долу:
+  `access_log off;` в `server` блока на Supreme (nginx) или без `log` (Caddy); после
+  `sudo nginx -t && sudo systemctl reload nginx` (или `caddy validate` + reload). Готовите
+  команди (бекъп, `nginx -t`, връщане при провал, reload) са в
+  `SupremeDiscordBot/deploy/RELEASE-3.18.0.md` §1.7 — изключването на лога на хоста е
+  задължително ПРЕДИ деплоя на 3.18.0; пуска ги собственикът. От 3.18.0
+  контейнерният `frontend/nginx.conf` записва истинското IP на клиента (`set_real_ip_from`
+  за мрежата на Docker 172.16.0.0/12 и 127.0.0.1, `real_ip_header X-Forwarded-For`,
+  `real_ip_recursive on`) — така „IP“ от Политиката е вярно, а UA, referrer и query низът не
+  се пазят никъде.
 - **eternaltouch** (Eternal Touch): пренася `eternaltouch/.env` (или го генерира с random
   secrets при пръв деплой — `SMTP_PASS` остава `CHANGE_ME` за ръчно попълване веднъж),
   после `eternaltouch/deploy.sh` (Docker Compose билд + вдигане; схемата се пуска от
@@ -107,7 +142,17 @@ ZIP отпреди месец.
   llms.txt,*.png,*.webp}`) в `/var/www/adblock`. `filters.json` се публикува САМО заедно с
   валидния си Ed25519 подпис (подписва се в staging, после `mv` на двойката); без ключ
   (`/etc/caddy/adblock-signing.key`) старата подписана двойка остава и деплоят
-  сигнализира — Chrome 137+ иначе отхвърля всички live ъпдейти. Без access логове (Caddy
+  сигнализира — Chrome 137+ иначе отхвърля всички live ъпдейти.
+  **Ежедневните филтри** (`deploy/adblock-filters/`): деплоят слага генератора в `/opt/adblock-filters`, пуска
+  `adblock-filters.timer` (≈05:23 и 17:23) и веднъж услугата. Тя сваля EasyList, EasyPrivacy и филтрите на uBlock
+  Origin като потребител без права (`DynamicUser`), а `publish.sh` (root) проверява, подписва и сменя двойката.
+  Версията расте (`ГГГГММДДNN`); файлът от репото никога не се публикува върху по-нова. Без node или systemd —
+  старият път. Листите не са се сваляли от 3 дни → услугата е `failed`. Проверка: `systemctl list-timers
+  adblock-filters.timer`, `journalctl -u adblock-filters -n 20`. Откат:
+  `sudo systemctl disable --now adblock-filters.timer` (последната подписана двойка остава на място; следващите
+  деплои не го включват сами). След деплой на release отпреди 21.12.2026 — `sudo systemctl start adblock-filters`:
+  старият `autodeploy.sh` публикува версия 3, която разширенията отказват.
+  Без access логове (Caddy
   без `log`, nginx `access_log off`) — това обещава политиката за поверителност.
   Инсталира/обновява Caddy сайт-блока (`adblock/server/Caddyfile` →
   `/etc/caddy/sites/adblock.caddy` + `import sites/*.caddy` в главния Caddyfile),
@@ -117,6 +162,9 @@ ZIP отпреди месец.
   Health-ът е best-effort HTTPS на публичния адрес — минава едва след като **DNS A/AAAA
   за `adblock.carbonstealth.eu` сочи VPS-а** (ръчна стъпка) и Caddy издаде TLS; провал тук
   е предупреждение, не блокира деплоя. Няма тайни (чисто статично).
+  IndexNow ключът (`adblock/server/indexnow_key.txt`) се публикува на два адреса: `/<ключ>.txt`
+  (keyLocation на автоматичния пинг) и `/indexnow-key.txt` (подразбирането на `tools/seo/indexnow.mjs`,
+  за да мине ръчната команда без `--key-location`). Ключ извън формата на IndexNow не се публикува.
   Само adblock: `sudo bash deploy/adblock-site.sh` — обвивка, която вика същия път с
   `PROJECTS="adblock"` (през `fetch-deploy.sh`, или `autodeploy.sh` при подаден `ARCHIVE=`);
   втора реализация вече няма, защото старата изостана от тази.
@@ -169,8 +217,10 @@ ZIP отпреди месец.
   на същия release; `PANEV_INDEXNOW=0` го спира. Тайните са в
   `/etc/panev/panev.env` (systemd `EnvironmentFile`, права 600) — при пръв деплой се
   генерира с random `JWT_SECRET` (без него приложението спира в продукция), `SMTP_PASS`
-  остава `CHANGE_ME`. Еднократно: DNS, nginx vhost (301 `www.` → каноничния non-www) +
-  certbot, ufw, бекъп cron → `panev/DEPLOY.md`.
+  остава `CHANGE_ME`. Дневниците на nginx (`panev_nginx_logs`, при всеки деплой):
+  подпапка `/var/log/nginx/panev` + `/etc/logrotate.d/panev` от `panev/deploy/logrotate.conf`
+  — 15-те дни от informativa. Еднократно: DNS, nginx vhost (301 `www.` → каноничния non-www) +
+  certbot, ufw, бекъп cron, vhost-ът с дневниците в подпапка → `panev/DEPLOY.md` (§4а).
 - **piuma** (Instagram контент-двигател): Docker Compose (app + worker + db + redis + вътрешен
   nginx). `.env` идва от `PIUMA_ENV` и **не се генерира** — IG ключовете идват от конзолата на
   Meta; без него piuma се пропуска като „още ненастроен“, не като провал. `pg_dump` бекъп преди
@@ -207,6 +257,47 @@ ZIP отпреди месец.
   дневен бекъп (`rilievi-backup.timer`), vhost-ът от репото щом има сертификат. Откатът е към
   `RILIEVI_LAST_GOOD` с `RILIEVI_SKIP_BACKUP=1`; при провалена миграция — човек → `rilievi/DEPLOY.md`.
   Първият MASTER — веднъж с `rilievi/deploy/create-master.sh`; останалите само с покана.
+- **rotta** (TMS за превозвачи + приложение за шофьори, rotta.carbonstealth.eu): моделът на fakturist — Docker
+  Compose (db + app + worker на `127.0.0.1:4390`, `HTTP_PORT`), стъпките са в `rotta/deploy/deploy.sh`: тайните от
+  `/opt/few-few/shared/rotta/.env` (прави ги веднъж `rotta/deploy/setup-env.sh`; без тях rotta се пропуска като
+  „още ненастроен“), `pg_dump` преди миграцията, сонда с маркер `"app":"rotta"`, vhost-ът от репото щом има
+  сертификат. Откатът е към `ROTTA_LAST_GOOD` с `ROTTA_SKIP_BACKUP=1`; при провалена миграция — човек. След
+  зелен деплой — IndexNow (ключът е `rotta/web/public/indexnow-key.txt`; `ROTTA_INDEXNOW=0` го спира). По
+  избор: картата (`rotta/deploy/tiles/setup.sh` → `/srv/rotta-tiles`) и маршрутите (`rotta/deploy/osrm/setup.sh`,
+  профил `osrm` в compose). Първият мастър (платформен админ) — веднъж `PLATFORM_ADMIN=true OWNER_EMAIL=… OWNER_NAME=… OWNER_PASSWORD=… node
+  dist/cli/create-owner.js` в контейнера app; фирмите след това — от мастър панела с покана.
+- **chatchat** (AI поддръжка за табла на асансьори): Docker Compose (db с pgvector + clamav + app на
+  `127.0.0.1:<HTTP_PORT>`, по подразбиране 4330 — **на живия сървър 4330/4331 са на панела и Wings на
+  Minecraft** (`minecraft/CLAUDE.md`), затова там `HTTP_PORT` в `.env` е задължителен, а за staging — друг
+  свободен; `deploy.sh` отказва преди build при порт, зает от чуждо приложение). Моделът на korpora — стъпките са в `chatchat/deploy/deploy.sh` (и за ръчния деплой):
+  тайните от `/opt/few-few/shared/chatchat/.env` (не се генерират; без тях chatchat се пропуска като „още
+  ненастроен“ — само `ATTACHMENT_URL_KEY`/`MFA_ENC_KEY` се раждат на сървъра, ако липсват), папката за
+  прикачените файлове (`shared/chatchat/attachments`, uid 1000, 700), `build`, образите на db/clamav —
+  само ако ги няма, `pg_dump` точно преди смяната (последните 5; провален дъмп спира деплоя), еднократно
+  преминаване на базата към pgvector с `REINDEX`, `up -d` (миграциите — от entrypoint-а), сонда на
+  `/readyz`, дневният шифрован бекъп (база + файлове, age) и ретенцията като systemd таймери, vhost-ът от
+  репото щом има сертификат. Ако новият код не отговори — `deploy.sh` на `CHATCHAT_LAST_GOOD` с
+  `CHATCHAT_SKIP_BACKUP=1`; без откат при провалена миграция (`P3018`/`P3009`) и към release отпреди
+  pgvector, щом базата вече е минала — вика човек → `chatchat/DEPLOY.md`.
+- **erp-ascensori** (ERP Ascensori Enterprise — гестионал за асансьорни фирми) — в `PROJECTS` по подразбиране:
+  всеки пълен пробег **обновява** инсталираното ERP. **Първата инсталация е изрична**:
+  `sudo REF=main PROJECTS="erp-ascensori" bash /opt/few-few/current/deploy/fetch-deploy.sh`. Сървър без следа от
+  ERP (без `.env` и без том на базата) пълният пробег пропуска (`skip_project`) — иначе първият деплой, който
+  пада по замисъл на `APP_URL`, би спрял `current` за всички. Том без `.env` пада гласно (без нови тайни).
+  Docker Compose (app на `127.0.0.1:3050`, postgres без публикуван порт). Тайните — `$SHARED_DIR/erp-ascensori/.env`
+  (600; първият пуск ги ражда със `scripts/setup-env.sh` и пада по замисъл, докато не се зададе `APP_URL`;
+  всеки следващ пуска същия скрипт само за НОВИ ключове — напр. `CHIAVE_CIFRATURA` — зададените не се пипат).
+  Дъмп преди миграциите от работещия `backup` контейнер; сонда `/api/readyz` + гейт на изданието с `HEALTH_TOKEN`
+  (`"rilascio":true`: том записваем, RLS активна). Поща — Brevo SMTP (`erp-ascensori/DEPLOY.md`, т. 4в).
+- **chatchat-staging** (staging на ChatChat, §17.1) — **само изрично**, не е в `PROJECTS` по подразбиране:
+  `sudo REF=main PROJECTS="chatchat-staging" bash /opt/few-few/current/deploy/fetch-deploy.sh`. Стъпките са в
+  `chatchat/deploy/staging.sh`: същият `docker-compose.yml` като compose проект `chatchat-staging` (свои
+  контейнери, томове, база), тайни в `/opt/few-few/shared/chatchat-staging/.env` (600, собствени — пазачът
+  отказва при тайна, порт, адрес или папка на продукцията), работно копие на кода извън `releases/`,
+  `127.0.0.1:4331`, vhost `staging-chatchat.carbonstealth.eu` (noindex, парола/allowlist). След сондата —
+  оценъчният набор (`evals/`) срещу отделна тестова база `chatchat_eval_test`; червена оценка (изход 5) =
+  неуспешен деплой без откат (остава за преглед). Не отговаря (изход 4) → откат към `last-good` на staging
+  без нов дъмп и без нова оценка. Пробег **само** със staging не мести `current` → `chatchat/DEPLOY.md`, т. 15.
 - **semki** (Semki Bot — Discord бот за семките във FiveM + дашборд): моделът на rilievi — Docker
   Compose (db + app на `127.0.0.1:<HTTP_PORT>`, първият свободен от 4340), стъпките са в `semki/deploy/deploy.sh`: тайните от
   `/opt/few-few/shared/semki/.env` (прави ги веднъж `semki/deploy/setup-env.sh` — Discord токен, client
@@ -296,7 +387,7 @@ ZIP отпреди месец.
 
 | Променлива | По подразбиране | Смисъл |
 | --- | --- | --- |
-| `PROJECTS` | `zabobovdol medqr nexus SupremeDiscordBot vizitka mastilko eternaltouch adblock ospedali vpsdash panev piuma korpora gaming rilievi fakturist fivem linketto semki` | кои проекти да се разгръщат тук |
+| `PROJECTS` | `zabobovdol medqr nexus SupremeDiscordBot vizitka mastilko eternaltouch adblock ospedali vpsdash panev piuma korpora gaming rilievi fakturist fivem linketto semki chatchat` | кои проекти да се разгръщат тук |
 | `FIVEM_HEALTH_URL` | `http://127.0.0.1:3010/api/health` | health на fivem |
 | `FIVEM_DOMAIN` | `thraex.carbonstealth.eu` | домейн на fivem (за `.env` и IndexNow) |
 | `LINKETTO_HEALTH_URL` · `LINKETTO_DOMAIN` · `LINKETTO_STATE_DIR` · `LINKETTO_INDEXNOW` | празно → `http://127.0.0.1:<HTTP_PORT от .env, иначе 4350>/api/health` · `piuma.carbonstealth.eu` · `/opt/few-few/shared/linketto` · `1` | сонда, домейн, тайни/бекъпи/снимки/last-good, IndexNow на linketto |
@@ -304,6 +395,7 @@ ZIP отпреди месец.
 | `PANEV_ENV` | `/etc/panev/panev.env` | тайните на panev (600, `EnvironmentFile`) |
 | `PANEV_HEALTH_URL` | `http://127.0.0.1:4102/api/health` | health на panev |
 | `PANEV_SITE` · `PANEV_INDEXNOW` | `https://panevascensori.it` · `1` | публичният адрес на panev за IndexNow (хостът от `panev/sitemap.xml` — друг хост търсачките отхвърлят) и подаването след успешен деплой (`0` го спира) |
+| `PANEV_NGINX_LOGS` · `PANEV_LOGROTATE` · `PANEV_VHOST` | `/var/log/nginx/panev` · `/etc/logrotate.d/panev` · `/etc/nginx/sites-enabled/panev.conf` | дневниците на nginx за panev: подпапката, ротацията (15 дни по informativa) и vhost-ът, в който се сверяват пътищата |
 | `OSPEDALI_DIR` | `/opt/ospedali` | път на ospedali (systemd, без билд) |
 | `OSPEDALI_HEALTH_URL` | `http://127.0.0.1:8788/healthz` | health на ospedali |
 | `ADBLOCK_WWW` | `/var/www/adblock` | www root на статичния adblock сайт |
@@ -311,6 +403,8 @@ ZIP отпреди месец.
 | `PIUMA_ENV` / `PIUMA_HEALTH_URL` | `/opt/few-few/shared/piuma/.env` · `http://127.0.0.1:4310/health` (портът се чете от `HTTP_PORT` в `.env`) | тайните и health на piuma |
 | `KORPORA_LAST_GOOD` | `/opt/few-few/shared/korpora/last-good` | пътят на последния release на korpora, който е отговорил — към него е откатът |
 | `KORPORA_SHARED` · `KORPORA_HEALTH_WAIT` · `KORPORA_INDEXNOW` | `/opt/few-few/shared/korpora` · `90` · `1` | тайни/бекъпи/данни (и за `autodeploy.sh`: къде са дъмповете), секунди за сондата, IndexNow |
+| `CHATCHAT_SHARED` · `CHATCHAT_LAST_GOOD` | `/opt/few-few/shared/chatchat` · `…/last-good` | тайни/бекъпи/прикачени файлове на ChatChat; последният release, който е отговорил — към него е откатът |
+| `CHATCHAT_STAGING_SHARED` · `CHATCHAT_STAGING_LAST_GOOD` | `/opt/few-few/shared/chatchat-staging` · `…/last-good` | тайни/данни/работни копия на staging; последното копие с зелена оценка — към него е откатът |
 | `RILIEVI_SHARED` · `RILIEVI_LAST_GOOD` · `RILIEVI_HEALTH_WAIT` | `/opt/few-few/shared/rilievi` · `…/last-good` · `90` | тайни и бекъпи на rilievi, последният работещ release (целта на отката), секунди за сондата |
 | `SEMKI_SHARED` · `SEMKI_LAST_GOOD` · `SEMKI_HEALTH_WAIT` | `/opt/few-few/shared/semki` · `…/last-good` · `90` | тайни и бекъпи на semki, последният работещ release (целта на отката), секунди за сондата |
 | `FAKTURIST_SHARED` · `FAKTURIST_LAST_GOOD` · `FAKTURIST_HEALTH_WAIT` | `/opt/few-few/shared/fakturist` · `…/last-good` · `90` | тайни, бекъпи и отпечатък на `LEDGER_SEAL_KEY` на fakturist, последният работещ release (целта на отката), секунди за сондата |
@@ -336,6 +430,19 @@ ZIP отпреди месец.
   `/opt/few-few/shared/SupremeDiscordBot/` (реален инцидент, 17.09.2026 — гейт
   `tools/vps/autodeploy-env.test.mjs`). Нов продукт с `.env` в release папката трябва да
   следва същия модел, не да пренася само от `current`.
+- **TLS сертификатите се самолекуват** (`deploy/cert-watch/`, инсталира се от всеки деплой).
+  Реален инцидент 10.10.2026: сертификатът на vizitka-bg.com изтече и сайтът падна, макар
+  `certbot.timer` да подновяваше другите сертификати на машината. Причината: `--webroot`
+  подновяване зад nginx блок, който пренасочва и `/.well-known/acme-challenge/` към https,
+  плюс `certonly` не презарежда nginx. Сега:
+  - ежедневният `cert-watch.timer` подновява всеки сертификат с ≤30 дни. При провал
+    повтаря с nginx плъгина, който работи и зад пренасочване и запомня метода;
+  - презарежда nginx, ако той държи стар сертификат;
+  - при ≤7 дни отчита провал (`systemctl --failed`, таблото);
+  - deploy hookът `/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh` презарежда
+    nginx след всяко подновяване.
+
+  Ръчна проверка: `systemctl start cert-watch && journalctl -u cert-watch -n 20`.
 - Скриптът е **идемпотентен** и прави бекъп преди презапис на medqr.
 - Първоначалната настройка на сървъра (юзъри, `ufw`, systemd unit, Nginx/Caddy, TLS) се
   прави веднъж — виж `zabobovdol/DEPLOY.md` и `medqr/deploy/DEPLOY.md`.

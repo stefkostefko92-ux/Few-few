@@ -183,13 +183,11 @@ td.serial a:hover {
   border-radius: 50%;
 }
 
-.verification-state.is-ok,
-.verification-state[data-state='verified'] {
+.verification-state.is-ok {
   color: var(--ok);
 }
 
-.verification-state.is-ok::before,
-.verification-state[data-state='verified']::before {
+.verification-state.is-ok::before {
   background: currentColor;
 }
 

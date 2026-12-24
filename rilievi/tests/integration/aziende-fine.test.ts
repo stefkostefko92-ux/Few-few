@@ -44,10 +44,17 @@ async function companyWithData(name: string) {
     data: { aziendaId: azienda.id, indirizzo: 'Via Fine 1', dati: {} },
   });
   await prisma.calcoloLimitatore.create({
-    data: { aziendaId: azienda.id, schedaId, dati: { vn: 1, tipo: 'progressivo' } },
+    data: {
+      aziendaId: azienda.id,
+      schedaId,
+      dati: { anno: 1990, vn: 1, tipo: 'progressivo', limitatore: null, fune: null },
+    },
   });
   await prisma.verbale.create({
     data: { aziendaId: azienda.id, data: new Date('2026-11-05'), schedaId },
+  });
+  await prisma.presaImpianto.create({
+    data: { aziendaId: azienda.id, data: new Date('2026-12-20'), schedaId },
   });
   return { azienda, user, schedaId };
 }
@@ -78,6 +85,7 @@ describe('the end of the service for a company', () => {
       calcoliArgano: unknown[];
       calcoliLimitatore: unknown[];
       verbali: unknown[];
+      prese: unknown[];
     };
     assert.equal(dati.azienda.id, azienda.id);
     assert.deepEqual(
@@ -91,6 +99,7 @@ describe('the end of the service for a company', () => {
     assert.equal(dati.calcoliArgano.length, 1);
     assert.equal(dati.calcoliLimitatore.length, 1);
     assert.equal(dati.verbali.length, 1);
+    assert.equal(dati.prese.length, 1);
     const file = dati.schede[0]!.allegati[0]!.file;
     assert.ok(
       file && [...entries.keys()].some((name) => name.endsWith(file)),
@@ -151,6 +160,7 @@ describe('the end of the service for a company', () => {
       prisma.calcoloArgano.count({ where: { aziendaId: azienda.id } }),
       prisma.calcoloLimitatore.count({ where: { aziendaId: azienda.id } }),
       prisma.verbale.count({ where: { aziendaId: azienda.id } }),
+      prisma.presaImpianto.count({ where: { aziendaId: azienda.id } }),
       prisma.invite.count({ where: { aziendaId: azienda.id } }),
       prisma.auditLog.count({ where: { aziendaId: azienda.id } }),
       prisma.user.count({ where: { id: user.id } }),

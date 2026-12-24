@@ -14,7 +14,10 @@ import {
   saveViberChannel,
   saveChurchServices,
   saveWasteSchedule,
+  saveSeasonalTheme,
 } from "@/lib/admin/settings-actions";
+import { getSeasonMode } from "@/lib/season";
+import { activeSeason, SEASON_MODE_LABELS, type SeasonMode } from "@/lib/season-core";
 
 export const dynamic = "force-dynamic";
 
@@ -25,14 +28,16 @@ export default async function AdminSettingsPage({
 }) {
   await requireAdmin();
   const { saved, error } = await searchParams;
-  const [ad, dutyInfo, facebookUrl, viberUrl, churchServices, wasteSchedule] = await Promise.all([
+  const [ad, dutyInfo, facebookUrl, viberUrl, churchServices, wasteSchedule, seasonMode] = await Promise.all([
     getAdSettings(),
     getDutyInfo(),
     getFacebookUrl(),
     getViberChannelUrl(),
     getChurchServices(),
     getWasteSchedule(),
+    getSeasonMode(),
   ]);
+  const seasonActive = activeSeason(new Date(), seasonMode) !== null;
 
   return (
     <div className="max-w-xl space-y-5">
@@ -44,6 +49,29 @@ export default async function AdminSettingsPage({
       {error && (
         <div role="alert" className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">{error}</div>
       )}
+
+      <form action={saveSeasonalTheme} className="space-y-4 rounded-xl border border-slate-200 bg-white p-6">
+        <h2 className="text-lg font-semibold text-slate-900">Празнична украса</h2>
+        <p className="text-sm text-slate-600">
+          Коледна визия на сайта: сняг над долината, светлини под горната лента и пожелание.
+          {seasonActive ? " В момента се показва." : " В момента не се показва."}
+        </p>
+        <fieldset className="space-y-2">
+          <legend className="sr-only">Кога да се показва украсата</legend>
+          {(Object.keys(SEASON_MODE_LABELS) as SeasonMode[]).map((m) => (
+            <label key={m} className="flex min-h-tap items-center gap-3 text-base text-slate-800">
+              <input type="radio" name="seasonalTheme" value={m} defaultChecked={seasonMode === m} className="h-5 w-5" />
+              {SEASON_MODE_LABELS[m]}
+            </label>
+          ))}
+        </fieldset>
+        <p className="text-sm text-slate-600">
+          „Автоматично“ я включва на 1 декември и я спира сама след 7 януари.
+        </p>
+        <button type="submit" className="btn-primary">
+          Запази
+        </button>
+      </form>
 
       <form action={saveAdSettings} className="space-y-4 rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="text-lg font-semibold text-slate-900">Реклама</h2>

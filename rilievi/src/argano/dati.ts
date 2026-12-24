@@ -1,6 +1,17 @@
 import { z } from 'zod';
+import {
+  datiRtCoerenti,
+  datiRtShape,
+  LIMITI_RT,
+  leggiAvvolgimento,
+  MOTORI,
+  parseDatiRt,
+} from './dati-rt.js';
 import { CLASSE, CORDATURE } from './fune.js';
+import { lettore, se, type ErroreCampo, type ErroriArgano, type Limiti } from './lettura.js';
 import { CATENE, funeDi, FUNI_COMPENSAZIONE } from './tabelle.js';
+
+export type { ErroreCampo, ErroriArgano };
 
 /**
  * Входът на изчислението за аргано („RT-E MOD 10411-1“, листовете „Dati Generali“, „Macchina“ и „Funi“):
@@ -8,11 +19,13 @@ import { CATENE, funeDi, FUNI_COMPENSAZIONE } from './tabelle.js';
  * или скорост при VVVF, предавателно число, ролка, канал, обхват) и въжетата с компенсацията. Формата
  * праща низове („6,5“ и „6.5“ — едно и също); пази се JSON-ът от `datiSchema`, чете се с недоверие.
  * Добавеното после (2 ноември 2026) е по избор и липсва, когато е празно — записаното преди него се
- * чете както е: „cordatura“, нишките, формацията и класът на въже на ръка, компенсация на ръка.
+ * чете както е: „cordatura“, нишките, формацията и класът на въже на ръка, компенсация на ръка; данните
+ * от листа „Dati per RT“ и котите на ъгъла на обхват (19 декември 2026, `dati-rt.ts`); броят на
+ * кабелите и теглото на един от тях на метър (23 декември 2026).
  */
 
 export const SOSPENSIONI = ['1:1', '1:2', '1:4'] as const;
-export const AZIONAMENTI = ['1V', '2V', 'VVVF'] as const;
+export const AZIONAMENTI = MOTORI;
 export const GOLE = ['cuneo', 'semicircolare', 'semicircolare-intaglio'] as const;
 export const COMPENSAZIONI = ['nessuna', 'catene', 'funi'] as const;
 
@@ -23,6 +36,9 @@ export const datiSchema = z
     portata: numero(1, 20_000),
     massaCabina: numero(1, 30_000),
     massaContrappeso: numero(1, 40_000),
+    /** Кабелите на кабината: колко са и kg/m на един — само за статичния товар; липсват — `caviDi`. */
+    numeroCavi: z.number().int().min(1).max(10).optional(),
+    massaCavo: numero(0.05, 20).optional(),
     velocita: numero(0.05, 10),
     corsa: numero(0, 500),
     sospensione: z.enum(SOSPENSIONI),
@@ -61,6 +77,7 @@ export const datiSchema = z
     massaTenditore: numero(0, 5_000),
     diametroTenditore: numero(0, 2_000),
     decelerazioneRidotta: z.boolean(),
+    ...datiRtShape,
   })
   .strict()
   .refine((d) => (d.azionamento === 'VVVF' ? d.velocitaVvvf !== null : d.giriMotore !== null))
@@ -70,7 +87,8 @@ export const datiSchema = z
       d.compensazione === 'nessuna' ||
       d.compAltro !== undefined ||
       misuraCompensazione(d.compensazione, d.compMisura) !== undefined,
-  );
+  )
+  .refine(datiRtCoerenti);
 
 export type DatiArgano = z.output<typeof datiSchema>;
 
@@ -84,24 +102,12 @@ export function datiSalvati(json: unknown): DatiArgano | null {
   return parsed.success ? parsed.data : null;
 }
 
-export type ErroreCampo =
-  'required' | 'decimal' | 'range' | 'option' | 'integer' | 'tooLong' | 'classe';
-export type ErroriArgano = Partial<Record<string, ErroreCampo>>;
-
-/** Числото от формата: празно → null, „6,5“ = „6.5“; друго — грешка. */
-function leggiNumero(raw: unknown): number | null | 'decimal' {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== 'string') return 'decimal';
-  const s = raw.trim().replace(',', '.');
-  if (s === '') return null;
-  if (!/^\d{1,7}(\.\d{1,4})?$/.test(s)) return 'decimal';
-  return Number(s);
-}
-
-const LIMITI: Record<string, [number, number, boolean?]> = {
+const LIMITI: Limiti = {
   portata: [1, 20_000],
   massaCabina: [1, 30_000],
   massaContrappeso: [1, 40_000],
+  numeroCavi: [1, 10, true],
+  massaCavo: [0.05, 20],
   velocita: [0.05, 10],
   corsa: [0, 500],
   giriMotore: [1, 10_000],
@@ -122,6 +128,7 @@ const LIMITI: Record<string, [number, number, boolean?]> = {
   altroTrefoli: [3, 12, true],
   compAltroD: [3, 40],
   compAltroMassa: [0.05, 20],
+  ...LIMITI_RT,
 };
 
 export const limiteDi = (campo: string): [number, number] => {
@@ -129,66 +136,14 @@ export const limiteDi = (campo: string): [number, number] => {
   return [min, max];
 };
 
-const scelta = <T extends string>(raw: unknown, valori: readonly T[]): T | null =>
-  typeof raw === 'string' && (valori as readonly string[]).includes(raw) ? (raw as T) : null;
-
-/** Ключ само със стойност: празното по избор не влиза в записа. */
-const se = <K extends string, V>(chiave: K, valore: V | null): Partial<Record<K, V>> =>
-  valore === null ? {} : ({ [chiave]: valore } as Record<K, V>);
-
 /** Формата → входът на изчислението и грешките по поле (името на полето във формата). */
 export function parseDatiArgano(body: Record<string, unknown>): {
   dati: DatiArgano | null;
   errori: ErroriArgano;
 } {
   const errori: ErroriArgano = {};
-  const num = (campo: string, obbligatorio: boolean): number | null => {
-    const v = leggiNumero(body[campo]);
-    let errore: ErroreCampo | null = null;
-    if (v === 'decimal') errore = 'decimal';
-    else if (v === null) errore = obbligatorio ? 'required' : null;
-    else {
-      const [min, max, intero] = LIMITI[campo]!;
-      if (intero && !Number.isInteger(v)) errore = 'integer';
-      else if (v < min || v > max) errore = 'range';
-    }
-    if (errore) errori[campo] = errore;
-    return errore || v === 'decimal' ? null : v;
-  };
-  const opt = <T extends string>(campo: string, valori: readonly T[]): T | null => {
-    const v = scelta(body[campo], valori);
-    if (v === null) errori[campo] = 'option';
-    return v;
-  };
-  const tra = <T extends number>(campo: string, valori: readonly T[]): T | null => {
-    const v = valori.find((x) => body[campo] === String(x)) ?? null;
-    if (v === null) errori[campo] = 'option';
-    return v;
-  };
-  /** Текст по избор на един ред, без управляващи знаци; празно → null. */
-  const testo = (campo: string, max: number): string | null => {
-    const raw = body[campo];
-    if (raw === undefined) return null;
-    if (typeof raw !== 'string') {
-      errori[campo] = 'option';
-      return null;
-    }
-    const v = raw
-      .replace(/[\u0000-\u001f\u007f]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (v.length > max) errori[campo] = 'tooLong';
-    return v === '' || v.length > max ? null : v;
-  };
-  /** Класът на якост — „1570“ или „1370/1770“ (интервалите не броят). */
-  const classe = (campo: string): string | null => {
-    const v = testo(campo, 40)?.replace(/\s/g, '') ?? null;
-    if (v !== null && !CLASSE.test(v)) {
-      errori[campo] = 'classe';
-      return null;
-    }
-    return v;
-  };
+  const l = lettore(body, errori, LIMITI);
+  const { num, opt, tra, testo, classe } = l;
   const funeCordatura =
     body.funeCordatura === undefined || body.funeCordatura === ''
       ? null
@@ -211,14 +166,20 @@ export function parseDatiArgano(body: Record<string, unknown>): {
     !misuraCompensazione(compensazione, compMisura)
   )
     errori.compMisura = 'option';
+  const macchina = opt('macchina', ['alto', 'basso'] as const);
+  const diametroPuleggia = num('diametroPuleggia', true);
+  // Котите на обхвата дават ъгъла (машина горе); без тях — ъгълът, написан на ръка.
+  const avvolgimento = leggiAvvolgimento(l, macchina, diametroPuleggia);
   const candidato = {
     portata: num('portata', true),
     massaCabina: num('massaCabina', true),
     massaContrappeso: num('massaContrappeso', true),
+    ...se('numeroCavi', num('numeroCavi', false)),
+    ...se('massaCavo', num('massaCavo', false)),
     velocita: num('velocita', true),
     corsa: num('corsa', true),
     sospensione: opt('sospensione', SOSPENSIONI),
-    macchina: opt('macchina', ['alto', 'basso'] as const),
+    macchina,
     azionamento,
     giriMotore: num('giriMotore', azionamento !== 'VVVF'),
     velocitaVvvf: num('velocitaVvvf', azionamento === 'VVVF'),
@@ -227,10 +188,10 @@ export function parseDatiArgano(body: Record<string, unknown>): {
       azionamento === 'VVVF' || body.motoreVvvf ? tra('motoreVvvf', [1000, 1500] as const) : 1500,
     rapportoA: tra('rapportoA', [1, 2] as const),
     rapportoB: num('rapportoB', true),
-    diametroPuleggia: num('diametroPuleggia', true),
+    diametroPuleggia,
     gola: opt('gola', GOLE),
     angoloGola: num('angoloGola', true),
-    angoloAvvolgimento: num('angoloAvvolgimento', true),
+    angoloAvvolgimento: avvolgimento ? avvolgimento.angolo : num('angoloAvvolgimento', true),
     funiSostituzione: body.funiSostituzione === 'si',
     funiNumero: num('funiNumero', true),
     fune,
@@ -257,6 +218,8 @@ export function parseDatiArgano(body: Record<string, unknown>): {
     massaTenditore: num('massaTenditore', false) ?? 0,
     diametroTenditore: num('diametroTenditore', false) ?? 0,
     decelerazioneRidotta: body.decelerazioneRidotta === 'si',
+    ...parseDatiRt(l),
+    ...se('avvolgimento', avvolgimento?.quote ?? null),
   };
   if (Object.keys(errori).length) return { dati: null, errori };
   // Каквото мина проверките по поле, минава и схемата; иначе формата е подправена.

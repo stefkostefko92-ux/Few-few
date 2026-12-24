@@ -2,20 +2,28 @@ import { z } from "zod";
 import { isGameKey, type GameKey } from "./games.js";
 
 /**
- * Per-game cosmetics (§11.1). Bought with gems (premium currency acquired with
- * euro) — never with money directly, and never affecting gameplay. A cosmetic
- * is scoped to one game so the same felt bought for Belote and Santase are
- * distinct items. Some are VIP-exclusive (require an active VIP subscription).
+ * Cosmetics (§11.1). Bought with gems (premium currency acquired with euro, VIP
+ * stipend or achievements) — never with money directly, and never affecting
+ * gameplay. Most are scoped to one game (the same felt bought for Belote and
+ * Santase are distinct items); PROFILE items follow the player everywhere — the
+ * avatar frame every opponent sees, the confetti of a win. Some are VIP-exclusive
+ * (require an active VIP subscription).
  *
- * cosmeticId format: `${GAME}.${TYPE}.${variant}` e.g. "BELOTE.FELT.sapphire".
+ * cosmeticId format: `${SCOPE}.${TYPE}.${variant}` e.g. "BELOTE.FELT.sapphire",
+ * "PROFILE.FRAME.ruby".
  */
 
-export const COSMETIC_TYPES = ["FELT", "CARDBACK", "BOARD", "CUE", "ESTATE"] as const;
+export const COSMETIC_TYPES = ["FELT", "CARDBACK", "BOARD", "CUE", "ESTATE", "FRAME", "WINFX"] as const;
 export type CosmeticType = (typeof COSMETIC_TYPES)[number];
+
+/** Козметика за профила (не за една игра): рамка на аватара, победна заря. */
+export const PROFILE_SCOPE = "PROFILE" as const;
+export type CosmeticScope = GameKey | typeof PROFILE_SCOPE;
+export const isCosmeticScope = (v: string): v is CosmeticScope => v === PROFILE_SCOPE || isGameKey(v);
 
 export interface Cosmetic {
   id: string;
-  game: GameKey;
+  game: CosmeticScope;
   type: CosmeticType;
   name: string;
   gemPrice: number;
@@ -24,7 +32,7 @@ export interface Cosmetic {
   colors: { a: string; b: string };
 }
 
-/** Games that play on the felt card table (support FELT + CARDBACK). */
+/** Games that play on the felt card table (support CARDBACK; FELT too). */
 const CARD_GAMES: GameKey[] = [
   "BELOTE",
   "SANTASE",
@@ -35,6 +43,9 @@ const CARD_GAMES: GameKey[] = [
   "RUMMY",
   "GOFISH",
 ];
+
+/** Other games drawn on the same felt table (FeltTable) — FELT only. */
+const FELT_ONLY_GAMES: GameKey[] = ["DOMINO", "BINGO", "BATTLESHIP", "WORDS", "DICE"];
 
 /** Games on a checkered board (support BOARD square themes). */
 const BOARD_GAMES: GameKey[] = ["CHESS", "DRAUGHTS"];
@@ -110,6 +121,44 @@ const ESTATE_THEMES: Template[] = [
   { variant: "teal-estate", name: "Тюркоазено поле", a: "#0e4a4a", b: "#062424", gemPrice: 200, vipExclusive: false },
 ];
 
+/** Рамки на аватара — виждат ги всички на масата, в хедъра и в класацията.
+ *  `a` е светлият, `b` тъмният край на пръстена. */
+const FRAME_THEMES: Template[] = [
+  { variant: "brass", name: "Месингова рамка", a: "#f4e3b6", b: "#8a6a35", gemPrice: 100, vipExclusive: false },
+  { variant: "silver", name: "Сребърна рамка", a: "#f2f4f7", b: "#7d8794", gemPrice: 150, vipExclusive: false },
+  { variant: "obsidian", name: "Обсидианова рамка", a: "#7b8494", b: "#0b0d12", gemPrice: 150, vipExclusive: false },
+  { variant: "ruby", name: "Рубинена рамка", a: "#ff7a87", b: "#7a0f1f", gemPrice: 200, vipExclusive: false },
+  { variant: "emerald", name: "Изумрудена рамка", a: "#7ff0b4", b: "#0f5132", gemPrice: 200, vipExclusive: false },
+  { variant: "sapphire", name: "Сапфирена рамка", a: "#8dbcff", b: "#173a63", gemPrice: 200, vipExclusive: false },
+  { variant: "amethyst", name: "Аметистова рамка", a: "#cdb0ff", b: "#3d2a63", gemPrice: 200, vipExclusive: false },
+  { variant: "aurora", name: "Аврора", a: "#57cbe6", b: "#c85cff", gemPrice: 350, vipExclusive: false },
+  { variant: "phoenix", name: "Феникс", a: "#ffd34d", b: "#e0462a", gemPrice: 400, vipExclusive: true },
+  { variant: "cosmos", name: "Космос", a: "#a99cf0", b: "#0b0f24", gemPrice: 450, vipExclusive: true },
+  { variant: "royal", name: "Кралска рамка", a: "#f4e3b6", b: "#5a2a8a", gemPrice: 500, vipExclusive: true },
+];
+
+/** „Победна заря“ — цветовете на конфетите и сиянието при победа. */
+const WINFX_THEMES: Template[] = [
+  { variant: "gold", name: "Златна заря", a: "#f2cf7a", b: "#b8862f", gemPrice: 100, vipExclusive: false },
+  { variant: "ruby", name: "Рубинен дъжд", a: "#ff7a87", b: "#c0241f", gemPrice: 150, vipExclusive: false },
+  { variant: "emerald", name: "Изумрудени искри", a: "#7ff0b4", b: "#1f8a3a", gemPrice: 150, vipExclusive: false },
+  { variant: "sapphire", name: "Сапфирен прах", a: "#8dbcff", b: "#1f4fb0", gemPrice: 150, vipExclusive: false },
+  { variant: "aurora", name: "Северно сияние", a: "#57cbe6", b: "#c85cff", gemPrice: 250, vipExclusive: false },
+  { variant: "royal", name: "Кралски фойерверк", a: "#f4e3b6", b: "#9a3aff", gemPrice: 350, vipExclusive: true },
+];
+
+function buildProfile(type: CosmeticType, themes: Template[]): Cosmetic[] {
+  return themes.map((tpl) => ({
+    id: `${PROFILE_SCOPE}.${type}.${tpl.variant}`,
+    game: PROFILE_SCOPE,
+    type,
+    name: tpl.name,
+    gemPrice: tpl.gemPrice,
+    vipExclusive: tpl.vipExclusive,
+    colors: { a: tpl.a, b: tpl.b },
+  }));
+}
+
 function build(games: GameKey[], type: CosmeticType, themes: Template[]): Cosmetic[] {
   return games.flatMap((game) =>
     themes.map((tpl) => ({
@@ -125,11 +174,13 @@ function build(games: GameKey[], type: CosmeticType, themes: Template[]): Cosmet
 }
 
 export const COSMETICS: Cosmetic[] = [
-  ...build(CARD_GAMES, "FELT", FELT_THEMES),
+  ...build([...CARD_GAMES, ...FELT_ONLY_GAMES], "FELT", FELT_THEMES),
   ...build(CARD_GAMES, "CARDBACK", CARDBACK_THEMES),
   ...build(BOARD_GAMES, "BOARD", BOARD_THEMES),
   ...build(CUE_GAMES, "CUE", CUE_THEMES),
   ...build(ESTATE_GAMES, "ESTATE", ESTATE_THEMES),
+  ...buildProfile("FRAME", FRAME_THEMES),
+  ...buildProfile("WINFX", WINFX_THEMES),
 ];
 
 const BY_ID = new Map(COSMETICS.map((c) => [c.id, c]));
@@ -178,11 +229,24 @@ export function parseCosmetic(id: string): Cosmetic | undefined {
   };
 }
 
-export const cosmeticsForGame = (game: GameKey): Cosmetic[] =>
+export const cosmeticsForGame = (game: CosmeticScope): Cosmetic[] =>
   COSMETICS.filter((c) => c.game === game);
 
-/** True if the game has any cosmetics to customise. */
-export const gameHasCosmetics = (game: GameKey): boolean => BY_ID.size > 0 && COSMETICS.some((c) => c.game === game);
+/** True if the game (or the profile) has any cosmetics to customise. */
+export const gameHasCosmetics = (game: CosmeticScope): boolean => COSMETICS.some((c) => c.game === game);
+
+/** Every scope with cosmetics, profile first — the shop's „Облици“ chips. */
+export const COSMETIC_SCOPES: CosmeticScope[] = [
+  PROFILE_SCOPE,
+  ...new Set(COSMETICS.filter((c) => c.game !== PROFILE_SCOPE).map((c) => c.game)),
+];
+
+/** The player's equipped item in a slot, from an equipped-id list. */
+export function equippedIn(equipped: readonly string[], scope: CosmeticScope, type: CosmeticType): Cosmetic | undefined {
+  const prefix = `${scope}.${type}.`;
+  const id = equipped.find((e) => e.startsWith(prefix));
+  return id ? parseCosmetic(id) : undefined;
+}
 
 export const buyCosmeticSchema = z.object({ id: z.string().min(3).max(64) });
 export const equipCosmeticSchema = z.object({ id: z.string().min(3).max(64) });

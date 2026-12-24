@@ -1,5 +1,5 @@
-// The PDF of the buono di lavoro: an A4 like the paper sheet, PDF/A-2b. A usual sheet (a few work rows) fits
-// on one page with blank rows to write by hand; a long one continues on the next page; every page says its
+// The PDF of the buono di lavoro: an A4 in our own look (like the intervention report), PDF/A-2b. A usual
+// sheet (a few work rows) fits on one page with blank rows to write by hand; a long one continues on the next page; every page says its
 // number. Signatures are drawn where they are valid; a missing one is a blank space, an altered one is
 // named as such, never drawn.
 import assert from 'node:assert/strict';
@@ -31,9 +31,9 @@ const options = (firme: Map<string, FirmaPdf> = new Map()) => ({
   logo: null,
   azienda: {
     name: 'Ascensori Rossi S.r.l.',
-    buonoCodice: 'Mod. PO-05-3 Ed. 02 Emesso: Qualità',
+    buonoCodice: 'Mod. 05 rev. 2',
     buonoClausola:
-      'Il subappaltatore dichiara di aver ricevuto il P.O.S. e di attenersi alle sue prescrizioni.',
+      'La ditta in subappalto conferma di aver ricevuto il piano di sicurezza del cantiere.',
   },
   firme,
   impronta: null,
@@ -49,24 +49,31 @@ describe(
     it('a usual sheet is one A4 page in PDF/A-2b, signed or not', async () => {
       const d = data({
         numero: '118',
-        dataConferma: '2026-11-03',
-        geometra: 'Geom. Rossi',
+        committente: 'Condominio Via Roma 1',
+        indirizzo: 'Via Roma 1, Milano',
         matricola: 'MI 123',
-        ubicazione: 'Via Roma 1, Milano',
+        riferimento: 'Ordine 4512',
+        responsabile: 'Mario Rossi',
+        inizioPrevisto: '2026-11-16',
+        finePrevista: '2026-11-27',
         pos: 'si',
         note: 'Chiavi dal portiere',
-        'seq-0-descrizione': 'Smontaggio quadro esistente',
-        'seq-0-esito': 'ok',
-        'seq-0-data': '2026-11-16',
-        'seq-1-descrizione': 'Montaggio quadro nuovo',
-        'ctl-limitatore-esito': 'nonOk',
+        'lav-0-parte': 'quadro',
+        'lav-0-descrizione': 'Smontaggio del quadro esistente',
+        'lav-0-stato': 'fatto',
+        'lav-0-data': '2026-11-16',
+        'lav-1-parte': 'quadro',
+        'lav-1-descrizione': 'Montaggio del quadro nuovo',
+        'mat-0-descrizione': 'Quadro di manovra VVVF',
+        'mat-0-quantita': '1',
+        'ver-paracadute-esito': 'negativo',
         tecnici: 'Bianchi, Verdi',
       });
       const firma = { s: [[10, 100, 200, 120, 400, 60, 590, 150]] };
       const firme = new Map<string, FirmaPdf>([
-        ['s-abcdef01', { firma, valida: true }],
-        ['c-limitatore', { firma, valida: false }],
-        ['f-custode', { firma, valida: true }],
+        ['l-abcdef01', { firma, valida: true }],
+        ['v-paracadute', { firma, valida: false }],
+        ['f-responsabile', { firma, valida: true }],
       ]);
       for (const set of [new Map<string, FirmaPdf>(), firme]) {
         const pdf = await renderBuonoPdf(d, options(set));
@@ -87,9 +94,10 @@ describe(
     it('a long sheet continues on the next pages', async () => {
       const body: Record<string, string> = {
         note: 'n '.repeat(1500),
-        noteControlli: 'c '.repeat(1500),
+        interruzioni: 'c '.repeat(1500),
       };
-      for (let i = 0; i < 30; i += 1) body[`seq-${i}-descrizione`] = `Lavoro ${i} `.repeat(30);
+      for (let i = 0; i < 30; i += 1) body[`lav-${i}-descrizione`] = `Lavoro ${i} `.repeat(30);
+      for (let i = 0; i < 30; i += 1) body[`mat-${i}-descrizione`] = `Materiale ${i}`;
       const parsed = parseBuono(body);
       assert.ok(parsed.ok);
       const pdf = await renderBuonoPdf(parsed.data, options());

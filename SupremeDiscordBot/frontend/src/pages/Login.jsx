@@ -11,6 +11,8 @@ import { useAuth } from "../contexts/AuthContext";
 import SupremeLogo, { SupremeWordmark } from "../components/SupremeLogo";
 import Seo from "../components/Seo";
 import { LandingFooter } from "../components/LandingParts";
+// Един източник за видимите въпроси и FAQPage JSON-LD (prerender го вписва само на „/“).
+import { EN_LANDING_FAQ } from "../data/landingFaqEn";
 import AuthErrorNotice from "../components/AuthErrorNotice";
 import GameShowcase from "../components/GameShowcase";
 import LandingNav from "../components/LandingNav";
@@ -45,7 +47,6 @@ const EN_FEATURES = [
   { key: "forms", title: "Forms & applications", desc: "Multi-step questionnaires with validation and branching, a review flow with reasons, and a private channel with the applicant before you decide." },
   { key: "canned", title: "Canned replies & SLA", desc: "Saved replies your team drops in with one command, plus first-response and resolution timers that flag a ticket before it goes stale." },
   { key: "knowledgeBase", title: "Knowledge base", desc: "Write answers once; the bot suggests the matching article the moment a ticket opens — and tracks whether it helped." },
-  { key: "ai", title: "AI first replies", desc: "The AI answers the first message in a ticket, clearly labelled as AI; your staff take over from there. Opt-in." },
   { key: "reactionRoles", title: "Reaction roles", desc: "Up to 20 emoji-to-role pairs per message, pick-one mode, and the bot places the reactions for you." },
   { key: "giveaways", title: "Giveaways", desc: "Prize drawings with required roles, an automatic end and rerolls — from the dashboard or a slash command." },
   { key: "polls", title: "Polls", desc: "Live polls with up to 9 options, single or multiple choice and an auto-close timer." },
@@ -59,19 +60,6 @@ const EN_FEATURES = [
   { key: "webhooks", title: "Webhooks & API", desc: "HMAC-signed events for tickets, applications, giveaways and verification, plus a public REST API." },
 ];
 
-// Въпросите — същите като FAQPage в index.html (видимото съдържание пази
-// паритета със структурираните данни; prerender чете оттам).
-const EN_FAQ = [
-  { q: "How do I pay for Premium?", a: "Through Discord only. Open the Discord store for Supreme Bot, pick Premium or White-label for your server and complete Discord's checkout. Discord is the seller of record: it shows the final price with VAT, charges you and sends the receipt — we never see your card. Subscriptions are monthly; cancel anytime from Discord's User Settings → Subscriptions and keep access until the end of the paid period." },
-  { q: "How is pricing calculated?", a: "Premium is billed per server — €4.99/server/month — not per seat, per agent or per ticket. Every server also has the Free tier forever at €0. Put a server on Premium when it needs it, drop it back to Free when it doesn't; you only ever pay for the servers you actively upgrade." },
-  { q: "Where is my data stored?", a: "All data is stored in the EU (Germany, netcup); Carbon Stealth VCC operates from Bulgaria. Some sub-processors — Discord, Google (optional, for AI replies) and Sentry — are located in the US; those transfers are governed by Standard Contractual Clauses (see Privacy Policy §5-6). Custom bot tokens and Discord OAuth tokens are encrypted at rest with AES-256-GCM. We never sell or share your data." },
-  { q: "Can I use my own Discord bot?", a: "Yes — on the White-label tier (€9.99 per server per month, bought in the Discord store) you connect your own Discord bot application (its bot token from the Discord Developer Portal) and it runs under your brand: your bot's name, avatar and server presence. The token is encrypted at rest with AES-256-GCM." },
-  { q: "What happens if I cancel — can I take my data?", a: "No lock-in. Cancel anytime in Discord (User Settings → Subscriptions) — access continues until the end of the period you paid for, then the server reverts to the Free tier. Panels, forms, applications and settings are kept; transcripts of tickets closed more than 30 days ago are deleted on the Free tier. Export what you need to CSV or PDF before the period ends." },
-  { q: "Do you support multiple servers?", a: "Yes — connect unlimited Discord servers from one Supreme Bot account. Each server has independent settings, panels, forms, and billing." },
-  { q: "Is there an API?", a: "Yes — a public REST API is available on Premium at /public/v1 with bearer token authentication and scoped permissions. Rate limit is 300 req/min per key." },
-  { q: "Does the leveling game read our messages?", a: "No. XP is counted per message event with a cooldown — the text is never read or stored for the game. The only exception is the counting channel an admin designates, where the bot checks whether a message is the next number and stores nothing else. The game is off by default, has no gambling, and sparks can't be bought; members can delete their game data with /privacy delete." },
-  { q: "How do I get support?", a: "Join our Discord server — direct support from the team that built Supreme Bot (not outsourced). Response times are best-effort; no contractual SLA is included." },
-];
 
 export default function Login() {
   const { user, loading } = useAuth();
@@ -95,7 +83,7 @@ export default function Login() {
     <div ref={rootRef} className="relative min-h-screen bg-transparent overflow-x-clip">
       <Seo
         title="Supreme Bot — Discord Ticket Bot, Forms & Applications | Carbon Stealth"
-        description="Discord ticket bot with application forms, verification, giveaways, leveling and AI replies — one web dashboard, EU-hosted, Premium via Discord."
+        description="Discord ticket bot with application forms, verification, giveaways and leveling — one web dashboard, EU-hosted, Premium via Discord."
         path="/"
         lang="en"
         hreflang
@@ -179,7 +167,8 @@ export default function Login() {
                 <span className="text-cs-cyan text-xl leading-none group-open:rotate-45 transition-transform" aria-hidden="true">+</span>
               </summary>
               <div className="overflow-x-auto border-t border-cs-line">
-                <table className="cs-table w-full">
+                {/* Минимална ширина — на 320px клетките иначе се свиват по дума на ред. */}
+                <table className="cs-table w-full min-w-[36rem]">
                   <thead>
                     <tr>
                       <th>Capability</th>
@@ -193,9 +182,8 @@ export default function Login() {
                     <CompareRow label="Form logic"              free="—"                    premium="Branching + regex" />
                     <CompareRow label="Verification"            free="1 panel · button, captcha, account-age gate" premium="10 panels" />
                     <CompareRow label="Ticket workflow"         free="Basic open/close"     premium="Claim · escalate · round-robin" />
-                    <CompareRow label="AI replies"              free="—"                    premium="Automatic first reply, labelled as AI" />
                     <CompareRow label="Webhooks"                free="—"                    premium="20 integrations" />
-                    <CompareRow label="Transcript retention"    free="30 days"              premium="Unlimited" />
+                    <CompareRow label="Transcript retention"    free="7, 14 or 30 days"     premium="Up to 365 days or no limit (you choose)" />
                     <CompareRow label="Server Season game"      free="5 level roles · 5 shop items · 1 companion · 1 quest" premium="100 roles · 50 items · every companion · 3 quests" />
                     <CompareRow label="Price"                   free="€0, forever"          premium="€4.99/mo · billed through Discord" />
                   </tbody>
@@ -234,9 +222,8 @@ export default function Login() {
               "Claim · escalate · round-robin",
               "Sticky + scheduled + recurring messages",
               "Advanced analytics",
-              "AI auto-replies (labelled as AI)",
               "Webhooks (HMAC) + public REST API",
-              "Unlimited transcript retention",
+              "Transcript retention up to 365 days or no limit (you choose)",
               "Full game: every companion, 3 quests, daily trivia",
             ]}
           />
@@ -261,7 +248,7 @@ export default function Login() {
             <p data-reveal className="cs-section-sub">A registered EU company, encrypted secrets and a public status page — not promises.</p>
             <ul data-reveal className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-9">
               <TrustItem icon={Lock} title="EU data residency">
-                Hosted and stored in the EU (Germany, netcup). GDPR-native. Discord, Google and Sentry are recipients in the US under Standard Contractual Clauses.
+                Hosted and stored in the EU (Germany, netcup). GDPR-native. Discord and Sentry are recipients in the US under Standard Contractual Clauses.
               </TrustItem>
               <TrustItem icon={Zap} title="99.9% uptime target">
                 Monitored with auto-recovery — a target, not a contractual SLA. See live status at /status.
@@ -290,7 +277,7 @@ export default function Login() {
           </div>
         </section>
 
-        <FaqSection c={C} items={EN_FAQ} />
+        <FaqSection c={C} items={EN_LANDING_FAQ} />
 
         {/* FINAL CTA */}
         <section data-reveal className="px-6 sm:px-8 py-20 sm:py-24 text-center">

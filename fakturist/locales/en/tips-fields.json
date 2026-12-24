@@ -1,0 +1,385 @@
+{
+  "accent": "The highlight colour on the PDF invoice, written as a #rrggbb code.",
+  "acceptedAt": "When the invitation was accepted. Empty means not yet.",
+  "action": "The code of what happened, for example issuing a document or saving settings.",
+  "actorId": "The internal ID of the account that acted. Empty means the system did it by itself.",
+  "addressCity": "The town or city in the company’s registered address.",
+  "amountCents": "The amount of this record, shown in its currency.",
+  "apiKeyId": "The internal ID of the key used for the request.",
+  "applicant": "REPRESENTATIVE — the registered representative, PROXY — a person they authorised, FIRM — an accounting firm for its client.",
+  "at": "Date and time of the event in universal time (UTC).",
+  "attempts": "How many times the system has tried to send.",
+  "bookingDate": "The day the bank booked the money into the account.",
+  "buyerName": "The name of the customer the document was issued to.",
+  "clientId": "The internal ID of the company the accounting firm issues for.",
+  "code": "A short internal identifier by which the record is recognised.",
+  "codeFound": "true — the verification code is in the signed part of the PDF, false — missing, empty — not a PDF or unsigned.",
+  "countryCode": "The two-letter country code, for example BG.",
+  "createdAt": "When the record was made, in universal time (UTC).",
+  "currency": "The three-letter currency code, for example EUR.",
+  "currentPeriodEnd": "Until when the subscription runs. A date about 100 years ahead means no end.",
+  "decidedAt": "When the decision was made. Empty means it is still waiting.",
+  "deletedAt": "When the file content was erased because of sensitive data. Empty means it still exists.",
+  "deliveredAt": "When the document reached the recipient’s inbox.",
+  "disabledAt": "When the account was closed and can no longer sign in. Empty means active.",
+  "document": "Which text was accepted: terms — terms of service, privacy — privacy policy, dpa — data processing agreement.",
+  "documentId": "The internal ID of the document this row refers to.",
+  "documentRef": "Number and date of the written authorisation, kept as proof. For a handover made by you, it holds the reason.",
+  "effectiveOn": "The day the change of terms applies. Empty for other notices.",
+  "eik": "The company’s Bulgarian registration number, 9 or 13 digits.",
+  "email": "The address the person uses to sign in to their account.",
+  "enabled": "true — the feature is allowed, false — off for everyone. It only takes effect on features that check this switch.",
+  "enrolledAt": "When the company was successfully registered on Peppol.",
+  "error": "What went wrong during processing. Empty means no problem.",
+  "event": "ISSUED — the document was issued, CANCELLED — it was annulled.",
+  "eventKey": "A unique mark of the notification so it is not processed twice.",
+  "expiresAt": "After this date the link, invitation or sign-in no longer works.",
+  "failures": "How many times in a row issuing has failed. At 3 the template stops; a success resets the count.",
+  "firmId": "The internal ID of the accounting firm concerned.",
+  "font": "The typeface used to draw the company’s PDF invoices.",
+  "format": "CAMT053 — the bank XML standard, CSV — a table exported from the bank.",
+  "frequency": "MONTHLY — every month, QUARTERLY — every quarter, YEARLY — once a year.",
+  "fromUserId": "The internal ID of the owner handing over. Empty for an invitation to a company with no owner.",
+  "id": "The internal identifier of the row; for news, it shows which item it is.",
+  "interval": "MONTH — paid monthly, YEAR — paid yearly.",
+  "invoiceDocumentId": "The internal ID of the invoice issued from this pro forma. Empty means none yet.",
+  "isActive": "true — the plan can be ordered and granted, false — closed to new customers.",
+  "isDefault": "true — this series is offered first when issuing.",
+  "isPublic": "true — the plan is on the pricing page, false — hidden.",
+  "key": "The internal name by which the record is recognised.",
+  "kind": "The type of the record; its meaning depends on the table.",
+  "lastCheckAt": "When the connection check was last run for this service.",
+  "lastCheckOk": "true — the last connection check succeeded, false — failed, empty — never checked.",
+  "lastError": "The message from the last failed attempt. Empty means no problem.",
+  "lastIssuedOn": "The date of the last invoice issued from the template.",
+  "lastLoginAt": "When the person last signed in to their account.",
+  "lastSeenAt": "The last time this particular sign-in was used.",
+  "lastUsedAt": "When the key was last used. Empty means never.",
+  "legalName": "The company’s full name as it appears in the register.",
+  "lineCount": "How many incoming payments the uploaded statement contains.",
+  "logoType": "The format of the uploaded logo (PNG or JPEG). Empty means no logo.",
+  "mandateId": "The authorisation under which the firm sent the invitation. Empty means it did not come from a firm.",
+  "mimeType": "What the file is: application/pdf, image/jpeg or image/png.",
+  "name": "The name under which the record is shown.",
+  "nameBg": "The plan name customers see in Bulgarian.",
+  "netPrice": "The price of one unit excluding VAT, with up to 6 decimals.",
+  "newLines": "How many of the lines had not been uploaded before.",
+  "nextAttemptAt": "When the system will try again if it has not been sent yet.",
+  "nextNumber": "The number the next issued document in the series will get.",
+  "nextRunOn": "The day the template will issue the next invoice, if active.",
+  "number": "The serial number under which the document is recorded.",
+  "organizationId": "The internal ID of the company or firm the record belongs to.",
+  "paidAt": "When the money was received. Empty means not paid yet.",
+  "paidOn": "The day the company’s customer paid the invoice.",
+  "partyId": "The company’s address on the Peppol network, e.g. 9926:BG123456789.",
+  "payableCents": "The total to pay including VAT, in the document currency.",
+  "planCode": "The internal name of the plan the subscription is for.",
+  "platformRole": "NONE — ordinary user, SUPPORT — read-only support, MASTER — full access to the panel.",
+  "prefix": "The first characters of the key (fkt_…) to recognise it. They do not grant access.",
+  "priceMonthlyCents": "The monthly price excluding VAT. Empty means “by agreement”.",
+  "priceYearlyCents": "The price for a whole year excluding VAT. Empty means “by agreement”.",
+  "processedAt": "When the system processed the notification. Empty means not yet.",
+  "provider": "MANUAL — bank transfer or granted by you, REVOLUT — card via Revolut.",
+  "publishedAt": "When the news item first appeared on this server.",
+  "purpose": "PASSWORD_RESET — new password (valid 1 hour), EMAIL_VERIFY — email confirmation (7 days).",
+  "rangeEnd": "The highest number the series can give out.",
+  "rangeStart": "The number at which the series range begins.",
+  "readAt": "When the recipient opened the document. Empty means not yet.",
+  "reason": "FORGED — forged document, NOT_REPRESENTATIVE — not a representative, WRONG_COMPANY — another company, OTHER — other.",
+  "receivedAt": "When the notification arrived at our server.",
+  "receiverPartyId": "The Peppol address the document is sent to.",
+  "recipientOrgId": "The internal ID of the company whose inbox got the document.",
+  "recipients": "How many distinct email addresses the message went to.",
+  "rejectedAt": "The date and time the verification was refused.",
+  "requestId": "The internal ID of the verification request the file belongs to.",
+  "revokedAt": "When the key or invitation was cancelled and stopped working. Empty means it was not.",
+  "role": "OWNER — owner, ADMIN — administrator, ACCOUNTANT — accountant, ISSUER — issues documents, VIEWER — view only.",
+  "scopes": "read — the key can only read, issue — it can also issue documents.",
+  "senderOrgId": "The internal ID of the company that issued and sent the document.",
+  "sentAt": "When sending succeeded. Empty means not yet.",
+  "sentOn": "The day the reminder was queued, or skipped in favour of a later step.",
+  "signing": "QES — qualified electronic signature, HANDWRITTEN — signed by hand and scanned.",
+  "size": "How large the uploaded file is, measured in bytes.",
+  "source": "MANUAL — recorded by hand, BANK — from bank statement matching.",
+  "status": "How far the record has got; possible values depend on the table.",
+  "step": "How many days after the due date the reminder is: 3 or 10.",
+  "subject": "The headline of the email sent to customers.",
+  "supplierName": "The company that issued the received invoice.",
+  "targetId": "The internal ID of the record the action was performed on.",
+  "targetType": "Which table the action affects, for example a document or a company.",
+  "template": "The PDF layout: classic — classic, band — with a colour band, compact — condensed.",
+  "topic": "What the provider reports: document sent, failed, retrying or received.",
+  "totpEnabledAt": "When the phone code for sign-in was turned on. Empty means it is off.",
+  "type": "What Revolut reports, such as a completed or declined order.",
+  "typeCode": "380 — invoice, 381 — credit note, 383 — debit note, 384 — corrected, 386 — prepayment, 389 — self-billed invoice.",
+  "unitCode": "International unit code: C62 — piece, HUR — hour, KGM — kilogram.",
+  "updatedAt": "The date and time of the last change to the record.",
+  "updatedById": "The internal ID of the account that made the last change.",
+  "usedAt": "When the link was used. Each works only once.",
+  "userId": "The internal ID of the account this row refers to.",
+  "valid": "true — the invoice meets the e-invoice rules, false — it has issues.",
+  "validFrom": "The first date on which the authorisation applies.",
+  "validTo": "Until when the authorisation applies. Empty means no end date.",
+  "value": "The stored content of the setting, in raw form.",
+  "vatCategory": "S — standard, Z — zero rate, E — exempt, AE — reverse charge, K — intra-EU supply, G — export or a service outside the EU, O — outside VAT.",
+  "vatNumber": "The VAT number with country letters. Empty means not VAT registered.",
+  "vatRate": "The VAT percentage, for example 20 or 9.",
+  "verified": "true — the sign-in passed the phone code (or the account has none), false — still waiting for it.",
+  "version": "The date of the accepted version of the legal text.",
+  "byTable": {
+    "subscriptions": {
+      "status": "ACTIVE — in force, PAST_DUE — the paid period ran out and the company is on the starting plan, CANCELLED — ended or replaced.",
+      "provider": "MANUAL — starting, granted by you or paid by bank; REVOLUT — paid by card."
+    },
+    "payments": {
+      "status": "PENDING — waiting, COMPLETED — paid, FAILED — unsuccessful, REFUNDED — returned, CANCELLED — withdrawn or replaced by a newer order.",
+      "amountCents": "What the customer pays for the plan, VAT included."
+    },
+    "recurring": {
+      "status": "ACTIVE — issuing on schedule, PAUSED — on hold (by hand or after errors), ENDED — finished.",
+      "name": "The name the customer gave the recurring invoice."
+    },
+    "nra-reports": {
+      "status": "PENDING — waiting to be sent, SENT — sent, FAILED — unsuccessful. For now everything stays PENDING.",
+      "sentAt": "When the data was sent. Empty for now, as the agency does not accept it yet."
+    },
+    "peppol-participants": {
+      "status": "PENDING — registration in progress, ACTIVE — receiving documents, FAILED — unsuccessful, REMOVED — switched off."
+    },
+    "peppol-transmissions": {
+      "status": "QUEUED — waiting, ACCEPTED — taken by the provider, SENT — delivered, RETRYING — provider is retrying, FAILED — unsuccessful.",
+      "attempts": "Attempts to hand it to the provider; after 8 failures sending stops."
+    },
+    "proformas": {
+      "status": "OPEN — waiting, INVOICED — an invoice was issued from it, CANCELLED — voided.",
+      "number": "Its own number with a Bulgarian pro forma prefix, separate from invoice numbers."
+    },
+    "incoming": {
+      "status": "RECEIVED — received, PAID — marked as paid, REJECTED — refused by the company.",
+      "number": "The number the supplier gave the received invoice."
+    },
+    "bank-lines": {
+      "status": "NEW — not handled yet, MATCHED — linked to an invoice payment, IGNORED — skipped by the customer.",
+      "amountCents": "Money received into the account, in its currency. Outgoing money is not stored."
+    },
+    "mandates": {
+      "status": "PENDING — awaiting confirmation, ACTIVE — the firm may issue, REVOKED — withdrawn.",
+      "firmId": "The accounting firm authorised to issue."
+    },
+    "verification-requests": {
+      "status": "SUBMITTED — awaiting decision, APPROVED — approved, NEEDS_MORE — more requested, REJECTED — refused, CLOSED — closed undecided."
+    },
+    "documents": {
+      "status": "DRAFT — draft, ISSUED — issued, CANCELLED — annulled (stays on record).",
+      "number": "The ten-digit number given at issue. Empty for a draft."
+    },
+    "inbox": {
+      "status": "RECEIVED — delivered and waiting, ACCEPTED — accepted, REJECTED — refused by the recipient."
+    },
+    "notifications": {
+      "status": "PENDING — waiting to be sent, SENT — sent, FAILED — given up after 6 attempts or cancelled.",
+      "kind": "An internal code for the reason, e.g. inbox.received (new document) or document.reminder (reminder).",
+      "attempts": "How many times the email was tried; after 6 failures it is given up."
+    },
+    "firm-handovers": {
+      "status": "PENDING — waiting for the firm, ACCEPTED — accepted, DECLINED — refused, REVOKED — withdrawn.",
+      "expiresAt": "The accounting firm has 7 days to accept the offer."
+    },
+    "organizations": {
+      "kind": "COMPANY — a company, ACCOUNTING_FIRM — an accounting firm."
+    },
+    "announcements": {
+      "kind": "legal — change of terms, incident — security incident, service — service news."
+    },
+    "api-keys": {
+      "name": "The customer’s note on what the key is for."
+    },
+    "users": {
+      "name": "The person’s name, as they entered it in their account."
+    },
+    "parties": {
+      "name": "The name of the customer or supplier saved by the company."
+    },
+    "items": {
+      "name": "The name of the product or service in the company’s list."
+    },
+    "series": {
+      "name": "What the company calls the series; unique within the company."
+    },
+    "plans": {
+      "code": "The plan’s internal name that subscriptions refer to; it does not change."
+    },
+    "flags-raw": {
+      "code": "The feature’s internal name, e.g. api or reminders."
+    },
+    "integrations": {
+      "code": "smtp — email, revolut — card payments, peppol — the e-invoice network."
+    },
+    "settings-raw": {
+      "key": "The setting’s internal name, e.g. registration.enabled."
+    },
+    "api-idempotency": {
+      "key": "The mark sent by the customer’s program (Idempotency-Key) so nothing is issued twice."
+    },
+    "document-payments": {
+      "amountCents": "How much was paid on the invoice, in its currency. It may be a part payment."
+    },
+    "webhooks": {
+      "provider": "Which payment service sent the notification."
+    },
+    "peppol-events": {
+      "documentId": "The document’s ID at the Peppol provider, different from the internal ID in Fakturist."
+    },
+    "legal-acceptances": {
+      "acceptedAt": "When the person accepted the text, in universal time (UTC)."
+    },
+    "sessions": {
+      "expiresAt": "When the sign-in expires if unused; each action pushes it back."
+    },
+    "user-tokens": {
+      "expiresAt": "The link’s deadline: 1 hour for a password, 7 days for email."
+    },
+    "transfers": {
+      "expiresAt": "The invitation’s deadline: 7 days after it was sent."
+    },
+    "member-invites": {
+      "expiresAt": "The member invitation’s deadline: 7 days after it was sent."
+    },
+    "audit": {
+      "organizationId": "The company the action concerns. Empty for system-wide actions."
+    }
+  },
+  "issueDate": "The date the document was issued; for a pro forma or a received invoice, the date written on it.",
+  "reference": "The FKT-… reference the customer writes in the transfer. Use it to find the payment in the bank statement.",
+  "providerOrderId": "The order number in Revolut for a card payment. Use it to find the payment in your Revolut account.",
+  "acceptedById": "The internal ID of the user who accepted the invitation.",
+  "addressStreet": "The address used on documents: street, number, entrance. It is printed on the invoice.",
+  "anchorDay": "The day the next document goes out. With 31, a shorter month uses its last day.",
+  "archivedAt": "Since when this record is no longer offered when issuing. Issued documents keep their own copy of the data.",
+  "audience": "Who the plan is for: COMPANY is a company, ACCOUNTANT is an accounting firm.",
+  "bankName": "The bank name printed next to the IBAN on the invoice.",
+  "bic": "The bank’s international code (SWIFT). It is needed for payments from abroad.",
+  "body": "The full text of the announcement as recipients see it.",
+  "breakdown": "Taxable base and tax by category and rate, ready to be reported to the tax authority. Amounts here are in euro cents.",
+  "buyerEik": "The registration number of the customer on the document.",
+  "cancelReason": "The code of the reason chosen when annulling. It also goes into the protocol under Art. 116 of the VAT Act.",
+  "cancelledAt": "When the document was annulled. Empty means it is in force.",
+  "cancelledById": "The internal ID of the user who annulled the document.",
+  "chainIndex": "The document’s place in the chain of seals. A gap in the numbers would reveal a missing document.",
+  "checkoutUrl": "The Revolut address where the customer pays this order by card.",
+  "classificationCode": "The item’s code in the chosen classification, for example its customs tariff number.",
+  "classificationScheme": "Which list the item code comes from, for example HS for the customs tariff.",
+  "config": "The visible settings of the connection: address, port, sender, environment. Secrets are stored separately and encrypted.",
+  "confirmedById": "Which master confirmed the transfer by hand. Empty means Revolut confirmed the payment.",
+  "createdByFirmId": "The internal ID of the accounting firm that added the company. Only that firm can invite the owner.",
+  "createdById": "The internal ID of the user who created this record.",
+  "creditCents": "The unused part of the previous paid plan. It is already deducted from the order amount.",
+  "creditSubscriptionId": "Which subscription the credited amount comes from.",
+  "currentPeriodStart": "The date the paid period started.",
+  "decidedById": "The internal ID of the user who accepted or rejected this.",
+  "deletedReason": "Why the file is no longer kept, for example an expired term or a refusal.",
+  "deliveryId": "The number the Peppol provider sends the notice with. Repeats are recognised by it.",
+  "details": "What exactly changed, as old and new values. Passwords and keys are never included.",
+  "documentPaymentId": "Which invoice payment this bank receipt is matched to.",
+  "dueDate": "The last day to pay. After it, the document counts as overdue.",
+  "dueDays": "How many days after issue the payment term of each new document ends.",
+  "eAddressScheme": "The code that says what the electronic address is. For a Bulgarian VAT number it is 9926.",
+  "eAddressValue": "The address where the company receives e-invoices, usually its VAT number.",
+  "emailVerifiedAt": "When the person opened the link in the confirmation email. Empty means not yet.",
+  "endOn": "Until when the template issues documents. Empty means it has no end.",
+  "failedAt": "When the access point reported that the document was not delivered. Empty means there is no such error.",
+  "failedCodes": "How many times in a row a wrong app code was entered. Too many lock the account for a while.",
+  "failedLogins": "How many times in a row a wrong password was entered. Five lock the account for a while.",
+  "features": "The codes of the features included in the plan.",
+  "fileName": "The name the file was uploaded with.",
+  "grantNote": "Why a master granted the plan without payment. It is visible only here, in the panel.",
+  "granted": "“Yes” means a master granted the plan, without payment and without an invoice.",
+  "grantedById": "The internal ID of the master who granted the plan.",
+  "hash": "The check code of this audit row. If anyone changes the row, the code no longer matches.",
+  "highlighted": "The plan is shown highlighted as recommended on the pricing page.",
+  "iban": "The bank account printed on invoices for payment by transfer.",
+  "includedClientCompanies": "How many client companies the firm can serve at no extra charge.",
+  "inputSha256": "The check code of the entered data the PDF is made from. It guards against unnoticed changes.",
+  "invoicedAt": "When an invoice was issued from the proforma. Empty means there is none yet.",
+  "issuedAt": "The exact time the document received its number and seal.",
+  "issuedById": "The internal ID of the user who issued the document.",
+  "journalPeriod": "The month this purchase enters the purchase ledger. Empty means the month of issue.",
+  "lastCheckError": "What the last failed check of the connection returned.",
+  "legalHoldNote": "Why the company’s data is not deleted: proceedings, an authority’s request, a dispute.",
+  "legalHoldSince": "Since when the company’s data is kept from deletion. Empty means there is no hold.",
+  "lineExtensionCents": "The sum of the lines without VAT, before discounts and charges on the whole document.",
+  "locale": "The language the person uses Fakturist in and gets emails in.",
+  "lockedUntil": "Until when the account refuses sign-in because of wrong attempts. Empty means it is unlocked.",
+  "lockouts": "How many times in a row the account was locked. Each next lockout is longer.",
+  "logoHeight": "The height of the uploaded logo in pixels.",
+  "logoPosition": "Where the logo sits on the invoice: left or right.",
+  "logoWidth": "The width of the uploaded logo in pixels.",
+  "mandateRef": "The number of the power of attorney the firm issued the document under. It never changes later.",
+  "maxCompanies": "The number of companies written in the plan. For now it is shown but not enforced as a limit.",
+  "maxUsers": "How many people can work in one company on this plan. Empty means no limit.",
+  "monthlyDocumentSoftLimit": "After how many documents a month a higher plan is suggested. Issuing never stops.",
+  "mustChangePassword": "“Yes” means the account will be asked for a new password at the next sign-in.",
+  "nameEn": "What the plan is called in the English version of the site.",
+  "netCents": "The order amount without VAT.",
+  "newsReadAt": "Up to which date the person has read the version news.",
+  "ownerReviewPendingAt": "Since when the company added by a firm has been waiting for a master to confirm the link.",
+  "ownershipLockedAt": "Since then the firm cannot invite a new owner, only a master can.",
+  "paidCents": "The sum of the payments recorded for the document.",
+  "payloadHash": "The check code of the received message. It keeps a repeated message from being processed twice.",
+  "paymentState": "UNPAID, PARTIAL (partly paid) or PAID (paid in full).",
+  "pdfLanguage": "bg means Bulgarian only, bg-en means Bulgarian and English. The electronic file has no language.",
+  "perClientCompanyCents": "The monthly price of each client company above the included number.",
+  "phone": "The company’s phone number, which can be printed on the invoice.",
+  "position": "The file’s place among those attached to the request.",
+  "postalCode": "The postcode of the town in the address.",
+  "precedingId": "Which invoice the note refers to. Filled in only for credit and debit notes.",
+  "prevHash": "The check code of the previous record. This links the records, so a missing row shows.",
+  "proformaNext": "The number the company’s next proforma will get.",
+  "providerDocumentId": "The shipment’s number at the Peppol provider. Use it when asking them about it.",
+  "providerRef": "The number the payment provider keeps the subscription under.",
+  "purgeAfter": "The date after which the closed company’s data is deleted for good.",
+  "recurringId": "Which template issued the document. Empty means it was issued by hand.",
+  "recurringPeriod": "The period the template document covers: a month (2026-11), a quarter (2026-Q4) or a year.",
+  "rejectReason": "What was given as the reason for the refusal. The sender sees it.",
+  "remindersEnabled": "“Yes” means the company’s customers get an email when an invoice is overdue.",
+  "replacedById": "The new document issued in place of this annulled one.",
+  "saftReceivableAccount": "The account in the chart of accounts for customer receivables, usually 411.",
+  "saftRelatedParties": "Registration or VAT numbers of parties related to the company. They are marked in the SAF-T data.",
+  "saftRevenueAccount": "The account in the chart of accounts for sales revenue, usually 703.",
+  "seal": "The code the system sealed the document with. “Verify the chain” uses it to detect changes.",
+  "secretHints": "The last characters of the saved passwords and keys, so you can tell which they are. They are never shown in full.",
+  "sellerItemId": "The company’s own code for the item. It goes into the electronic invoice.",
+  "senderPartyId": "The Peppol address the document was sent from.",
+  "seriesId": "Which number series the number comes from.",
+  "sha256": "The check code of the file. Two files with the same code are the same file.",
+  "signupCampaign": "The name of the advertising campaign the registration came from.",
+  "signupContent": "Which version of the ad was opened before registering.",
+  "signupMedium": "The kind of channel, for example cpc for paid ads or email for a mailing.",
+  "signupSource": "The site or ad the registration was opened from. Empty means it is not known.",
+  "signupTerm": "The keyword that triggered the paid ad, if it was passed in the address.",
+  "sortOrder": "The plan’s place on the pricing page. A smaller number comes first.",
+  "sourceDocumentId": "The invoice the template was made from. For reference only.",
+  "statementId": "Which bank statement this receipt comes from.",
+  "submissionToken": "An internal key of the form. It keeps a double click from creating a second record.",
+  "submittedById": "The internal ID of the user who sent the documents for verification.",
+  "subscriptionId": "Which subscription this payment switched on.",
+  "supplierEik": "The registration number of the company that issued the received invoice.",
+  "supplierVat": "The VAT number of the company that issued the received invoice. Without it there is no input VAT deduction.",
+  "taxExclusiveCents": "The document amount without VAT, after discounts and charges.",
+  "taxInclusiveCents": "The document amount with VAT, before any advance is deducted.",
+  "taxPointDate": "The date of supply or payment from which the tax becomes due.",
+  "terminatedAt": "When closure was requested. Since then the company is view and download only.",
+  "totpLastStep": "An internal mark for the last accepted app code. The same code never works twice.",
+  "trustedFailures": "Wrong attempts from devices that have signed in before. Above the limit they are blocked too.",
+  "ublSha256": "The check code of the e-invoice the report was prepared for.",
+  "validUntil": "The date until which the offer in the proforma is valid.",
+  "vatCents": "The tax charged, in the document currency.",
+  "vatCredit": "What input VAT right the purchase gives: full, partial or none. The accountant chooses it.",
+  "vatEurCents": "The tax converted to euro at the ECB rate. Filled in for invoices in another currency.",
+  "verificationCode": "The code in the document templates. It shows that the signed document belongs to this registration.",
+  "verificationRemindedAt": "When the company was reminded to upload its documents. It is sent once, before the term ends.",
+  "verificationRequiredSince": "Since when the 30-day term for submitting verification documents has been running.",
+  "verificationStatus": "How far verification has got: awaiting documents, submitted, approved, exempt or refused. Only an approved or exempt company can issue.",
+  "verifiedAt": "When a master confirmed that the company is who it says it is.",
+  "viaFirmId": "The internal ID of the accounting firm acting on the company’s behalf."
+}

@@ -32,7 +32,7 @@
       },
       {
         "id": "T4",
-        "nome": "Invio di email per conto del Cliente (inviti, fogli di intervento, verbali, buoni di lavoro, schede, preventivi, moduli d'ordine ai fornitori, copie ai firmatari)",
+        "nome": "Invio di email per conto del Cliente (inviti, rapporti di intervento, verbali, buoni di lavoro, schede, preventivi, moduli d'ordine ai fornitori, copie ai firmatari)",
         "dati": "Nomi, firme tracciate e contenuto dei PDF allegati (nei preventivi: nome o ragione sociale, indirizzo, partita IVA o codice fiscale ed email del cliente e l'informativa del Cliente); email dei destinatari",
         "interessati": "Quelli dell'art. A.4 dell'Allegato A",
         "sub": "Sendinblue SAS (Brevo)",

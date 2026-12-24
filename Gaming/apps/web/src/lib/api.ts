@@ -116,6 +116,8 @@ export const api = {
   login: (input: LoginInput) =>
     request<AuthResponse>("/auth/login", { method: "POST", body: JSON.stringify(input) }),
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
+  /** Изход от всички устройства (всеки refresh токен спира). */
+  logoutAll: () => request<{ ok: true }>("/auth/logout-all", { method: "POST" }),
   me: () => request<AuthResponse>("/auth/me"),
 
   // Account (GDPR)

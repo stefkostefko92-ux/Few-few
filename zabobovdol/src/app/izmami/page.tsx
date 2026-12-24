@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AlertTriangle, Ban, Info, Lock, PhoneOff, type LucideIcon } from "@/components/icons";
 import { prisma } from "@/lib/prisma";
 import { ArticleActions, PageHero, Prose, SectionHeader, StepList } from "@/components/ui";
-import { buildMetadata, faqPageLd } from "@/lib/seo";
+import { buildMetadata, itemListLd } from "@/lib/seo";
 import { renderMarkdown, plainText } from "@/lib/markdown";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
@@ -24,16 +24,18 @@ export const dynamic = "force-dynamic";
 const GUIDES_SHOWN = 10;
 
 export const metadata: Metadata = buildMetadata({
-  title: "Пазете се от измами — как да разпознаете телефонни и онлайн измами",
+  title: "Телефонни измами: как да ги познаете",
   description:
-    "Прости правила, които пазят възрастните хора от телефонни и онлайн измами: фалшиви обаждания от „банка“, схемата с „внуче в беда“, измамни SMS и награди. Какво да направите, ако вече сте били измамени.",
+    "Фалшив полицай, „внук в беда“, обаждане от „банка“, SMS за пратка: как да познаете измамата, кога да затворите и какво да направите, ако вече сте платили.",
   path: "/izmami",
   keywords: [
-    "измами Бобов дол",
     "телефонни измами",
-    "фалшиви обаждания от банка",
+    "телефонни измами 2026",
+    "ало измама",
+    "фалшиво обаждане от банка",
+    "сигнал за телефонна измама",
+    "измамен SMS за пратка",
     "измами с възрастни хора",
-    "как да разпознаем измама",
     "Carbon Stealth",
   ],
 });
@@ -135,20 +137,21 @@ export default async function ScamProtectionPage() {
 
   return (
     <>
+      {/* Ръководствата тук са карти-връзки (въпрос + кратък откъс), не въпроси с
+          пълни отговори — затова ItemList, не FAQPage: структурираните данни
+          трябва да съвпадат с видимото съдържание. */}
       {guides.length > 0 && (
         <JsonLd
-          data={faqPageLd(
-            guides.map((g) => ({
-              question: g.question,
-              answerText: plainText(g.answer, 280),
-            })),
+          data={itemListLd(
+            guides.map((g) => ({ name: g.question, path: `/kak-da/${g.slug}` })),
+            "Подробни обяснения",
           )}
         />
       )}
 
       <PageHero
         eyebrow={SECTION.safety}
-        title="Пазете се от измами"
+        title="Телефонни измами: как да се пазите"
         intro="Измамниците често търсят точно възрастните хора. Тук са простите правила, които ви пазят — и какво да направите, ако вече сте били измамени."
         crumbs={[{ name: "Пазете се от измами", path: "/izmami" }]}
       />
@@ -246,6 +249,20 @@ export default async function ScamProtectionPage() {
               Важни телефони
             </Link>
           </div>
+        </section>
+
+        {/* Новите измами: подправени видеа и гласове (раздел /ai). */}
+        <section aria-labelledby="izkustven-intelekt" className="callout-warning max-w-3xl sm:p-6">
+          <h2 id="izkustven-intelekt" className="text-2xl font-bold text-slate-900">
+            Видеото и гласът вече също могат да лъжат
+          </h2>
+          <p className="mt-2 text-base text-slate-800">
+            С изкуствен интелект измамниците правят видеа с известни лекари и подправят гласове на близки. Вижте как да
+            ги познаете и как да си уговорите семейна тайна дума.
+          </p>
+          <Link href="/ai#pazete-se" className="btn-secondary mt-4 w-full sm:w-auto">
+            Трите урока за безопасност
+          </Link>
         </section>
 
         {/* Свързани подробни ръководства */}

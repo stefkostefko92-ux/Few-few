@@ -204,6 +204,8 @@ export interface LeaderboardEntry {
   rating: number;
   /** Активното (неизтекло) VIP ниво — за значката в класацията. */
   vipTier?: string;
+  /** Сложената рамка на аватара (`PROFILE.FRAME.<вариант>`), ако има. */
+  frame?: string;
 }
 
 /** Redis sorted-set key for a per-game leaderboard. */

@@ -214,7 +214,7 @@
     "message": "Carbon Stealth（ダーク）またはライト"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "ログインしているすべての Chrome で、設定・許可リスト・フィルタを同期します"
+    "message": "ログインしているすべての $1 で、設定・許可リスト・フィルタを同期します"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "YouTube の動画広告を削除します。動画が再生されない場合はオフにしてください。"
@@ -532,7 +532,7 @@
     "message": "オンにすると $1 からダウンロードされます"
   },
   "opt_lists_error": {
-    "message": "Chrome がこのリストの組み合わせを拒否しました（$1）。いくつかオフにしてください。"
+    "message": "$2 がこのリストの組み合わせを拒否しました（$1）。いくつかオフにしてください。"
   },
   "opt_badge_recommended": {
     "message": "あなたの言語におすすめ"
@@ -885,7 +885,7 @@
     "message": "おすすめ。ページ自体を完全に保護します。"
   },
   "modeStrictDesc": {
-    "message": "埋め込みフレーム内も保護。最も多く非表示にし、最も多くのメモリを使います。"
+    "message": "埋め込みフレーム内も保護。Google の広告・分析スクリプトは置き換えずに直接ブロックします。最も多くブロックし、一部のサイトが正しく動作しない場合があります。"
   },
   "opt_who": {
     "message": "ブロックした相手"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google、Bing、DuckDuckGo の各検索結果の横に、そのサイトが平均的なページで読み込むトラッカーの数を表示します（WhoTracks.me のデータ）。この端末内で動作し、何も送信しません。"
+  },
+  "ytBypassTitle": {
+    "message": "YouTube の広告を $1 まで許可中"
+  },
+  "ytBypassText": {
+    "message": "ブロックがオンの状態で動画が再生されなかったため、しばらくの間 YouTube で広告が再生されます。ブロックは自動的に戻ります。"
+  },
+  "ytBypassClipTitle": {
+    "message": "この動画の広告を $1 まで許可中"
+  },
+  "ytBypassClipText": {
+    "message": "ブロックがオンの状態では再生されませんでした。ほかの動画ではブロックはオンのままです。"
+  },
+  "ytBypassRetry": {
+    "message": "今すぐ再試行"
+  },
+  "opt_ytlog": {
+    "message": "YouTube のイベント"
+  },
+  "opt_ytlog_desc": {
+    "message": "最近 YouTube の再生で起きたこと（直近 50 件）。このデバイスにのみ保存され、アドレスや動画のタイトルは含まれません。動画が読み込まれなくなったら、私たちへのメッセージにコピーしてください。"
+  },
+  "opt_ytlog_copy": {
+    "message": "コピー"
+  },
+  "opt_ytlog_empty": {
+    "message": "まだありません。"
   }
 }

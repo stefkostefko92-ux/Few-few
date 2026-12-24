@@ -22,6 +22,9 @@ import { ordiniInvioRouter } from './ordini-invio.js';
 import { impostazioniRuoliRouter } from './impostazioni-ruoli.js';
 import { interventiRouter } from './interventi.js';
 import { interventiFirmaRouter } from './interventi-firma.js';
+import { preseFirmaRouter } from './prese-firma.js';
+import { preseNuovaRouter } from './prese-nuova.js';
+import { preseRouter } from './prese.js';
 import { verbaliFirmaRouter } from './verbali-firma.js';
 import { verbaliNuovoRouter } from './verbali-nuovo.js';
 import { verbaliRouter } from './verbali.js';
@@ -74,7 +77,7 @@ import { abbonamentoPagamentoRouter } from './abbonamento-pagamento.js';
 
 /**
  * Рутерите на страниците в реда им (изнесени от server.ts, за да не расте над 300 реда). Редът е част от
- * значението: `/cartelli/nuovo` и `/verbali/nuovo` — преди `/:id`, `/utenti/invita` — преди `/utenti/:id`.
+ * значението: `/cartelli/nuovo`, `/verbali/nuovo` и `/prese/nuova` — преди `/:id`, `/utenti/invita` — преди `/utenti/:id`.
  */
 export function montaRouter(app: Express): void {
   // API само за четене (ключ, не бисквитка) — най-напред: нищо от портала не стига до нея.
@@ -129,6 +132,10 @@ export function montaRouter(app: Express): void {
   app.use(verbaliNuovoRouter);
   app.use(verbaliRouter);
   app.use(verbaliFirmaRouter);
+  // Преди preseRouter: `/prese/nuova` е преди `/prese/:id`.
+  app.use(preseNuovaRouter);
+  app.use(preseRouter);
+  app.use(preseFirmaRouter);
   // Преди buoniRouter: `/buoni/nuovo` е преди `/buoni/:id`.
   app.use(buoniNuovoRouter);
   app.use(buoniRouter);

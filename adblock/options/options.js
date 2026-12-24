@@ -157,15 +157,16 @@ function renderHealth() {
       [L("opt_h_sig", "Update signatures"), h.ed25519 ? "Ed25519 verified (" + h.keys + " key" + (h.keys === 1 ? "" : "s") + ")" : "browser cannot verify Ed25519 — best-effort", h.ed25519],
       [L("opt_h_user", "My filters / allowlist rules"), h.dynamic.user + " / " + h.dynamic.allow, true],
       [L("opt_h_popup", "Popup-ad hosts baked"), String(h.popupHosts), h.popupHosts > 0],
-      [L("opt_h_yt", "YouTube bypass"), h.dynamic.ytBypass ? "ACTIVE (ads allowed on YouTube until it expires)" : "inactive", !h.dynamic.ytBypass],
+      [L("opt_h_yt", "YouTube bypass"), h.dynamic.ytBypass === "clip" ? "ACTIVE for one video that would not play (the rest of YouTube is protected)" : h.dynamic.ytBypass ? "ACTIVE (ads allowed on YouTube until it expires)" : "inactive", !h.dynamic.ytBypass],
       [L("opt_h_danger", "Malware warning page"), !h.malwareOn ? "off (Malware protection is switched off)" : h.dynamic.danger ? "armed for " + h.dynamic.danger.toLocaleString(UI_LANG) + " sites" : "NOT armed", !h.malwareOn || h.dynamic.danger > 0],
     ];
     const c = h.capacity;
     if (c) {
       const n = (v) => Number(v || 0).toLocaleString(UI_LANG);
       rows.push([L("opt_h_capacity", "Rule capacity"),
-        n(c.dynamic) + " / " + n(c.dynamicMax) + " dynamic · " + n(c.regex) + " / " + n(c.regexMax) + " regex" + (c.staticLeft != null ? " · " + n(c.staticLeft) + " static to spare" : ""),
-        c.dynamic < c.dynamicMax * 0.9 && c.regex < c.regexMax * 0.9]);
+        n(c.dynamic) + " / " + n(c.dynamicMax) + " dynamic · " + n(c.regex) + " / " + n(c.regexMax) + " regex" + (c.staticLeft != null ? " · " + n(c.staticLeft) + " static to spare" : "") +
+        (h.listsDropped && h.listsDropped.length ? " · lists switched off to fit Chrome's static budget: " + h.listsDropped.join(", ") : ""),
+        c.dynamic < c.dynamicMax * 0.9 && c.regex < c.regexMax * 0.9 && !(h.listsDropped && h.listsDropped.length)]);
     }
     for (const [k, v, good] of rows) {
       const li = document.createElement("li");
@@ -211,6 +212,8 @@ function listRow(e) {
   if (txt) {
     title.textContent = L(txt[0], txt[1]);
     sub.textContent = L(txt[2], txt[3]);
+  } else if (!(e.langs || []).length) {
+    title.textContent = e.title; // a general list outside the translated set (AdGuard Base / Social): its own name, not translated
   } else {
     const names = (e.langs || []).slice(0, 4).map(langName);
     const t = names.join(", ") + ((e.langs || []).length > 4 ? "…" : "");
@@ -270,9 +273,10 @@ function renderLists() {
     if (!res) return;
     const err = $("listsError");
     err.hidden = !res.error;
-    err.textContent = res.error ? L("opt_lists_error", "Chrome refused this combination of lists (" + res.error + "). Turn some off.", [res.error]) : "";
+    const browser = window.saI18n ? window.saI18n.browser() : "The browser";
+    err.textContent = res.error ? L("opt_lists_error", browser + " refused this combination of lists (" + res.error + "). Turn some off.", [res.error, browser]) : "";
     const byGroup = { core: [], regional: [], focus: [] };
-    for (const e of res.lists) (byGroup[e.group] || []).push(e);
+    for (const e of res.lists) (byGroup[e.group === "general" ? "core" : e.group] || []).push(e);
     const rank = (e) => (e.defaultOn || e.langMatch ? 1 : 0);
     byGroup.regional.sort((a, b) => (rank(b) - rank(a)) || langName(a.langs[0]).localeCompare(langName(b.langs[0]), UI_LANG));
     for (const [g, id] of [["core", "listsCore"], ["regional", "listsRegional"], ["focus", "listsFocus"]]) {
@@ -451,7 +455,7 @@ function saveFeatures() {
 // 6.0: protection level for every site (a site can have its own in the popup)
 const MODE_DESC = { basic: ["modeBasicDesc", "Network blocking only: the lightest, almost nothing breaks. YouTube keeps its own protection."],
   standard: ["modeStandardDesc", "Recommended: full protection on the page itself."],
-  strict: ["modeStrictDesc", "Also inside embedded frames: hides the most, uses the most memory."] };
+  strict: ["modeStrictDesc", "Also inside embedded frames, and Google's ad and analytics scripts are blocked outright instead of replaced: blocks the most, may break a few sites."] };
 function renderMode(mode) {
   $("modeSelect").value = MODE_DESC[mode] ? mode : "standard";
   const [key, en] = MODE_DESC[$("modeSelect").value];

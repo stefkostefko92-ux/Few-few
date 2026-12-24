@@ -10,6 +10,7 @@ import { BRAND, MUTED } from "./colors.js";
 import api from "./api.js";
 import { roleAssignabilityReason } from "./reactionRoles.js";
 import { rarityName } from "./companionText.js";
+import { brandPending, canManageRole, channelFor, guildsFor } from "../services/guildScope.js";
 
 const SETTINGS_TTL_MS = 60 * 1000;
 const FLUSH_MS = 30 * 1000;
@@ -18,7 +19,7 @@ const settingsCache = new Map();  // serverId → { settings, expiresAt }
 const cooldown = new Map();       // `${serverId}:${userId}` → last XP timestamp
 const pending = new Map();        // serverId → Map(userId → { messageXpEvents, voiceMinutes })
 const voiceJoined = new Map();    // `${serverId}:${userId}` → { guildId, userId } — кой е в глас (проба всяка минута)
-const spawnState = new Map();     // serverId → { events, lastAttemptAt }
+const spawnState = new Map();     // serverId → { events, lastAttemptAt, lastEventAt }
 
 // ─── Спътници (етап 2): поява при активност ─────────────────────────────────
 // Правилата (праг събития, шанс, интервал) са в backend/src/lib/game/companions.js;
@@ -110,6 +111,7 @@ export async function maybeSpawn(message, settings, r = rand) {
   if (settings.spawnChannelIds?.length && !settings.spawnChannelIds.includes(message.channelId)) return false;
   const st = spawnState.get(message.guildId) || { events: 0, lastAttemptAt: 0 };
   st.events += 1;
+  st.lastEventAt = Date.now();
   spawnState.set(message.guildId, st);
   if (st.events < SPAWN_MIN_EVENTS) return false;
   if (Date.now() - st.lastAttemptAt < SPAWN_LOCAL_INTERVAL_MS) return false;
@@ -175,7 +177,7 @@ export async function tickAutoSpawn(now = Date.now(), r = rand) {
       continue; // SPAWN_ACTIVE / TOO_SOON / … — backend-ът е съдията
     }
     const local = spawnState.get(serverId) || { events: 0, lastAttemptAt: 0 };
-    local.lastAttemptAt = now; local.events = 0;
+    local.lastAttemptAt = now; local.lastEventAt = now; local.events = 0;
     spawnState.set(serverId, local);
     await postSpawn(channel, data, channel.client).catch(() => {});
     spawned++;
@@ -290,7 +292,7 @@ let voiceTimer = null;
 let autoSpawnTimer = null;
 export function startXpFlusher(client) {
   if (flushTimer) return;
-  flushTimer = setInterval(() => flushXp(client).catch(() => {}), FLUSH_MS);
+  flushTimer = setInterval(() => { prune(); flushXp(client).catch(() => {}); }, FLUSH_MS);
   flushTimer.unref?.();
   voiceTimer = setInterval(() => tickVoiceXp(client).catch(() => {}), 60_000);
   voiceTimer.unref?.();
@@ -299,22 +301,35 @@ export function startXpFlusher(client) {
   autoSpawnTimer.unref?.();
 }
 
+// Паметта на бота: охлаждането е най-много 1 ч (таблото), а сървър без съобщения от ден започва наново.
+const COOLDOWN_KEEP_MS = 60 * 60 * 1000;
+const SPAWN_STATE_KEEP_MS = 24 * 60 * 60 * 1000;
+function prune(now = Date.now()) {
+  for (const [k, at] of cooldown) if (now - at > COOLDOWN_KEEP_MS) cooldown.delete(k);
+  for (const [k, st] of spawnState) if (now - (st.lastEventAt || 0) > SPAWN_STATE_KEEP_MS) spawnState.delete(k);
+}
+
+/** При два наши бота в сървъра ролята я пипа този, който може; ако никой — първият, за да каже Discord защо. */
+const guildForRole = (guilds, roleId) => guilds.find((g) => canManageRole(g, roleId)) || guilds[0] || null;
+
 /** Дава натрупаните роли за ниво (само безопасни) и обявява, ако е включено. */
 export async function applyLevelUp(client, serverId, up, announceChannelId, levelUpMessage) {
-  const guild = client.guilds.cache.get(serverId) || await client.guilds.fetch(serverId).catch(() => null);
-  if (!guild) return;
-  const member = await guild.members.fetch(up.userId).catch(() => null);
+  const guilds = await guildsFor(serverId, client);
+  if (!guilds.length) return;
+  const member = await guilds[0].members.fetch(up.userId).catch(() => null);
   if (!member) return;
   const granted = [];
   for (const roleId of up.roleIds || []) {
     if (member.roles.cache.has(roleId)) continue;
+    const guild = guildForRole(guilds, roleId);
     const role = guild.roles.cache.get(roleId) || await guild.roles.fetch(roleId).catch(() => null);
     if (!role) continue;
     if (roleAssignabilityReason(role, guild.members.me)) continue; // управлявана / опасна / над бота
-    await member.roles.add(role, `Server Season: level ${up.level}`).then(() => granted.push(role.name)).catch(() => {});
+    const target = guild === guilds[0] ? member : await guild.members.fetch(up.userId).catch(() => null);
+    await target?.roles.add(role, `Server Season: level ${up.level}`).then(() => granted.push(role.name)).catch(() => {});
   }
   if (levelUpMessage === false || !announceChannelId) return;
-  const channel = guild.channels.cache.get(announceChannelId) || await guild.channels.fetch(announceChannelId).catch(() => null);
+  const channel = await channelFor(serverId, announceChannelId, client);
   if (!channel?.isTextBased?.()) return;
   // Локализирано като всяка друга обява (одит 19.09.2026 — беше единственият EN-only текст).
   const { t, resolveLangForGuild } = await import("../i18n/index.js");
@@ -333,15 +348,25 @@ export async function applyLevelUp(client, serverId, up, announceChannelId, leve
 // опашката (asc, take 200) и при достатъчно такива нито една по-нова роля не
 // изтичаше (одит 26.09.2026). Няма какво да се маха → свършено.
 const PERMANENT_ROLE_ERRORS = new Set([10011, 10007, 50001, 50013]);
+// Членът или сървърът ги няма за бота (Unknown Guild/Member/User, Missing Access).
+const GONE_ERRORS = new Set([10004, 10007, 10013, 50001]);
 
 export async function revokeShopRole(client, { serverId, userId, roleId }) {
-  const guild = client.guilds.cache.get(serverId) || await client.guilds.fetch(serverId).catch(() => null);
-  if (!guild) return true; // ботът вече не е в сървъра — ролята не може и не трябва да се пипа
-  const member = await guild.members.fetch(userId).catch(() => null);
-  if (!member || !member.roles.cache.has(roleId)) return true;
+  let member;
+  try {
+    const guild = guildForRole(await guildsFor(serverId, client, { strict: true }), roleId);
+    if (!guild) return true; // ботът вече не е в сървъра — ролята не може и не трябва да се пипа
+    member = await guild.members.fetch(userId);
+  } catch (err) {
+    // Само „няма такъв член/сървър“ значи свършено. Срив на Discord преди се броеше за същото и
+    // платената за седмица роля оставаше завинаги (Д18.17).
+    return GONE_ERRORS.has(err?.code);
+  }
+  if (!member?.roles.cache.has(roleId)) return true;
   return member.roles.remove(roleId, "Server Season: shop role expired")
     .then(() => true)
-    .catch((err) => PERMANENT_ROLE_ERRORS.has(err?.code));
+    // Докато бранд ботът се свързва, отказ на главния не е окончателен — другият може да има правото (Д18.20).
+    .catch((err) => PERMANENT_ROLE_ERRORS.has(err?.code) && !brandPending(serverId));
 }
 
 /**
@@ -374,4 +399,4 @@ export async function grantShopRole(guild, member, roleId) {
 }
 
 /** Само за тестове. */
-export const __test = { cooldown, pending, voiceJoined, settingsCache, settingsInflight, spawnState, autoSpawn };
+export const __test = { prune, cooldown, pending, voiceJoined, settingsCache, settingsInflight, spawnState, autoSpawn };

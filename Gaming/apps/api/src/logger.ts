@@ -16,6 +16,12 @@ export const LOG_REDACT_PATHS = [
   'req.headers["x-internal-secret"]',
   'req.headers["stripe-signature"]',
   'res.headers["set-cookie"]',
+  // IP адресът е лични данни, които не ни трябват в журнала след заявката
+  // (лимитите за честота пазят своя ключ отделно и за минути).
+  "req.remoteAddress",
+  "req.remotePort",
+  'req.headers["x-forwarded-for"]',
+  'req.headers["x-real-ip"]',
   "*.password",
   "*.passwordHash",
 ];

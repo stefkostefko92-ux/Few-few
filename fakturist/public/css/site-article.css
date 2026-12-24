@@ -55,6 +55,11 @@
   align-items: center;
 }
 
+/* Заглавията на витрината са в цвета на печата (site-base.css) — тук фонът е тъмен (axe, 16.12.2026). */
+.closing h2 {
+  color: var(--code-ink);
+}
+
 .closing p {
   margin: 0.75rem 0 0;
   color: var(--code-dim);

@@ -46,10 +46,11 @@ const MUST_REACH = [
 
   // ── SLA (v31) — продавана Premium функция, която 3 дни нямаше UI ─────────
   // Одит 09.08.2026: backend + scheduler + гейт готови, нула контроли в
-  // клиента. Двете котви: полето Е в PanelsPage И се консумира от sla-watch.
-  { setting: "slaFirstResponseMinutes (UI)", in: "frontend/src/pages/PanelsPage.jsx",       proof: "slaFirstResponseMinutes" },
+  // клиента. Двете котви: полето Е в таблото И се консумира от sla-watch.
+  // v60: полето е в настройките на тикета във формата (TicketSettingsFields).
+  { setting: "slaFirstResponseMinutes (UI)", in: "frontend/src/components/TicketSettingsFields.jsx", proof: "slaFirstResponseMinutes" },
   { setting: "slaFirstResponseMinutes",      in: "backend/src/services/scheduler.js",       proof: "slaFirstResponseMinutes" },
-  { setting: "slaResolutionMinutes (UI)",    in: "frontend/src/pages/PanelsPage.jsx",       proof: "slaResolutionMinutes" },
+  { setting: "slaResolutionMinutes (UI)",    in: "frontend/src/components/TicketSettingsFields.jsx", proof: "slaResolutionMinutes" },
   { setting: "slaResolutionBreachedAt",      in: "backend/src/services/scheduler.js",       proof: "slaResolutionBreachedAt" },
   { setting: "autoCloseOnLeave",     in: "backend/src/routes/bot.js",           proof: "autoCloseOnLeave" },
 
@@ -59,7 +60,6 @@ const MUST_REACH = [
 
   // ── Сървър ───────────────────────────────────────────────────────────────
   { setting: "archiveChannelId",  in: "backend/src/routes/bot.js",             proof: "archiveChannelId" },
-  { setting: "aiRepliesEnabled",  in: "backend/src/routes/bot.js",             proof: "aiRepliesEnabled" },
   { setting: "roundRobinEnabled", in: "backend/src/services/roundRobin.js",    proof: "roundRobinEnabled" },
   { setting: "eventLogChannels",  in: "backend/src/routes/bot_v18.js",         proof: "eventLogChannels" },
 ];

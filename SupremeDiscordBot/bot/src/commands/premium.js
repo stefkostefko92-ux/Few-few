@@ -6,10 +6,12 @@ import { skuUrl, upgradeUrl } from "../utils/discordStore.js";
 import { friendlyError } from "../utils/friendlyError.js";
 import { INFO, WARNING } from "../utils/colors.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
+import { t, resolveLangSync } from "../i18n/index.js";
 
 export default {
   data: new SlashCommandBuilder()
     .setName("premium")
+    .setDMPermission(false)
     .setDescription("⭐ Premium server commands")
     .setDescriptionLocalizations(CMD_DESC_L10N.premium)
     .addSubcommand((sub) =>
@@ -79,9 +81,6 @@ export default {
           if (st === 2 && end) via += ` — cancelled, access until ${end}`;
           else if (end) via += ` — renews ${end}`;
           manage = `[Discord store](${skuUrl(interaction.client, server.discordSkuId) || upgradeUrl(interaction.client)}) · User Settings → Subscriptions`;
-        } else if (server.agencyId) {
-          via = "Agency seat";
-          manage = `[Dashboard](${process.env.FRONTEND_URL})`;
         } else if (server.planSource === "stripe" || server.stripeSubscriptionId) {
           via = `Legacy card subscription (${server.stripeStatus || "active"})`;
           manage = `[Dashboard](${process.env.FRONTEND_URL}/dashboard/${interaction.guildId}/premium)`;
@@ -89,6 +88,13 @@ export default {
           via = server.planSource === "manual" ? "Granted manually" : "Active";
           manage = `[Dashboard](${process.env.FRONTEND_URL})`;
         }
+
+        // Безплатен White-label грант (3.18.0): показва се само докато е активен —
+        // ботът сам проверява grantUntil, не разчита на backend-а да е изчистил полето.
+        const grantMs = server.grantPlan && server.grantUntil ? new Date(server.grantUntil).getTime() : NaN;
+        const grantLine = grantMs > Date.now()
+          ? t("premium.grantFreeUntil", resolveLangSync(interaction), { date: discordTs(grantMs) })
+          : null;
 
         await interaction.editReply({
           embeds: [{
@@ -98,6 +104,7 @@ export default {
               { name: "Source", value: via, inline: false },
               { name: "Since", value: premiumSince, inline: true },
               { name: "Manage", value: manage, inline: true },
+              ...(grantLine ? [{ name: "White-label", value: grantLine, inline: false }] : []),
             ],
             color: WARNING,
           }],
@@ -126,7 +133,17 @@ export default {
           ...(name && { customBotName: name }),
           ...(avatar && { customBotAvatar: avatar }),
         });
-        await interaction.editReply("✅ White-label bot settings updated! Changes will apply on next bot restart.");
+        if (interaction.client?.isWhiteLabel === true) {
+          // Работим ВЕЧЕ през бранд бота → прилагаме веднага (име+аватар в една PATCH /users/@me).
+          // Отговорът се праща първо: Discord ограничава смените на профил (~2/час) и
+          // заявката може да се забави; applyBranding сам логва провала и никога не хвърля.
+          await interaction.editReply("✅ Saved. Applying the new look to this bot now — Discord limits profile changes to about 2 per hour, so it may take a while to show up.");
+          const { applyBranding } = await import("../services/clientManager.js");
+          await applyBranding(interaction.client, interaction.guildId, { withAvatar: Boolean(avatar) })
+            .catch((e) => console.warn(`[premium] custombot branding: ${e?.message}`));
+        } else {
+          await interaction.editReply("✅ Saved. The name and avatar are applied when your white-label bot (re)starts — for example after you update its settings in the dashboard.");
+        }
       } catch (err) {
         await interaction.editReply(friendlyError(err, interaction));
       }

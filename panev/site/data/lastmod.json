@@ -1,198 +1,234 @@
 {
+ "https://panevascensori.it/docs/catalogo-staffe-panev-2026.pdf": {
+  "hash": "364e7cbf7a655f59",
+  "date": "2026-12-22"
+ },
  "https://panevascensori.it/": {
-  "hash": "dbd64b5df420219d",
-  "date": "2026-11-26"
+  "hash": "d63e6dfcc9773abd",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/": {
-  "hash": "ed5eae4b7e479883",
-  "date": "2026-11-26"
+  "hash": "51c1c0471321749d",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/": {
-  "hash": "012f4c3b10c5196b",
-  "date": "2026-11-26"
+  "hash": "3ed36400e9c5a14b",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/prodotti": {
-  "hash": "a471c24c4feba48d",
-  "date": "2026-11-26"
+  "hash": "5c21879b636958e4",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/products": {
-  "hash": "36039287773a4ab4",
-  "date": "2026-11-26"
+  "hash": "684e1c4f4204ef32",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/produkti": {
-  "hash": "92733908cfdcbbed",
-  "date": "2026-11-26"
+  "hash": "a56f896c7ead9940",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/catalogo": {
-  "hash": "ffab1cf607c8ce40",
-  "date": "2026-11-26"
+  "hash": "b7bba0b7bf06882e",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/catalogue": {
-  "hash": "f8510b932a010ca3",
-  "date": "2026-11-26"
+  "hash": "a528300dc42c56a9",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/katalog": {
-  "hash": "5ebab35af113b289",
-  "date": "2026-11-26"
+  "hash": "61fdc2da03caff48",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/contatti": {
-  "hash": "728072800199c34c",
-  "date": "2026-11-26"
+  "hash": "d4abf84ab1832330",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/contacts": {
-  "hash": "3602890d72bba8d8",
-  "date": "2026-11-26"
+  "hash": "eb87b1d9e72fa101",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/kontakti": {
-  "hash": "603e66a6a8ceeebd",
-  "date": "2026-11-26"
+  "hash": "691a49ef86dc91dd",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/privacy": {
-  "hash": "86a3972c86369b20",
-  "date": "2026-11-26"
+  "hash": "a5ce1acb220c3077",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/privacy": {
-  "hash": "659a40ac2cc04d0f",
-  "date": "2026-11-26"
+  "hash": "02991b658079ad7d",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/poveritelnost": {
-  "hash": "38c86e06a7cba894",
-  "date": "2026-11-26"
+  "hash": "b253eda4d7fd9027",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/condizioni": {
-  "hash": "a84c3ef382511f43",
-  "date": "2026-11-26"
+  "hash": "eea1698360464bc3",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/terms": {
-  "hash": "abfe0e1cee8ea19f",
-  "date": "2026-11-26"
+  "hash": "27fe7e9278494dc8",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/usloviya": {
-  "hash": "e2d32f338b855e3d",
-  "date": "2026-11-26"
+  "hash": "51698f6f57d8bcfe",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/staffe-porte-di-piano": {
-  "hash": "a0469dcf135468cd",
-  "date": "2026-11-26"
+  "hash": "78b7f3ad9a32df7c",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/landing-door-brackets": {
-  "hash": "5926dfd0fe3dc861",
-  "date": "2026-11-26"
+  "hash": "c8e4bc7dcc2155ef",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/planki-etazhni-vrati": {
-  "hash": "d6ddefba6af24d3f",
-  "date": "2026-11-26"
+  "hash": "6bd5051e18db5adb",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/supporti-guide-contrappeso": {
-  "hash": "d6758b92feb5e980",
-  "date": "2026-11-26"
+  "hash": "33f331e694bd6688",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/counterweight-guide-rail-supports": {
-  "hash": "3eb394cabedeb4eb",
-  "date": "2026-11-26"
+  "hash": "68c2f5461569b8c7",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/opori-vodachi-protivotezhest": {
-  "hash": "b8d2852bcee8d79f",
-  "date": "2026-11-26"
+  "hash": "55be455a7ba0e61a",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/staffe-guida-sg": {
-  "hash": "7ea11b1f4927f519",
-  "date": "2026-11-26"
+  "hash": "472b9f6ebfd44d2d",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/sg-guide-brackets": {
-  "hash": "2cfcfc89c868d284",
-  "date": "2026-11-26"
+  "hash": "40731b412ff6dadd",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/planki-sg": {
-  "hash": "e5ca5dcce09be047",
-  "date": "2026-11-26"
+  "hash": "33f5913a18e1fa71",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/staffe-su-misura": {
-  "hash": "5722511e6034337d",
-  "date": "2026-11-26"
+  "hash": "bb8f2cec23919c2f",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/custom-brackets": {
-  "hash": "7be861e7c58fc3f6",
-  "date": "2026-11-26"
+  "hash": "aa3272a6c5717d6e",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/planki-po-poruchka": {
-  "hash": "9b3c61e5e37881f4",
-  "date": "2026-11-26"
+  "hash": "461f164602adbb89",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/brevetto": {
-  "hash": "670a8d07fa1da32f",
-  "date": "2026-11-26"
+  "hash": "76c8e5a493081e59",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/patent": {
-  "hash": "cf87535aabe8402d",
-  "date": "2026-11-26"
+  "hash": "d8eced7a824c7c37",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/patent": {
-  "hash": "f41da3e605718be3",
-  "date": "2026-11-26"
+  "hash": "67e9a28889d6bdf9",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/staffe-murature-irregolari": {
-  "hash": "d61e792a6311dabb",
-  "date": "2026-11-26"
+  "hash": "2e284b32111f2d8e",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/brackets-for-uneven-walls": {
-  "hash": "65c999bd26df38db",
-  "date": "2026-11-26"
+  "hash": "7cfcc2980a3eaafd",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/planki-za-neravni-steni": {
-  "hash": "f670e644fc08ce8b",
-  "date": "2026-11-26"
+  "hash": "b615573eb6aa48d3",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/istruzioni-montaggio": {
-  "hash": "eb5f3a0ea5881e93",
-  "date": "2026-11-26"
+  "hash": "2c5342ee95c89893",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/installation-instructions": {
-  "hash": "30471df3041af506",
-  "date": "2026-11-26"
+  "hash": "ebe0b16af3cbeaa4",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/instruktsii-za-montazh": {
-  "hash": "999d26ddae035d49",
-  "date": "2026-11-26"
+  "hash": "68ca84de4436a0cf",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/montaggio-staffe-porte-di-piano": {
-  "hash": "7f5d1fbeb7ad9d7f",
-  "date": "2026-11-26"
+  "hash": "45dfd9f8377d04b5",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/landing-door-bracket-installation": {
-  "hash": "23d519cdb522190a",
-  "date": "2026-11-26"
+  "hash": "d5817933197ac26d",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/montazh-planki-etazhni-vrati": {
-  "hash": "2d3ee648e897b8cd",
-  "date": "2026-11-26"
+  "hash": "e97fd2f33081eec1",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/montaggio-guide-contrappeso": {
-  "hash": "2ed92863df0d8457",
-  "date": "2026-11-26"
+  "hash": "7671692b17a6546d",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/counterweight-guide-bracket-installation": {
-  "hash": "af8d0fdc45912da6",
-  "date": "2026-11-26"
+  "hash": "8b15cf8507a22c7e",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/montazh-vodachi-protivotezhest": {
-  "hash": "be5629051ca47141",
-  "date": "2026-11-26"
+  "hash": "3eeb70cf438d0fcb",
+  "date": "2026-12-22"
+ },
+ "https://panevascensori.it/chi-siamo": {
+  "hash": "79ae9ff6185d87cd",
+  "date": "2026-12-22"
+ },
+ "https://panevascensori.it/en/about": {
+  "hash": "373c3932a09f4c94",
+  "date": "2026-12-22"
+ },
+ "https://panevascensori.it/bg/za-nas": {
+  "hash": "ad5f8b0b5ebef5bc",
+  "date": "2026-12-22"
+ },
+ "https://panevascensori.it/glossario-ascensore": {
+  "hash": "a896c5af10204f21",
+  "date": "2026-12-22"
+ },
+ "https://panevascensori.it/en/lift-glossary": {
+  "hash": "39386028aa159467",
+  "date": "2026-12-22"
+ },
+ "https://panevascensori.it/bg/rechnik-asansyor": {
+  "hash": "612327fab733943c",
+  "date": "2026-12-22"
+ },
+ "https://panevascensori.it/manutenzione-ascensori-milano": {
+  "hash": "b825993b77892d4d",
+  "date": "2026-12-22"
+ },
+ "https://panevascensori.it/en/lift-maintenance-milan": {
+  "hash": "7d4d72a5aaba09cb",
+  "date": "2026-12-22"
+ },
+ "https://panevascensori.it/bg/poddrazhka-asansyori-milano": {
+  "hash": "7695462ffc21a187",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/staffe-3d": {
-  "hash": "2d792ecea52a7be3",
-  "date": "2026-11-24"
+  "hash": "69a17aaa9094dfd1",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/en/brackets-3d": {
-  "hash": "65465dfc76030202",
-  "date": "2026-11-24"
+  "hash": "ee43e112e8a96c97",
+  "date": "2026-12-22"
  },
  "https://panevascensori.it/bg/planki-3d": {
-  "hash": "6a7ad71d1b25ee05",
-  "date": "2026-11-24"
- },
- "https://panevascensori.it/docs/catalogo-staffe-panev-2026.pdf": {
-  "hash": "0559b6f127bd0097",
-  "date": "2026-11-24"
+  "hash": "c87dd779614a05b6",
+  "date": "2026-12-22"
  }
 }

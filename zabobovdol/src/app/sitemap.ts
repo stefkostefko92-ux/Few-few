@@ -1,9 +1,11 @@
+import { AI_TOPIC } from "@/lib/ai-topic";
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { prisma } from "@/lib/prisma";
-import { latestDate } from "@/lib/seo";
+import { latestDate, postHasBody } from "@/lib/seo";
 import { getGuideIndex } from "@/lib/howto-index";
 import { categoryPath } from "@/lib/howto";
+import { illustrationUrls } from "@/lib/howto-illustrations";
 
 export const dynamic = "force-dynamic";
 
@@ -13,14 +15,16 @@ type Freq = NonNullable<Entry["changeFrequency"]>;
 // Последна редакция на шаблона/текста на статичните страници. НЕ ползваме
 // „сега“: това при всяко обхождане казва „всичко се промени току-що“ и
 // обезсмисля `lastmod`. Бумни при същинска промяна по статичните страници.
-const STATIC_LASTMOD = new Date("2026-06-30");
+const STATIC_LASTMOD = new Date("2026-12-22");
 // Страниците, добавени във вълната за растеж (23.10.2026).
-const WAVE_LASTMOD = new Date("2026-10-23");
+const WAVE_LASTMOD = new Date("2026-12-22");
 
 // Теми от „Как да…“, които имат и собствена съдържателна страница.
 const CAT_POMOSHTI = "Пенсии и социални помощи";
 const CAT_IZMAMI = "Измами и безопасност";
 const CAT_EVROTO = "Еврото";
+// /ai и уроците — ново от 22.12.2026.
+const AI_LASTMOD = new Date("2026-12-22T00:00:00Z");
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = SITE.url;
@@ -47,6 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/pechat", STATIC_LASTMOD, "monthly", 0.4),
     page("/pechat/avtobus", STATIC_LASTMOD, "monthly", 0.4),
     page("/pechat/plakat", STATIC_LASTMOD, "monthly", 0.4),
+    page("/pechat/ai", AI_LASTMOD, "monthly", 0.4),
     page("/reklama", STATIC_LASTMOD, "monthly", 0.5),
     page("/pravila", STATIC_LASTMOD, "yearly", 0.3),
     page("/poveritelnost", STATIC_LASTMOD, "yearly", 0.3),
@@ -68,6 +73,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/dezhurna-apteka", STATIC_LASTMOD, "weekly", 0.7),
     page("/pomoshti", STATIC_LASTMOD, "weekly", 0.7),
     page("/evroto", STATIC_LASTMOD, "weekly", 0.8),
+    page("/ai", AI_LASTMOD, "weekly", 0.8),
     page("/transport", STATIC_LASTMOD, "weekly", 0.7),
     page("/prekysvaniya", STATIC_LASTMOD, "daily", 0.6),
     page("/smetishta", STATIC_LASTMOD, "daily", 0.6),
@@ -104,7 +110,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         where: { published: true },
         select: { slug: true, updatedAt: true, startAt: true },
       }),
-      prisma.post.findMany({ where: { published: true }, select: { slug: true, updatedAt: true } }),
+      // Новина само със заглавие + връзка (без текст и резюме) е noindex — не влиза в sitemap-а (#315).
+      prisma.post
+        .findMany({
+          where: { published: true },
+          select: { slug: true, updatedAt: true, content: true, excerpt: true },
+        })
+        .then((rows) => rows.filter(postHasBody)),
       prisma.listing.findMany({
         where: { published: true, ...notExpired },
         select: { slug: true, updatedAt: true },
@@ -177,6 +189,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ),
       page("/pomoshti", last([catMax(CAT_POMOSHTI)]), "weekly", 0.7),
       page("/evroto", last([catMax(CAT_EVROTO)]), "weekly", 0.8),
+      page("/ai", last([catMax(AI_TOPIC)], AI_LASTMOD), "weekly", 0.8),
       page("/transport", last(maxOf(servicesIn("TRANSPORT"))), "weekly", 0.7),
       // Целева страница за „спиране на ток/вода“ — остава и когато в момента няма прекъсвания.
       page("/prekysvaniya", last([outages._max.updatedAt]), "daily", 0.6),
@@ -216,9 +229,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const dyn: Entry[] = [
       // Без дублите — те пренасочват постоянно към ръководството, което остава.
-      ...index.guides.map(item("/kak-da", "monthly", 0.7)),
-      ...services.map(item("/uslugi", "monthly", 0.6)),
-      ...businesses.map(item("/biznes", "monthly", 0.6)),
+      // С илюстрациите „Как изглежда на телефона“ — за търсенето на изображения.
+      ...index.guides.map((g) => {
+        const images = illustrationUrls(g.slug);
+        return { ...item("/kak-da", "monthly", 0.7)(g), ...(images.length ? { images } : {}) };
+      }),
+      // Страниците от справочника получиха ново съдържание с шаблона от STATIC_LASTMOD.
+      ...services.map((s) => page(`/uslugi/${s.slug}`, last([s.updatedAt]), "monthly", 0.6)),
+      ...businesses.map((b) => page(`/biznes/${b.slug}`, last([b.updatedAt]), "monthly", 0.6)),
       ...events.map(item("/sabitiya", "weekly", 0.6)),
       ...posts.map(item("/novini", "monthly", 0.5)),
       ...listings.map(item("/obyavi", "weekly", 0.5)),

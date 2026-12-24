@@ -6,7 +6,7 @@ import { principalOf } from '../auth/guards.js';
 import { roleIn, spansAziende } from '../auth/scope.js';
 import { collegatiDelGruppo } from '../ordini/collegamenti.js';
 import { collegatiPerBrowser } from '../ordini/collegati-browser.js';
-import { discrepanzeDi, improntaDi } from '../ordini/collegati.js';
+import { discrepanzeDi, improntaDi, tagliatiDi } from '../ordini/collegati.js';
 import { moduliDopo, moduloFieldOf, withPrefill } from '../ordini/form.js';
 import { COLONNE, SLOTS } from '../ordini/registry.js';
 import { avvisoModulo } from '../ordini/moduli.js';
@@ -42,6 +42,16 @@ export interface FormView {
   ordineSezioni?: readonly string[];
   /** „Duplica“: името на картата, от която идват полетата (бележка над формата). */
   duplicataDa?: string;
+  /**
+   * „Cerca nel gestionale“ (етап 3, път B): `attiva` — избраната фирма има адрес и ключ; `stato` — изходът на
+   * последното търсене (без него — нищо не е търсено); `risultati` — импиантите за избор, с връзките на път A.
+   */
+  ricercaGestionale?: {
+    attiva: boolean;
+    cercata: string;
+    stato: 'scegli' | 'nessuno' | 'indirizzo' | 'rete' | 'chiave' | 'risposta' | null;
+    risultati: Array<{ titolo: string; dettagli: string; link: string }>;
+  };
 }
 
 export async function renderForm(
@@ -145,6 +155,8 @@ export async function renderForm(
       auto,
       scritti,
       discrepanze: new Map(discrepanze.map((d) => [d.key, d])),
+      // Текстовете, отрязани до полето на модула — бележка под полето (_modulo.ejs).
+      tagliati: tagliatiDi(values),
       delGruppo: collegatiDelGruppo,
       json: collegatiPerBrowser(t, {
         ...contesto,

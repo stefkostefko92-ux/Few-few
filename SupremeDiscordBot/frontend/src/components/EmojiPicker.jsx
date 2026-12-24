@@ -51,24 +51,27 @@ export default function EmojiPicker({ onSelect, buttonLabel }) {
   // Затваряне при клик извън или Escape.
   useEffect(() => {
     if (!open) return;
+    // Само истински клик/клавиш затваря (isTrusted): синтетично събитие от разширение
+    // не е човекът (собственикът, 15.12.2026 — изборът се затваряше сам).
     const onDocClick = (e) => {
+      if (!e.isTrusted) return;
       if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
     };
-    // capture + stopPropagation: Modal слуша Escape СЪЩО в capture фаза, а той
-    // е монтиран по-рано, значи щеше да спечели и да затвори ЦЕЛИЯ модал —
-    // потребителят губеше несъхранената форма само защото е искал да откаже
-    // избора на емоджи. Тук поглъщаме клавиша, докато picker-ът е отворен.
+    // capture + preventDefault: Escape затваря само избора. Модалът слуша в
+    // bubble фаза и пропуска поет клавиш (e.defaultPrevented). Докато и двамата
+    // бяха в capture на document, модалът — закачен по-рано — печелеше
+    // (stopPropagation не спира слушатели на СЪЩИЯ възел) и затваряше целия
+    // редактор с несъхранената форма (тестер, 15.12.2026).
     const onKey = (e) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        e.preventDefault();
-        setOpen(false);
-      }
+      if (e.key !== "Escape" || !e.isTrusted) return;
+      e.stopPropagation();
+      e.preventDefault();
+      setOpen(false);
     };
-    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("mousedown", onDocClick, true);
     document.addEventListener("keydown", onKey, true);
     return () => {
-      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("mousedown", onDocClick, true);
       document.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
@@ -99,7 +102,7 @@ export default function EmojiPicker({ onSelect, buttonLabel }) {
       {open && (
         <div
           className="fixed inset-0 z-[60] flex items-center justify-center bg-cs-black/60 p-4"
-          onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
+          onMouseDown={(e) => { if (e.target === e.currentTarget && e.nativeEvent.isTrusted) setOpen(false); }}
         >
           <div
             ref={rootRef}

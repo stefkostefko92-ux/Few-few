@@ -43,13 +43,27 @@ if grep -q "YOUR_DISCORD_BOT_TOKEN\|CHANGE_THIS" bot/.env 2>/dev/null; then
   exit 1
 fi
 # frontend/.env is baked into the production bundle at build time — a leftover
-# placeholder ships silently as broken invite links
-if grep -q "YOUR_DISCORD_CLIENT_ID\|YOUR_DOMAIN" frontend/.env 2>/dev/null; then
+# placeholder ships silently as broken invite links and as a fake data controller
+# ("YourCompanyName", legal@yourdomain.com) in the legal pages. Case-insensitive:
+# the old pattern missed "yourdomain" (readiness audit 14.12.2026). The build itself
+# refuses these too (frontend/scripts/env-guard.mjs).
+if grep -qi "YOUR_DISCORD_CLIENT_ID\|YOUR_DOMAIN\|yourdomain\|YourCompanyName" frontend/.env 2>/dev/null; then
   echo -e "${RED}ERROR: Placeholder values still present in frontend/.env${NC}"
   exit 1
 fi
 if grep -q "CHANGE_THIS" .env 2>/dev/null; then
   echo -e "${RED}ERROR: Placeholder database password still present in .env${NC}"
+  exit 1
+fi
+# 3.18.0 (VP1): ENCRYPTION_KEY вече запечатва текста на тикетите и кандидатурите — без валиден ключ
+# подаването на кандидатура връща 500. Форматът в .env.example е в кавички (ENCRYPTION_KEY="…");
+# приемаме и без кавички. При повторен ред docker env_file взима последния — проверяваме него.
+# Стойността не се печата никъде (grep -q).
+if ! grep -E '^ENCRYPTION_KEY=' backend/.env 2>/dev/null | tail -n 1 \
+     | grep -qE "^ENCRYPTION_KEY=(\"[0-9a-fA-F]{64}\"|'[0-9a-fA-F]{64}'|[0-9a-fA-F]{64})[[:space:]]*\$"; then
+  echo -e "${RED}ERROR: ENCRYPTION_KEY в backend/.env липсва или не е точно 64 hex знака${NC}"
+  echo "       Ключът на живия сървър НЕ се генерира наново — без стария шифрованите данни са загубени"
+  echo "       (виж deploy/BACKUP.md, раздел за ENCRYPTION_KEY). Нов ключ само при първа инсталация: openssl rand -hex 32"
   exit 1
 fi
 echo -e "${GREEN}  ✓ No placeholder values found${NC}"
@@ -72,6 +86,22 @@ else
   echo -e "${YELLOW}  ⚠ build --pull се провали — билдвам върху кешираните базови образи${NC}"
   docker compose build
 fi
+# 3.18.0 (VP1): проверка на Agency абонаментите ПРЕДИ подмяната на контейнерите. Entrypoint-ът пуска
+# agency-sunset.mjs преди миграция v65 и при грешка (няма STRIPE_SECRET_KEY, отказ от Stripe) спира;
+# ако това стане чак в новия контейнер, старите вече са спрени и backend/ботът остават долу.
+# Режимът --check само чете (изход 0 = може, 1 = спри; редовете почват с „[agency-sunset:check]“).
+# --no-deps не вдига postgres, затова го вдигаме сами: --no-recreate не пипа работещата база (дори
+# да е изтеглен по-нов образ — него го сменя `up -d` по-долу), а при първа инсталация я създава;
+# --wait чака healthcheck-а ѝ. Скрипт без --check би пропуснал флага и би насрочил края на
+# абонаментите в Stripe — затова без маркера на режима не го пускаме изобщо (fail-closed).
+if ! grep -qF 'agency-sunset:check' backend/scripts/agency-sunset.mjs 2>/dev/null; then
+  echo -e "${RED}[deploy] agency-sunset.mjs няма режим --check — не го пускам (без него би променил Stripe). Старите контейнери не са пипани.${NC}"
+  exit 1
+fi
+docker compose up -d --no-recreate --wait postgres \
+  || { echo '[deploy] postgres не стана здрав — старите backend/бот контейнери не са пипани'; exit 1; }
+docker compose run --rm --no-deps -T --entrypoint node backend scripts/agency-sunset.mjs --check \
+  || { echo '[deploy] agency-sunset --check се провали — старите контейнери не са пипани'; exit 1; }
 docker compose up -d
 # Compose понякога оставя стария контейнер („Running“), макар образът да е
 # пребилднат (деплой 07.10.2026: ботът остана на кода от предния ден, а

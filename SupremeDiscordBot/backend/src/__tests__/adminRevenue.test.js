@@ -2,7 +2,7 @@
 // Заключва приходната аритметика на таблото (money-critical). Регресия срещу
 // старото „MRR“ = Σ paymentLog за календарния месец, което смесваше КАСА с
 // RUN-RATE (годишна фактура €99 влизаше цяла в месеца си), нулираше се на
-// 1-во число и не виждаше agency абонаментите.
+// 1-во число. 3.18.0: безплатният грант е извън MRR, в `excluded.transition`.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import express from "express";
 import request from "supertest";
@@ -37,19 +37,16 @@ describe("calculateMrr — run-rate, не каса", () => {
         active({ plan: "premium", billingInterval: "year" }),     // 49/12 = 4.08(3)
         active({ plan: "whitelabel", billingInterval: "month" }), // 9.99
       ],
-      agencies: [
-        { plan: "agency5", billingInterval: "year", planSource: "stripe", stripeStatus: "active", active: true }, // 199/12 = 16.58(3)
-      ],
     });
 
-    expect(r.mrrGross).toBe(35.65);
-    expect(r.mrrNet).toBe(29.71); // бруто/1.20 — цените са с включен ДДС
-    expect(r.arrGross).toBe(427.76);
-    expect(r.paidSubscriptions).toBe(4);
+    expect(r.mrrGross).toBe(19.06);
+    expect(r.mrrNet).toBe(15.89); // бруто/1.20 — цените са с включен ДДС
+    expect(r.arrGross).toBe(228.76);
+    expect(r.paidSubscriptions).toBe(3);
     expect(r.paidServers).toBe(3);
-    expect(r.paidAgencies).toBe(1);
-    expect(r.arpuGross).toBe(8.91);
-    expect(r.interval).toMatchObject({ monthlyCount: 2, yearlyCount: 2 });
+    expect(r).not.toHaveProperty("paidAgencies");
+    expect(r.arpuGross).toBe(6.35);
+    expect(r.interval).toMatchObject({ monthlyCount: 2, yearlyCount: 1 });
 
     const premium = r.byTier.find((t) => t.plan === "premium");
     expect(premium).toMatchObject({ count: 2, mrr: 9.07, monthlyCount: 1, yearlyCount: 1 });
@@ -92,21 +89,28 @@ describe("calculateMrr — кой НЕ е приход", () => {
     expect(r.totalSubscriptions).toBe(2);
   });
 
-  it("agency място не се брои втори път: покритият сървър стои на plan=free", () => {
+  // 3.18.0: грантът вдига isPremium=true, но не е абонамент — не бива да мине за
+  // заварен white-label абонат. Собственият абонамент печели пред гранта.
+  it("грантът е в transition; грант + собствен активен Stripe/Discord се брои по собствения", () => {
+    const grant = { grantPlan: "whitelabel", grantUntil: new Date(NOW.getTime() + 10 * 86400000) };
     const r = calculateMrr({
       now: NOW,
       servers: [
-        { plan: "free", billingInterval: null, planSource: null, stripeStatus: null, isPremium: false },
-        { plan: "free", billingInterval: null, planSource: null, stripeStatus: null, isPremium: false },
-      ],
-      agencies: [
-        { plan: "agency10", billingInterval: "month", planSource: "stripe", stripeStatus: "active", active: true },
-        { plan: "agency5", billingInterval: "month", planSource: "stripe", stripeStatus: "canceled", active: false },
+        { plan: "free", billingInterval: null, planSource: null, stripeStatus: null, isPremium: true, ...grant },
+        active({ plan: "premium", billingInterval: "month", ...grant }),
+        { plan: "premium", billingInterval: "month", planSource: "discord", stripeStatus: null, isPremium: true, ...grant },
       ],
     });
 
-    expect(r.mrrGross).toBe(39.99);
+    expect(r.mrrGross).toBe(4.99);
     expect(r.paidSubscriptions).toBe(1);
+    expect(r.excluded.discord).toEqual({ count: 1, listValue: 4.99 });
+    expect(r.excluded.transition).toEqual({ count: 1, listValue: 9.99 });
+    expect(r.diagnostics.grandfathered).toBe(0);
+  });
+
+  it("transition присъства и при 0", () => {
+    expect(calculateMrr({ now: NOW }).excluded.transition).toEqual({ count: 0, listValue: 0 });
   });
 });
 
@@ -164,9 +168,6 @@ describe("GET /api/admin/revenue", () => {
     prismaMock.server.findMany.mockResolvedValue([
       { plan: "premium", billingInterval: "year", planSource: "stripe", stripeStatus: "active", isPremium: true, trialUsed: true, trialEndsAt: null, updatedAt: new Date() },
     ]);
-    prismaMock.agency.findMany.mockResolvedValue([
-      { plan: "agency10", billingInterval: "month", planSource: "stripe", stripeStatus: "active", active: true, seatLimit: 10, updatedAt: new Date() },
-    ]);
     prismaMock.paymentLog.aggregate.mockResolvedValue({ _sum: { amount: 12345 } });
 
     const app = express();
@@ -177,9 +178,9 @@ describe("GET /api/admin/revenue", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.currency).toBe("EUR");
-    expect(res.body.mrrGross).toBe(44.07); // 49/12 + 39.99
+    expect(res.body.mrrGross).toBe(4.08); // 49/12
     expect(res.body.paidServers).toBe(1);
-    expect(res.body.paidAgencies).toBe(1);
+    expect(res.body).not.toHaveProperty("paidAgencies");
     // Касата е отделно число и НЕ участва в MRR.
     expect(res.body.cashCollectedThisMonth).toBe(123.45);
   });

@@ -1,0 +1,156 @@
+/* Compositore: campo e "Invia" affiancati, "Scatta foto / galleria / file" sotto. Su telefono
+   (direzione C): bersagli da 52 px, testo da 17 px, "Invia" grande di lato. L'ordine del DOM
+   e i nomi dei controlli non cambiano; la griglia riordina solo l'aspetto. */
+
+.composer {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'label label'
+    'hint hint'
+    'text send'
+    'tray tray'
+    'err err'
+    'status status';
+  gap: 0.2rem 0.6rem;
+  padding: 0.6rem 1.25rem 0.7rem;
+  background: var(--surface);
+  border-top: 1px solid var(--line-strong);
+}
+.composer > label {
+  grid-area: label;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.composer-hint {
+  grid-area: hint;
+  margin: 0;
+  font-size: 0.75rem;
+}
+#tray-host {
+  grid-area: tray;
+}
+.composer .qr-wrap {
+  grid-area: text;
+}
+.composer-error {
+  grid-area: err;
+}
+.composer-row {
+  display: contents;
+}
+.composer-status {
+  grid-area: status;
+  min-height: 0;
+  font-size: 0.8125rem;
+}
+.composer-status:empty {
+  display: none;
+}
+.composer textarea {
+  min-height: 3.25rem;
+  resize: none;
+}
+.composer .btn-send {
+  grid-area: send;
+  align-self: stretch;
+  min-width: 6.5rem;
+  min-height: 3.25rem;
+  font-size: 1rem;
+}
+.tray {
+  margin: 0.3rem 0 0;
+}
+.tray-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.tray-actions .btn {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.875rem;
+}
+.tray-actions .btn-photo {
+  min-height: 2.25rem;
+  font-size: 0.875rem;
+}
+.tray-actions .lbl-long {
+  display: inline;
+}
+.tray-actions .lbl-short {
+  display: none;
+}
+.tray-notice {
+  margin: 0.3rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+.tray-item {
+  border-radius: var(--radius);
+}
+
+/* ---- telefono (C) ---- */
+@media (max-width: 699px) {
+  html {
+    font-size: 17px;
+  }
+  .composer {
+    gap: 0.3rem 0.5rem;
+    padding: 0.5rem 0.75rem 0.65rem;
+    border-top: 2px solid var(--line-strong);
+  }
+  .composer-hint {
+    font-size: 0.8125rem;
+  }
+  .composer textarea {
+    min-height: 3.5rem;
+    font-size: 1rem;
+  }
+  .composer .btn-send {
+    min-width: 5.25rem;
+    min-height: 3.5rem;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.9375rem;
+  }
+  #composer-send::before {
+    order: 0;
+    width: 1.4em;
+    height: 1.4em;
+  }
+  .tray-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+  .tray-actions .btn,
+  .tray-actions .btn-photo {
+    min-height: 3.25rem;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.3rem 0.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.15;
+  }
+  .tray-actions .lbl-long {
+    display: none;
+  }
+  .tray-actions .lbl-short {
+    display: inline;
+  }
+  .tray-notice {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 1099px) {
+  .composer > label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

@@ -1,224 +1,217 @@
-// The limits of the governor calculation by the standard in force when the lift was installed and by what
-// else is changed with the governor — every replacement clause of our norm notes (../norme-ascensori; the
-// owner, 7 November 2026: UNI 10411-1:2024, 18, then "check every norm file for the replacement"):
-// - lifts before UNI EN 81-1:1999, UNI 10411-1:2024: the governor alone — the standard of the lift (18;
-//   D.P.R. 1497/1963 — tests/limitatore-dpr.test.ts, no values for D.Lgt. 600/1945); with a new safety gear
-//   (6.7) or the rated speed raised by more than 5 % (15.1, 15.13) — UNI EN 81-20:2020;
-// - CE lifts, UNI 10411-11:2024 (18, 6.7, 15 f)): the standard of the lift;
-// - the electric contact of a new governor — always UNI EN 81-20:2020, 5.6.2.2.1.6 a);
-// and the short result in words, with the standard and the clause the limits come from.
+// The governor calculation by the standard of the final inspection (the owner, 30 November 2026 — the note
+// «Paracadute e intervento limitatore in base al collaudo» and the sheet «Limitatore» of RT-E 1.36; the scope is
+// the workbook's: lifts inspected up to 1999, UNI 10411-1:2024; "Cosa si modifica" is gone — the limits are always
+// those of the standard of the final inspection, UNI 10411-1:2024, punto 18). Here: the years, the safety gear
+// allowed by each standard (the tables of the note), the values to set with two decimals, the contact, the
+// warnings. The cells of the workbook — limitatore-rt-e.test.ts.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { translatorFor } from '../src/i18n.js';
+import { calcolaLimitatore, type DatiLimitatore } from '../src/limitatore/calcolo.js';
 import {
-  calcolaLimitatore,
-  INTERVENTI,
-  NORME_IMPIANTO,
-  normaDeiLimiti,
-  type DatiLimitatore,
-} from '../src/limitatore/calcolo.js';
-import { sintesiLimitatore } from '../src/limitatore/righe.js';
+  ammissione,
+  annoDiConfine,
+  contattoElettrico,
+  limitiDiIntervento,
+  normaDelCollaudo,
+  TIPI_PARACADUTE,
+} from '../src/limitatore/norme.js';
 
-const t = translatorFor('it');
-const vicino = (a: unknown, b: number) =>
-  typeof a === 'number' && Math.abs(a - b) <= Math.max(1e-9, Math.abs(b) * 1e-12);
-const r = (
-  vn: number,
-  tipo: DatiLimitatore['tipo'],
-  norma: DatiLimitatore['norma'],
-  intervento: DatiLimitatore['intervento'] = 'limitatore',
-) => calcolaLimitatore({ vn, tipo, norma, intervento });
-const PRIMA_CE = ['en81-1-1987', 'dpr-1497-1963', 'dlgt-600-1945'] as const;
-const CE = ['en81-20-2020', 'en81-1-1999'] as const;
-
-describe('only the governor is new: the standard in force when the lift was installed', () => {
-  it('gives the same limits for progressive, instantaneous and roller gear under every EN 81', () => {
-    for (const norma of ['en81-20-2020', 'en81-1-1999', 'en81-1-1987'] as const) {
-      assert.equal(r(0.63, 'istantaneo', norma).sogliaMax, 0.8, norma);
-      assert.equal(r(0.63, 'rulli', norma).sogliaMax, 1, norma);
-      assert.equal(r(0.64, 'istantaneo', norma).sogliaMax, 'nonAmmesso', norma);
-      assert.equal(r(1, 'progressivo', norma).sogliaMax, 1.5, norma);
-      assert.ok(vicino(r(1.6, 'progressivo', norma).sogliaMax, 2.15625), norma);
-    }
+const calcolo = (d: Partial<DatiLimitatore>) =>
+  calcolaLimitatore({
+    anno: 1975,
+    vn: 0.7,
+    tipo: 'progressivo',
+    limitatore: null,
+    fune: null,
+    ...d,
   });
 
-  it('allows the buffered instantaneous gear only under EN 81-1, up to 1 m/s, V1 below 1,5 m/s', () => {
-    for (const norma of ['en81-1-1999', 'en81-1-1987'] as const) {
-      const lenta = r(1, 'ammortizzato', norma);
-      assert.equal(lenta.sogliaMax, 1.5);
-      assert.equal(lenta.min2, 1.15);
-      assert.equal(lenta.max2, 1.49);
-      assert.equal(r(1.01, 'ammortizzato', norma).sogliaMax, 'nonAmmessoAmmortizzato');
-    }
-    assert.equal(r(0.8, 'ammortizzato', 'en81-20-2020').sogliaMax, 'tipoNonPrevisto');
+describe('the standard of the final inspection', () => {
+  it('follows the years of the workbook (Dati Generali F39): ≤ 1963, ≤ 1987, ≤ 1999, then none', () => {
+    const casi: Array<[number, string | null]> = [
+      [1900, 'dlgt-600-1945'],
+      [1945, 'dlgt-600-1945'],
+      [1963, 'dlgt-600-1945'],
+      [1964, 'dpr-1497-1963'],
+      [1987, 'dpr-1497-1963'],
+      [1988, 'dm-587-1987'],
+      [1999, 'dm-587-1987'],
+      [2000, null],
+      [2017, null],
+    ];
+    for (const [anno, norma] of casi) assert.equal(normaDelCollaudo(anno), norma, String(anno));
   });
 
-  it('has no values for D.Lgt. 600/1945 and says so', () => {
-    const vecchio = r(0.5, 'istantaneo', 'dlgt-600-1945');
-    assert.equal(vecchio.sogliaMax, 'normaNonDisponibile');
-    assert.equal(vecchio.sogliaMin, null);
-    assert.equal(vecchio.max2, null);
-  });
-
-  it('never leaves an instantaneous gear without a possible V1', () => {
-    // 0,63 · 1,15 = 0,7245 < 0,80: up to the speed where it is allowed there is always a window.
-    for (let i = 1; i <= 63; i += 1) {
-      const x = r(i / 100, 'istantaneo', 'en81-20-2020');
-      assert.ok(x.min2 !== null && x.max2 !== null && x.min2 <= x.max2, `Vn ${i / 100}`);
-    }
+  it('marks the years where two standards meet (the workbook takes the older one)', () => {
+    for (const anno of [1963, 1987, 1999]) assert.equal(annoDiConfine(anno), true, String(anno));
+    for (const anno of [1962, 1964, 1975, 1988, 1998]) assert.equal(annoDiConfine(anno), false);
   });
 });
 
-describe('what else is changed with the governor', () => {
-  it('takes UNI EN 81-20:2020 before CE with a new safety gear or a higher speed, else the lift standard', () => {
-    for (const norma of NORME_IMPIANTO)
-      for (const intervento of INTERVENTI) {
-        const atteso =
-          (PRIMA_CE as readonly string[]).includes(norma) && intervento !== 'limitatore'
-            ? 'en81-20-2020'
-            : norma;
-        assert.equal(normaDeiLimiti({ norma, intervento }), atteso, `${norma} ${intervento}`);
-      }
-  });
-
-  it('a new safety gear or a speed raised over 5 % before CE: the limits of UNI EN 81-20:2020', () => {
-    for (const norma of PRIMA_CE)
-      for (const intervento of ['paracadute', 'velocita'] as const) {
-        const x = r(1, 'progressivo', norma, intervento);
-        assert.equal(x.sogliaMax, 1.5, `${norma} ${intervento}`);
-        assert.equal(x.min2, 1.15);
-        assert.equal(x.max2, 1.49);
-        assert.equal(x.maxIncluso, false);
-        assert.ok(vicino(r(1.6, 'progressivo', norma, intervento).sogliaMax, 2.15625));
-        assert.equal(r(0.63, 'istantaneo', norma, intervento).sogliaMax, 0.8);
-        assert.equal(r(0.64, 'istantaneo', norma, intervento).sogliaMax, 'nonAmmesso');
-        assert.equal(r(0.8, 'ammortizzato', norma, intervento).sogliaMax, 'tipoNonPrevisto');
-      }
-  });
-
-  it('a CE lift keeps the limits of its own standard whatever else is changed', () => {
-    for (const intervento of INTERVENTI) {
-      assert.equal(r(0.8, 'ammortizzato', 'en81-1-1999', intervento).sogliaMax, 1.5);
-      assert.equal(r(0.8, 'ammortizzato', 'en81-20-2020', intervento).sogliaMax, 'tipoNonPrevisto');
+describe('the safety gear allowed (the tables of the note)', () => {
+  it('D.P.R. 1497/1963: instantaneous or progressive up to 0,85 m/s, then progressive only', () => {
+    for (const tipo of TIPI_PARACADUTE) {
+      for (const vn of [0.3, 0.6, 0.61, 0.84, 0.85])
+        assert.equal(ammissione('dpr-1497-1963', vn, tipo), 'ammesso', `${tipo} ${vn}`);
+      assert.equal(
+        ammissione('dpr-1497-1963', 0.86, tipo),
+        tipo === 'progressivo' ? 'ammesso' : 'serveProgressivo',
+      );
     }
   });
 
-  it('times the contact of a new governor by UNI EN 81-20:2020 under every standard', () => {
-    for (const norma of NORME_IMPIANTO)
-      for (const intervento of INTERVENTI) {
-        assert.equal(r(1.6, 'progressivo', norma, intervento).momento, 'prima');
-        assert.equal(r(1, 'progressivo', norma, intervento).momento, 'alPiuTardi');
-        assert.equal(r(0.8, 'progressivo', norma, intervento).momento, 'alPiuTardi');
-      }
+  it('D.M. 587/1987: instantaneous to 0,63, with buffered effect to 1,00, then progressive', () => {
+    const atteso = (tipo: string, vn: number) => {
+      if (tipo === 'progressivo') return 'ammesso';
+      if (tipo === 'ammortizzato') return vn <= 1 ? 'ammesso' : 'serveProgressivo';
+      return vn <= 0.63 ? 'ammesso' : vn <= 1 ? 'serveAmmortizzato' : 'serveProgressivo';
+    };
+    for (const tipo of TIPI_PARACADUTE)
+      for (const vn of [0.4, 0.63, 0.64, 0.8, 1, 1.01, 2.5])
+        assert.equal(ammissione('dm-587-1987', vn, tipo), atteso(tipo, vn), `${tipo} ${vn}`);
   });
 
-  it('covers both groups of lifts', () => {
-    assert.deepEqual([...PRIMA_CE, ...CE].sort(), [...NORME_IMPIANTO].sort());
+  it('D.Lgt. 600/1945: the note and the workbook set no type — every one is taken', () => {
+    for (const tipo of TIPI_PARACADUTE)
+      for (const vn of [0.4, 1, 3]) assert.equal(ammissione('dlgt-600-1945', vn, tipo), 'ammesso');
+  });
+
+  it('gives no setting when the gear is not allowed, and says what is needed', () => {
+    const r = calcolo({ anno: 1990, vn: 0.8, tipo: 'cunei' });
+    assert.equal(r.ammissione, 'serveAmmortizzato');
+    assert.equal(r.limiti, null);
+    const p = calcolo({ anno: 1975, vn: 1, tipo: 'rulli' });
+    assert.equal(p.ammissione, 'serveProgressivo');
+    assert.equal(p.limiti, null);
   });
 });
 
-describe('the result in words', () => {
-  const sintesi = (d: DatiLimitatore) => sintesiLimitatore(d, calcolaLimitatore(d), t);
-
-  it('gives the V1 to set, the limit, the contact and where the limits come from', () => {
-    assert.deepEqual(
-      sintesi({ vn: 1.6, tipo: 'progressivo', norma: 'en81-20-2020', intervento: 'limitatore' }),
-      {
-        vn: '1,6 m/s',
-        tipo: 'Progressivo',
-        norma: 'UNI EN 81-20:2020',
-        intervento: 'Solo il limitatore',
-        applicata: 'UNI EN 81-20:2020 — UNI 10411-11:2024, punto 18',
-        v1: 'da 1,84 a 2,15 m/s',
-        limite: 'da 1,84 m/s (incluso) a 2,15625 m/s (escluso)',
-        contatto: 'Prima di V1',
-        avviso: null,
-        motivo: null,
-      },
-    );
-    const lenta = sintesi({
-      vn: 0.63,
-      tipo: 'rulli',
-      norma: 'en81-20-2020',
-      intervento: 'limitatore',
-    });
-    assert.equal(lenta.v1, 'da 0,73 a 0,99 m/s');
-    assert.equal(lenta.contatto, 'Al più tardi a V1');
-    const vecchia = sintesi({
-      vn: 0.8,
-      tipo: 'ammortizzato',
-      norma: 'en81-1-1987',
-      intervento: 'limitatore',
-    });
-    assert.equal(vecchia.v1, 'da 0,92 a 1,49 m/s');
-    assert.equal(vecchia.contatto, 'Al più tardi a V1');
-    assert.equal(
-      vecchia.applicata,
-      'UNI EN 81-1:1987 (D.M. 587/1987) — UNI 10411-1:2024, punto 18',
-    );
+describe('the tripping speed to set, with two decimals', () => {
+  it('the example of the note: 0,85 m/s under D.P.R. 1497/1963 → up to 1,19 m/s (+40 %, included)', () => {
+    const l = limitiDiIntervento('dpr-1497-1963', 0.85, 'progressivo');
+    assert.equal(l.aumento, 40);
+    assert.equal(l.max.incluso, true);
+    assert.equal(l.max2, 1.19);
+    assert.equal(l.min, null);
   });
 
-  it('names UNI EN 81-20:2020 and the clause when the safety gear or the speed changes before CE', () => {
-    const nuovo = sintesi({
-      vn: 1,
-      tipo: 'progressivo',
-      norma: 'dpr-1497-1963',
-      intervento: 'paracadute',
-    });
-    assert.equal(nuovo.v1, 'da 1,15 a 1,49 m/s');
-    assert.equal(nuovo.norma, 'D.P.R. 1497/1963, art. 32');
-    assert.equal(nuovo.intervento, 'Limitatore e paracadute');
-    // Point 6.7 is in section 6 of the note: quoted by analogy, for the technician to judge (audit, 12 Nov 2026).
-    assert.equal(
-      nuovo.applicata,
-      'UNI EN 81-20:2020 — UNI 10411-1:2024, punto 6.7 (sezione 6), per analogia: da valutare dal tecnico',
-    );
-    // A CE lift with a new safety gear: the limits of its own standard, by point 18 (6.7 is section 6).
-    const ce = sintesi({
-      vn: 1,
-      tipo: 'progressivo',
-      norma: 'en81-1-1999',
-      intervento: 'paracadute',
-    });
-    assert.equal(ce.applicata, 'UNI EN 81-1:1999 o 2008 — UNI 10411-11:2024, punto 18');
-    const veloce = sintesi({
-      vn: 1.2,
-      tipo: 'progressivo',
-      norma: 'dlgt-600-1945',
-      intervento: 'velocita',
-    });
-    assert.equal(veloce.v1, 'da 1,38 a 1,70 m/s');
-    assert.equal(veloce.applicata, 'UNI EN 81-20:2020 — UNI 10411-1:2024, punti 15.1 e 15.13');
-    assert.equal(
-      sintesi({ vn: 1, tipo: 'rulli', norma: 'en81-1-1999', intervento: 'velocita' }).applicata,
-      'UNI EN 81-1:1999 o 2008 — UNI 10411-11:2024, punto 15 f)',
-    );
+  it('D.P.R. 1497/1963: below 0,85 up to 0,60 m/s, then +40 / +33 / +25 % rounded down', () => {
+    const casi: Array<[number, number, number | null]> = [
+      [0.5, 0.84, null],
+      [0.6, 0.84, null],
+      [0.61, 0.85, 40], // 0,854
+      [0.73, 1.02, 40], // 1,022
+      [1.23, 1.72, 40], // 1,722
+      [1.5, 2.1, 40],
+      [1.51, 2.0, 33], // 2,0083
+      [2.5, 3.32, 33], // 3,325
+      [2.51, 3.13, 25], // 3,1375
+    ];
+    for (const [vn, max2, aumento] of casi) {
+      const l = limitiDiIntervento('dpr-1497-1963', vn, 'cunei');
+      assert.equal(l.max2, max2, String(vn));
+      assert.equal(l.aumento, aumento, String(vn));
+      assert.equal(l.max.incluso, aumento !== null);
+    }
   });
 
-  it('says only why, and by which standard, when there is no limit', () => {
-    const veloce = sintesi({
-      vn: 1,
-      tipo: 'istantaneo',
-      norma: 'en81-20-2020',
-      intervento: 'limitatore',
-    });
-    assert.equal(veloce.v1, null);
-    assert.equal(veloce.limite, null);
-    assert.equal(veloce.contatto, null);
-    assert.match(veloce.motivo ?? '', /solo con velocità nominale fino a 0,63 m\/s/);
-    const vecchio = sintesi({
-      vn: 0.5,
-      tipo: 'progressivo',
-      norma: 'dlgt-600-1945',
-      intervento: 'limitatore',
-    });
-    assert.match(vecchio.motivo ?? '', /D\.Lgt\. 600\/1945 non sono nelle tabelle del portale/);
-    assert.equal(vecchio.applicata, 'D.Lgt. 600/1945 — UNI 10411-1:2024, punto 18');
-    // A new safety gear before CE: UNI EN 81-20:2020, so no buffered instantaneous gear.
-    assert.match(
-      sintesi({ vn: 0.8, tipo: 'ammortizzato', norma: 'en81-1-1987', intervento: 'paracadute' })
-        .motivo ?? '',
-      /La UNI EN 81-20:2020 non prevede/,
-    );
+  it('D.Lgt. 600/1945: +40 % (art. 25 in the workbook), included, rounded down', () => {
+    const l = limitiDiIntervento('dlgt-600-1945', 0.73, 'cunei');
+    assert.equal(l.aumento, 40);
+    assert.equal(l.max2, 1.02);
+    assert.equal(l.min, null);
+  });
+
+  it('D.M. 587/1987: from 115 % of Vn rounded up to below the limit (excluded)', () => {
+    const casi: Array<[string, number, number, number]> = [
+      ['cunei', 0.5, 0.58, 0.79], // 0,575 → 0,58
+      ['rulli', 0.5, 0.58, 0.99],
+      ['ammortizzato', 0.8, 0.92, 1.49],
+      ['progressivo', 0.7, 0.81, 1.49], // 0,805 (0,8049999… as a float) → 0,81
+      ['progressivo', 1, 1.15, 1.49],
+      ['progressivo', 1.01, 1.17, 1.55], // 1,25·(1,01 + 0,25)/1,01 = 1,5594…
+      ['progressivo', 1.2, 1.38, 1.51], // 1,5104…
+    ];
+    for (const [tipo, vn, min2, max2] of casi) {
+      const l = limitiDiIntervento('dm-587-1987', vn, tipo as 'cunei');
+      assert.equal(l.min2, min2, `${tipo} ${vn}`);
+      assert.equal(l.max2, max2, `${tipo} ${vn}`);
+      assert.equal(l.verificata, true);
+    }
+  });
+
+  it('the progressive one above 1 m/s is 1,25·(v + 0,25)/v — the formula of the owner — for every speed', () => {
+    // The owner, 30 November 2026, with a photo of the text: „Използвай тази формула, тази от нормативите е
+    // грешна“ — chosen after the numbers: above ~1,3 m/s nothing fits between 115 % of Vn and it.
+    let senza = 0;
+    for (let i = 101; i <= 1000; i += 1) {
+      const vn = i / 100;
+      const l = limitiDiIntervento('dm-587-1987', vn, 'progressivo');
+      assert.ok(Math.abs(l.max.valore - (1.25 * (vn + 0.25)) / vn) < 1e-12, String(vn));
+      assert.equal(l.formula, true);
+      assert.ok(l.max2 < l.max.valore && l.max.valore - l.max2 <= 0.01 + 1e-9, String(vn));
+      assert.equal(l.verificata, l.min2! <= l.max2, String(vn));
+      if (!l.verificata) senza += 1;
+    }
+    // From 1,30 m/s up (1,15 · 1,3 = 1,495 > 1,25 · 1,55 / 1,3 = 1,4904…): no value to set.
+    assert.equal(senza, 1000 - 130 + 1);
+    assert.equal(limitiDiIntervento('dm-587-1987', 1.29, 'progressivo').verificata, true);
+    assert.equal(limitiDiIntervento('dm-587-1987', 1.3, 'progressivo').verificata, false);
+  });
+
+  it('says it as the result when nothing fits (Vn 1,6 m/s, progressive, D.M. 587/1987)', () => {
+    const r = calcolo({ anno: 1990, vn: 1.6, tipo: 'progressivo' });
+    assert.equal(r.limiti?.max.valore, 1.4453125);
+    assert.equal(r.limiti?.min2, 1.84);
+    assert.equal(r.limiti?.max2, 1.44);
+    assert.equal(r.limiti?.verificata, false);
+  });
+
+  it('warns when no value fits: the lowest is not below the highest (B27)', () => {
+    const l = limitiDiIntervento('dm-587-1987', 0.7, 'cunei');
+    assert.equal(l.min2, 0.81);
+    assert.equal(l.max2, 0.79);
+    assert.equal(l.verificata, false);
+  });
+});
+
+describe('the rest of the result', () => {
+  it('the contact acts before V1 above 1 m/s, at the latest at V1 up to it', () => {
+    assert.equal(contattoElettrico(1), 'alPiuTardi');
+    assert.equal(contattoElettrico(1.01), 'prima');
+    assert.equal(calcolo({ vn: 1.6 }).contatto, 'prima');
+  });
+
+  it('warns about the bed lifts of category A under D.P.R. 1497/1963 (progressive above 0,50 m/s)', () => {
+    assert.equal(calcolo({ anno: 1975, vn: 0.6, tipo: 'cunei' }).montalettighe, true);
+    assert.equal(calcolo({ anno: 1975, vn: 0.5, tipo: 'cunei' }).montalettighe, false);
+    assert.equal(calcolo({ anno: 1975, vn: 0.6, tipo: 'progressivo' }).montalettighe, false);
+    assert.equal(calcolo({ anno: 1990, vn: 0.6, tipo: 'cunei' }).montalettighe, false);
+  });
+
+  it('says the year of passage, and the standard', () => {
+    const r = calcolo({ anno: 1987 });
+    assert.equal(r.norma, 'dpr-1497-1963');
+    assert.equal(r.confine, true);
+    assert.equal(calcolo({ anno: 1975 }).confine, false);
+  });
+
+  it('checks the rope only with both the governor and the rope', () => {
+    assert.equal(calcolo({}).fune, null);
+    const r = calcolo({ limitatore: { id: 'pfb-r3' }, fune: { id: 'donati-6' } });
+    assert.ok(r.fune);
+    assert.equal(r.fune.forzaOk, true, '300 N is enough (at least 300 N)');
+    assert.equal(r.fune.diametroOk, true);
+    assert.equal(r.fune.coefficiente, 18700 / 300);
+    // 255 mm ≥ 30 × 6 = 180 mm.
+    assert.equal(r.fune.rapportoOk, true);
+    const debole = calcolo({
+      limitatore: { altro: { nome: 'Vecchio', forza: 290, puleggia: 170 } },
+      fune: { altro: { diametro: 6, carico: 2300, trefoli: null, formazione: null } },
+    }).fune!;
+    assert.equal(debole.forzaOk, false);
+    assert.equal(debole.coefficienteOk, false);
+    assert.equal(debole.rapportoOk, false);
+    assert.equal(debole.dMin, 180);
   });
 });

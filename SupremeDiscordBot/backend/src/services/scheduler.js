@@ -6,14 +6,20 @@
 import cron from "node-cron";
 import { runRetentionJob } from "../jobs/dataRetention.js";
 import { runDunningJob } from "../jobs/dunning.js";
+import { runWhitelabelTokenSweep } from "../jobs/whitelabelToken.js";
 import { prisma } from "../lib/prisma.js";
 import { pushPollUpdate } from "../lib/pollUpdate.js";
-import { effectivePremiumWhere, effectiveFreeWhere, inExportWindow } from "../lib/premium.js";
+import { announceGiveaway, retryUnannounced } from "../lib/announce.js";
+import { effectivePremiumWhere, effectiveFreeWhere } from "../lib/premium.js";
 import { drawWinners } from "../lib/giveawayDraw.js";
 import { firePollClosed, fireGiveawayEnded } from "../lib/webhookEvents.js";
 import { nextOccurrence } from "../lib/recurrence.js";
 import { planDueMessages } from "../lib/scheduledPlan.js";
 import { eachPage } from "../lib/paginate.js";
+import { listInactivityTargets, listSlaTargets } from "../lib/ticketSettings.js";
+import { runApplicationReminders } from "../lib/applicationReminders.js";
+import { restoreLostPremiumTranscripts } from "../lib/transcriptRestore.js";
+import { runArchiveCleanup } from "../lib/archiveCleanup.js";
 
 // ─── Обвивка на планираните задачи ───────────────────────────────────────────
 // node-cron НЕ чака предното изпълнение: три от задачите тук вървят всяка минута
@@ -111,61 +117,33 @@ function job(name, fn) {
 
 
 // ─── Job 1: Archive cleanup ───────────────────────────────────────────────────
-// Runs daily at 03:00 UTC.
-// Deletes archiveHtml from tickets older than the server's retention policy.
-// Premium servers: null retention = keep forever.
-// Base servers: 30-day default (archiveRetentionDays = 30).
+// Runs daily at 03:00 UTC. Срокът е изборът на оператора (`archiveRetentionDays`:
+// Free 7/14/30, платен и 90/180/365/безсрочно). След срока транскриптът става маркер,
+// а съобщенията и свободният текст се трият (3.17.0, Р3.5) — реализацията е в
+// lib/archiveCleanup.js, вкл. прозореца за експорт след края на платения период
+// (чл. 16(4) Дир. (ЕС) 2019/770; Правният Разбирач, одит 07.08.2026).
 
 cron.schedule("0 3 * * *", job("archive-cleanup", async () => {
   console.log("[Scheduler] Running archive cleanup...");
   try {
-    // Get all servers that have a defined retention period
-    const servers = await prisma.server.findMany({
-      where: { archiveRetentionDays: { not: null } },
-      // `paidAccessEndedAt` (v55) е котвата за абонати през Discord: без нея
-      // `inExportWindow` връща false и метлата минава преди 30-те дни за експорт.
-      select: { id: true, archiveRetentionDays: true, accessUntil: true, trialEndsAt: true, paidAccessEndedAt: true },
-    });
-
-    // Прозорецът за експорт е ПРЕДИ метлата.
-    //
-    // При загуба на достъп `syncServerPaidFlag` връща `archiveRetentionDays` на
-    // 30, а 30-те дни се броят от ЗАТВАРЯНЕТО на тикета — значи архив, затворен
-    // преди три месеца, изчезва до 24 часа след свалянето на плана. Клиентът
-    // има право да си вземе съдържанието при прекратяване (чл. 16(4) Дир. (ЕС)
-    // 2019/770), а `routes/export.js` вече му дава 30 дни след края на платения
-    // период. Ако метлата мине първа, това право е на хартия.
-    // (Правният Разбирач, одит 07.08.2026)
-    let cleaned = 0;
-    let deferred = 0;
-    for (const server of servers) {
-      if (inExportWindow(server)) { deferred += 1; continue; }
-      const cutoff = new Date(
-        Date.now() - server.archiveRetentionDays * 24 * 60 * 60 * 1000
-      );
-
-      const result = await prisma.ticket.updateMany({
-        where: {
-          serverId: server.id,
-          status: { in: ["CLOSED", "ARCHIVED"] },
-          closedAt: { lt: cutoff },
-          archiveHtml: { not: null },
-        },
-        data: { archiveHtml: null },
-      });
-      cleaned += result.count;
-    }
-
-    if (cleaned > 0) {
-      console.log(`[Scheduler] Archive cleanup: cleared HTML from ${cleaned} tickets`);
-    }
-    if (deferred > 0) {
-      console.log(`[Scheduler] Archive cleanup: ${deferred} сървъра пропуснати — още в прозореца за експорт`);
-    }
-    await jobHeartbeat("archive-cleanup", { cleaned, deferred });
+    const { cleaned, deferred, errors } = await runArchiveCleanup();
+    if (cleaned > 0) console.log(`[Scheduler] Archive cleanup: ${cleaned} тикета изчистени по срока`);
+    if (deferred > 0) console.log(`[Scheduler] Archive cleanup: ${deferred} сървъра пропуснати — още в прозореца за експорт`);
+    await jobHeartbeat("archive-cleanup", { cleaned, deferred, errors });
   } catch (err) {
     await jobFail("archive-cleanup", err);
   }
+}), TZ);
+
+// ─── Job 1б: Възстановяване на Premium транскрипти (3.16.0) ─────────────────
+// Всяка нощ в 03:30 UTC, след метлата. До 3.16.0 Premium през Discord и многосървърните пакети имаха
+// срок 30 дни и метлата триеше транскриптите им; съобщенията остават, затова
+// транскриптът се генерира наново (lib/transcriptRestore.js). По 200 на обход —
+// натрупаното се изчиства за няколко нощи, без да товари базата.
+cron.schedule("30 3 * * *", job("premium-transcript-restore", async () => {
+  const { restored, failed } = await restoreLostPremiumTranscripts();
+  if (restored || failed) console.log(`[Scheduler] Premium транскрипти: възстановени ${restored}, неуспешни ${failed}`);
+  await jobHeartbeat("premium-transcript-restore", { restored, failed });
 }), TZ);
 
 // ─── Job 2: Expired session cleanup ──────────────────────────────────────────
@@ -194,10 +172,11 @@ cron.schedule("0 4 * * 0", job("retention-weekly", async () => {
   try {
     // Set archiveRetentionDays = 30 for any non-premium server that has null retention
     // (null means "forever" which is a Premium perk)
-    // „Ефективно free“ — agency-покрити/trial сървъри пазят unlimited retention.
+    // „Ефективно free“ — сървъри с грант/trial пазят unlimited retention.
     // updateMany не поддържа relation филтри → findMany + updateMany по id.
+    // 3.17.0 (Р3.3/Р3.4): и срок над 30 дни (90/180/365) е платен избор → 30.
     const downgraded = await prisma.server.findMany({
-      where: { ...effectiveFreeWhere(), archiveRetentionDays: null },
+      where: { AND: [effectiveFreeWhere(), { OR: [{ archiveRetentionDays: null }, { archiveRetentionDays: { gt: 30 } }] }] },
       select: { id: true },
       take: 1000,
     });
@@ -218,29 +197,25 @@ cron.schedule("0 4 * * 0", job("retention-weekly", async () => {
 
 // ─── Job 4: Inactivity auto-close (v1.5 — Premium) ───────────────────────────
 // Runs every 30 minutes. Closes tickets that have had no activity for X hours
-// (configured per panel via inactivityCloseHours).
+// (inactivityCloseHours). v60: тикет от форма — по формата; без форма — по панела
+// (lib/ticketSettings.js → listInactivityTargets, всеки тикет само веднъж).
 
 cron.schedule("*/30 * * * *", job("inactivity-autoclose", async () => {
   try {
-    // Get all panels that have inactivity close configured
-    const panels = await prisma.panel.findMany({
-      where: {
-        inactivityCloseHours: { not: null, gt: 0 },
-        server: effectivePremiumWhere(), // Premium-gated — вкл. agency/trial покритие
-      },
-      select: { id: true, inactivityCloseHours: true, logChannelId: true, counterPadding: true },
-    });
+    // Premium-gated — вкл. грант/trial покритие
+    const targets = await listInactivityTargets(prisma, effectivePremiumWhere());
 
-    if (!panels.length) return;
+    if (!targets.length) return;
 
     const { notifyBotVerbose } = await import("./botNotifier.js");
 
-    for (const panel of panels) {
-      const cutoff = new Date(Date.now() - panel.inactivityCloseHours * 60 * 60 * 1000);
+    for (const target of targets) {
+      const panel = { id: target.id, inactivityCloseHours: target.hours }; // за лога и известието
+      const cutoff = new Date(Date.now() - target.hours * 60 * 60 * 1000);
 
       const inactiveTickets = await prisma.ticket.findMany({
         where: {
-          panelId: panel.id,
+          ...target.where,
           status: { in: ["OPEN", "CLAIMED"] },
           lastActivityAt: { lt: cutoff },
         },
@@ -273,7 +248,7 @@ cron.schedule("*/30 * * * *", job("inactivity-autoclose", async () => {
       }
 
       if (closedNow > 0) {
-        console.log(`[Scheduler] Auto-closed ${closedNow} inactive tickets for panel ${panel.id}`);
+        console.log(`[Scheduler] Auto-closed ${closedNow} inactive tickets for ${target.kind} ${panel.id}`);
       }
     }
   } catch (err) {
@@ -289,7 +264,6 @@ cron.schedule("* * * * *", job("giveaway-autoend", async () => {
       include: { entries: true },
     });
     if (!due.length) return;
-    const { notifyBot } = await import("./botNotifier.js");
     for (const g of due) {
       // Същото теглене като ръчното приключване (lib/giveawayDraw.js): печелят само
       // хора, които още са в сървъра (А4).
@@ -297,11 +271,24 @@ cron.schedule("* * * * *", job("giveaway-autoend", async () => {
       // Условен запис: ако ръчен /giveaway end вече го е приключил, не обявяваме втори път.
       const won = await prisma.giveaway.updateMany({ where: { id: g.id, endedAt: null }, data: { endedAt: new Date(), winnerIds: winners } });
       if (won.count === 0) continue;
-      await notifyBot("GIVEAWAY_ENDED", { serverId: g.serverId, giveawayId: g.id, channelId: g.channelId, messageId: g.messageId, prize: g.prize, winners }).catch(()=>{});
+      // Потвърдено обявяване (lib/announce.js): при недостъпен бот announcedAt остава
+      // празен и минутната задача „announce-retry“ преобявява със същите победители.
+      await announceGiveaway(g, winners);
       // Webhook-ът тръгва от ВСИЧКИ пътища на приключване (А2) — и от автоматичния.
       fireGiveawayEnded(g, winners, g.entries.length).catch(() => {});
     }
   } catch (err) { await jobFail("giveaway-autoend", err); }
+}), TZ);
+
+// ─── Job 5a: Повторно обявяване на непотвърдени раздавания и анкети ─────────
+// Одит за готовност (14.12.2026): обявяването беше fire-and-forget — бот, рестартиран
+// в минутата на приключването, губеше победителите завинаги. Тук — същите победители,
+// без ново теглене, между 1 мин и 24 ч след края (lib/announce.js).
+cron.schedule("* * * * *", job("announce-retry", async () => {
+  try {
+    const r = await retryUnannounced();
+    if (r.giveaways || r.polls) console.log(`[Scheduler] announce-retry: ${r.giveaways} giveaway(s), ${r.polls} poll(s)`);
+  } catch (err) { await jobFail("announce-retry", err); }
 }), TZ);
 
 // ─── Job 5b: Poll auto-close ───────────────────
@@ -517,39 +504,40 @@ async function notifySlaBreach({ ticket, panel, type, minutesLate }) {
       `**[Open ticket](${slaDashboardUrl(ticket.serverId, ticket.id)})**`,
     color: SLA_BREACH_COLOR,
     timestamp: new Date().toISOString(),
-  }).catch(() => null);
+  }, { purpose: "SLA_BREACH", serverId: ticket.serverId, ticketId: ticket.id }).catch(() => null);
   if (delivery == null) return "retry";
   return delivery.ok === false ? "permanent" : "sent";
 }
 
+// v61 — напомняне за нерешени кандидатури (docs/APPLICATION_REVIEW_SPEC.md, А9–А10).
+cron.schedule("*/5 * * * *", job("application-reminders", async () => {
+  const sent = await runApplicationReminders(new Date());
+  if (sent) console.log(`[application-reminders] ${sent} reminder(s) sent`);
+}), TZ);
+
 cron.schedule("*/10 * * * *", job("sla-watch", async () => {
   try {
     const now = new Date();
-    const panels = await prisma.panel.findMany({
-      where: {
-        OR: [
-          { slaFirstResponseMinutes: { not: null } },
-          { slaResolutionMinutes: { not: null } },
-        ],
-        server: effectivePremiumWhere(now), // SLA is a Premium feature — agency/trial covered too
-      },
-      select: {
-        id: true, name: true, serverId: true,
-        slaFirstResponseMinutes: true, slaResolutionMinutes: true,
-      },
-    });
+    // SLA is a Premium feature — grant/trial covered too. v60: тикет от форма — по
+    // формата; без форма — по панела (listSlaTargets, всеки тикет само веднъж).
+    const targets = await listSlaTargets(prisma, effectivePremiumWhere(now));
 
-    if (!panels.length) return;
+    if (!targets.length) return;
 
     let breached = 0;
 
-    for (const panel of panels) {
+    for (const target of targets) {
+      const panel = {
+        id: target.id, name: target.name,
+        slaFirstResponseMinutes: target.firstResponseMinutes, slaResolutionMinutes: target.resolutionMinutes,
+      };
+      const scopeMeta = target.kind === "form" ? { formId: target.id } : { panelId: target.id };
       // ── (a) First-response breach ──────────────────────────────────────
       if (panel.slaFirstResponseMinutes) {
         const cutoff = new Date(now.getTime() - panel.slaFirstResponseMinutes * 60 * 1000);
         const overdue = await prisma.ticket.findMany({
           where: {
-            panelId: panel.id,
+            ...target.where,
             status: { in: ["OPEN", "CLAIMED"] },
             firstResponseAt: null,
             slaBreachedAt: null,
@@ -575,7 +563,7 @@ cron.schedule("*/10 * * * *", job("sla-watch", async () => {
                 serverId: t.serverId,
                 action: "SLA_BREACH",
                 targetId: t.id,
-                metadata: { type: "first_response", panelId: panel.id, minutesLate },
+                metadata: { type: "first_response", ...scopeMeta, minutesLate },
               },
             });
             breached++;
@@ -590,7 +578,7 @@ cron.schedule("*/10 * * * *", job("sla-watch", async () => {
         const cutoff = new Date(now.getTime() - panel.slaResolutionMinutes * 60 * 1000);
         const overdue = await prisma.ticket.findMany({
           where: {
-            panelId: panel.id,
+            ...target.where,
             status: { in: ["OPEN", "CLAIMED"] },
             // v44: СОБСТВЕН маркер. Дотук филтрираше по slaBreachedAt — тоест
             // тикет с first-response пробив никога не вдигаше resolution аларма.
@@ -615,7 +603,7 @@ cron.schedule("*/10 * * * *", job("sla-watch", async () => {
                 serverId: t.serverId,
                 action: "SLA_BREACH",
                 targetId: t.id,
-                metadata: { type: "resolution", panelId: panel.id, minutesLate },
+                metadata: { type: "resolution", ...scopeMeta, minutesLate },
               },
             });
             breached++;
@@ -674,6 +662,26 @@ cron.schedule("15 3 * * *", job("gdpr-retention", async () => {
 cron.schedule("45 3 * * *", job("dunning", async () => {
   const r = await runDunningJob();
   await jobHeartbeat("dunning", { downgraded: r?.downgraded ?? 0, graceExpired: r?.graceExpired ?? 0 });
+}), TZ);
+
+// К1 (3.18.0): метла за белия токен — унищожава копието му до срока от EULA 8.4/8.6 (след дунинга в 45 3).
+// Частичен провал (errors > 0) е развалено правно обещание → чува се в Sentry, не се погребва в metadata.
+cron.schedule("50 3 * * *", job("whitelabel-token", async () => {
+  const r = await runWhitelabelTokenSweep({ now: new Date() });
+  const errors = Array.isArray(r?.errors) ? r.errors.length : Number(r?.errors ?? 0);
+  await jobHeartbeat("whitelabel-token", {
+    marked: r?.marked ?? 0, cleared: r?.cleared ?? 0, destroyed: r?.destroyed ?? 0, errors,
+  });
+  if (errors > 0) await jobFail("whitelabel-token", new Error(`${errors} частични провала при метлата за белия токен`));
+}), TZ);
+
+// К2.7 (3.18.0): нощно запечатване на стар текст на тикети и кандидатури (идемпотентно, по партиди).
+cron.schedule("30 4 * * *", job("at-rest-backfill", async () => {
+  const { runAtRestBackfill } = await import("../lib/atRestBackfill.js");
+  const r = await runAtRestBackfill({ prisma });
+  await jobHeartbeat("at-rest-backfill", { sealed: r?.sealed ?? 0, skipped: r?.skipped ?? 0, errors: Array.isArray(r?.errors) ? r.errors.length : Number(r?.errors ?? 0) });
+  const errs = Array.isArray(r?.errors) ? r.errors.length : Number(r?.errors ?? 0);
+  if (errs > 0) await jobFail("at-rest-backfill", new Error(`${errs} частични провала при запечатването`));
 }), TZ);
 
 // ─── v50 Server Season: изтекли роли от магазина ────────────────────────────

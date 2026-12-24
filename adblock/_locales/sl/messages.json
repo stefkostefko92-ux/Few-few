@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (temna) ali svetla"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Sinhronizira nastavitve, seznam dovoljenih in filtre v vseh brskalnikih Chrome, v katere ste prijavljeni"
+    "message": "Sinhronizira nastavitve, seznam dovoljenih in filtre v vseh brskalnikih $1, v katere ste prijavljeni"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Odstrani videooglase na YouTubu. Izklopite, če se videoposnetki ne predvajajo."
@@ -532,7 +532,7 @@
     "message": "Prenese se z naslova $1, ko ga vklopite"
   },
   "opt_lists_error": {
-    "message": "Chrome je zavrnil to kombinacijo seznamov ($1). Nekatere izklopite."
+    "message": "$2 je zavrnil to kombinacijo seznamov ($1). Nekatere izklopite."
   },
   "opt_badge_recommended": {
     "message": "priporočeno za vaš jezik"
@@ -885,7 +885,7 @@
     "message": "Priporočeno: polna zaščita na sami strani."
   },
   "modeStrictDesc": {
-    "message": "Tudi v vdelanih okvirjih: skrije največ, porabi največ pomnilnika."
+    "message": "Tudi v vdelanih okvirjih, Googlovi skripti za oglase in analitiko pa so blokirani neposredno, namesto da bi bili zamenjani: blokira največ, lahko pokvari kakšno spletno mesto."
   },
   "opt_who": {
     "message": "Koga smo ustavili"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Ob vsakem rezultatu v Google, Bing in DuckDuckGo pokaže, koliko sledilnikov to spletno mesto naloži na povprečni strani (podatki WhoTracks.me). Deluje v tej napravi; nič se ne pošlje."
+  },
+  "ytBypassTitle": {
+    "message": "Oglasi na YouTubu so dovoljeni do $1"
+  },
+  "ytBypassText": {
+    "message": "Videoposnetek se ob vklopljenem blokiranju ni predvajal, zato se na YouTubu nekaj časa prikazujejo oglasi. Blokiranje se vrne samo."
+  },
+  "ytBypassClipTitle": {
+    "message": "Oglasi v tem videoposnetku so dovoljeni do $1"
+  },
+  "ytBypassClipText": {
+    "message": "Ob vklopljenem blokiranju se ni predvajal. Za vse druge videoposnetke blokiranje ostaja vklopljeno."
+  },
+  "ytBypassRetry": {
+    "message": "Poskusi znova zdaj"
+  },
+  "opt_ytlog": {
+    "message": "Dogodki YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Kaj se je v zadnjem času dogajalo s predvajanjem na YouTubu (zadnjih 50 dogodkov), shranjeno samo v tej napravi: brez naslovov in naslovov videoposnetkov. Če se posnetki nehajo nalagati, jih kopirajte v sporočilo za nas."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopiraj"
+  },
+  "opt_ytlog_empty": {
+    "message": "Še nič."
   }
 }

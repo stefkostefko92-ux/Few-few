@@ -9,6 +9,8 @@
 | `yt.mjs` | `search` · `video` · `comments` през YouTube Data API v3 (`YOUTUBE_API_KEY`) |
 | `reddit.mjs` | `top` · `search` · `thread` през Reddit Data API — само с одобрен OAuth app |
 | `sources.test.mjs` | Договорът (без мрежа) |
+| `mirror.mjs` | **Закотвено копие на чуждо репо за учене** (пълен sha, без `.git`, чуждите агентски инструкции → `*.as-data.txt` / `_x-as-data`, манифест със sha256, статичен скан). Поука, цитирала закотвения GitHub адрес на отворен файл от копието, остава проверена (`source-provenance`). Учебните сесии — `tools/agents/study.mjs` |
+| `mirror.test.mjs` | Договорът: пълен sha, инструкциите като данни, манифест, скан, откази |
 | `video-notes.mjs` | „Гледа“ видео **локално**: листове с кадри (ffmpeg) + транскрипт (faster-whisper по избор) — само наш файл, файл от автора или с писмено разрешение |
 | `video-notes.test.mjs` | Договорът му: отказ на адрес, задължителен `--source`, нищо в репото, плик |
 

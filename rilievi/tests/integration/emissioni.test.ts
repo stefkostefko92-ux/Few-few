@@ -42,10 +42,9 @@ const ARGANO: Record<string, string> = {
   compensazione: 'nessuna',
 };
 const LIMITATORE: Record<string, string> = {
+  anno: '1990',
   vn: '1,6',
   tipo: 'progressivo',
-  norma: 'en81-20-2020',
-  intervento: 'limitatore',
 };
 
 async function nuovo(browser: Browser, calcolo: 'argano' | 'limitatore'): Promise<string> {
