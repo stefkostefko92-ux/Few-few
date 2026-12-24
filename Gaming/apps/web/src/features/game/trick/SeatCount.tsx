@@ -11,7 +11,7 @@ export function SeatCount({ count }: { count: number }) {
       aria-label={`${count} × ${t("a11y.card")}`}
       data-count={count}
     >
-      <span aria-hidden>🂠</span>
+      <span aria-hidden className="aso-mini-back" />
       {count}
     </span>
   );

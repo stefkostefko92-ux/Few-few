@@ -130,10 +130,10 @@ button.aso-card:not(:disabled):hover {
 }
 .aso-card__corner--tl {
   top: 5px;
-  left: 5px;
+  left: 3px;
 }
 .aso-card__corner--br {
-  right: 5px;
+  right: 3px;
   bottom: 5px;
   transform: rotate(180deg);
 }
@@ -156,36 +156,59 @@ button.aso-card:not(:disabled):hover {
   position: absolute;
 }
 
-/* Court cards — brass ar-deco frame + monogram. */
+/* Фигурите: портрет в тънка златна рамка, леко вдлъбнат в картона (светъл долен ръб).
+   Колоната отляво остава за индекса — в ръката се вижда само тя. */
 .aso-card__court {
   position: absolute;
-  /* clear the corner indices top/bottom so the J/Q/K frame never overlaps them */
-  inset: 25% 20%;
-  display: grid;
-  place-items: center;
-  gap: 2px;
-  align-content: center;
+  inset: 6.5% 19.5%;
+  border-radius: 3px;
+  background: #1a1210 center / cover no-repeat;
+  box-shadow:
+    0 0 0 1px #a97f3c,
+    0 0 0 1.5px rgba(255, 233, 180, 0.55),
+    0 1.5px 0 1px rgba(255, 255, 255, 0.75),
+    inset 0 1px 3px rgba(0, 0, 0, 0.55);
 }
-.aso-card__court-frame {
+.aso-card[data-size="sm"] .aso-card__court {
+  inset: 6% 11% 6% 24%;
+}
+
+.aso-card__joker {
   position: absolute;
-  inset: 0;
-  border: 1.5px solid var(--brass-400);
-  border-radius: 6px;
-  background:
-    repeating-linear-gradient(
-      45deg,
-      rgba(217, 178, 95, 0.12) 0,
-      rgba(217, 178, 95, 0.12) 2px,
-      transparent 2px,
-      transparent 7px
-    );
-  box-shadow: inset 0 0 0 3px rgba(255, 253, 246, 0.7), inset 0 0 0 4px var(--brass-300);
-}
-.aso-card__court-mono {
-  font-family: var(--font-display, "Playfair Display", serif);
-  font-weight: 700;
+  writing-mode: vertical-rl;
+  font-size: 9px;
+  font-weight: 800;
   line-height: 1;
-  z-index: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5b1d74;
+}
+.aso-card[data-size="sm"] .aso-card__joker {
+  font-size: 7.5px;
+}
+.aso-card__joker--tl {
+  top: 6px;
+  left: 3px;
+}
+.aso-card__joker--br {
+  right: 3px;
+  bottom: 6px;
+  transform: rotate(180deg);
+}
+
+/* Мъничка карта с гръб (брой карти при играча) — вместо емоджито 🂠. */
+.aso-mini-back {
+  display: inline-block;
+  width: 10px;
+  height: 14px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background:
+    url("./img/back-foil.webp") center / 100% 100% no-repeat,
+    linear-gradient(135deg, #7a1c25, #3a0a10);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 226, 180, 0.55),
+    0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
 /* ---- Back ---- */
@@ -271,6 +294,8 @@ button.aso-card:not(:disabled):hover {
 
 /* Suit bid button. */
 .aso-bid {
+  display: inline-grid;
+  place-items: center;
   width: 52px;
   height: 52px;
   border-radius: 12px;

@@ -36,7 +36,7 @@ export function buildFixture(game: GameKey): Fixture {
   const seats = seatsFor(game);
   const rng = new SeededRng(`${game}-showcase`);
   let state = engine.init({ seats }, rng);
-  const target = MOVES[game] ?? 4;
+  const target = Number(new URLSearchParams(globalThis.location?.search ?? "").get("moves") ?? MOVES[game] ?? 4);
 
   let moves = 0;
   while (moves < 60 && !engine.isTerminal(state)) {

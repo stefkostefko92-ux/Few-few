@@ -20,7 +20,8 @@ import {
 import { useAuthStore } from "../../../lib/store";
 import { Button } from "../../../ui";
 import { playCue } from "../../../lib/sound";
-import { PlayingCard } from "../cards/PlayingCard";
+import jokerArt from "../cards/img/joker.webp";
+import { CourtArt, PlayingCard } from "../cards/PlayingCard";
 import { sortRummy } from "../cards/sortHand";
 import { FeltTable, Seat, TableCenter, type SeatPos } from "../table/FeltTable";
 import { useCardAnimations } from "../anim/useCardAnimations";
@@ -83,29 +84,21 @@ function RummyCard({
       onClick={onClick}
       aria-label={label}
       className="aso-card"
-      style={{
-        ...style,
-        ...lift,
-        width: w,
-        height: h,
-        borderRadius: 10,
-        background: "linear-gradient(160deg,#fbf6e9,#efe3c2)",
-        border: "1px solid rgba(120,90,30,.45)",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        color: "#7a1f2b",
-        fontWeight: 800,
-        opacity: dimmed ? 0.55 : 1,
-        transition: "transform .12s",
-        boxShadow: "0 2px 6px rgba(0,0,0,.35)",
-      }}
+      data-size={size}
+      data-dimmed={dimmed ? "true" : undefined}
+      style={{ ...style, ...lift, width: w, height: h, transition: "transform .12s" }}
     >
-      <span style={{ fontSize: size === "md" ? 34 : 24, lineHeight: 1 }} aria-hidden>
-        🃏
+      {/* Портретът на шута — същият рендер като фигурите; надписът е по ръба, както на
+          истинския жокер, за да се чете и когато от картата се вижда само лявата ивица. */}
+      <span className="aso-card__face">
+        <span aria-hidden className="aso-card__joker aso-card__joker--tl">
+          {label}
+        </span>
+        <span aria-hidden className="aso-card__joker aso-card__joker--br">
+          {label}
+        </span>
+        <CourtArt rank="joker" src={jokerArt} />
       </span>
-      <span style={{ fontSize: size === "md" ? 11 : 9, letterSpacing: ".08em", textTransform: "uppercase" }}>{label}</span>
     </Tag>
   );
 }
@@ -354,7 +347,7 @@ export function RummyView({ title }: { title: string }) {
                   active={state.turn === s}
                   badge={
                     <span className="tnum text-xs">
-                      🂠 {state.hands[s]?.length ?? 0} · {state.scores[s] ?? 0}
+                      <span aria-hidden className="aso-mini-back" /> {state.hands[s]?.length ?? 0} · {state.scores[s] ?? 0}
                       {state.opened[s] ? " ✓" : ""}
                     </span>
                   }
