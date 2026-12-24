@@ -153,7 +153,7 @@ describe('a saved calculation', () => {
     funeAltro: { d: 10.5, sezione: 41.2, rottura: 52_000, massa: 0.39 },
   };
   // Every field of the sheet "Dati per RT" and the wrap angle from the quotes (A 1042, calata 710, D1 520,
-  // D2 450 → 169,70°): the PDF shows all of it by section, never the formula.
+  // D2 450 → 169,70°): the form keeps all of it, the PDF what the client left on it, never the formula.
   const completo: DatiArgano = {
     ...RT.casi.A_2v_11_cuneo!.dati,
     macchina: 'alto',
@@ -236,7 +236,7 @@ describe('a saved calculation', () => {
   );
 
   it(
-    'shows the sheet "Dati per RT" by section and the wrap angle from the quotes with its drawing, never the formula',
+    'shows the booklet, the new machine and the wrap angle from the quotes with its drawing, never the formula',
     { skip: !fontsHere && 'DejaVu fonts are not installed here' },
     async () => {
       const pdf = await renderCalcoloArgano({
@@ -259,31 +259,22 @@ describe('a saved calculation', () => {
       const text = spawnSync('pdftotext', ['-layout', '-', '-'], { input: pdf });
       if (text.error !== undefined) return;
       const words = text.stdout.toString('utf8').replace(/\s+/g, ' ');
-      for (const titolo of [
-        'Dati da libretto',
-        "Dati da rilevare sull'impianto",
-        'Nuovo argano',
-        'Funi di trazione',
-      ])
+      for (const titolo of ['Dati da libretto', 'Nuovo argano', 'Funi di trazione'])
         assert.ok(words.includes(titolo), titolo);
       for (const valore of [
         '1987',
         'Schindler',
-        'Sinistra (sx)',
         '1 : 50',
-        'AC2 (2 velocità)',
-        '7,5',
-        '10,2',
-        '1042',
-        '710',
         '450',
-        '169,70',
+        '170',
         // The drawing of the quotes beside the rows of the wrap angle.
         'Puleggia di trazione',
         'Calata funi',
         'Schema non in scala',
       ])
         assert.ok(words.includes(valore), valore);
+      // Struck off by the client on a printed sheet (23 December 2026) — argano-foglio.test.ts.
+      assert.doesNotMatch(words, /Dati da rilevare|Sinistra|AC2|10,2|1042|710|169,70/);
       assert.doesNotMatch(words, /atan|arctan|arcotangente|π|radice|RT-E|excel/i);
     },
   );

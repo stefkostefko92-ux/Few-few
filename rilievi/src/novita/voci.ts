@@ -22,6 +22,7 @@ export interface VoceNovita {
 
 /** Най-новите отгоре; в един ден — по важност. */
 export const VOCI: readonly VoceNovita[] = [
+  { id: '2026-12-23-versione-8-3', data: '2026-12-23' },
   { id: '2026-12-22-versione-8-2', data: '2026-12-22' },
   { id: '2026-12-20-versione-8-1', data: '2026-12-20' },
   { id: '2026-12-20-versione-8-0', data: '2026-12-20' },

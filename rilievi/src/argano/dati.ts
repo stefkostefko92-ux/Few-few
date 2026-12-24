@@ -20,7 +20,8 @@ export type { ErroreCampo, ErroriArgano };
  * праща низове („6,5“ и „6.5“ — едно и също); пази се JSON-ът от `datiSchema`, чете се с недоверие.
  * Добавеното после (2 ноември 2026) е по избор и липсва, когато е празно — записаното преди него се
  * чете както е: „cordatura“, нишките, формацията и класът на въже на ръка, компенсация на ръка; данните
- * от листа „Dati per RT“ и котите на ъгъла на обхват (19 декември 2026, `dati-rt.ts`).
+ * от листа „Dati per RT“ и котите на ъгъла на обхват (19 декември 2026, `dati-rt.ts`); броят на
+ * кабелите и теглото на един от тях на метър (23 декември 2026).
  */
 
 export const SOSPENSIONI = ['1:1', '1:2', '1:4'] as const;
@@ -35,6 +36,9 @@ export const datiSchema = z
     portata: numero(1, 20_000),
     massaCabina: numero(1, 30_000),
     massaContrappeso: numero(1, 40_000),
+    /** Кабелите на кабината: колко са и kg/m на един — само за статичния товар; липсват — `caviDi`. */
+    numeroCavi: z.number().int().min(1).max(10).optional(),
+    massaCavo: numero(0.05, 20).optional(),
     velocita: numero(0.05, 10),
     corsa: numero(0, 500),
     sospensione: z.enum(SOSPENSIONI),
@@ -102,6 +106,8 @@ const LIMITI: Limiti = {
   portata: [1, 20_000],
   massaCabina: [1, 30_000],
   massaContrappeso: [1, 40_000],
+  numeroCavi: [1, 10, true],
+  massaCavo: [0.05, 20],
   velocita: [0.05, 10],
   corsa: [0, 500],
   giriMotore: [1, 10_000],
@@ -168,6 +174,8 @@ export function parseDatiArgano(body: Record<string, unknown>): {
     portata: num('portata', true),
     massaCabina: num('massaCabina', true),
     massaContrappeso: num('massaContrappeso', true),
+    ...se('numeroCavi', num('numeroCavi', false)),
+    ...se('massaCavo', num('massaCavo', false)),
     velocita: num('velocita', true),
     corsa: num('corsa', true),
     sospensione: opt('sospensione', SOSPENSIONI),

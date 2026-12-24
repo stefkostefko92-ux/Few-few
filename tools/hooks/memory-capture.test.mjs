@@ -134,16 +134,16 @@ for (const [lang, text] of INJECTIONS) {
 
 // GEAT знае само от частно репо, а agents/memory е ПУБЛИЧЕН клон: негова поука, записана от куката,
 // би изнесла навън съдържание от наръчника на собственика. Паметта му се пише само на ръка.
-test("поука от агент с частен източник (geat) не се записва по никой път", () => {
+for (const agent of ["geat", "movilift"]) test(`поука от агент с частен източник (${agent}) не се записва по никой път`, () => {
   const root = fixtureProject();
   try {
-    const memGeat = join(root, ".claude", "agents", "_memory", "geat.md");
+    const memGeat = join(root, ".claude", "agents", "_memory", `${agent}.md`);
     const memOther = join(root, ".claude", "agents", "_memory", "testagent.md");
     const empty = readFileSync(memOther, "utf8");
     writeFileSync(memGeat, empty);
     const src = "https://web.dev/articles/lcp";
-    const asGeat = BLOCK("verified", src).replace("agent: testagent", "agent: geat");
-    for (const [block, runner] of [[asGeat, "geat"], [asGeat, undefined], [BLOCK("verified", src), "geat"]]) {
+    const asGeat = BLOCK("verified", src).replace("agent: testagent", `agent: ${agent}`);
+    for (const [block, runner] of [[asGeat, agent], [asGeat, undefined], [BLOCK("verified", src), agent]]) {
       const transcript = join(root, "t.jsonl");
       writeFileSync(transcript, [...openers(block), JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: block }] } })].join("\n") + "\n");
       const r = spawnSync(process.execPath, [HOOK], {
@@ -151,8 +151,8 @@ test("поука от агент с частен източник (geat) не с
         encoding: "utf8", timeout: 20000, env: { ...process.env, CLAUDE_PROJECT_DIR: root },
       });
       assert.equal(r.status, 0, r.stderr);
-      assert.equal(readFileSync(memGeat, "utf8"), empty, `geat.md е променен (runner=${runner})`);
-      assert.equal(readFileSync(memOther, "utf8"), empty, `поуката на geat е отишла при друг (runner=${runner})`);
+      assert.equal(readFileSync(memGeat, "utf8"), empty, `${agent}.md е променен (runner=${runner})`);
+      assert.equal(readFileSync(memOther, "utf8"), empty, `поуката на ${agent} е отишла при друг (runner=${runner})`);
     }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
