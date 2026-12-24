@@ -58,6 +58,9 @@ const CLEARED = {
   "TicketMessage.authorTag": /tx\.ticketMessage\.updateMany\(\{ where: \{ authorId: uid \}, data: \{ authorTag: tag/,
   "AuditLog.actorTag": /tx\.auditLog\.updateMany\(\{ where: \{ actorId: uid, actorTag: \{ not: null \} \}, data: \{ actorTag: null/,
   "MemberRoleSnapshot.userId": /tx\.memberRoleSnapshot\.deleteMany\(\{ where: \{ userId/,
+  // v72 (3.20.0): временните роли — редът на човека се трие, а от чуждите излиза като „дал я“.
+  "TempRole.userId": /tx\.tempRole\.deleteMany\(\{ where: \{ userId/,
+  "TempRole.grantedById": /tx\.tempRole\.updateMany\(\{ where: \{ grantedById: uid \}, data: \{ grantedById: null/,
   "ServerMember.userId": /tx\.serverMember\.deleteMany\(\{ where: \{ userId/,
   "VerificationAttempt.userId": /tx\.verificationAttempt\.deleteMany\(\{ where: \{ userId/,
   "FormCooldown.userId": /tx\.formCooldown\.deleteMany\(\{ where: \{ userId/,

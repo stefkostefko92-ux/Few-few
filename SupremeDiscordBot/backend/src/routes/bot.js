@@ -253,9 +253,20 @@ router.post("/member-roles/:serverId/:userId", async (req, res, next) => {
 
     // Таван: Discord позволява до 250 роли на гилдия; ограничаваме и дължината
     // на всеки ID, за да не пишем произволен обем от чужд вход.
-    const clean = roleIds
+    let clean = roleIds
       .filter((r) => typeof r === "string" && /^\d{17,20}$/.test(r))
       .slice(0, 250);
+
+    // ВР4.3 (3.20.0): временната роля не влиза в снимката — иначе се връщаше завинаги, без срок.
+    const temporary = new Set((await prisma.tempRole.findMany({ where: { serverId, userId }, select: { roleId: true } })).map((r) => r.roleId));
+    if (temporary.size) {
+      // Купена завинаги роля е негова и без временния срок (ВР3.6) → влиза в снимката.
+      const bought = await prisma.shopPurchase.findMany({
+        where: { serverId, userId, itemType: "ROLE", roleId: { in: [...temporary] }, revokedAt: null, expiresAt: null }, select: { roleId: true },
+      });
+      for (const p of bought ?? []) temporary.delete(p.roleId);
+    }
+    clean = clean.filter((r) => !temporary.has(r));
 
     if (clean.length === 0) {
       // Член без роли: чистим стара снимка, вместо да пазим празна.

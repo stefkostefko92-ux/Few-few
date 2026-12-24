@@ -306,6 +306,7 @@ docker compose exec bot     npm test
 - 1 ticket panel, 2 forms with 5 questions each, 1 verification panel (numbers = `backend/src/lib/premium.js` BASE_LIMITS)
 - HTML transcripts (retention chosen by the server: 7, 14 or 30 days; default 30)
 - Core slash commands
+- Temporary roles: `/tr` gives a role for a number of hours, `/trleft` shows the time left, and the dashboard list sorts by role or time left (up to 2000 active per server)
 - **Server Season game (v50):** levels/XP from activity events (never message text), `/daily` sparks with streaks, server shop, 5 level roles, 5 shop items, common/uncommon companions (1 slot), 1 weekly server quest, counting channel (`/count` or mentioning the bot with the number — a plain number is not read), weekly trivia
 
 ### Premium (€4.99/server/month, sold through the Discord store — no trial)
@@ -328,7 +329,7 @@ The full, searchable reference is the [/commands](https://supremebot.carbonsteal
 | Panels and setup | `/panel spawn <name>`, `/setup wizard`, `/setup sync` |
 | Forms | `/apply <form>`, `/form spawn <name>`, `/form review <id> approve\|deny` |
 | Protection | `/bait setup\|disable\|status` |
-| Community | `/poll`, `/giveaway start\|end\|reroll`, `/admin sticky set\|remove`, `/admin schedule add\|list\|remove` |
+| Community | `/poll`, `/giveaway start\|end\|reroll`, `/admin sticky set\|remove`, `/admin schedule add\|list\|remove`, `/tr`, `/trleft` |
 | Server | `/premium status`, `/premium custombot`, `/premium export`, `/debug`, `/stats`, `/help` |
 | Server Season | `/daily`, `/profile`, `/leaderboard`, `/shop`, `/quest`, `/spawn`, `/trivia`, `/wyr`, `/tod`, `/companion list\|info\|feed\|activate\|trade\|release\|train\|attack\|pvp` |
 | Privacy | `/privacy info\|delete` |

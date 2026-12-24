@@ -47,6 +47,7 @@ beforeEach(() => {
   prismaMock.memberRoleSnapshot.upsert.mockResolvedValue({});
   prismaMock.memberRoleSnapshot.deleteMany.mockResolvedValue({ count: 0 });
   prismaMock.memberRoleSnapshot.findUnique.mockResolvedValue(null);
+  prismaMock.tempRole.findMany.mockResolvedValue([]); // v72: временните роли не влизат в снимката
 });
 
 describe("запис на снимката при напускане", () => {

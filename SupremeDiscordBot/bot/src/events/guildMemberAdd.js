@@ -14,6 +14,7 @@ import { BRAND } from "../utils/colors.js";
 import { isRoleSafeToSelfAssign } from "../utils/reactionRoles.js";
 import { welcomeRulesRow } from "../utils/welcomeRules.js";
 import { firstSeenBy } from "../utils/messageDedupe.js";
+import { restoreOnJoin } from "../utils/tempRoles.js";
 import { SUPPORTED_LANGUAGES } from "../i18n/index.js";
 
 // Правата, БЕЗ които приветствието в канал физически не може да излезе.
@@ -40,6 +41,9 @@ export default {
       targetTag: member.user?.tag || member.user?.username || null,
       actorId: member.id,
     });
+
+    // Временните роли с неизтекъл срок (3.20.0, ВР4.1). Преди настройките на сървъра: не зависят от тях.
+    const temporary = await restoreOnJoin(member);
 
     let server;
     try {
@@ -74,7 +78,7 @@ export default {
     //
     // Редът е нарочен (З3): запазените роли се връщат ПРЕДИ автоматичните, за да
     // се знае дали човекът вече е верифициран, преди да му се даде „Unverified“.
-    const held = new Set(member.roles?.cache?.keys?.() || []);
+    const held = new Set([...(member.roles?.cache?.keys?.() || []), ...temporary]);
     if (server.stickyRolesEnabled && !member.user.bot) {
       try {
         const { data } = await api.get(`/bot/member-roles/${member.guild.id}/${member.id}`);

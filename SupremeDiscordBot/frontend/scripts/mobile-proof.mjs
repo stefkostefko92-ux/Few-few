@@ -119,6 +119,13 @@ const FIX = {
   [`GET /api/servers/${SID}/stats`]: { ticketCount: 42, openTickets: 3, applications: 7, closedThisWeek: 5 },
   // v53 — имената на членовете (страницата „Игра“): дълги имена нарочно — проверка за прелив.
   [`GET /api/servers/${SID}/member-names`]: { members: { "333333333333333333": "Стефан „Бобовдолчанина“ Костадинов", "444444444444444444": "ivan_the_collector_2026" } },
+  // 3.20.0 — временни роли: дълго име, изтрита роля, просрочена с причина, непотвърдена.
+  [`GET /api/temp-roles/${SID}`]: { limit: 2000, maxHours: 8760, items: [
+    { id: "tr1", userId: "333333333333333333", roleId: roles[5].id, grantedById: "444444444444444444", expiresAt: new Date(Date.now() + 3_600_000 * 51).toISOString(), applied: true, lastError: null },
+    { id: "tr2", userId: "444444444444444444", roleId: roles[4].id, grantedById: "333333333333333333", expiresAt: new Date(Date.now() + 60_000 * 312).toISOString(), applied: true, lastError: null },
+    { id: "tr3", userId: "555555555555555555", roleId: "799999999999999999", grantedById: null, expiresAt: new Date(Date.now() + 3_600_000 * 700).toISOString(), applied: false, lastError: null },
+    { id: "tr4", userId: "444444444444444444", roleId: roles[5].id, grantedById: "333333333333333333", expiresAt: new Date(Date.now() - 60_000 * 9).toISOString(), applied: true, lastError: "ROLE_ABOVE_BOT" },
+  ] },
   [`GET /api/servers/${SID}/directory`]: {
     ok: true,
     categories: [
@@ -270,6 +277,8 @@ const PAGES = [
   { path: `/dashboard/${SID}/welcome?tab=autoroles`, name: "welcome-autoroles" },
   { path: `/dashboard/${SID}/welcome?tab=role-saver`, name: "welcome-role-saver" },
   { path: `/dashboard/${SID}/welcome?tab=reaction-roles`, name: "welcome-reaction-roles" },
+  { path: `/dashboard/${SID}/temp-roles`, name: "temp-roles" },
+  { path: `/dashboard/${SID}/temp-roles`, name: "temp-roles-give", click: `^${DICT["temp.give"]}$` },
   { path: `/dashboard/${SID}/bait`, name: "bait" },
   { path: `/dashboard/${SID}/activity-log`, name: "activity-log" },
   { path: `/dashboard/${SID}/backups`, name: "backups" },

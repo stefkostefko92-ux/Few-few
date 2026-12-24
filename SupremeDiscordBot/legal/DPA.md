@@ -4,6 +4,7 @@
 **Version:** 1.5 (2026-12-16 — version 3.17.0 of the service: the counting game no longer reads ordinary messages (members count with a command or by mentioning the bot); the Customer can set the ticket retention period and delete closed tickets (new Section 2.5); end users can also erase the text of their own ticket messages and application answers from Discord (Section 6.1). No new sub-processor and no new category of personal data.)  
 **Version:** 1.4 (2026-12-16 — sub-processor removed: the language-model provider (USA) used for automated first replies. That feature was withdrawn from the service in version 3.16.0 and its stored settings were deleted. No new sub-processor was added. This change only narrows processing and takes effect on publication (Section 12.3). Also corrected: Section 5.1 now describes the staff second factor and the fields encrypted at rest.)  
 **Version:** 1.3 (2026-11-25 — infrastructure hosting sub-processor: netcup GmbH replaces Hetzner Online GmbH.)  
+**Version:** 1.3 (2026-12-24 — data category: temporary roles. No new sub-processor was added.)  
 **Version:** 1.2 (2026-10-09 — game data categories: companion stats and battles between members. No new sub-processor was added.)  
 **Version:** 1.1 (2026-09-13 — sub-processor table: Discord Inc. also acts as seller of record for subscriptions purchased in its Premium Apps store; Stripe limited to legacy subscriptions. No new sub-processor was added.)  
 **Effective Date:** 2026-04-22  
@@ -31,6 +32,7 @@
 - IP addresses (for rate limiting and security)
 - Session identifiers (for authentication)
 - Payment metadata (transaction IDs, customer IDs — payment data itself is processed by Stripe)
+- Temporary roles that the Customer's staff give (member, role, end time and who gave it)
 - Game progress data, only where the Customer enables the Server Season game (per-member counters such as XP, level, sparks and streak; shop purchases; caught companions with their trained stats, trades and battles between members; quest contributions; trivia answers; the counting channel's current number and last counter). Message content is never stored or read for the game; members count with the `/count` command or by mentioning the bot with the number in the Customer-designated counting channel
 
 2.4 **Categories of data subjects:**

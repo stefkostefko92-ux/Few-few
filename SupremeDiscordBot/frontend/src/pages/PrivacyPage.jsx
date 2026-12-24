@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   const COUNTRY    = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="Privacy Policy" updated="22 December 2026">
+    <LegalPage title="Privacy Policy" updated="24 December 2026">
       <Seo
         title="Privacy Policy — Supreme Bot"
         description="Privacy Policy for Supreme Bot: what data we process, EU data residency, GDPR rights, subprocessors, and retention periods."
@@ -109,6 +109,13 @@ export default function PrivacyPage() {
                 <Td>Give the roles back when the member rejoins the server</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
                 <Td>180 days, or earlier when the roles are restored, the member is banned, the operator turns the feature off, or on an erasure request</Td>
+              </Tr>
+              <Tr>
+                <Td>Temporary roles (only when someone gives you one)</Td>
+                <Td>Discord user ID, server ID, role ID, when the role ends, the Discord ID of the person who gave it, whether Discord confirmed the role and, if it could not be removed, a short reason code</Td>
+                <Td>Remove the role when its time is up; show how much time is left, to any member of the server with <code>/trleft</code> and to the server's administrators in the dashboard</Td>
+                <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
+                <Td>Until the role is removed. If the bot cannot remove it, at most 30 days after it was due to end. Earlier if the member is kicked or banned, the role is deleted, or on an erasure request</Td>
               </Tr>
               <Tr>
                 <Td>Server structure backups (optional)</Td>
@@ -458,7 +465,7 @@ export default function PrivacyPage() {
           <code>/privacy info</code> to see what the bot stores about them and{" "}
           <code>/privacy delete</code> to erase it across every server that uses Supreme Bot. The
           first button removes your identity (profile, author signature on ticket messages,
-          sessions, role snapshots, verification attempts, memberships, game data, your ID in round-robin staff lists and, for servers you own, the custom bot token, name and avatar),
+          sessions, role snapshots, temporary roles (the bot also removes the role itself), verification attempts, memberships, game data, your ID in round-robin staff lists and, for servers you own, the custom bot token, name and avatar),
           revokes your API keys and rebuilds the transcripts without your name. The second button does the same and also replaces
           the text of your ticket messages and your application answers with “[erased]”. Your Discord ID remains in the records described above. Billing
           records required by law are kept. Server operators can also delete a closed ticket, with
@@ -488,6 +495,7 @@ export default function PrivacyPage() {
           <li><strong>Server structure backups</strong> — Until deleted by the server operator; 90 days after the bot is removed, then deleted;</li>
           <li><strong>Verification attempts</strong> — 90 days;</li>
           <li><strong>Sticky-role snapshots</strong> — 180 days, or earlier when restored, on a ban, when the feature is turned off, or on request;</li>
+          <li><strong>Temporary roles</strong> — Until the role is removed; if the bot cannot remove it, at most 30 days after it was due to end;</li>
           <li><strong>Application data</strong> — Until deleted by the server operator or purged with the server's data (see above); encrypted in the database;</li>
           <li><strong>Server Season game data</strong> — While the game is enabled in the server; purged 30 days after the bot leaves the server; deleted (or anonymised where a record is shared, e.g. a trivia win) on your <code>/privacy delete</code> request;</li>
           <li><strong>Billing records</strong> are not deleted automatically: we keep them for at least 7 years, as accounting law requires. For former Agency plans, the invoices are kept in our Stripe account, not in Supreme&apos;s database.</li>

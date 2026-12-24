@@ -252,6 +252,7 @@ model Server {
   kbArticles           KbArticle[]
   reactionRoleMessages ReactionRoleMessage[]
   memberRoleSnapshots  MemberRoleSnapshot[]
+  tempRoles            TempRole[] // v72
   // v50 — Server Season (играта)
   gameSettings         GameSettings?
   memberProgress       MemberProgress[]
@@ -293,6 +294,30 @@ model MemberRoleSnapshot {
   @@unique([serverId, userId])
   @@index([capturedAt]) // ретенцията чисти старите снимки по този индекс
   @@map("member_role_snapshots")
+}
+
+/// v72 (3.20.0) — временна роля: /tr или таблото. Само активните; щом ролята падне, редът се трие
+/// (историята е в одита). Без релация към User — виж бележката при MemberRoleSnapshot.
+model TempRole {
+  id          String    @id @default(cuid())
+  serverId    String
+  userId      String // Discord ID на получателя
+  roleId      String
+  grantedById String? // Discord ID на този, който я е дал; null след изтриване на данните му
+  expiresAt   DateTime
+  appliedAt   DateTime? // кога Discord потвърди ролята; null = записана, но още непотвърдена
+  attempts    Int       @default(0) // провалени опити за махане
+  nextTryAt   DateTime?
+  lastError   String? // код (lib/tempRoles.js), никога текст
+  createdAt   DateTime  @default(now())
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, userId, roleId])
+  @@index([expiresAt])
+  @@index([userId])
+  @@index([grantedById])
+  @@map("temp_roles")
 }
 
 model ServerMember {

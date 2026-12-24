@@ -5,7 +5,7 @@
 //   Преглед
 //   Поддръжка          — тикети, панели, формуляри, кандидатури, готови отговори, база знания
 //   Защита             — верификация, канал-стръв, дневник, резервни копия
-//   Общност            — посрещане и роли, анкети и раздавания, съобщения, игра
+//   Общност            — посрещане и роли, временни роли, анкети и раздавания, съобщения, игра
 //   Данни и интеграции — анализи, webhooks, API ключове
 //   Сървър             — настройки, Premium, команди, помощ
 //
@@ -19,7 +19,7 @@
 import {
   LayoutDashboard, Ticket, FileText, Layout as LayoutIcon, Users, ShieldCheck, Gamepad2,
   MessageSquareText, Webhook, Lightbulb, LineChart, BookOpen, Settings, Key, Star, LifeBuoy,
-  Fish, ScrollText, UserPlus, BarChart3, Megaphone,
+  Fish, ScrollText, UserPlus, BarChart3, Megaphone, Clock,
 } from "./icons";
 
 import { SUPPORT_URL } from "../lib/support";
@@ -69,6 +69,7 @@ export function buildServerNav(serverId, t) {
             { to: `${base}/welcome?tab=reaction-roles`, label: t("auto.tab.reactionRoles") },
           ],
         },
+        { to: `${base}/temp-roles`, icon: Clock, label: t("nav.tempRoles") },
         {
           to: `${base}/polls`, icon: BarChart3, label: t("nav.pollsGiveaways"),
           search: [{ to: `${base}/polls?tab=giveaways`, label: t("auto.tab.giveaways") }],

@@ -186,7 +186,8 @@ hold — are AES-256-GCM encrypted on every write since 3.4.0
 (`lib/transcriptAtRest.js`); reads pass legacy plaintext rows through and they
 are re-encrypted on the next write, so no migration and no downtime. Bot
 tokens, OAuth tokens, webhook secrets and TOTP secrets were already encrypted.
-Verification attempts are deleted after 90 days; role snapshots after 180.
+Verification attempts are deleted after 90 days; role snapshots after 180;
+temporary roles when the role is removed, or 30 days after its end if it cannot be.
 
 ## Discord platform obligations
 

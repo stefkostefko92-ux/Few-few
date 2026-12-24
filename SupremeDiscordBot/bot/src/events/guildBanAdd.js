@@ -6,6 +6,7 @@
 
 import { logServerEvent, fetchAuditActor, isEventCategoryEnabled, AuditLogEvent } from "../utils/serverEventLog.js";
 import api from "../utils/api.js";
+import { forgetMember } from "../utils/tempRoles.js";
 
 function tagOf(user) {
   if (!user) return null;
@@ -33,6 +34,7 @@ export default {
       if (ban.user?.id) {
         api.delete(`/bot/member-roles/${guild.id}/${ban.user.id}`)
           .catch((err) => console.warn(`[sticky-roles] снимката на ${ban.user.id} не беше изтрита: ${err?.message}`));
+        await forgetMember(guild.id, ban.user.id); // и временните роли (3.20.0): същата причина
       }
 
       // Гейт ПРЕДИ audit-log fetch (rate limit) — виж messageDelete.
