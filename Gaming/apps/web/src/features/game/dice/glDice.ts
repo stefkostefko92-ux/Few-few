@@ -7,7 +7,22 @@
  * recessed pip, a soft shadow) and reused, so a tray of dice is a handful of
  * tinted sprites.
  */
-import { Application, Container, Sprite, Texture } from "pixi.js";
+import { Application, Assets, Container, Sprite, Texture } from "pixi.js";
+
+/** Фотореалистичните лица, изпечени офлайн (scripts/bake/sprites/dice.mjs): смола със
+ *  заоблени ръбове и вдлъбнати боядисани точки. Липсват ли (без мрежа, jsdom) — canvas. */
+const BAKED_FACE_URLS = [1, 2, 3, 4, 5, 6].map((v) => new URL(`./img/die-${v}.webp`, import.meta.url).href);
+let bakedFaces: Texture[] | null = null;
+async function loadBakedFaces(): Promise<Texture[] | null> {
+  if (bakedFaces) return bakedFaces;
+  try {
+    const loaded = (await Assets.load(BAKED_FACE_URLS)) as Record<string, Texture>;
+    bakedFaces = BAKED_FACE_URLS.map((u) => loaded[u]!);
+    return bakedFaces.every(Boolean) ? bakedFaces : (bakedFaces = null);
+  } catch {
+    return null;
+  }
+}
 
 const PIP_ON: Record<number, number[]> = {
   1: [4],
@@ -127,6 +142,8 @@ export class GLDice {
   private gap = 0;
   private dice: DieNode[] = [];
   private running = false;
+  /** Изпечените лица (1..6) или null → canvas тяло + отделни точки. */
+  private faces: Texture[] | null = null;
 
   private constructor(app: Application) {
     this.app = app;
@@ -146,6 +163,7 @@ export class GLDice {
       autoStart: false,
     });
     const d = new GLDice(app);
+    d.faces = await loadBakedFaces();
     d.size = size;
     d.gap = size * 0.22;
     for (let i = 0; i < count; i++) d.dice.push(d.build(i));
@@ -205,7 +223,7 @@ export class GLDice {
     const lift = new Container();
     root.addChild(lift);
 
-    const body = new Sprite(bodyTexture());
+    const body = new Sprite(this.faces?.[0] ?? bodyTexture());
     body.anchor.set(0.5);
     body.width = body.height = D;
     lift.addChild(body);
@@ -228,6 +246,14 @@ export class GLDice {
   }
 
   private setFace(d: DieNode, value: number): void {
+    const face = this.faces?.[value - 1];
+    if (this.faces) {
+      // Изпечено лице: точките са в текстурата. Стойност 0 (зарът още не е хвърлен)
+      // показва гладкото тяло от canvas.
+      d.body.texture = face ?? bodyTexture();
+      d.pips.forEach((p) => (p.visible = false));
+      return;
+    }
     const on = new Set(PIP_ON[value] ?? []);
     d.pips.forEach((p, idx) => (p.visible = on.has(idx)));
   }

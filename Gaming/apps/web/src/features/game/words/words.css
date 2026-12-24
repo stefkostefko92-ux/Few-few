@@ -48,10 +48,21 @@
   font-family: var(--font-display, serif);
   font-weight: 700;
   letter-spacing: 0.04em;
-  background: linear-gradient(180deg, #2a2018, #14100b);
-  color: var(--ink-100);
-  border: 1px solid rgba(217, 178, 95, 0.2);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  /* Кленова плочка с гравирана дума: изпеченият клен под лампата, заоблен ръб (светъл
+     отгоре, сянка отдолу), буквите са врязани — тъмни с осветен долен ръб. */
+  background:
+    linear-gradient(180deg, rgba(255, 245, 225, 0.28), transparent 45%, rgba(60, 35, 10, 0.18)),
+    url("../gl/tex/maple_albedo.webp") 0 0 / 160px 160px,
+    #c9a072;
+  color: #3a2410;
+  text-shadow: 0 1px 0 rgba(255, 236, 205, 0.55);
+  border: 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 225, 0.6),
+    inset 0 -1px 2px rgba(70, 40, 12, 0.45),
+    0 2px 0 #7a5530,
+    0 3px 4px rgba(0, 0, 0, 0.5),
+    2px 8px 14px -6px rgba(0, 0, 0, 0.55);
   animation: words-tile-in 200ms var(--ease-snap, cubic-bezier(0.2, 0.9, 0.25, 1.15)) backwards;
   transition:
     background var(--dur-fast, 140ms) ease,
@@ -64,8 +75,18 @@
   }
 }
 .words-tile--last {
-  background: linear-gradient(180deg, var(--brass-300), var(--brass-400));
-  color: var(--charcoal-900);
+  /* Последната дума: полирана месингова табелка с гравиран надпис. */
+  background:
+    linear-gradient(180deg, rgba(255, 250, 225, 0.55), transparent 40%),
+    linear-gradient(100deg, #f4dc9a 0%, #d6a84c 35%, #9c6f26 60%, #e9c877 85%, #b88b3a 100%);
+  color: #3b2606;
+  text-shadow: 0 1px 0 rgba(255, 244, 200, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 225, 0.8),
+    inset 0 -1px 2px rgba(80, 50, 10, 0.5),
+    0 2px 0 #6e4b16,
+    0 3px 4px rgba(0, 0, 0, 0.5),
+    2px 8px 14px -6px rgba(0, 0, 0, 0.55);
 }
 .words-prompt {
   color: var(--ink-300);
