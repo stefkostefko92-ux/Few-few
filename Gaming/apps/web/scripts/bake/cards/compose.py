@@ -65,7 +65,7 @@ def court(name):
     m = premul_resize(clean(Image.open(f'{SRC}/gems/medal-{s}.png')), (46, 46))
     full.paste(m, (W // 2 - 23, H - 23), m)
     fn = f'{OUT}/court-{r}-{s}.webp' if r != 'X' else f'{OUT}/joker.webp'
-    full.save(fn, quality=86, method=6)
+    full.save(fn, quality=92, method=6)
     return fn
 
 

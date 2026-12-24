@@ -26,6 +26,7 @@ ap.add_argument('--q', type=float, default=1.0)  # гъстота на косм�
 ap.add_argument('--w', type=int, default=720)
 ap.add_argument('--spp', type=int, default=192)
 ap.add_argument('--threads', type=int, default=0)
+ap.add_argument('--border', help='x0,x1,y0,y1 (0..1, от долния ляв ъгъл): само тази част, останалото прозрачно')
 A = ap.parse_args()
 RANK, SUIT = A.card[0], A.card[1]
 P, L = CAST[A.card], SUIT_LOOK[SUIT]
@@ -601,10 +602,13 @@ if RANK == 'Q':
         for k in range(N):
             ball(pts[int(np.searchsorted(s_, s_[-1] * k / N)) % len(pts)], r_, pl, seg=20)
     i = int(np.argmin(pts[:, 1]))
-    c = pts[i] + np.array([0, 0, -0.021])
-    o = shape_object('pend', outline(SUIT), 0.034, 0.005, 0.0016, au)
-    place(o, c + nr_[i] * 0.003, nr_[i])
-    cut_gem(c + nr_[i] * 0.0075, 0.014, 0.016, 0.007, stone, nr_[i])
+    # медальонът ляга върху гърдите: повърхността там е по-напред от огърлицата
+    hit, hn, _, _ = torso_bv.find_nearest(Vector(pts[i] + np.array([0, -0.01, -0.020])))
+    pn_ = np.array(hn) * (1 if hn.y < 0 else -1)
+    c = np.array(hit) + pn_ * 0.006
+    o = shape_object('pend', outline(SUIT), 0.032, 0.005, 0.0016, au)
+    place(o, c, pn_)
+    cut_gem(c + pn_ * 0.0045, 0.013, 0.015, 0.007, stone, pn_)
 
 if P.get('ruff'):
     white, n_, l_, b_ = nodes('linen')
@@ -668,6 +672,10 @@ cam.dof.focus_distance = dist - 0.03
 cam.dof.aperture_fstop = 5.6
 sc.camera = co
 sc.view_settings.exposure = P.get('exp', 0.15)
+if A.border:
+    b = [float(x) for x in A.border.split(',')]
+    sc.render.use_border = True
+    sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = b
 sc.render.filepath = os.path.abspath(A.out)
 T1 = time.time()
 bpy.ops.render.render(write_still=True)
