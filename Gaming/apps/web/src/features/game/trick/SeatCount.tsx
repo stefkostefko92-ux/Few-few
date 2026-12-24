@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { MiniBack } from "../cards/MiniBack";
 import "./compact-table.css";
 
 /** Card-count chip that stands in for a side seat's fan on phones (see
@@ -11,7 +12,7 @@ export function SeatCount({ count }: { count: number }) {
       aria-label={`${count} × ${t("a11y.card")}`}
       data-count={count}
     >
-      <span aria-hidden className="aso-mini-back" />
+      <MiniBack />
       {count}
     </span>
   );

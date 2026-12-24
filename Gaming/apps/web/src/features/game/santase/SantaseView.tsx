@@ -158,7 +158,7 @@ export function SantaseView({ title }: { title: string }) {
   // Прозорецът с обявите е горе; превъртяната страница вдига ръката под него —
   // тогава я сваляме точно под прозореца (решението е за картите в нея).
   useClearOfDecision(
-    () => document.querySelector<HTMLElement>('[data-zone="hand"]'),
+    () => ["hand", "talon"].map((z) => document.querySelector<HTMLElement>(`[data-zone="${z}"]`)),
     callsInPrompt,
     leadKey,
     "below",

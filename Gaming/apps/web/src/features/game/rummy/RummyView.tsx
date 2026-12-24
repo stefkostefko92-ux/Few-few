@@ -21,6 +21,7 @@ import { useAuthStore } from "../../../lib/store";
 import { Button } from "../../../ui";
 import { playCue } from "../../../lib/sound";
 import jokerArt from "../cards/img/joker.webp";
+import { MiniBack } from "../cards/MiniBack";
 import { CourtArt, PlayingCard } from "../cards/PlayingCard";
 import { sortRummy } from "../cards/sortHand";
 import { FeltTable, Seat, TableCenter, type SeatPos } from "../table/FeltTable";
@@ -347,7 +348,7 @@ export function RummyView({ title }: { title: string }) {
                   active={state.turn === s}
                   badge={
                     <span className="tnum text-xs">
-                      <span aria-hidden className="aso-mini-back" /> {state.hands[s]?.length ?? 0} · {state.scores[s] ?? 0}
+                      <MiniBack /> {state.hands[s]?.length ?? 0} · {state.scores[s] ?? 0}
                       {state.opened[s] ? " ✓" : ""}
                     </span>
                   }
