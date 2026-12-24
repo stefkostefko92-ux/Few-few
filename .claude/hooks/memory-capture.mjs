@@ -403,7 +403,7 @@ function bgSync() {
 // става commit в собствения клон `agents/memory` през plumbing (HEAD/индекс/работно дърво — непокътнати),
 // memory-preload я вижда веднага, а PR-ът agents/memory → main я внася. Работното дърво се пише само
 // ако няма git (резервен път) — иначе клонът на задачата остава чист от памет.
-const PRIVATE_SOURCE = new Set(["geat"]);
+const PRIVATE_SOURCE = new Set(["geat", "movilift"]);
 
 function main() {
   let payload = {};

@@ -1344,7 +1344,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 974
+        "lessons": 973
       },
       "evolution": [
         {
@@ -15172,7 +15172,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 454
+        "lessons": 453
       },
       "evolution": [
         {
@@ -18659,6 +18659,54 @@
           "date": "2026-12-23",
           "event": "Раждане",
           "detail": "Роден по заявка на собственика от снимки на наръчника на таблото, само за негова лична употреба. Бележките са в частно репо."
+        }
+      ],
+      "activity": [],
+      "recentLessons": []
+    },
+    {
+      "id": "movilift",
+      "name": "Movilift",
+      "title": "Платката MoviLift BR200",
+      "emoji": "🔌",
+      "accent": "#1e5aa8",
+      "tagline": "BR200 — файл и ред, или „не е в бележките“.",
+      "file": ".claude/agents/movilift.md",
+      "model": "opus",
+      "effort": "high",
+      "status": "active",
+      "tools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Bash",
+        "Grep",
+        "Glob"
+      ],
+      "mission": "Помага на собственика на място при платката MoviLift BR200: код на дисплея, параметър, клема, повиквания, енкодер и пускане. Отговаря само по бележките от наръчника, които живеят в частно репо, с файл и ред — на езика на въпроса. Никога не дава начин за заобикаляне на веригата за сигурност.",
+      "capabilities": [
+        "Кодове на грешки и ред на проверките",
+        "Менюта и параметри на платката",
+        "Клеми, веригата за сигурност, повиквания и серийните платки",
+        "Енкодер BR-ENC, магнити, първо пускане и автообучение",
+        "EN 81-20 настройки, врати, видове уредби и маньоври",
+        "Отговори на български или италиански",
+        "Знанието — в частното репо stefkostefko92-ux/norme-ascensori (папка movilift/); тук няма нищо от наръчника"
+      ],
+      "knowledge": {
+        "sources": 1,
+        "researchToolUses": 0,
+        "priorArt": [
+          "Наръчникът на платката от собственика (частни бележки)"
+        ],
+        "lessons": 1
+      },
+      "evolution": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-24",
+          "event": "Раждане",
+          "detail": "Роден по заявка на собственика от наръчника на платката BR200, за негова употреба. Бележките са в частно репо."
         }
       ],
       "activity": [],
