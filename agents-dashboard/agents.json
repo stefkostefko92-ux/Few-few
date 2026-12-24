@@ -12776,6 +12776,11 @@
       "activity": [
         {
           "date": "2026-12-24",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Споделеният scratchpad се презаписва от паралелни агенти (zoom.mjs и dz-zoom.mjs бяха з…\""
+        },
+        {
+          "date": "2026-12-24",
           "type": "learning",
           "summary": "Научи: „В three r184 PCFSoftShadowMap е заменен с PCFShadowMap, който сам ползва light.shadow.r…\""
         },
