@@ -1,46 +1,64 @@
 /**
- * 3D cue-table renderer (three.js, on the shared RenderCore). Replaces the old
- * top-down PixiJS renderer with a real 3D scene — a slightly-tilted near-overhead
- * perspective camera, PBR cloth + wood, real phenolic spheres (per-ball equirect
- * textures with numbers/stripes), dropped-in pockets and soft shadows. IBL +
- * ACES tone mapping come from RenderCore.
+ * 3D cue-table renderer (three.js, on the shared RenderCore). Билярдна зала:
+ * три лампи над масата (прожектори с меки сенки), турнирно камгарно сукно
+ * (`worsted`), лакирана рамка с фаска и седефени ромбове, бордове с нос,
+ * кожени джобове с месингови/хромирани плочки и топки от фенолна смола с
+ * отражение на лампите. IBL (отраженията) е процедурната зала от `tableEnv`,
+ * ACES и пост-стекът идват от RenderCore.
  *
- * The public API is unchanged so the React layer (CueTableGL), the gameplay
- * logic (CueView) and the dev harness (glDemo) keep working as-is:
+ * Публичното API е непроменено, за да работят React слоят (CueTableGL), играта
+ * (CueView) и демото (glDemo):
  *   create() · canvasHeight · resize() · toWorld() · render() · addSink() ·
  *   poseDrop() · destroy()
- * All coordinates the caller passes/receives are felt-space world units
- * (x ∈ [0, TABLE.w], y ∈ [0, TABLE.h]); internally these map to the XZ plane.
+ * Всички координати, които вика/получава извикващият, са в единици на сукното
+ * (x ∈ [0, TABLE.w], y ∈ [0, TABLE.h]); вътре те се нанасят върху равнината XZ.
+ *
+ * Цената по класове (core.params.tier): low — една лампа със сянка, без контактни
+ * сенки и с по-малко сегменти на сферите (както преди); mid — три лампи, една
+ * хвърля сянка; high — три сенки, по-детайлни топки и седеф с преливане.
  */
 import {
   AmbientLight,
   BoxGeometry,
   CanvasTexture,
+  CircleGeometry,
   Color,
   CylinderGeometry,
-  DirectionalLight,
+  DataTexture,
+  DoubleSide,
+  ExtrudeGeometry,
   Group,
-  HemisphereLight,
+  InstancedMesh,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
-  MeshStandardMaterial,
+  Object3D,
   type PerspectiveCamera,
   Plane,
+  PlaneGeometry,
+  Quaternion,
   Raycaster,
   RingGeometry,
   Scene,
+  Shape,
   SphereGeometry,
+  SpotLight,
   SRGBColorSpace,
-  TorusGeometry,
   Vector2,
   Vector3,
 } from "three";
 import { TABLE, type CueVariant } from "@aso/shared";
 import { upgradeMaterial } from "../gl/baked.js";
+import type { QualityTier } from "../gl/gfxRegistry.js";
 import { clothNormal, disposeObject, woodNormal, woodTexture } from "../gl/helpers.js";
 import { RenderCore } from "../gl/render.js";
+import { ballTexture } from "./ballArt.js";
+import { ballColor, isStripe } from "./cueColors.js";
+import { clothColor, markingsTexture } from "./clothArt.js";
 import { makeCueCamera, RAIL, SCENE_RATIO } from "./cueCamera.js";
+import { addLampReflection } from "./lampSpec.js";
+import { LAMP_H, LAMP_X, lampEnvironment } from "./tableEnv.js";
+import { CAP_M, CAP_TOP, cushionGeometry, frameGeometry, pocketSpecs } from "./tableGeo.js";
 
 export interface SceneBall {
   id: number;
@@ -60,112 +78,55 @@ export interface CueScene {
 }
 
 const R = TABLE.ballR;
-const POCKETS: [number, number][] = [
-  [0, 0],
-  [TABLE.w / 2, 0],
-  [TABLE.w, 0],
-  [0, TABLE.h],
-  [TABLE.w / 2, TABLE.h],
-  [TABLE.w, TABLE.h],
-];
 
-const POOL_HUES = ["#e8b923", "#1f4fb0", "#c0241f", "#5a2a7a", "#e07a1f", "#1f8a3a", "#7a1f2a"];
-const SNOOKER_HUES: Record<number, string> = {
-  2: "#e8c531",
-  3: "#1f8a3a",
-  4: "#7a4a25",
-  5: "#1f5fb0",
-  6: "#e87fa0",
-  7: "#15171a",
+/** Дървото на рамката по вид игра: орех, абанос (девятка), махагонов орех (снукър). */
+const FRAME: Record<CueVariant, { set: "walnut" | "ebony"; tint: string }> = {
+  EIGHTBALL: { set: "walnut", tint: "#f2d2b4" },
+  NINEBALL: { set: "ebony", tint: "#ffffff" },
+  SNOOKER: { set: "walnut", tint: "#e59a7c" },
 };
-
-function ballColor(id: number, variant: CueVariant): string {
-  if (id === 0) return "#f7f4ea";
-  if (variant === "SNOOKER") {
-    if (id >= 11 && id <= 25) return "#c0241f";
-    return SNOOKER_HUES[id] ?? "#cccccc";
-  }
-  if (id === 8) return "#15171a";
-  const hue = id <= 7 ? id : id - 8;
-  return POOL_HUES[hue - 1] ?? "#cccccc";
-}
-const isStripe = (id: number, v: CueVariant): boolean => v !== "SNOOKER" && id >= 9 && id <= 15;
 
 /* world (felt) coords → scene XZ (felt centred on the origin, +Y up) */
 const wx = (x: number): number => x - TABLE.w / 2;
 const wz = (y: number): number => y - TABLE.h / 2;
 
-/** Equirectangular ball texture: base colour, optional stripe band, two number
- *  discs near the equator (front + back) so a number is always roughly visible. */
-function ballTexture(id: number, variant: CueVariant): CanvasTexture {
-  const W = 512;
-  const H = 256;
+/** Устойчив „случаен“ ъгъл по номера на топката (без Math.random — кадърът е повторяем). */
+const spinOf = (id: number): number => (((Math.sin(id * 12.9898) * 43758.5453) % 1) + 1) % 1;
+
+/** Меко затъмнение върху сукното под топката (контактна сянка). */
+function contactTexture(): CanvasTexture {
   const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
+  c.width = c.height = 64;
   const ctx = c.getContext("2d")!;
-  const stripe = isStripe(id, variant);
-  const col = ballColor(id, variant);
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 31);
+  g.addColorStop(0, "rgba(0,0,0,0.85)");
+  g.addColorStop(0.45, "rgba(0,0,0,0.38)");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  return new CanvasTexture(c);
+}
 
-  // base: stripe balls are white with a coloured equatorial band; others solid.
-  ctx.fillStyle = stripe ? "#f4f1e8" : col;
-  ctx.fillRect(0, 0, W, H);
-  if (stripe) {
-    ctx.fillStyle = col;
-    ctx.fillRect(0, H * 0.3, W, H * 0.4); // band around the equator
-  }
-  // soft top sheen so the texture itself reads a touch dimensional under IBL
-  const sheen = ctx.createLinearGradient(0, 0, 0, H);
-  sheen.addColorStop(0, "rgba(255,255,255,0.18)");
-  sheen.addColorStop(0.4, "rgba(255,255,255,0)");
-  sheen.addColorStop(1, "rgba(0,0,0,0.12)");
-  ctx.fillStyle = sheen;
-  ctx.fillRect(0, 0, W, H);
-
-  // number discs (pool only) at U≈0.25 and U≈0.75, on the equator
-  if (variant !== "SNOOKER" && id !== 0) {
-    for (const u of [0.25, 0.75]) {
-      const cxp = u * W;
-      const cyp = H * 0.5;
-      ctx.beginPath();
-      ctx.arc(cxp, cyp, H * 0.2, 0, Math.PI * 2);
-      ctx.fillStyle = "#fffdf6";
-      ctx.fill();
-      ctx.fillStyle = "#15171a";
-      ctx.font = `700 ${H * 0.22}px Manrope, sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(String(id), cxp, cyp + H * 0.01);
-    }
-  }
+/** Тъмната „уста“ на джоба: почти черна в средата, с кожен нюанс към ръба. */
+function mouthTexture(): CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, "#020202");
+  g.addColorStop(0.7, "#060403");
+  g.addColorStop(1, "#1d120c");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
-  tex.anisotropy = 8;
   return tex;
 }
 
-/** Cloth colour texture: radial gradient (cloth.a → cloth.b) + faint grain. */
-function feltTexture(a: string, b: string): CanvasTexture {
-  const W = 1024;
-  const H = 512;
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext("2d")!;
-  const g = ctx.createRadialGradient(W * 0.42, H * 0.36, H * 0.1, W * 0.5, H * 0.5, W * 0.62);
-  g.addColorStop(0, a);
-  g.addColorStop(1, b);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-  ctx.globalAlpha = 0.05;
-  for (let i = 0; i < 1600; i++) {
-    ctx.fillStyle = i % 2 ? "#ffffff" : "#000000";
-    ctx.fillRect(Math.random() * W, Math.random() * H, 1.4, 1.4);
-  }
-  ctx.globalAlpha = 1;
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  return tex;
+interface BallNode {
+  mesh: Mesh;
+  kind: string;
+  shadow: Mesh | null;
 }
 
 export class GLTable {
@@ -179,51 +140,22 @@ export class GLTable {
   private ballLayer = new Group();
   private fxLayer = new Group();
   private aimGroup = new Group();
-  private ghostMesh: Mesh;
-  private calledMesh: Mesh;
-  private ballGeo = new SphereGeometry(R, 48, 32);
-  private nodes = new Map<number, { mesh: Mesh; kind: string }>();
+  private ghostMesh!: Mesh;
+  private calledMesh!: Mesh;
+  private ballGeo!: SphereGeometry;
+  private contactGeo = new PlaneGeometry(R * 3.4, R * 3.4);
+  private contactMat!: MeshBasicMaterial;
+  private envTex: DataTexture | null = null;
+  private tier: QualityTier = "high";
+  private nodes = new Map<number, BallNode>();
   private sinks: { mesh: Mesh; born: number; dur: number; from: Vector3 }[] = [];
   private clothKey = "";
   private fh: number;
 
   private constructor(cssWidth: number) {
     this.fh = cssWidth / (TABLE.w + 2 * RAIL);
-    this.scene.background = new Color("#0a0d1f");
-
     this.camera = makeCueCamera();
-
-    // lighting: soft fill + an overhead "billiard lamp" key for crisp shadows
-    this.scene.add(new AmbientLight(0xffffff, 0.32));
-    this.scene.add(new HemisphereLight(0xeaf2ff, 0x10231a, 0.5));
-    const key = new DirectionalLight(0xfff4e2, 2.1);
-    key.position.set(0.4, 3.0, 0.2);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    key.shadow.bias = -0.0005;
-    key.shadow.radius = 3; // soft PCF penumbra under the phenolic spheres
-    const sc = key.shadow.camera;
-    sc.left = -1.4; sc.right = 1.4; sc.top = 1.0; sc.bottom = -1.0; sc.near = 0.5; sc.far = 8;
-    this.scene.add(key);
-    const rim = new DirectionalLight(0xbfe0ff, 0.5);
-    rim.position.set(-1.2, 1.6, -1.4);
-    this.scene.add(rim);
-
-    this.ghostMesh = new Mesh(
-      this.ballGeo,
-      new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 }),
-    );
-    this.ghostMesh.visible = false;
-
-    this.calledMesh = new Mesh(
-      new RingGeometry(TABLE.pocketR * 1.3, TABLE.pocketR * 1.6, 32),
-      new MeshBasicMaterial({ color: 0xf2cf7a, transparent: true, opacity: 0.85 }),
-    );
-    this.calledMesh.rotation.x = -Math.PI / 2;
-    this.calledMesh.position.y = 0.004;
-    this.calledMesh.visible = false;
-
-    this.scene.add(this.staticLayer, this.ballLayer, this.fxLayer, this.aimGroup, this.ghostMesh, this.calledMesh);
+    this.scene.add(this.staticLayer, this.ballLayer, this.fxLayer, this.aimGroup);
   }
 
   static async create(canvas: HTMLCanvasElement, cssWidth: number): Promise<GLTable> {
@@ -238,7 +170,64 @@ export class GLTable {
       onFrame: (now) => t.frame(now),
     });
     await t.core.ready;
+    t.setup();
     return t;
+  }
+
+  /** Всичко, което зависи от класа на устройството (core.params.tier) — след `core.ready`. */
+  private setup(): void {
+    const params = this.core.params;
+    this.tier = params.tier;
+    const low = this.tier === "low";
+    const high = this.tier === "high";
+
+    // Осветление: почти без ambient; светлината идва от лампите над масата.
+    this.scene.add(new AmbientLight(0xfff1de, 0.07));
+    const lamps = low ? [0] : [...LAMP_X];
+    lamps.forEach((lx, i) => {
+      const lamp = new SpotLight(0xffe8c6, low ? 11 : 5.6, 0, low ? 0.86 : 0.6, 1, 2);
+      lamp.position.set(lx, LAMP_H, -0.02);
+      lamp.target.position.set(lx, 0, 0);
+      // low: единствената лампа хвърля сянка (както преди); mid: само средната; high: и трите
+      lamp.castShadow = high || i === (low ? 0 : 1);
+      if (lamp.castShadow) {
+        lamp.shadow.mapSize.set(params.shadowSize, params.shadowSize);
+        lamp.shadow.bias = -0.0003;
+        lamp.shadow.normalBias = 0.012;
+        lamp.shadow.camera.near = 0.5;
+        lamp.shadow.camera.far = 2.4;
+      }
+      this.scene.add(lamp, lamp.target);
+    });
+
+    // Отражения: залата с три абажура вместо замъка на RenderCore.
+    this.envTex = lampEnvironment(low ? 256 : 512, low ? 12 : 4);
+    this.scene.environment = this.envTex;
+    this.scene.environmentIntensity = (low ? 0.3 : 0.6) * params.environment;
+
+    const seg: [number, number] = high ? [96, 64] : low ? [48, 32] : [64, 40];
+    this.ballGeo = new SphereGeometry(R, seg[0], seg[1]);
+    this.contactMat = new MeshBasicMaterial({
+      map: contactTexture(),
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+    });
+    this.contactGeo.rotateX(-Math.PI / 2);
+
+    this.ghostMesh = new Mesh(
+      this.ballGeo,
+      new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 }),
+    );
+    this.ghostMesh.visible = false;
+    this.calledMesh = new Mesh(
+      new RingGeometry(TABLE.pocketR * 1.3, TABLE.pocketR * 1.6, 32),
+      new MeshBasicMaterial({ color: 0xf2cf7a, transparent: true, opacity: 0.85 }),
+    );
+    this.calledMesh.rotation.x = -Math.PI / 2;
+    this.calledMesh.position.y = 0.004;
+    this.calledMesh.visible = false;
+    this.scene.add(this.ghostMesh, this.calledMesh);
   }
 
   get canvasHeight(): number {
@@ -265,7 +254,10 @@ export class GLTable {
   /** Inverse of `toWorld`: a felt point on the ball plane → canvas client px. */
   toClient(x: number, y: number, rect: DOMRect): { x: number; y: number } {
     const v = new Vector3(wx(x), R, wz(y)).project(this.camera);
-    return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
+    return {
+      x: rect.left + ((v.x + 1) / 2) * rect.width,
+      y: rect.top + ((1 - v.y) / 2) * rect.height,
+    };
   }
 
   /* ── static table geometry (rebuilt only when cloth/variant changes) ──────── */
@@ -278,179 +270,242 @@ export class GLTable {
 
     const W = TABLE.w;
     const H = TABLE.h;
+    const inval = () => this.core.invalidate();
+    const add = (m: Object3D) => this.staticLayer.add(m);
+    const shadowed = <T extends Mesh>(m: T, cast = true): T => {
+      m.castShadow = cast;
+      m.receiveShadow = true;
+      return m;
+    };
+    const snooker = scene.variant === "SNOOKER";
 
-    // felt slab (top surface at y = 0)
-    const feltTex = feltTexture(scene.cloth.a, scene.cloth.b);
-    const clothN = clothNormal();
-    // fine weave: 8×4 of the 128px sine reads as Lego studs at table scale
-    clothN.repeat.set(20, 10);
-    const felt = new Mesh(
-      new BoxGeometry(W, 0.04, H),
+    // ── сукно: камгарно турнирно (worsted), цветът идва от материала ──────────
+    const base = clothColor(scene.variant, scene.cloth);
+    const clothProps = () =>
       new MeshPhysicalMaterial({
-        map: feltTex,
-        normalMap: clothN,
-        normalScale: new Vector2(0.25, 0.25),
-        roughness: 0.95,
-        sheen: 1,
-        sheenColor: new Color(scene.cloth.a),
-        sheenRoughness: 0.8,
-      }),
-    );
-    // Цветът на сукното идва от feltTexture (кожата на масата); изпеченото дава тъкан и грапавост.
-    upgradeMaterial(felt.material as MeshPhysicalMaterial, "felt", { repeat: [10, 5], normalScale: 0.35, onReady: () => this.core.invalidate() });
+        color: base,
+        normalMap: clothNormal(),
+        normalScale: new Vector2(0.3, 0.3),
+        roughness: 0.96,
+        sheen: 0.7,
+        sheenColor: base.clone().lerp(new Color(0xffffff), 0.35),
+        sheenRoughness: 0.55,
+      });
+    const feltMat = clothProps();
+    upgradeMaterial(feltMat, "worsted", {
+      repeat: [10, 5],
+      normalScale: 0.5,
+      roughness: 1,
+      onReady: inval,
+    });
+    const felt = new Mesh(new BoxGeometry(W, 0.04, H), feltMat);
     felt.position.y = -0.02;
     felt.receiveShadow = true;
-    this.staticLayer.add(felt);
+    add(felt);
 
-    // wooden rail frame (a flat ring around the felt)
-    const woodTex = woodTexture();
-    woodTex.repeat.set(4, 1);
-    const woodN = woodNormal();
-    woodN.repeat.set(4, 1);
-    const woodMat = new MeshStandardMaterial({
-      map: woodTex,
-      normalMap: woodN,
-      normalScale: new Vector2(0.5, 0.5),
-      roughness: 0.42,
-      metalness: 0.08,
+    // печат: точки и линии като тебешир
+    const marks = new Mesh(
+      new PlaneGeometry(W, H),
+      new MeshPhysicalMaterial({
+        map: markingsTexture(scene.variant, W, H),
+        transparent: true,
+        roughness: 0.95,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }),
+    );
+    marks.rotation.x = -Math.PI / 2;
+    marks.position.y = 0.0007;
+    marks.receiveShadow = true;
+    add(marks);
+
+    // ── джобове: спецификация и дървена рамка с отвори ───────────────────────
+    const pockets = pocketSpecs(W, H, TABLE.pocketR * 1.2, TABLE.pocketR * 1.12);
+    const wood = FRAME[scene.variant];
+    const woodMat = new MeshPhysicalMaterial({
+      color: wood.tint,
+      map: woodTexture(),
+      normalMap: woodNormal(),
+      normalScale: new Vector2(0.4, 0.4),
+      roughness: 0.55,
+      metalness: 0,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.5,
     });
-    upgradeMaterial(woodMat, "walnut", { repeat: [4, 1], albedo: true, roughness: 0.85, normalScale: 0.7, onReady: () => this.core.invalidate() });
-    const sideMat = woodMat.clone();
-    upgradeMaterial(sideMat, "walnut", { repeat: [4, 1], rotate: true, albedo: true, roughness: 0.85, normalScale: 0.7, onReady: () => this.core.invalidate() });
-    const railH = 0.07;
-    const oW = W + 2 * RAIL;
-    const oH = H + 2 * RAIL;
-    // four rail bars
-    const bar = (w: number, d: number, x: number, z: number) => {
-      const m = new Mesh(new BoxGeometry(w, railH, d), w < d ? sideMat : woodMat);
-      m.position.set(x, railH / 2 - 0.01, z);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      this.staticLayer.add(m);
-    };
-    bar(oW, RAIL, 0, -H / 2 - RAIL / 2); // top
-    bar(oW, RAIL, 0, H / 2 + RAIL / 2); // bottom
-    bar(RAIL, oH, -W / 2 - RAIL / 2, 0); // left
-    bar(RAIL, oH, W / 2 + RAIL / 2, 0); // right
+    upgradeMaterial(woodMat, wood.set, {
+      repeat: [2.2, 2.2],
+      albedo: true,
+      color: wood.tint,
+      roughness: 0.75,
+      normalScale: 0.6,
+      onReady: inval,
+    });
+    add(shadowed(new Mesh(frameGeometry(W, H, RAIL, pockets, 0.16), woodMat)));
 
-    // mother-of-pearl diamond sights inlaid in the rails (real-table detail)
-    // matte bone inlays — glossy ivory catches the key light and reads as LEDs
-    const sightMat = new MeshStandardMaterial({ color: new Color("#c9bc9a"), roughness: 0.7, metalness: 0 });
-    const sightGeo = new CylinderGeometry(0, 0.013, 0.008, 4);
-    const sight = (x: number, z: number) => {
-      const m = new Mesh(sightGeo, sightMat);
-      m.position.set(x, railH - 0.006, z);
-      m.rotation.y = Math.PI / 4;
-      this.staticLayer.add(m);
-    };
-    for (const f of [-0.375, -0.25, -0.125, 0.125, 0.25, 0.375]) {
-      sight(W * f, -H / 2 - RAIL / 2);
-      sight(W * f, H / 2 + RAIL / 2);
+    // ── бордове: сукно със същия цвят, нос и скосени краища ──────────────────
+    const cushMat = clothProps();
+    cushMat.color.multiplyScalar(0.92);
+    upgradeMaterial(cushMat, "worsted", {
+      repeat: [1, 1],
+      normalScale: 0.5,
+      roughness: 1,
+      onReady: inval,
+    });
+    const gm = TABLE.pocketR * 1.35;
+    const gc = TABLE.pocketR * 1.5;
+    const longLen = W / 2 - gc - gm;
+    const longC = (gm + W / 2 - gc) / 2;
+    for (const [sz, theta] of [
+      [1, 0],
+      [-1, Math.PI],
+    ] as const) {
+      for (const sx of [-1, 1])
+        add(shadowed(new Mesh(cushionGeometry(longLen, theta, sx * longC, sz * (H / 2)), cushMat)));
+    }
+    for (const [sx, theta] of [
+      [1, Math.PI / 2],
+      [-1, -Math.PI / 2],
+    ] as const) {
+      add(shadowed(new Mesh(cushionGeometry(H - 2 * gc, theta, sx * (W / 2), 0), cushMat)));
+    }
+
+    // ── джобове: уста, кожена обшивка и месингови/хромирани плочки ────────────
+    const mouthTex = mouthTexture();
+    const leatherMat = new MeshPhysicalMaterial({
+      color: "#2b160d",
+      roughness: 0.55,
+      side: DoubleSide,
+    });
+    upgradeMaterial(leatherMat, "leather", {
+      repeat: [3, 1],
+      normalScale: 0.8,
+      roughness: 0.9,
+      onReady: inval,
+    });
+    const plateMat = snooker
+      ? new MeshPhysicalMaterial({ color: 0x8a6a34, roughness: 0.4, metalness: 1 })
+      : new MeshPhysicalMaterial({ color: "#a9adb3", roughness: 0.5, metalness: 1 });
+    if (snooker)
+      upgradeMaterial(plateMat, "brass", {
+        repeat: [3, 1],
+        metalness: true,
+        ao: 0.4,
+        onReady: inval,
+      });
+    for (const p of pockets) {
+      const mouth = new Mesh(
+        new CircleGeometry(p.rp, 40),
+        new MeshBasicMaterial({ map: mouthTex }),
+      );
+      mouth.rotation.x = -Math.PI / 2;
+      mouth.position.set(p.cx, 0.0012, p.cz);
+      add(mouth);
+      const lining = new Mesh(
+        new CylinderGeometry(
+          p.rp - 0.002,
+          p.rp - 0.002,
+          CAP_TOP,
+          26,
+          1,
+          true,
+          Math.PI / 2 - p.psi - p.delta,
+          2 * p.delta,
+        ),
+        leatherMat,
+      );
+      lining.position.set(p.cx, CAP_TOP / 2, p.cz);
+      add(lining);
+      const plate = new Mesh(
+        new RingGeometry(p.rp - 0.001, p.rp + 0.016, 28, 1, -p.psi - p.delta, 2 * p.delta),
+        plateMat,
+      );
+      plate.rotation.x = -Math.PI / 2;
+      plate.position.set(p.cx, CAP_TOP + 0.0006, p.cz);
+      add(shadowed(plate, false));
+    }
+
+    // ── ромбове (diamonds): седеф в дървената капачка, една инстанцирана група ──
+    const dShape = new Shape();
+    dShape.moveTo(-0.011, 0);
+    dShape.lineTo(0, 0.0075);
+    dShape.lineTo(0.011, 0);
+    dShape.lineTo(0, -0.0075);
+    dShape.closePath();
+    const dGeo = new ExtrudeGeometry(dShape, {
+      depth: 0.002,
+      bevelEnabled: true,
+      bevelThickness: 0.0007,
+      bevelSize: 0.0007,
+      bevelSegments: 2,
+    });
+    dGeo.rotateX(-Math.PI / 2);
+    const pearl = new MeshPhysicalMaterial({
+      color: "#ece6d6",
+      roughness: 0.22,
+      clearcoat: 1,
+      clearcoatRoughness: 0.05,
+      ...(this.tier === "low" ? {} : { iridescence: 0.7, iridescenceIOR: 1.4 }),
+    });
+    const du = (CAP_M + RAIL) / 2;
+    const spots: [number, number, number][] = [];
+    for (const f of [-0.75, -0.5, -0.25, 0.25, 0.5, 0.75]) {
+      spots.push([f, -(H / 2 + du), 0], [f, H / 2 + du, 0]);
     }
     for (const f of [-0.25, 0, 0.25]) {
-      sight(-W / 2 - RAIL / 2, H * f);
-      sight(W / 2 + RAIL / 2, H * f);
+      spots.push([-(W / 2 + du), f, Math.PI / 2], [W / 2 + du, f, Math.PI / 2]);
     }
-
-    // cushions (cloth-coloured bars, raised, inset to leave pocket gaps)
-    const cushMat = new MeshPhysicalMaterial({
-      color: new Color(scene.cloth.a),
-      roughness: 0.95,
-      sheen: 1,
-      sheenColor: new Color(scene.cloth.a),
-      sheenRoughness: 0.8,
+    const dia = new InstancedMesh(dGeo, pearl, spots.length);
+    const o = new Object3D();
+    spots.forEach(([x, z, rot], i) => {
+      o.position.set(x, CAP_TOP - 0.0004, z);
+      o.rotation.set(0, rot, 0);
+      o.updateMatrix();
+      dia.setMatrixAt(i, o.matrix);
     });
-    // 0.09 (was R*1.7≈0.049): crest above the 0.06 rail top — at the old height
-    // the cloth cushions sat entirely inside the wood and balls appeared to
-    // rebound off bare rail.
-    const cushH = 0.09;
-    const cushT = RAIL * 0.55; // thickness
-    const gap = TABLE.pocketR * 1.7; // clearance around each pocket
-    const cushion = (w: number, d: number, x: number, z: number) => {
-      const m = new Mesh(new BoxGeometry(w, cushH, d), cushMat);
-      m.position.set(x, cushH / 2 - 0.005, z);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      this.staticLayer.add(m);
-    };
-    const segLen = W / 2 - 2 * gap;
-    const segCenter = gap + segLen / 2;
-    // top & bottom: two segments each (split at the middle pocket)
-    for (const z of [-H / 2 - cushT / 2 + 0.001, H / 2 + cushT / 2 - 0.001]) {
-      cushion(segLen, cushT, -segCenter, z);
-      cushion(segLen, cushT, segCenter, z);
-    }
-    // left & right: single segment (corner gaps only)
-    const sideLen = H - 2 * gap;
-    for (const x of [-W / 2 - cushT / 2 + 0.001, W / 2 + cushT / 2 - 0.001]) {
-      cushion(cushT, sideLen, x, 0);
-    }
-
-    // pockets: a dark well + brass rim at each of the six positions
-    const rimMat = new MeshStandardMaterial({ color: 0x8a6a34, roughness: 0.35, metalness: 0.85 });
-    upgradeMaterial(rimMat, "brass", { repeat: [3, 1], metalness: true, ao: 0.4, onReady: () => this.core.invalidate() });
-    for (const [px, py] of POCKETS) {
-      const g = new Group();
-      g.position.set(wx(px), 0, wz(py));
-      const well = new Mesh(
-        new CylinderGeometry(TABLE.pocketR, TABLE.pocketR * 0.7, 0.16, 24),
-        new MeshStandardMaterial({ color: 0x05070a, roughness: 0.9, metalness: 0.2 }),
-      );
-      well.position.y = -0.07;
-      g.add(well);
-      const ring = new Mesh(
-        new RingGeometry(TABLE.pocketR * 0.96, TABLE.pocketR * 1.22, 28),
-        new MeshStandardMaterial({ color: 0x141414, roughness: 0.6 }),
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.001;
-      g.add(ring);
-      const brass = new Mesh(
-        new TorusGeometry(TABLE.pocketR * 1.12, TABLE.pocketR * 0.12, 10, 28),
-        rimMat,
-      );
-      brass.rotation.x = -Math.PI / 2;
-      brass.position.y = 0.012;
-      g.add(brass);
-      this.staticLayer.add(g);
-    }
-
-    // snooker baulk line + D
-    if (scene.variant === "SNOOKER") {
-      const lineMat = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 });
-      const bx = wx(0.42);
-      const baulk = new Mesh(new BoxGeometry(0.004, 0.001, H), lineMat);
-      baulk.position.set(bx, 0.005, 0);
-      this.staticLayer.add(baulk);
-      const d = new Mesh(new RingGeometry(0.176, 0.184, 32, 1, Math.PI / 2, Math.PI), lineMat);
-      d.rotation.x = -Math.PI / 2;
-      d.position.set(bx, 0.005, 0);
-      this.staticLayer.add(d);
-    }
+    add(dia);
   }
 
   /* ── balls ────────────────────────────────────────────────────────────────── */
   private ballKind(id: number, variant: CueVariant): string {
-    if (id === 0) return "cue";
+    if (id === 0) return `cue-${variant === "SNOOKER" ? "s" : "p"}`;
     if (variant === "SNOOKER") return `snk-${ballColor(id, variant)}`;
     if (id === 8) return "eight";
     return `${isStripe(id, variant) ? "stripe" : "solid"}-${id}`;
   }
 
   private buildBall(id: number, variant: CueVariant): Mesh {
+    const pool = variant !== "SNOOKER";
+    const texH = this.tier === "high" ? 1024 : this.tier === "mid" ? 512 : 256;
     const mat = new MeshPhysicalMaterial({
-      map: ballTexture(id, variant),
-      roughness: 0.06,
+      ...(pool
+        ? { map: ballTexture(id, variant, texH) }
+        : { color: new Color(ballColor(id, variant)) }),
+      roughness: 0.2,
       metalness: 0,
       clearcoat: 1,
-      clearcoatRoughness: 0.04,
-      envMapIntensity: 1.3,
+      clearcoatRoughness: 0.03,
+      ior: 1.55,
+      envMapIntensity: 1,
     });
+    if (this.tier !== "low") addLampReflection(mat);
     const mesh = new Mesh(this.ballGeo, mat);
     mesh.castShadow = true;
-    // a stable per-ball tilt so numbers don't all face the same way
-    mesh.rotation.set(0.35, id * 1.7, id * 0.4);
+    mesh.receiveShadow = this.tier === "high";
+    // Номерът (диск u=.75, към −Z) е обърнат нагоре към камерата, с лек стабилен завой по номера.
+    const tilt = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2 - 0.3);
+    const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (spinOf(id) - 0.5) * 1.0);
+    mesh.quaternion.copy(turn).multiply(tilt);
     return mesh;
+  }
+
+  private disposeNode(entry: BallNode): void {
+    this.ballLayer.remove(entry.mesh);
+    const m = entry.mesh.material as MeshPhysicalMaterial;
+    m.map?.dispose();
+    m.dispose();
+    if (entry.shadow) this.ballLayer.remove(entry.shadow);
   }
 
   private renderBalls(scene: CueScene): void {
@@ -460,21 +515,29 @@ export class GLTable {
       const kind = this.ballKind(b.id, scene.variant);
       let entry = this.nodes.get(b.id);
       if (!entry || entry.kind !== kind) {
-        if (entry) {
-          this.ballLayer.remove(entry.mesh);
-          (entry.mesh.material as MeshPhysicalMaterial).map?.dispose();
-          (entry.mesh.material as MeshPhysicalMaterial).dispose();
-        }
+        if (entry) this.disposeNode(entry);
         const mesh = this.buildBall(b.id, scene.variant);
         this.ballLayer.add(mesh);
-        entry = { mesh, kind };
+        let shadow: Mesh | null = null;
+        if (this.tier !== "low") {
+          shadow = new Mesh(this.contactGeo, this.contactMat);
+          shadow.renderOrder = 1;
+          this.ballLayer.add(shadow);
+        }
+        entry = { mesh, kind, shadow };
         this.nodes.set(b.id, entry);
       }
       entry.mesh.visible = true;
       entry.mesh.position.set(wx(b.x), R, wz(b.y));
+      if (entry.shadow) {
+        entry.shadow.visible = true;
+        entry.shadow.position.set(wx(b.x), 0.0016, wz(b.y));
+      }
     }
     for (const [id, entry] of this.nodes) {
-      if (!present.has(id)) entry.mesh.visible = false;
+      if (present.has(id)) continue;
+      entry.mesh.visible = false;
+      if (entry.shadow) entry.shadow.visible = false;
     }
   }
 
@@ -532,16 +595,15 @@ export class GLTable {
 
   /* ── potted-ball drop animation (driven by RenderCore's loop) ─────────────── */
   private plainBall(color: string): Mesh {
-    return new Mesh(
-      this.ballGeo,
-      new MeshPhysicalMaterial({
-        color: new Color(color),
-        roughness: 0.06,
-        clearcoat: 1,
-        clearcoatRoughness: 0.04,
-        transparent: true,
-      }),
-    );
+    const mat = new MeshPhysicalMaterial({
+      color: new Color(color),
+      roughness: 0.2,
+      clearcoat: 1,
+      clearcoatRoughness: 0.03,
+      transparent: true,
+    });
+    if (this.tier !== "low") addLampReflection(mat);
+    return new Mesh(this.ballGeo, mat);
   }
 
   addSink(x: number, y: number, color: string): void {
@@ -591,6 +653,14 @@ export class GLTable {
 
   destroy(): void {
     this.core.dispose();
+    this.envTex?.dispose();
+    // контактните сенки делят геометрия и материал — освобождават се веднъж, не при всяка топка
+    for (const e of this.nodes.values()) {
+      if (e.shadow) this.ballLayer.remove(e.shadow);
+    }
+    this.contactGeo.dispose();
+    this.contactMat?.map?.dispose();
+    this.contactMat?.dispose();
     disposeObject(this.scene);
     this.ballGeo.dispose();
     this.nodes.clear();
