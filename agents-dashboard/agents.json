@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-12-23",
+    "updated": "2026-12-24",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -1344,7 +1344,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 973
+        "lessons": 976
       },
       "evolution": [
         {
@@ -2246,9 +2246,31 @@
           "date": "2026-12-23",
           "event": "v92.4 — учене",
           "detail": "Научи: Когато свързани документи се търсят и по препратка, и по текст на ред, видът на съвпаде… (+32 още)"
+        },
+        {
+          "version": "92.6.0",
+          "date": "2026-12-24",
+          "event": "v92.6 — учене",
+          "detail": "Научи: Живият гейт пуска за сменен агент само spec-а със същото име (агент:агент), затова втор… (+1 още)"
+        },
+        {
+          "version": "92.7.0",
+          "date": "2026-12-24",
+          "event": "v92.7 — учене",
+          "detail": "Научи: В Gaming /api/auth/refresh издава нов refresh токен през issueSession, без да отменя пр…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-24",
+          "type": "learning",
+          "summary": "Научи: „В Gaming /api/auth/refresh издава нов refresh токен през issueSession, без да отменя пр…\""
+        },
+        {
+          "date": "2026-12-24",
+          "type": "learning",
+          "summary": "Научи: „Живият гейт пуска за сменен агент само spec-а със същото име (агент:агент), затова втор…\" (+1 още)"
+        },
         {
           "date": "2026-12-23",
           "type": "learning",
@@ -9977,7 +9999,7 @@
           "rshah515 payment-expert + wshobson stripe-integration SKILL — таксономия + Checkout-vs-PaymentIntent рубрика",
           "Stripe docs + EUR-Lex/ЗЗП — webhook/PCI/Billing + право на ЕС за дистанционни продажби"
         ],
-        "lessons": 344
+        "lessons": 345
       },
       "evolution": [
         {
@@ -10381,9 +10403,20 @@
           "date": "2026-12-23",
           "event": "v32.7 — учене",
           "detail": "Научи: При предплатени месечни периоди денят 31 се възстановява без ново поле, ако при удължав…"
+        },
+        {
+          "version": "32.8.0",
+          "date": "2026-12-24",
+          "event": "v32.8 — учене",
+          "detail": "Научи: Stripe InvoicePayment list поддържа филтър по PaymentIntent (payment[type]=payment_inte…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-24",
+          "type": "learning",
+          "summary": "Научи: „Stripe InvoicePayment list поддържа филтър по PaymentIntent (payment[type]=payment_inte…\""
+        },
         {
           "date": "2026-12-23",
           "type": "learning",
@@ -12232,7 +12265,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 310
+        "lessons": 319
       },
       "evolution": [
         {
@@ -12714,9 +12747,69 @@
           "date": "2026-12-23",
           "event": "v29.7 — учене",
           "detail": "Научи: Странично меню с grid-row span 40 върху auto редове свива обвивка с overflow:auto почти… (+4 още)"
+        },
+        {
+          "version": "29.9.0",
+          "date": "2026-12-24",
+          "event": "v29.9 — учене",
+          "detail": "Научи: three CylinderGeometry с планарна текстура на горната капачка иска завъртане на мрежата… (+1 още)"
+        },
+        {
+          "version": "30.2.0",
+          "date": "2026-12-24",
+          "event": "v30.2 — учене",
+          "detail": "Научи: В three r184 PCFSoftShadowMap е заменен с PCFShadowMap, който вече сам ползва `light.sh… (+2 още)"
+        },
+        {
+          "version": "30.3.0",
+          "date": "2026-12-24",
+          "event": "v30.3 — учене",
+          "detail": "Научи: RoundedBoxGeometry запазва 6-те материални групи на BoxGeometry и дава UV 0..1 на лице …"
+        },
+        {
+          "version": "30.4.0",
+          "date": "2026-12-24",
+          "event": "v30.4 — учене",
+          "detail": "Научи: В three r184 PCFSoftShadowMap е заменен с PCFShadowMap, който сам ползва light.shadow.r…"
+        },
+        {
+          "version": "30.6.0",
+          "date": "2026-12-24",
+          "event": "v30.6 — учене",
+          "detail": "Научи: Диелектрична топка не получава ярък прозорец от лампа през IBL: един PMREM носи и дифуз… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-24",
+          "type": "learning",
+          "summary": "Научи: „Диелектрична топка не получава ярък прозорец от лампа през IBL: един PMREM носи и дифуз…\" (+1 още)"
+        },
+        {
+          "date": "2026-12-24",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Споделеният scratchpad се презаписва от паралелни агенти (zoom.mjs и dz-zoom.mjs бяха з…\""
+        },
+        {
+          "date": "2026-12-24",
+          "type": "learning",
+          "summary": "Научи: „В three r184 PCFSoftShadowMap е заменен с PCFShadowMap, който сам ползва light.shadow.r…\""
+        },
+        {
+          "date": "2026-12-24",
+          "type": "learning",
+          "summary": "Научи: „RoundedBoxGeometry запазва 6-те материални групи на BoxGeometry и дава UV 0..1 на лице …\" · 1 в карантина"
+        },
+        {
+          "date": "2026-12-24",
+          "type": "learning",
+          "summary": "Научи: „В three r184 PCFSoftShadowMap е заменен с PCFShadowMap, който вече сам ползва `light.sh…\" (+2 още) · 1 в карантина"
+        },
+        {
+          "date": "2026-12-24",
+          "type": "learning",
+          "summary": "Научи: „three CylinderGeometry с планарна текстура на горната капачка иска завъртане на мрежата…\" (+1 още)"
+        },
         {
           "date": "2026-12-23",
           "type": "learning",
@@ -15172,7 +15265,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 453
+        "lessons": 454
       },
       "evolution": [
         {
@@ -15390,9 +15483,20 @@
           "date": "2026-12-23",
           "event": "v44.0 — учене",
           "detail": "Научи: Агент без нито една проверена поука не може да мине пробата на live-gate.mjs, защото ag… (+1 още)"
+        },
+        {
+          "version": "44.1.0",
+          "date": "2026-12-24",
+          "event": "v44.1 — учене",
+          "detail": "Научи: planFor в live-gate.mjs пуска за сменен некритичен агент само spec-а със същото id (<аг…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-24",
+          "type": "learning",
+          "summary": "Научи: „planFor в live-gate.mjs пуска за сменен некритичен агент само spec-а със същото id (<аг…\""
+        },
         {
           "date": "2026-12-23",
           "type": "learning",
