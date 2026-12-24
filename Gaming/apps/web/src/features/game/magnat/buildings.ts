@@ -27,7 +27,9 @@ import {
   PlaneGeometry,
   SphereGeometry,
 } from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { upgradeMaterial } from "../gl/baked.js";
+import type { QualityTier } from "../gl/gfxRegistry.js";
 import { cylUV, merge, worldUV, xf } from "../gl/geo.js";
 
 type Part = "stone" | "plaster" | "timber" | "clay" | "slate" | "glow" | "iron" | "gold" | "banner";
@@ -39,7 +41,7 @@ const ROOF_TILE = 0.75;
 class Parts {
   private lists = new Map<Part, { g: BufferGeometry; planar: boolean }[]>();
   private m: Matrix4 | null = null;
-  constructor(private readonly ou: number, private readonly ov: number) {}
+  constructor(private readonly ou: number, private readonly ov: number, private readonly soft = false) {}
   /** Всичко, добавено в `fn`, минава през преместване + завъртане около y. */
   at(p: [number, number, number], ry: number, fn: () => void): void {
     const prev = this.m;
@@ -53,7 +55,10 @@ class Parts {
     this.lists.get(part)!.push({ g, planar });
   }
   box(part: Part, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number): void {
-    this.add(part, new BoxGeometry(sx, sy, sz).translate(cx, cy, cz));
+    // Масивите на стените са с лек заоблен ръб (улавя светлина като дялан камък/мазилка);
+    // тънките греди и ниският клас остават на плоски кутии — без допълнителни триъгълници.
+    const r = this.soft && (part === "stone" || part === "plaster") && Math.min(sx, sy, sz) >= 0.09 ? Math.min(0.016, Math.min(sx, sy, sz) * 0.2) : 0;
+    this.add(part, (r > 0 ? new RoundedBoxGeometry(sx, sy, sz, 1, r) : new BoxGeometry(sx, sy, sz)).translate(cx, cy, cz));
   }
   build(mats: (p: Part) => Material): Group {
     const group = new Group();
@@ -303,7 +308,10 @@ export class BuildingKit {
   private readonly mats: Record<Exclude<Part, "banner">, Material>;
   private readonly banners = new Map<string, MeshStandardMaterial>();
 
-  constructor(private readonly onReady: () => void) {
+  constructor(
+    private readonly onReady: () => void,
+    private readonly tier: QualityTier = "mid",
+  ) {
     const std = (color: string, roughness: number, metalness = 0) => new MeshStandardMaterial({ color: new Color(color), roughness, metalness });
     const stone = std("#8c857a", 1);
     const plaster = std("#e8dcc4", 0.95);
@@ -315,7 +323,7 @@ export class BuildingKit {
     for (const m of [clay, slate]) m.side = DoubleSide; // стрехите се виждат и отдолу
     upgradeMaterial(stone, "stone", { repeat: [1, 1], albedo: true, color: 0xffffff, roughness: 1, normalScale: 1.1, ao: 0.8, onReady });
     upgradeMaterial(plaster, "plaster", { repeat: [1, 1], albedo: true, color: "#f3e7d2", roughness: 1, normalScale: 0.9, ao: 0.5, onReady });
-    upgradeMaterial(timber, "walnut", { repeat: [1, 1], albedo: true, color: "#8f7c68", roughness: 1, normalScale: 1, ao: 0.4, onReady });
+    upgradeMaterial(timber, "walnut", { repeat: [1, 1], albedo: true, color: "#8f7c68", roughness: 0.72, normalScale: 1, ao: 0.4, onReady });
     upgradeMaterial(clay, "roof", { repeat: [1, 1], albedo: true, color: "#c46a42", roughness: 1, normalScale: 1.2, ao: 0.9, onReady });
     upgradeMaterial(slate, "roof", { repeat: [1, 1], albedo: true, color: "#5d6878", roughness: 0.9, normalScale: 1.2, ao: 0.9, onReady });
     upgradeMaterial(iron, "brass", { repeat: [1, 1], metalness: true, ao: 0.4, onReady });
@@ -337,7 +345,7 @@ export class BuildingKit {
 
   /** Сграда за ниво 1–5 (5 = хотел/крепост); `seed` мести шарката на камъка по имот. */
   build(level: number, ownerColor: string, seed: number): Group {
-    const P = new Parts((seed * 0.37) % 1, (seed * 0.61) % 1);
+    const P = new Parts((seed * 0.37) % 1, (seed * 0.61) % 1, this.tier !== "low");
     LEVELS[Math.max(0, Math.min(LEVELS.length - 1, level - 1))]!(P);
     return P.build((p) => (p === "banner" ? this.banner(ownerColor) : this.mats[p]));
   }

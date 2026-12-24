@@ -31,6 +31,23 @@ async function encode(pixels, size, channels, file, opts) {
     .toFile(join(outDir, file));
 }
 
+// Ламбертов релеф спрямо светлина отгоре-отляво-напред; 0.5 = плоско, кухините — по-тъмни.
+function litRelief(n, ao, size) {
+  const L = [-0.42, 0.5, 0.76];
+  const len = Math.hypot(...L);
+  const lx = L[0] / len;
+  const ly = L[1] / len;
+  const lz = L[2] / len;
+  const out = new Uint8Array(size * size * 3);
+  for (let i = 0, k = 0; i < size * size; i++, k += 3) {
+    const d = n[k] * lx + n[k + 1] * ly + n[k + 2] * lz - lz;
+    const v = 0.5 + 1.6 * d - 0.35 * (1 - ao[i]);
+    const b = v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
+    out[k] = out[k + 1] = out[k + 2] = b;
+  }
+  return out;
+}
+
 async function bakeSet(url, set, size, seed) {
   const t0 = Date.now();
   const { img, shared } = allocate(size);
@@ -50,6 +67,18 @@ async function bakeSet(url, set, size, seed) {
   for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) rgb.set(nh.data.subarray(j, j + 3), i);
   await encode(rgb, size, 3, files.normal, { quality: 90 });
   await encode(packORM(img, size), size, 4, files.orm, { quality: 86, alphaQuality: 70 });
+  // Осветен релеф (сиво около 50 %) за DOM слоевете: CSS го смесва с overlay върху цвета,
+  // затова плоското е точно неутрално, а нишките/линиите светят и сенчат като под лампата.
+  if (set.lit) {
+    files.lit = `${set.name}_lit.webp`;
+    // DOM слоят се показва на ~32 px, затова `litSize` го смалява (по-малко байтове на всяка маса).
+    const lit = litRelief(n, img.ao, size);
+    const out = set.litSize ?? size;
+    await sharp(Buffer.from(lit.buffer), { raw: { width: size, height: size, channels: 3 } })
+      .resize(out, out, { kernel: 'lanczos3' })
+      .webp({ quality: 88, effort: 6 })
+      .toFile(join(outDir, files.lit));
+  }
   log(`  ${set.name} ${size}px за ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   return { size, tile: set.tile, heightRange: nh.heightRange, files };
 }
