@@ -137,3 +137,17 @@ test("рутинг: достъпността остава при Правния,
     assert.equal(r.agentTie, false, task);
   }
 });
+
+test("рутинг: платката BR200 на MoviLift — при Movilift, таблото GEAT — при GEAT, и двете в екип „Таблата“", () => {
+  for (const [task, agent] of [
+    ["la scheda br200 movilift dà errore sul display", "movilift"],
+    ["платката br200 дава грешка в асансьора", "movilift"],
+    ["асансьорът с таблото geat спря", "geat"],
+  ]) {
+    const r = route(task);
+    assert.equal(r.agent, agent, task);
+    assert.equal(r.team, "tabla", task);
+    assert.equal(r.ambiguous, false, task);
+    assert.equal(r.agentTie, false, task);
+  }
+});
