@@ -11,6 +11,8 @@ export function magnatGfx(base: GfxParams): GfxParams {
   return {
     ...base,
     exposure: 1.08,
+    // Светлината идва главно от средата (IBL); лампата над масата само я допълва.
+    environment: 1.15,
     // 1.35 sits just above the lit ivory tiles' HDR luminance (~1.3) — below it
     // the whole ring washes out. Windows at emissive 2.2 still burn through.
     bloom: { enabled: base.tier !== "low", strength: 0.06, radius: 0.45, threshold: 1.35 },
