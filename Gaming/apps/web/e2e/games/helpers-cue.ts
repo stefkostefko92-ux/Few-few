@@ -1614,7 +1614,8 @@ export async function checkLayout(t: CueTable, info: TestInfo, name: string): Pr
 }
 
 /** The 3D canvas really shows a lit table (not a blank / single-colour frame):
- *  a good share of cloth-green pixels and real shading across the canvas. */
+ *  a good share of cloth pixels and real shading across the canvas. Сукното е
+ *  зелено (осмица, снукър) или турнирно тюркоазено (деветка) — броим и двете. */
 export async function expectTableDrawn(page: Page, info: TestInfo): Promise<void> {
   const canvas = page.locator('[data-table="gl"]');
   await expect(canvas).toBeVisible();
@@ -1624,7 +1625,7 @@ export async function expectTableDrawn(page: Page, info: TestInfo): Promise<void
       async () => {
         png = await canvas.screenshot();
         const { data, info: meta } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
-        let green = 0;
+        let cloth = 0;
         let sum = 0;
         let sum2 = 0;
         const n = meta.width * meta.height;
@@ -1632,13 +1633,15 @@ export async function expectTableDrawn(page: Page, info: TestInfo): Promise<void
           const r = data[i]!;
           const g = data[i + 1]!;
           const b = data[i + 2]!;
-          if (g > r + 25 && g > b + 10) green++;
+          // Студено сукно (зелено, тюркоаз или синьо): G или B ясно над R. Дървото,
+          // тъмният фон и бялото не минават.
+          if (Math.max(g, b) > r + 25) cloth++;
           const l = 0.3 * r + 0.59 * g + 0.11 * b;
           sum += l;
           sum2 += l * l;
         }
         const sd = Math.sqrt(sum2 / n - (sum / n) ** 2);
-        return green / n > 0.2 && sd > 12;
+        return cloth / n > 0.2 && sd > 12;
       },
       {
         timeout: 90_000,

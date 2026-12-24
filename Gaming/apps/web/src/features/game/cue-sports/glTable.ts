@@ -54,7 +54,7 @@ import { clothNormal, disposeObject, woodNormal, woodTexture } from "../gl/helpe
 import { RenderCore } from "../gl/render.js";
 import { ballTexture } from "./ballArt.js";
 import { ballColor, isStripe } from "./cueColors.js";
-import { clothColor, markingsTexture } from "./clothArt.js";
+import { clothColor, markingsTexture, railClothColor } from "./clothArt.js";
 import { makeCueCamera, RAIL, SCENE_RATIO } from "./cueCamera.js";
 import { addLampReflection } from "./lampSpec.js";
 import { LAMP_H, LAMP_X, lampEnvironment } from "./tableEnv.js";
@@ -346,7 +346,7 @@ export class GLTable {
 
     // ── бордове: сукно със същия цвят, нос и скосени краища ──────────────────
     const cushMat = clothProps();
-    cushMat.color.multiplyScalar(0.92);
+    cushMat.color.copy(railClothColor(scene.variant, scene.cloth));
     upgradeMaterial(cushMat, "worsted", {
       repeat: [1, 1],
       normalScale: 0.5,

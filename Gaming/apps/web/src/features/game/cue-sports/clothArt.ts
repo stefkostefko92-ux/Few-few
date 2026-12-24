@@ -5,17 +5,27 @@ import { CanvasTexture, Color, SRGBColorSpace } from "three";
 import type { CueVariant } from "@aso/shared";
 import { TOURNAMENT } from "./cueColors.js";
 
-/** Цветът по подразбиране на CueView, когато няма екипирана козметика. */
-const DEFAULT_A = "#1a6e3a";
-
-/** Цвят на сукното: козметиката има думата, но се свежда до реалистична наситеност. */
-export function clothColor(variant: CueVariant, cloth: { a: string; b: string }): Color {
-  const a = cloth.a.toLowerCase();
-  if (a === DEFAULT_A || a === TOURNAMENT[variant]) return new Color(TOURNAMENT[variant]);
-  const c = new Color(cloth.a);
+/** Тон на сукното: турнирният цвят остава точен, а цвят от козметиката се свежда до
+ *  реалистична наситеност и яркост (камгарното сукно не е неоново). Козметиката се
+ *  разпознава по цвета си, не по „подразбиране“: „Британско зелено“ (#1a6e3a) е платен
+ *  артикул и трябва да остане зелено, а не да се подменя с турнирния тюркоаз. */
+function tone(variant: CueVariant, hex: string): Color {
+  if (hex.toLowerCase() === TOURNAMENT[variant]) return new Color(TOURNAMENT[variant]);
+  const c = new Color(hex);
   const hsl = { h: 0, s: 0, l: 0 };
   c.getHSL(hsl);
   return c.setHSL(hsl.h, Math.min(hsl.s, 0.6) * 0.85, Math.min(hsl.l, 0.34));
+}
+
+/** Цвят на игралното поле — от първия цвят (a) на сукното. */
+export function clothColor(variant: CueVariant, cloth: { a: string; b: string }): Color {
+  return tone(variant, cloth.a);
+}
+
+/** Сукното на бордовете: малко по-тъмно, към втория цвят (b) на козметиката — под ъгъл
+ *  истинското сукно изглежда по-тъмно, а козметиката така носи и двата си цвята. */
+export function railClothColor(variant: CueVariant, cloth: { a: string; b: string }): Color {
+  return tone(variant, cloth.a).lerp(tone(variant, cloth.b), 0.35);
 }
 
 /**

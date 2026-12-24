@@ -140,8 +140,11 @@ function drawFace(value: number, look: DieLook): FaceCanvas {
       }
       const len = Math.hypot(nx, ny, 1);
       const i = (y * TEX + x) * 4;
-      nimg.data[i] = (nx / len) * 127.5 + 127.5;
-      nimg.data[i + 1] = (-ny / len) * 127.5 + 127.5;
+      // Вдлъбнатина: нормалата на стената сочи към центъра на точката, т.е. срещу
+      // наклона dh (иначе точката свети като куполче). Платното е с flipY, затова
+      // +v в текстурата е нагоре по екрана: n = (−dh/dx, +dh/dy_изобр.).
+      nimg.data[i] = (-nx / len) * 127.5 + 127.5;
+      nimg.data[i + 1] = (ny / len) * 127.5 + 127.5;
       nimg.data[i + 2] = (1 / len) * 127.5 + 127.5;
       nimg.data[i + 3] = 255;
     }
