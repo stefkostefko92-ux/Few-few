@@ -12,32 +12,38 @@ import { upgradeMaterial } from "../gl/baked.js";
 import { woodTexture } from "../gl/helpers.js";
 import { BuildingKit } from "./buildings.js";
 import {
-  AmbientLight,
   BoxGeometry,
+  type BufferGeometry,
   CanvasTexture,
   Color,
+  CylinderGeometry,
   DirectionalLight,
   Euler,
   Group,
   HemisphereLight,
   LatheGeometry,
-  LinearFilter,
   Mesh,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   type Object3D,
   PerspectiveCamera,
   PlaneGeometry,
+  PointLight,
   Quaternion,
   RepeatWrapping,
   Scene,
-  SRGBColorSpace,
+  SpotLight,
   type Texture,
+  TorusGeometry,
   Vector2,
   Vector3,
 } from "three";
-import { BOARD, GROUP_COLORS, BOARD_SIZE, type MagnatState } from "@aso/shared";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { BOARD, BOARD_SIZE, type MagnatState } from "@aso/shared";
 import { RenderCore } from "../gl/render.js";
-import { defaultGfxParams } from "../gl/gfxRegistry.js";
+import { defaultGfxParams, type QualityTier } from "../gl/gfxRegistry.js";
+import { blobTexture, dieFaces, heightCanvas, heightToNormal, labelTexture, medallionMaps } from "./boardArt.js";
 import { magnatGfx } from "./gfx.js";
 import { advanceWalk, frameDt } from "./anim.js";
 
@@ -73,6 +79,9 @@ const DICE_MS = 760; // dice tumble
 const POP_MS = 340; // house build pop-in
 const BUILDING_SCALE = 1.2; // средновековните сгради са по-ниски от старите кули — малко по-едри, за да се четат
 const TOKEN_Y = 0.5;
+const MED_R = 6.2; // радиус на медальона в центъра
+const MED_TOP = 0.18; // горната му повърхност (над сукното)
+const DICE_Y = MED_TOP + 0.55; // зарът (1.1) лежи върху медальона
 
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const easeOutBack = (t: number) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
@@ -131,211 +140,33 @@ function specialColor(type: string): string {
   }
 }
 
-/**
- * Choose a line-split (1–3 lines) and font size that fills the box while
- * guaranteeing the text fits both width and height — so no name ever overflows.
- */
-function fitText(
-  ctx: CanvasRenderingContext2D,
-  name: string,
-  maxW: number,
-  maxH: number,
-  maxFont: number,
-): { lines: string[]; font: number } {
-  const base = 100;
-  const fontStr = (f: number) => `800 ${f}px Manrope, system-ui, sans-serif`;
-  const words = name.split(" ");
-  const candidates: string[][] = [[name]];
-  // every 2-line split at a space
-  for (let k = 1; k < words.length; k++) {
-    candidates.push([words.slice(0, k).join(" "), words.slice(k).join(" ")]);
+/** Точена пешка: гладък профил (основа със заоблен ръб, шия, яка, кълбовидна глава). */
+function pawnGeometry(segs: number): LatheGeometry {
+  const pts: Vector2[] = [
+    new Vector2(0, 0), new Vector2(0.48, 0), new Vector2(0.52, 0.035), new Vector2(0.52, 0.09),
+    new Vector2(0.47, 0.14), new Vector2(0.34, 0.17), new Vector2(0.27, 0.21),
+  ];
+  // шията: мек вдлъбнат преход
+  for (const [r, y] of [[0.23, 0.3], [0.19, 0.42], [0.16, 0.56], [0.15, 0.66], [0.19, 0.71]] as const) pts.push(new Vector2(r, y));
+  // яка
+  for (const [r, y] of [[0.3, 0.73], [0.31, 0.77], [0.25, 0.8], [0.17, 0.82]] as const) pts.push(new Vector2(r, y));
+  // глава: кълбо r=0.26 с център y=1.0, започва там, където радиусът му става като на яката
+  const a0 = -0.86;
+  for (let i = 0; i <= 14; i++) {
+    const a = a0 + (i / 14) * (Math.PI / 2 - a0);
+    pts.push(new Vector2(Math.max(0, Math.cos(a) * 0.26), 1.0 + Math.sin(a) * 0.26));
   }
-  // a balanced 3-line split for very long multi-word names
-  if (words.length >= 3) {
-    const a = Math.ceil(words.length / 3);
-    candidates.push([
-      words.slice(0, a).join(" "),
-      words.slice(a, 2 * a).join(" "),
-      words.slice(2 * a).join(" "),
-    ]);
-  }
-  let best = { lines: [name], font: 8 };
-  for (const lines of candidates) {
-    ctx.font = fontStr(base);
-    const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
-    const byW = (maxW / widest) * base;
-    const byH = maxH / (lines.length * 1.18);
-    const f = Math.min(maxFont, byW, byH);
-    if (f > best.font) best = { lines, font: f };
-  }
-  return best;
+  return new LatheGeometry(pts, segs);
 }
 
-/** High-res tile label (name + price) oriented to read from outside the board. */
-function labelTexture(idx: number, side: number): CanvasTexture {
-  const tl = BOARD[idx]!;
-  const W = 360;
-  const Hc = 480; // taller axis = radial (inner→outer)
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = Hc;
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#f4ecd6";
-  ctx.fillRect(0, 0, W, Hc);
-
-  // outward-reading: rotate the whole drawing so "up" points to board centre
-  ctx.save();
-  ctx.translate(W / 2, Hc / 2);
-  ctx.rotate((side * Math.PI) / 2);
-  ctx.translate(-W / 2, -Hc / 2);
-
-  const banded = tl.type === "prop";
-  if (banded) {
-    ctx.fillStyle = GROUP_COLORS[tl.group] ?? "#999";
-    ctx.fillRect(0, 0, W, Hc * 0.2);
-    ctx.fillStyle = "rgba(0,0,0,0.22)";
-    ctx.fillRect(0, Hc * 0.2 - 5, W, 5);
-  }
-  ctx.fillStyle = "#120c06";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-
-  const top = banded ? Hc * 0.2 : 0;
-  const bottom = tl.price > 0 ? Hc * 0.78 : Hc;
-  const { lines, font } = fitText(ctx, tl.name, W * 0.9, (bottom - top) * 0.92, 96);
-  ctx.font = `800 ${font}px Manrope, system-ui, sans-serif`;
-  const lh = font * 1.18;
-  const cy = (top + bottom) / 2;
-  lines.forEach((l, i) => ctx.fillText(l, W / 2, cy - ((lines.length - 1) * lh) / 2 + i * lh));
-  if (tl.price > 0) {
-    ctx.font = "800 54px Manrope, system-ui, sans-serif";
-    ctx.fillStyle = "#6a4421";
-    ctx.fillText(`${tl.price}`, W / 2, Hc * 0.88);
-  }
-  ctx.restore();
-
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  tex.minFilter = LinearFilter;
-  return tex;
-}
-
-function plaqueTexture(): CanvasTexture {
-  const W = 768;
-  const c = document.createElement("canvas");
-  c.width = c.height = W;
-  const ctx = c.getContext("2d")!;
-  // Muted tricolour — an inlaid felt banner, not a printed flag; the pure
-  // white/green/red stripes read neon under the key light + ACES.
-  ctx.fillStyle = "#ded5bd"; ctx.fillRect(0, 0, W, W / 3);
-  ctx.fillStyle = "#2e6e44"; ctx.fillRect(0, W / 3, W, W / 3);
-  ctx.fillStyle = "#9e3a30"; ctx.fillRect(0, (2 * W) / 3, W, W / 3);
-  // soft edge vignette so the inlay sits into the felt instead of floating
-  const vg = ctx.createRadialGradient(W / 2, W / 2, W * 0.32, W / 2, W / 2, W * 0.72);
-  vg.addColorStop(0, "rgba(10,20,14,0)");
-  vg.addColorStop(1, "rgba(10,20,14,0.34)");
-  ctx.fillStyle = vg;
-  ctx.fillRect(0, 0, W, W);
-  ctx.strokeStyle = "rgba(233,205,130,0.55)";
-  ctx.lineWidth = 7;
-  ctx.strokeRect(10, 10, W - 20, W - 20);
-  ctx.save();
-  ctx.translate(W / 2, W / 2);
-  ctx.rotate(-Math.PI / 4);
-  ctx.fillStyle = "rgba(15,12,9,0.92)";
-  ctx.fillRect(-W * 0.46, -84, W * 0.92, 168);
-  ctx.fillStyle = "#e9cd82";
-  ctx.font = "900 132px Playfair Display, Georgia, serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("МАГНАТ", 0, 8);
-  ctx.restore();
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  return tex;
-}
-
-function pipFaces(): CanvasTexture[] {
-  const PIP: Record<number, [number, number][]> = {
-    1: [[.5, .5]],
-    2: [[.27, .27], [.73, .73]],
-    3: [[.27, .27], [.5, .5], [.73, .73]],
-    4: [[.27, .27], [.73, .27], [.27, .73], [.73, .73]],
-    5: [[.27, .27], [.73, .27], [.5, .5], [.27, .73], [.73, .73]],
-    6: [[.27, .25], [.73, .25], [.27, .5], [.73, .5], [.27, .75], [.73, .75]],
-  };
-  return [1, 2, 3, 4, 5, 6].map((v) => {
-    const S = 128;
-    const c = document.createElement("canvas");
-    c.width = c.height = S;
-    const ctx = c.getContext("2d")!;
-    ctx.fillStyle = "#f7f4ea"; ctx.fillRect(0, 0, S, S);
-    ctx.fillStyle = "#15171a";
-    for (const [px, py] of PIP[v]!) {
-      ctx.beginPath();
-      ctx.arc(px * S, py * S, S * 0.1, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    const tex = new CanvasTexture(c);
-    tex.colorSpace = SRGBColorSpace;
-    return tex;
-  });
-}
-
-/** Turned-pawn profile for player tokens. */
-function pawnGeometry(): LatheGeometry {
-  const pts = [
-    [0.0, 0.0], [0.52, 0.0], [0.52, 0.1], [0.34, 0.16], [0.26, 0.18],
-    [0.24, 0.5], [0.34, 0.62], [0.2, 0.74], [0.32, 0.84], [0.3, 0.96],
-    [0.0, 1.06],
-  ].map(([r, y]) => new Vector2(r, y));
-  return new LatheGeometry(pts, 28);
-}
-
-/* ── procedural normal maps (height field → tangent-space normals) ───────── */
-function heightCanvas(S: number, fn: (u: number, v: number) => number): HTMLCanvasElement {
-  const c = document.createElement("canvas");
-  c.width = c.height = S;
-  const ctx = c.getContext("2d")!;
-  const img = ctx.createImageData(S, S);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const v = Math.max(0, Math.min(1, fn(x / S, y / S))) * 255;
-      const i = (y * S + x) * 4;
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-      img.data[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  return c;
-}
-
-function heightToNormal(src: HTMLCanvasElement, strength: number): CanvasTexture {
-  const W = src.width;
-  const Hh = src.height;
-  const sd = src.getContext("2d")!.getImageData(0, 0, W, Hh).data;
-  const out = document.createElement("canvas");
-  out.width = W;
-  out.height = Hh;
-  const octx = out.getContext("2d")!;
-  const od = octx.createImageData(W, Hh);
-  const at = (x: number, y: number) => sd[((((y % Hh) + Hh) % Hh) * W + (((x % W) + W) % W)) * 4]! / 255;
-  for (let y = 0; y < Hh; y++) {
-    for (let x = 0; x < W; x++) {
-      const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
-      const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
-      const len = Math.hypot(dx, dy, 1);
-      const i = (y * W + x) * 4;
-      od.data[i] = ((-dx / len) * 0.5 + 0.5) * 255;
-      od.data[i + 1] = ((-dy / len) * 0.5 + 0.5) * 255;
-      od.data[i + 2] = (1 / len) * 0.5 * 255 + 127.5;
-      od.data[i + 3] = 255;
-    }
-  }
-  octx.putImageData(od, 0, 0);
-  const tex = new CanvasTexture(out);
-  tex.wrapS = tex.wrapT = RepeatWrapping;
-  return tex;
+/** Месингови пръстени за пешката: кант на основата и украса на яката (едно парче). */
+function pawnTrimGeometry(): BufferGeometry {
+  const a = new TorusGeometry(0.5, 0.03, 8, 40).rotateX(Math.PI / 2).translate(0, 0.1, 0);
+  const b = new TorusGeometry(0.29, 0.028, 8, 32).rotateX(Math.PI / 2).translate(0, 0.74, 0);
+  const g = mergeGeometries([a, b])!;
+  a.dispose();
+  b.dispose();
+  return g;
 }
 
 const hash2 = (x: number, y: number) => {
@@ -370,21 +201,17 @@ function woodNormal(): CanvasTexture {
   );
   return cloneTex(_woodN);
 }
-let _paperN: CanvasTexture | null = null;
-function paperNormal(): CanvasTexture {
-  _paperN ??= heightToNormal(
-    heightCanvas(128, (u, v) => 0.5 + (hash2(Math.floor(u * 128), Math.floor(v * 128)) - 0.5) * 0.6),
-    1.0,
-  );
-  return cloneTex(_paperN);
-}
-
 export class MagnatScene {
   private core!: RenderCore;
   private scene = new Scene();
   private camera: PerspectiveCamera;
   private place = placements();
-  private pawnGeo = pawnGeometry();
+  private pawnGeo!: LatheGeometry;
+  private pawnTrim!: BufferGeometry;
+  private tier: QualityTier = "mid";
+  private tableMat?: MeshStandardMaterial;
+  private brassMat!: MeshStandardMaterial;
+  private blobMat!: MeshStandardMaterial;
   private maxAniso = 1;
   private tokens: Group[] = [];
   private tokenTarget: Vector3[] = [];
@@ -400,7 +227,7 @@ export class MagnatScene {
   private dice: Mesh[] = [];
   private baseMat?: MeshStandardMaterial;
   // Рейвънхолд: средновековните сгради (buildings.ts) делят едни материали за цялата сцена.
-  private kit = new BuildingKit(() => this.core?.invalidate());
+  private kit!: BuildingKit;
   private houseKey: string[] = new Array(BOARD_SIZE).fill("");
   private readonly canvasEl: HTMLCanvasElement;
 
@@ -408,8 +235,12 @@ export class MagnatScene {
     this.canvasEl = canvas;
     this.maxAniso = 8; // per-device cap is applied automatically by the renderer
     this.reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    // opaque felt background (post-processing doesn't carry CSS transparency)
-    this.scene.background = new Color("#0e2c1c");
+    // Класът на устройството се знае преди да строим: тежката геометрия и материали са зад него.
+    const params = magnatGfx(defaultGfxParams());
+    this.tier = params.tier;
+    this.kit = new BuildingKit(() => this.core?.invalidate(), this.tier);
+    this.pawnGeo = pawnGeometry(this.tier === "low" ? 24 : 48);
+    this.pawnTrim = pawnTrimGeometry();
 
     // Business-Tour-style 3/4 view: a perspective camera elevated and pulled
     // toward the near (Старт) edge, so developed properties rise as a skyline.
@@ -417,27 +248,33 @@ export class MagnatScene {
     this.camera.position.set(0, H * 2.18, H * 2.66);
     this.camera.lookAt(0, -1.5, -0.6);
 
-    this.scene.add(new AmbientLight(0xffffff, 0.32));
-    this.scene.add(new HemisphereLight(0xfff3d8, 0x20180f, 0.45));
-    const key = new DirectionalLight(0xfff1d4, 2.0);
-    key.position.set(H * 0.7, H * 3, H * 1.4);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    key.shadow.bias = -0.0006;
-    key.shadow.radius = 3; // soft PCF penumbra — premium contact shadows
-    const sc = key.shadow.camera;
-    sc.left = -H * 1.5; sc.right = H * 1.5; sc.top = H * 1.5; sc.bottom = -H * 1.5;
-    sc.near = 1; sc.far = H * 6;
-    this.scene.add(key);
-    // Cool back-rim edge light: rakes the property skyline so towers catch a
-    // cyan highlight against the night board (mirrors the portal's palette).
-    const rim = new DirectionalLight(0xbfe0f2, 0.3);
+    // Осветление: IBL (залата на замъка) е основният пълнеж; тук остава само лампата над масата.
+    // Околната е почти нула, а топлият отскок от сукното и картона идва от слаба
+    // полусфера (земя) и — над ниския клас — от една безсенчеста точкова светлина над центъра.
+    this.scene.add(new HemisphereLight(0x4a4038, 0x8a5a30, 0.1));
+    const lamp = new SpotLight(0xffd7a0, 6.2, 0, 0.62, 0.55, 0); // decay 0: яркостта не зависи от височината
+    lamp.position.set(-7, 27, 17); // пред дъската: освети и лицата на сградите, сенките падат назад
+    lamp.target.position.set(0, 0, 0);
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(2048, 2048);
+    lamp.shadow.camera.near = 16; // стегната камера: само дъската и масата под лампата
+    lamp.shadow.camera.far = 52;
+    lamp.shadow.bias = -0.0002;
+    lamp.shadow.normalBias = 0.03;
+    lamp.shadow.radius = 4; // мек полусенчест ръб
+    this.scene.add(lamp, lamp.target);
+    // студен ръб отзад: отделя силуета на сградите от тъмната маса
+    const rim = new DirectionalLight(0xbfd8ee, 0.22);
     rim.position.set(-H, H * 1.6, -H * 1.2);
     this.scene.add(rim);
+    if (this.tier !== "low") {
+      const bounce = new PointLight(0xff9d55, 2.6, 24, 1.4);
+      bounce.position.set(0, 2.6, 0);
+      this.scene.add(bounce);
+    }
 
     this.build();
 
-    const params = magnatGfx(defaultGfxParams());
     this.core = new RenderCore({
       canvas,
       scene: this.scene,
@@ -499,7 +336,7 @@ export class MagnatScene {
             d.rotation.y += (to.y - d.rotation.y) * k;
             d.rotation.z += (to.z - d.rotation.z) * k;
           }
-          d.position.y = 0.61 + Math.abs(Math.sin(t * Math.PI * 3)) * 0.5 * (1 - t);
+          d.position.y = DICE_Y + Math.abs(Math.sin(t * Math.PI * 3)) * 0.5 * (1 - t);
         });
       }
     }
@@ -525,9 +362,23 @@ export class MagnatScene {
   }
 
   private build(): void {
+    const hi = this.tier !== "low";
+    const inv = () => this.core?.invalidate();
+    // Заоблени ръбове само над ниския клас; ниският остава на плоски кутии (без допълнителна цена).
+    const soft = (w: number, h: number, d: number, seg: number, r: number): BufferGeometry =>
+      hi ? new RoundedBoxGeometry(w, h, d, seg, r) : new BoxGeometry(w, h, d);
     const outer = H + RING_DEPTH / 2;
     const railW = 1.7;
     const railH = 1.15;
+
+    // масата: тъмна кожа под дъската; лампата я осветява на кръг и тя пада в мрак
+    this.tableMat = new MeshStandardMaterial({ color: new Color("#2b2018"), roughness: 0.82, metalness: 0 });
+    upgradeMaterial(this.tableMat, "leather", { repeat: [34, 34], normalScale: 0.9, ao: 0.3, onReady: inv });
+    const table = new Mesh(new PlaneGeometry(240, 240), this.tableMat);
+    table.rotation.x = -Math.PI / 2;
+    table.position.y = -1.002;
+    table.receiveShadow = true;
+    this.scene.add(table);
 
     // base (felt) — sits under the whole board incl. rail; cloth-weave normal
     const clothN = this.aniso(clothNormal());
@@ -539,13 +390,18 @@ export class MagnatScene {
       normalMap: clothN,
       normalScale: new Vector2(0.45, 0.45),
     });
-    upgradeMaterial(this.baseMat, "felt", { repeat: [23, 23], normalScale: 0.6, onReady: () => this.core.invalidate() });
+    upgradeMaterial(this.baseMat, "felt", { repeat: [23, 23], normalScale: 0.6, onReady: inv });
     const base = new Mesh(new BoxGeometry(2 * (outer + railW) + 0.6, 1, 2 * (outer + railW) + 0.6), this.baseMat);
     base.position.y = -0.5;
     base.receiveShadow = true;
+    base.castShadow = true;
     this.scene.add(base);
 
-    // walnut rail frame around the ring
+    // месинг: инкрустация в рамката и кант на медальона
+    this.brassMat = new MeshStandardMaterial({ color: new Color("#c9a24a"), roughness: 0.34, metalness: 1 });
+    upgradeMaterial(this.brassMat, "brass", { repeat: [6, 1], metalness: true, ao: 0.3, onReady: inv });
+
+    // walnut rail frame around the ring — заоблена, лакирана греда
     const woodTex = this.aniso(woodTexture());
     woodTex.repeat.set(7, 1);
     const woodN = this.aniso(woodNormal());
@@ -557,45 +413,66 @@ export class MagnatScene {
       normalMap: woodN,
       normalScale: new Vector2(0.6, 0.6),
     });
-    upgradeMaterial(woodMat, "walnut", { repeat: [7, 1], albedo: true, roughness: 0.9, normalScale: 0.8, onReady: () => this.core.invalidate() });
+    upgradeMaterial(woodMat, "walnut", { repeat: [7, 1], albedo: true, roughness: 0.62, normalScale: 0.8, onReady: inv });
     // Страничните греди лежат по z: същият орех, завъртян, за да върви жилката по дължината им.
     const sideMat = woodMat.clone();
-    upgradeMaterial(sideMat, "walnut", { repeat: [7, 1], rotate: true, albedo: true, roughness: 0.9, normalScale: 0.8, onReady: () => this.core.invalidate() });
+    upgradeMaterial(sideMat, "walnut", { repeat: [7, 1], rotate: true, albedo: true, roughness: 0.62, normalScale: 0.8, onReady: inv });
     const e = outer + railW / 2;
     const len = 2 * e + railW;
     const beams: [number, number, number, number][] = [
       [0, e, len, railW],
       [0, -e, len, railW],
-      [e, 0, railW, 2 * e],
-      [-e, 0, railW, 2 * e],
+      [e, 0, railW, 2 * e + 0.12],
+      [-e, 0, railW, 2 * e + 0.12],
     ];
     for (const [bx, bz, bw, bd] of beams) {
-      const beam = new Mesh(new BoxGeometry(bw, railH, bd), bw < bd ? sideMat : woodMat);
+      const beam = new Mesh(soft(bw, railH, bd, 3, 0.16), bw < bd ? sideMat : woodMat);
       beam.position.set(bx, railH / 2 - 0.05, bz);
       beam.castShadow = true;
       beam.receiveShadow = true;
       this.scene.add(beam);
     }
+    const ib = outer + 0.18; // месингова нишка в горната плоскост на рамката
+    const topY = railH - 0.05;
+    for (const [bx, bz, bw, bd] of [
+      [0, ib, 2 * ib + 0.08, 0.07],
+      [0, -ib, 2 * ib + 0.08, 0.07],
+      [ib, 0, 0.07, 2 * ib - 0.08],
+      [-ib, 0, 0.07, 2 * ib - 0.08],
+    ] as const) {
+      const inlay = new Mesh(new BoxGeometry(bw, 0.03, bd), this.brassMat);
+      inlay.position.set(bx, topY + 0.004, bz);
+      inlay.receiveShadow = true;
+      this.scene.add(inlay);
+    }
 
-    // centre plaque
-    const plaque = new Mesh(
-      new PlaneGeometry((2 * H - RING_DEPTH) * 0.64, (2 * H - RING_DEPTH) * 0.64),
-      new MeshStandardMaterial({ map: this.aniso(plaqueTexture()), roughness: 0.7 }),
-    );
-    plaque.rotation.x = -Math.PI / 2;
-    plaque.position.y = 0.06;
-    plaque.receiveShadow = true;
-    this.scene.add(plaque);
-
-    const paperN = this.aniso(paperNormal());
-    paperN.repeat.set(2, 2);
-    const tileMat = new MeshStandardMaterial({
-      color: new Color("#efe6d2"),
-      roughness: 0.78,
-      metalness: 0.02,
-      normalMap: paperN,
-      normalScale: new Vector2(0.12, 0.12),
+    // медальон в центъра: инкрустиран диск (цвят + релеф + метални букви) в месингов кант
+    const mm = medallionMaps(this.tier === "high" ? 1024 : this.tier === "mid" ? 768 : 512, this.maxAniso);
+    const medMat = new MeshStandardMaterial({
+      map: mm.map,
+      normalMap: mm.normalMap,
+      normalScale: new Vector2(1, -1),
+      roughnessMap: mm.ormMap,
+      metalnessMap: mm.ormMap,
+      roughness: 1,
+      metalness: 1,
     });
+    const medal = new Mesh(new CylinderGeometry(MED_R - 0.02, MED_R - 0.02, MED_TOP, hi ? 96 : 48), [this.brassMat, medMat, this.brassMat]);
+    medal.rotation.y = Math.PI / 2; // капачката на цилиндъра е с u по z — завърти, за да се чете отпред
+    medal.position.y = MED_TOP / 2;
+    medal.receiveShadow = true;
+    medal.castShadow = true;
+    this.scene.add(medal);
+    const ring = new Mesh(new TorusGeometry(MED_R, 0.1, 10, hi ? 112 : 56).rotateX(Math.PI / 2), this.brassMat);
+    ring.position.y = MED_TOP - 0.03;
+    ring.castShadow = true;
+    this.scene.add(ring);
+
+    // полета: ленен картон (страници) + лакирана отпечатана повърхност (етикет)
+    const tileMat = new MeshStandardMaterial({ color: new Color("#eadfc6"), roughness: 0.85, metalness: 0 });
+    upgradeMaterial(tileMat, "linen", { repeat: [4, 4], normalScale: 0.6, ao: 0.4, onReady: inv });
+    const geos = new Map<string, BufferGeometry>();
+    const px = this.tier === "high" ? 176 : this.tier === "mid" ? 150 : 120;
 
     this.place.forEach((p, i) => {
       const tl = BOARD[i]!;
@@ -603,48 +480,29 @@ export class MagnatScene {
       const along = p.side % 2 === 0 ? sz : RING_DEPTH;
       const deep = p.side % 2 === 0 ? RING_DEPTH : sz;
 
-      const tile = new Mesh(new BoxGeometry(along * 0.97, 0.5, deep * 0.97), tileMat);
+      const gk = `${along}x${deep}`;
+      let tg = geos.get(gk);
+      if (!tg) {
+        tg = soft(along * 0.97, 0.5, deep * 0.97, 2, 0.04);
+        geos.set(gk, tg);
+      }
+      const tile = new Mesh(tg, tileMat);
       tile.position.set(p.x, 0.25, p.z);
       tile.castShadow = true;
       tile.receiveShadow = true;
       this.scene.add(tile);
 
-      // label on top
-      const label = new Mesh(
-        new PlaneGeometry(along * 0.94, deep * 0.94),
-        new MeshStandardMaterial({ map: this.aniso(labelTexture(i, p.side)), roughness: 0.85, transparent: true }),
-      );
+      // отпечатаният лист: лента на групата, име, цена — с мипове и анизотропия
+      const map = labelTexture(i, p.side, { lw: sz, lh: RING_DEPTH, k: px, anisotropy: this.maxAniso, accent: specialColor(tl.type) });
+      const labelMat = hi
+        ? new MeshPhysicalMaterial({ map, roughness: 0.62, clearcoat: 0.45, clearcoatRoughness: 0.28 })
+        : new MeshStandardMaterial({ map, roughness: 0.72 });
+      upgradeMaterial(labelMat, "linen", { repeat: [3, 5], normalScale: 0.45, ao: 0.35, onReady: inv });
+      const label = new Mesh(new PlaneGeometry(along * 0.94, deep * 0.94), labelMat);
       label.rotation.x = -Math.PI / 2;
       label.position.set(p.x, 0.505, p.z);
+      label.receiveShadow = true;
       this.scene.add(label);
-
-      // raised group-colour rib along the inner edge of property tiles — the
-      // recognisable Monopoly colour strip, given real depth for the 3/4 view.
-      if (tl.type === "prop") {
-        const inX = p.side === 3 ? -1 : p.side === 1 ? 1 : 0;
-        const inZ = p.side === 0 ? -1 : p.side === 2 ? 1 : 0;
-        const ribT = 0.5; // radial thickness
-        const rw = p.side % 2 === 0 ? along * 0.97 : ribT;
-        const rd = p.side % 2 === 0 ? ribT : along * 0.97;
-        const rib = new Mesh(
-          new BoxGeometry(rw, 0.24, rd),
-          new MeshStandardMaterial({ color: new Color(GROUP_COLORS[tl.group] ?? "#999"), roughness: 0.38, metalness: 0.12 }),
-        );
-        const off = deep / 2 - ribT / 2;
-        rib.position.set(p.x + inX * off, 0.6, p.z + inZ * off);
-        rib.castShadow = true;
-        rib.receiveShadow = true;
-        this.scene.add(rib);
-      } else {
-        // special-tile colour cap
-        const cap = new Mesh(
-          new BoxGeometry(along * 0.4, 0.14, deep * 0.4),
-          new MeshStandardMaterial({ color: new Color(specialColor(tl.type)), roughness: 0.5 }),
-        );
-        cap.position.set(p.x, 0.57, p.z);
-        cap.castShadow = true;
-        this.scene.add(cap);
-      }
     });
   }
 
@@ -660,14 +518,18 @@ export class MagnatScene {
     while (this.tokens.length < seats) {
       const seat = this.tokens.length;
       const color = new Color(PLAYER_COLORS[seat % PLAYER_COLORS.length]);
-      const pawn = new Mesh(
-        this.pawnGeo,
-        new MeshStandardMaterial({ color, roughness: 0.22, metalness: 0.9 }),
-      );
+      // лакирано дърво: дълбок цвят под прозрачен лак (над ниския клас) + месингови пръстени
+      const lacquer = this.tier === "low"
+        ? new MeshStandardMaterial({ color, roughness: 0.26, metalness: 0.12 })
+        : new MeshPhysicalMaterial({ color, roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 });
+      const pawn = new Mesh(this.pawnGeo, lacquer);
       pawn.castShadow = true;
-      pawn.scale.setScalar(0.9);
+      const trim = new Mesh(this.pawnTrim, this.brassMat);
+      trim.castShadow = true;
       const g = new Group();
-      g.add(pawn);
+      pawn.scale.setScalar(0.9);
+      trim.scale.setScalar(0.9);
+      g.add(pawn, trim);
       this.scene.add(g);
       this.tokens.push(g);
       this.tokenTarget.push(new Vector3());
@@ -703,8 +565,8 @@ export class MagnatScene {
       const p = this.place[i]!;
       if (owner >= 0 && !this.ownerStuds[i]) {
         const stud = new Mesh(
-          new BoxGeometry(0.5, 0.22, 0.5),
-          new MeshStandardMaterial({ color: new Color(PLAYER_COLORS[owner % PLAYER_COLORS.length]), roughness: 0.4, metalness: 0.3 }),
+          new CylinderGeometry(0.27, 0.3, 0.16, 28),
+          new MeshStandardMaterial({ color: new Color(PLAYER_COLORS[owner % PLAYER_COLORS.length]), roughness: 0.28, metalness: 0.1 }),
         );
         stud.castShadow = true;
         this.scene.add(stud);
@@ -720,7 +582,7 @@ export class MagnatScene {
           // park the ownership stud at the inner corner of the tile
           const inX = p.side === 3 ? -1 : p.side === 1 ? 1 : 0;
           const inZ = p.side === 0 ? -1 : p.side === 2 ? 1 : 0;
-          stud.position.set(p.x + inX * T * 0.32, 0.62, p.z + inZ * T * 0.32);
+          stud.position.set(p.x + inX * T * 0.32, 0.58, p.z + inZ * T * 0.32);
         }
       }
       this.syncHouses(i, state.houses[i]!, owner);
@@ -776,6 +638,13 @@ export class MagnatScene {
     // лицето (вратата, знамето) гледа навън от дъската — към играчите
     g.rotation.y = p.side === 0 ? 0 : p.side === 2 ? Math.PI : p.side === 1 ? -Math.PI / 2 : Math.PI / 2;
     g.scale.setScalar(BUILDING_SCALE);
+    // контактна сянка: приземява сградата върху картона (сенките от лампата са меки и далечни)
+    this.blobMat ??= new MeshStandardMaterial({ map: blobTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, roughness: 1, metalness: 0 });
+    const blob = new Mesh(new PlaneGeometry(1.8, 1.8), this.blobMat);
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = 0.012;
+    blob.renderOrder = 1;
+    g.add(blob);
     this.scene.add(g);
     this.houseGroups[i] = g;
     if (!this.reduceMotion) {
@@ -792,13 +661,18 @@ export class MagnatScene {
       return;
     }
     if (this.dice.length === 0) {
-      const faces = pipFaces();
+      // слонова кост със заоблени ръбове и издълбани точки; шестте лица са общи за двата зара
+      const faces = dieFaces(this.tier === "low" ? 128 : 256);
       const order = [0, 5, 1, 4, 2, 3]; // +X,-X,+Y,-Y,+Z,-Z → 1..6
+      const mats = order.map((f) => {
+        const f2 = faces[f]!;
+        return this.tier === "low"
+          ? new MeshStandardMaterial({ map: f2.map, normalMap: f2.normalMap, normalScale: new Vector2(1, -1), roughness: 0.4 })
+          : new MeshPhysicalMaterial({ map: f2.map, normalMap: f2.normalMap, normalScale: new Vector2(1, -1), roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.12 });
+      });
       for (let n = 0; n < 2; n++) {
-        const mats = order.map((f) => new MeshStandardMaterial({ map: faces[f], roughness: 0.45, metalness: 0.05 }));
-        const die = new Mesh(new BoxGeometry(1.1, 1.1, 1.1), mats);
-        // 0.61 = plaque plane (0.06) + half die — at 0.55 the plaque sliced the die bottoms
-        die.position.set(n === 0 ? -1.5 : 1.5, 0.61, 2.6);
+        const die = new Mesh(new RoundedBoxGeometry(1.1, 1.1, 1.1, this.tier === "low" ? 2 : 4, 0.16), mats);
+        die.position.set(n === 0 ? -1.5 : 1.5, DICE_Y, 2.6);
         die.castShadow = true;
         this.scene.add(die);
         this.dice.push(die);
@@ -814,7 +688,8 @@ export class MagnatScene {
 
   /** Apply an equipped board-felt cosmetic (ESTATE) — recolours base + bg. */
   setFelt(a: string, b: string): void {
-    this.scene.background = new Color(b);
+    // масата под дъската следва тона на фона от козметиката (по-тъмна, за да не спори с дъската)
+    this.tableMat?.color.set(b).multiplyScalar(0.22);
     if (this.baseMat) this.baseMat.color = new Color(a);
     this.core.invalidate();
   }
@@ -844,6 +719,9 @@ export class MagnatScene {
     this.core.dispose();
     disposeObject(this.scene);
     this.pawnGeo.dispose();
+    this.pawnTrim.dispose();
+    this.blobMat?.map?.dispose();
+    this.blobMat?.dispose();
     // общите материали на сградите не винаги са закачени в живата сцена
     this.kit.dispose();
   }

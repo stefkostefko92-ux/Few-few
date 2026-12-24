@@ -5,7 +5,7 @@
  *  • IBL: PMREM-filtered environment on scene.environment (procedural studio by
  *    default; an equirect HDRI can be supplied and is loaded + filtered).
  *  • Colour: ACES Filmic tone mapping + sRGB output + live exposure.
- *  • Shadows: PCFSoft, 2048 maps (scenes configure their own lights/cameras).
+ *  • Shadows: PCF (мекота от shadow.radius), 2048 maps (scenes configure their own lights/cameras).
  *  • Post — WebGL2: EffectComposer (Render/TAA → GTAO → SSR → Bloom → SMAA →
  *    Output). WebGPU: TSL node graph (pass + MRT normals → ao → ssr → bloom,
  *    tone-mapped output).
@@ -21,7 +21,7 @@ import {
   Color,
   EquirectangularReflectionMapping,
   NoToneMapping,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PMREMGenerator,
   type Scene,
   Vector2,
@@ -158,7 +158,7 @@ export class RenderCore implements GfxControllable {
     this.renderer.setPixelRatio(Math.min(this.params.pixelRatio, globalThis.devicePixelRatio || 1));
     this.renderer.setSize(this.width, h, false);
     this.renderer.shadowMap.enabled = this.params.shadows;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.shadowMap.type = PCFShadowMap; // r184: PCFSoft е остарял; меките сенки идват от light.shadow.radius
     this.clampShadows();
     this.applyToneMapping();
 

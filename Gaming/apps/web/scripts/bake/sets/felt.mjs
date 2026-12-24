@@ -13,6 +13,8 @@ export default {
   normalStrength: 0.9,
   aoRadii: [0.004, 0.02],
   aoWeights: [0.4, 0.3],
+  lit: true,
+  litSize: 128,
 
   setup(seed) {
     return { seed };
