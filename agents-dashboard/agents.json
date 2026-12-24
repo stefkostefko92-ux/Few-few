@@ -12265,7 +12265,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 317
+        "lessons": 319
       },
       "evolution": [
         {
@@ -12771,9 +12771,20 @@
           "date": "2026-12-24",
           "event": "v30.4 — учене",
           "detail": "Научи: В three r184 PCFSoftShadowMap е заменен с PCFShadowMap, който сам ползва light.shadow.r…"
+        },
+        {
+          "version": "30.6.0",
+          "date": "2026-12-24",
+          "event": "v30.6 — учене",
+          "detail": "Научи: Диелектрична топка не получава ярък прозорец от лампа през IBL: един PMREM носи и дифуз… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-24",
+          "type": "learning",
+          "summary": "Научи: „Диелектрична топка не получава ярък прозорец от лампа през IBL: един PMREM носи и дифуз…\" (+1 още)"
+        },
         {
           "date": "2026-12-24",
           "type": "quarantine",
