@@ -13,6 +13,9 @@
       <%- campo('funiNumeroLibretto', 'numero') %><%- campo('funiDiametroLibretto', 'numero') %><%- campo('funiTrefoliLibretto', 'numero') %>
       <%- campo('angoloGolaDichiarato', 'numero') %>
       <%- campo('massaCabina', 'numero') %><%- campo('massaContrappeso', 'numero') %>
+      <%# Един кабел, докато не е избрано друго; теглото е на един, броят го умножава. %>
+      <%- campo('numeroCavi', 'scelta', { values: { ...values, numeroCavi: values.numeroCavi || '1' }, opzioni: Array.from({ length: limiteDi('numeroCavi')[1] }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })) }) %>
+      <%- campo('massaCavo', 'numero', { hint: 'massaCavo' }) %>
     </div>
   </fieldset>
   <fieldset class="section"<% if (!puoScrivere) { %> disabled<% } %>>
