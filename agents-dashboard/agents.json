@@ -14174,7 +14174,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 259
+        "lessons": 260
       },
       "evolution": [
         {
@@ -14548,9 +14548,20 @@
           "date": "2026-12-24",
           "event": "v25.6 — учене",
           "detail": "Научи: discord.js 14 emit-ва guildMemberUpdate и за некеширан член, когато Partials.GuildMembe…"
+        },
+        {
+          "version": "25.7.0",
+          "date": "2026-12-24",
+          "event": "v25.7 — учене",
+          "detail": "Научи: discord.js 14 емитва guildMemberUpdate и за некеширан член, когато Partials.GuildMember…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-24",
+          "type": "learning",
+          "summary": "Научи: „discord.js 14 емитва guildMemberUpdate и за некеширан член, когато Partials.GuildMember…\""
+        },
         {
           "date": "2026-12-24",
           "type": "learning",
