@@ -71,7 +71,13 @@ async function bakeSet(url, set, size, seed) {
   // затова плоското е точно неутрално, а нишките/линиите светят и сенчат като под лампата.
   if (set.lit) {
     files.lit = `${set.name}_lit.webp`;
-    await encode(litRelief(n, img.ao, size), size, 3, files.lit, { quality: 88 });
+    // DOM слоят се показва на ~32 px, затова `litSize` го смалява (по-малко байтове на всяка маса).
+    const lit = litRelief(n, img.ao, size);
+    const out = set.litSize ?? size;
+    await sharp(Buffer.from(lit.buffer), { raw: { width: size, height: size, channels: 3 } })
+      .resize(out, out, { kernel: 'lanczos3' })
+      .webp({ quality: 88, effort: 6 })
+      .toFile(join(outDir, files.lit));
   }
   log(`  ${set.name} ${size}px за ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   return { size, tile: set.tile, heightRange: nh.heightRange, files };

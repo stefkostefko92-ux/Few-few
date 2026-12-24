@@ -33,7 +33,7 @@ if (want('rail')) {
 }
 if (want('cardback')) {
   const t0 = Date.now();
-  const r = await bakeCardBack({ outFile: join(web, 'src', 'features', 'game', 'cards', 'img', 'back-foil.webp') });
+  const r = await bakeCardBack({ w: 240, h: 336, outFile: join(web, 'src', 'features', 'game', 'cards', 'img', 'back-foil.webp') });
   log(`  cardback ${r.w}×${r.h} за ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
 if (want('dice')) {

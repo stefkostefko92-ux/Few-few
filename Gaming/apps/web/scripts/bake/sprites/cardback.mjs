@@ -72,6 +72,6 @@ export async function bakeCardBack({ outFile, ss = 2, w = 300, h = 420 }) {
     hdr[i * 3 + 1] = c[1];
     hdr[i * 3 + 2] = c[2];
   }
-  await writeWebp(toBytes(hdr, alpha, W, H, 0.95), W, H, w, h, outFile, 90);
+  await writeWebp(toBytes(hdr, alpha, W, H, 0.95), W, H, w, h, outFile, 80);
   return { w, h };
 }

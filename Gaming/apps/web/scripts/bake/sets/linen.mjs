@@ -14,6 +14,7 @@ export default {
   aoRadii: [0.002, 0.008],
   aoWeights: [0.2, 0.1],
   lit: true,
+  litSize: 256,
 
   setup(seed) {
     return { seed };
