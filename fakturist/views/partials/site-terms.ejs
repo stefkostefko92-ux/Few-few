@@ -1,0 +1,9 @@
+<%# Непознатите думи с „?“ (собственикът, 22.12.2026). Параметър: terms — ключове от `site.term.*`. -%>
+<div class="terms">
+  <p class="terms-h"><%= t('site.terms.title') %></p>
+  <ul>
+<% for (const k of terms) { -%>
+    <li><%= t('site.term.' + k) %><%- tip('site.term.' + k) %></li>
+<% } -%>
+  </ul>
+</div>

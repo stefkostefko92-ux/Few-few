@@ -4,9 +4,9 @@
   const changes = ['1', '2', '3', '4'].map((n) => t('app.legalUpdate.changes.' + n));
 %>
 <section class="narrow wide-ish stack">
-  <h1><%= t('app.legalUpdate.title') %></h1>
+  <div class="ht"><h1><%= t('app.legalUpdate.title') %></h1><%- tip('app.legalUpdate.title') %></div>
   <p class="lead"><%= t('app.legalUpdate.intro', { date: bgDate(new Date(date + 'T12:00:00Z')) }) %></p>
-  <h2><%= t('app.legalUpdate.whatsNew') %></h2>
+  <div class="ht"><h2><%= t('app.legalUpdate.whatsNew') %></h2><%- tip('app.legalUpdate.whatsNew') %></div>
   <ul>
     <% changes.forEach((c) => { %><li><%= c %></li><% }) %>
   </ul>

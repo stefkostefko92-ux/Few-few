@@ -159,7 +159,8 @@ export async function masterHandover(input: {
           validFrom: now,
           createdById: input.actorId,
         },
-        update: { status: 'ACTIVE', revokedAt: null },
+        // В сила от сега и без край: заварено бъдещо или изтекло пълномощно не дава достъп (одит 3, №10).
+        update: { status: 'ACTIVE', revokedAt: null, validFrom: now, validTo: null },
       });
       for (const owner of oldOwners)
         mails.push({ email: owner.user.email, role: 'oldOwnerRemoved' });

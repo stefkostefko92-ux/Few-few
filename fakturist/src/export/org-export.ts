@@ -29,7 +29,18 @@ function json(value: unknown): Buffer {
 export async function exportOrganization(organizationId: string, sink: ZipSink): Promise<number> {
   const zip = new ZipWriter(sink);
   const register: string[] = [
-    ['Номер', 'Вид', 'Дата', 'Статус', 'Получател', 'ЕИК', 'Валута', 'Без ДДС', 'ДДС', 'За плащане']
+    [
+      'Номер',
+      'Вид',
+      'Дата',
+      'Състояние',
+      'Получател',
+      'ЕИК',
+      'Валута',
+      'Без ДДС',
+      'ДДС',
+      'За плащане',
+    ]
       .map(csvCell)
       .join(','),
   ];
@@ -117,8 +128,8 @@ export async function exportOrganization(organizationId: string, sink: ZipSink):
         'dokumenti/ — всеки документ: PDF (четимо копие), UBL 2.1 и CII (структурираният XML по',
         'EN 16931, точно както е издаден). dokumenti.csv — регистърът. kontragenti.json, artikuli.json,',
         'serii.json, firma.json — каталогът и данните на фирмата. proformi/ — проформите (PDF; не са',
-        'данъчни документи). vhodyashti/ и vhodyashti.csv — получените е-фактури, XML точно както са',
-        'получени. plashtaniya.csv — плащанията по документите.',
+        'данъчни документи). vhodyashti/ и vhodyashti.csv — получените е-фактури (качени, през Peppol и',
+        'от „Шкафче“ — INBOX), XML точно както са получени. plashtaniya.csv — плащанията по документите.',
         '',
         'Документите се пазят от фирмата за сроковете по Закона за счетоводството и ЗДДС.',
         '',

@@ -80,7 +80,7 @@
   },
   "peppol": {
     "name": "Sending and receiving over the e-invoicing network",
-    "description": "Over the Peppol network (AS4); we will check conformity with the regulation under the 2028 bill once it is published."
+    "description": "Over the Peppol network (AS4); we will check conformity with the ordinance under Art. 120a(9) of the VAT Act once it is published."
   },
   "nra-reporting": {
     "name": "Reporting to the National Revenue Agency",

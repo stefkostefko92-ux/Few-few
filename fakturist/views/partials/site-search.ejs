@@ -1,0 +1,6 @@
+<%# Полето за търсене (public/js/site-filter.js го показва). Параметър: label. -%>
+<div class="find" data-filter hidden>
+  <label for="find"><%= label %></label>
+  <input id="find" type="search" autocomplete="off">
+  <p role="status" data-filter-status data-found="<%= t('site.find.found') %>"></p>
+</div>

@@ -11,7 +11,7 @@ import { applyTransmissionEvent } from './transmissions.js';
 /**
  * Известията от точката за достъп (SPEC 59). eConnect подписва суровото JSON тяло с HMAC-SHA256 с
  * тайната след „#“ в адреса на известието (своя за всяка фирма) и праща `X-EConnect-Signature:
- * sha256=<hex>`; `sentOn` не по-старо от 5 мин; доставката е „поне веднъж“ → ключ за повторение е
+ * sha256=<hex>`; `sentOn` не по-старо от 5 мин (освен вече прието и необработено); доставката е „поне веднъж“ → ключ за повторение е
  * отпечатъкът на подписаното тяло. Обработеното известие не се обработва втори път.
  */
 export const MAX_AGE_MS = 5 * 60 * 1000;
@@ -60,17 +60,17 @@ export async function handlePeppolWebhook(input: {
   if (!signatureMatches(input.rawBody, input.signature, secret)) {
     return { status: 401, result: 'signature' };
   }
-  if (event.sentOn) {
-    const sent = Date.parse(event.sentOn);
-    if (!Number.isFinite(sent) || Math.abs(now.getTime() - sent) > MAX_AGE_MS) {
-      return { status: 401, result: 'stale' };
-    }
-  }
   // Ключът за повторение е отпечатъкът на ПОДПИСАНОТО тяло: `X-EConnect-Delivery` не е подписан и
   // с нов такъв хедър заловено известие би минало пак. Повторно изпратеното същото тяло — „вече видяно“.
   const deliveryId = createHash('sha256').update(input.rawBody).digest('hex');
   const seen = await prisma.peppolEvent.findUnique({ where: { deliveryId } });
   if (seen?.processedAt) return { status: 200, result: 'duplicate' };
+  // Прието навреме, но необработено (срив при изтеглянето): доставчикът повтаря същото тяло с дни, а
+  // подписът и възрастта му вече са проверени. Непознато старо известие се отказва.
+  const sentOn = event.sentOn ? Date.parse(event.sentOn) : now.getTime();
+  if (!seen && !(Math.abs(now.getTime() - sentOn) <= MAX_AGE_MS)) {
+    return { status: 401, result: 'stale' };
+  }
   const record = seen
     ? seen
     : await prisma.peppolEvent
@@ -105,7 +105,7 @@ export async function handlePeppolWebhook(input: {
         partyId: participant.partyId,
         providerDocumentId: event.documentId,
         message: event.message ?? null,
-        at: now,
+        at: new Date(sentOn),
       });
       if (!known) result = 'ignored';
     } else {

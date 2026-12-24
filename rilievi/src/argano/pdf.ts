@@ -21,10 +21,11 @@ import { schemaAvvolgimento } from './schema-avvolgimento.js';
 
 /**
  * PDF-ът на изчислението за аргано (A4, отделен от картата — собственикът, 31 октомври 2026): горе логото
- * и данните на фирмата, заглавието и уредбата, после входните данни по разделите на формата в две колони
- * (листът „Dati per RT“, новото аргано, въжетата, компенсацията — `dati-righe.ts`) и раздели с резултатите
- * (стойност, мярка, ОК/НЕ) и заключение на всеки, предупреждението и полето за подпис на техника; долу на
- * всяка страница кой и кога е генерирал листа и кога и от кого е записано. В раздела „Angolo di avvolgimento“
+ * и данните на фирмата, заглавието и уредбата с годината на колаудо, после входните данни в две колони
+ * (`dati-righe.ts`) и раздели с резултатите (стойност, мярка, ОК/НЕ) и заключение на всеки, без редовете с
+ * `pdf: false` (`righe.ts`), предупреждението и полето за подпис — на техника или на техническия директор на
+ * фирмата, която прави промяната (клиентът, 23 декември 2026); долу на всяка страница кой и кога е генерирал
+ * листа и кога и от кого е записано. В раздела „Angolo di avvolgimento“
  * редовете са вляво, а схемата на котите — вдясно (`pdf-schema.ts`). DejaVu Sans, вграден.
  */
 
@@ -68,13 +69,14 @@ export function renderCalcoloArgano(o: CalcoloPdfOptions): Promise<Buffer> {
     o.impianto.indirizzo,
     o.impianto.matricola && `${t('argano.matricola')} ${o.impianto.matricola}`,
     o.impianto.numeroImpianto && `${t('argano.nImpianto')} ${o.impianto.numeroImpianto}`,
+    // Винаги: без година личи, че липсва.
+    `${t('argano.campo.annoCollaudo')} ${o.dati.annoCollaudo ?? '—'}`,
   ].filter(Boolean);
-  if (impianto.length)
-    doc
-      .font('Sans-Bold')
-      .fontSize(10)
-      .fillColor(INK)
-      .text(impianto.join('   '), M, doc.y + 6, { width: W });
+  doc
+    .font('Sans-Bold')
+    .fontSize(10)
+    .fillColor(INK)
+    .text(impianto.join('   '), M, doc.y + 6, { width: W });
   y = doc.y + 10;
 
   const titolo = (testo: string) => {
@@ -179,8 +181,11 @@ export function renderCalcoloArgano(o: CalcoloPdfOptions): Promise<Buffer> {
         inizio + 2,
         LARGHEZZA_SCHEMA_PDF,
       );
-    for (const r of sezione.righe)
-      riga(r.etichetta, r.unita ? `${r.valore} ${r.unita}` : r.valore, r.ok, larga);
+    for (const r of sezione.righe) {
+      if (r.pdf === false) continue;
+      const valore = r.pdf ?? r.valore;
+      riga(r.etichetta, r.unita ? `${valore} ${r.unita}` : valore, r.ok, larga);
+    }
     doc
       .font('Sans-Bold')
       .fontSize(8)
@@ -191,7 +196,10 @@ export function renderCalcoloArgano(o: CalcoloPdfOptions): Promise<Buffer> {
   y += 6;
   doc.font('Sans').fontSize(7.5).fillColor(MUTED).text(t('argano.nota'), M, y, { width: W });
   // Предупреждението и полето за подпис на техника; долу на всяка страница — кой, кога, с какво.
-  disegnaAvvertenza(doc, t, doc.y + 8);
-  disegnaPiede(doc, t, { generato: o.generato, salvato: o.salvato });
+  disegnaAvvertenza(doc, t, doc.y + 8, {
+    titolo: t('argano.foglio.firma'),
+    qualifica: t('argano.foglio.qualifica'),
+  });
+  disegnaPiede(doc, t, { generato: o.generato, salvato: o.salvato }, t('argano.foglio.piede'));
   return inBuffer(doc);
 }

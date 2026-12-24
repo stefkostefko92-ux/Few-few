@@ -1,5 +1,6 @@
 import { Router, type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { tooMany } from '../http/too-many.js';
 import { prisma } from '../db.js';
 import { audit } from '../audit.js';
 import { requireOrg, type OrgAccess } from '../auth/guards.js';
@@ -20,12 +21,16 @@ const limiter = rateLimit({
   limit: 60,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  handler: tooMany,
   keyGenerator: (req) => req.principal?.user.id ?? 'anonymous',
 });
 
-/** Месецът от адреса (ГГГГ-ММ) или предишният месец по софийско време — обичайният за подаване. */
+/**
+ * Месецът от адреса (ГГГГ-ММ, 2000–2100: извън тях датата не минава в базата) или предишният месец по
+ * софийско време — обичайният за подаване.
+ */
 export function journalPeriod(value: unknown, today = sofiaToday()): string {
-  if (typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return value;
+  if (typeof value === 'string' && /^(20\d{2}|2100)-(0[1-9]|1[0-2])$/.test(value)) return value;
   const [year, month] = today.split('-').map(Number) as [number, number];
   const previous = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`;
   return previous;

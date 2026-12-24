@@ -1,3 +1,4 @@
+import { likeText } from '../http/like.js';
 import { prisma } from '../db.js';
 import { audit } from '../audit.js';
 import type { ItemInput, PartyInput } from './schemas.js';
@@ -177,7 +178,7 @@ export async function searchParties(
   archived: boolean,
   cursor: Cursor | null = null,
 ) {
-  const q = query.trim().slice(0, 100);
+  const q = likeText(query.trim().slice(0, 100));
   const rows = await prisma.party.findMany({
     where: {
       organizationId,
@@ -205,7 +206,7 @@ export async function searchItems(
   archived: boolean,
   cursor: Cursor | null = null,
 ) {
-  const q = query.trim().slice(0, 100);
+  const q = likeText(query.trim().slice(0, 100));
   const rows = await prisma.item.findMany({
     where: {
       organizationId,

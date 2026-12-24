@@ -89,9 +89,10 @@ export function accountMail(
   return { subject: words.subject, text, html };
 }
 
-/** „Профилът е заключен временно“ — след пет грешни пароли подред (SPEC 46). */
+/** „Профилът е заключен временно“ — след пет грешни пароли или кода подред (SPEC 46). */
 export function lockedMail(data: {
   locale: 'bg' | 'en';
+  factor: 'password' | 'code';
   name: string;
   until: string;
   link: string;
@@ -103,9 +104,13 @@ export function lockedMail(data: {
     ? 'Профилът ви във Фактурист е заключен временно'
     : 'Your Fakturist account is temporarily locked';
   const hello = bg ? `Здравейте, ${data.name},` : `Hello ${data.name},`;
-  const body = bg
+  const wrongCodes = bg
+    ? `След пет грешни кода от приложението подред входът в профила ви е спрян до ${data.until}. Паролата беше въведена вярно — ако това не сте били вие, някой я знае: задайте нова от „Забравена парола“.`
+    : `After five wrong app codes in a row, sign-in to your account is blocked until ${data.until}. The password was entered correctly — if this was not you, someone knows it: set a new one via “Forgot your password”.`;
+  const wrongPasswords = bg
     ? `След пет грешни пароли подред входът в профила ви е спрян до ${data.until}. Ако това не сте били вие, някой опитва да познае паролата ви — задайте нова от „Забравена парола“ и включете двуфакторния вход.`
     : `After five wrong passwords in a row, sign-in to your account is blocked until ${data.until}. If this was not you, someone is trying to guess your password — set a new one via “Forgot your password” and turn on two-factor sign-in.`;
+  const body = data.factor === 'code' ? wrongCodes : wrongPasswords;
   const button = bg ? 'Задай нова парола' : 'Set a new password';
   const text = [
     hello,

@@ -25,6 +25,11 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-23-versione-8-3": {
+        "area": "Calcolo argano",
+        "titolo": "Versione 8.3: nel calcolo argano il carico statico sulla macchina",
+        "testo": "Il PDF del calcolo argano riporta l'anno di collaudo accanto alla matricola e solo i dati che servono alla verifica: non ci sono più i dati rilevati dell'impianto esistente, le quote dell'angolo di avvolgimento e il costruttore delle funi. L'angolo ricavato dalle quote è scritto in gradi interi; la verifica usa ancora il valore esatto. Nella pagina e nel PDF c'è il carico statico stimato sulla macchina: cabina, contrappeso, portata, funi, cavi flessibili e compensazione. Si può scegliere quanti sono i cavi e scrivere il peso al metro di un cavo. Il PDF può essere verificato e firmato anche dal direttore tecnico dell'azienda che esegue la modifica."
+      },
       "2026-12-22-versione-8-2": {
         "area": "Documenti",
         "titolo": "Versione 8.2: i documenti in PDF con il testo intero",

@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
 import { InvoiceInputSchema } from '../einvoice/model.js';
 import { parseIncoming } from '../incoming/check.js';
@@ -55,14 +56,34 @@ function sellerOf(input: unknown): { vatId?: string; legalId?: string; name?: st
 }
 
 /**
+ * Всички изписвания на тези номера сред получените: „0000000123“, „123“ и „123 “ са един документ
+ * (`supplierDocumentKey`). Сравнява само цифрите без водещите нули — надмножество; точният ключ е в JS.
+ */
+async function spellings(organizationId: string, numbers: readonly string[]): Promise<string[]> {
+  const digits = [...new Set(numbers.map((n) => n.replace(/[^0-9]/g, '').replace(/^0+/, '')))];
+  const same = (column: Prisma.Sql) =>
+    Prisma.sql`ltrim(regexp_replace(${column}, '[^0-9]', '', 'g'), '0') = ANY(${digits})`;
+  const rows = await prisma.$queryRaw<Array<{ number: string }>>`
+    SELECT "number" FROM "IncomingInvoice"
+    WHERE "organizationId" = ${organizationId} AND "status" <> 'REJECTED'
+      AND ${same(Prisma.sql`"number"`)}
+    UNION
+    SELECT d."number" FROM "InboxEntry" e JOIN "Document" d ON d."id" = e."documentId"
+    WHERE e."recipientOrgId" = ${organizationId} AND e."status" <> 'REJECTED'
+      AND ${same(Prisma.sql`d."number"`)}`;
+  return rows.map((row) => row.number);
+}
+
+/**
  * Ключовете на документите с поне още едно неотказано копие — по всички месеци: копие с избран друг месец
  * иначе би влязло два пъти в два различни дневника.
  */
 async function duplicatedKeys(organizationId: string, numbers: string[]): Promise<Set<string>> {
   if (!numbers.length) return new Set();
+  const same = await spellings(organizationId, numbers);
   const [incoming, inbox] = await Promise.all([
     prisma.incomingInvoice.findMany({
-      where: { organizationId, status: { not: 'REJECTED' }, number: { in: numbers } },
+      where: { organizationId, status: { not: 'REJECTED' }, number: { in: same } },
       select: {
         number: true,
         typeCode: true,
@@ -75,7 +96,7 @@ async function duplicatedKeys(organizationId: string, numbers: string[]): Promis
       where: {
         recipientOrgId: organizationId,
         status: { not: 'REJECTED' },
-        document: { number: { in: numbers } },
+        document: { number: { in: same } },
       },
       select: { document: { select: { number: true, typeCode: true, input: true } } },
     }),

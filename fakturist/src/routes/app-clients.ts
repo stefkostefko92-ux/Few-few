@@ -1,6 +1,8 @@
 import { newOrganizationVerification } from '../verification/status.js';
+import { Prisma } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
+import { isIsoDate } from '../time.js';
 import { LEGAL_DOCUMENTS } from '../legal/documents.js';
 import { prisma } from '../db.js';
 import { planLimits } from '../billing/entitlements.js';
@@ -73,7 +75,7 @@ export function appClientsRouter(): Router {
     const parsed = OrganizationDataSchema.and(
       z.object({
         documentRef: z.string().trim().min(3).max(100),
-        validFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        validFrom: z.string().refine(isIsoDate, { message: 'validDate' }),
         // Имейлът на собственика — по избор; поканата тръгва в същата транзакция.
         ownerEmail: z.string().trim().max(254).optional(),
         // Кантората е обработващ на клиента си, а ние — подобработващ (т. 1а от договора за обработване).
@@ -87,6 +89,10 @@ export function appClientsRouter(): Router {
       return res.status(400).render('app/client-new', { firm, errors, values: req.body });
     }
     const data = parsed.data;
+    const refuse = (errors: Record<string, string>) =>
+      res.status(400).render('app/client-new', { firm, errors, values: req.body });
+    // Пълномощно към себе си няма (одит 3, №19).
+    if (data.eik === firm.eik) return refuse({ eik: 'ownEik' });
     // Кантора без платен абонамент: първите N фирми-клиенти от плана; следващите — с поръчка на плана
     // (таксата е на фирма-клиент, src/billing/orders.ts).
     const limits = await planLimits(prisma, firm.id);
@@ -99,9 +105,7 @@ export function appClientsRouter(): Router {
         },
       });
       if (clients >= limits.includedClientCompanies) {
-        return res
-          .status(400)
-          .render('app/client-new', { firm, errors: { form: 'clientLimit' }, values: req.body });
+        return refuse({ form: 'clientLimit' });
       }
     }
     type Outcome = 'added' | 'invited' | 'hasOwner' | 'existing';
@@ -197,10 +201,12 @@ export function appClientsRouter(): Router {
         return 'invited';
       });
     } catch (error) {
+      // Двоен клик: другата заявка вече е добавила фирмата (уникалният ЕИК или пълномощно; одит 3, №16).
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        return refuse({ form: 'duplicate' });
+      }
       if (!(error instanceof TransferError)) throw error;
-      return res
-        .status(400)
-        .render('app/client-new', { firm, errors: { ownerEmail: error.code }, values: req.body });
+      return refuse({ ownerEmail: error.code });
     }
     if (outcome === 'invited') kickOutbox();
     res.redirect(303, `/app?klient=${outcome}`);
