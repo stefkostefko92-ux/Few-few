@@ -176,7 +176,8 @@ def medal(suit):
     c = Point(0, 0).buffer(0.46, 96)
     shape_object('bezel', c.difference(Point(0, 0).buffer(0.30, 96)), 1.0, 0.12, 0.03, au, segs=8)
     m, n, l, b = nodes('stone')
-    b.inputs['Base Color'].default_value = (*GEM[suit], 1)
+    # като камъните в короните: сапфир за пика, смарагд за спатия
+    b.inputs['Base Color'].default_value = (*GEM[{'S': 'D4', 'C': 'C4'}.get(suit, suit)], 1)
     b.inputs['Metallic'].default_value = 0.92
     b.inputs['Roughness'].default_value = 0.06
     b.inputs['Coat Weight'].default_value = 1
