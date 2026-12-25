@@ -50,7 +50,7 @@ export async function expireShopPurchases({ now = new Date(), notify = defaultNo
           if (!r.ok) await adoptExpiredRole(role, botRefusal(r), now);
           else {
             noteRemoved(role);
-            await restoreIfPaid(role, notify);
+            await restoreIfPaid(role, notify, { now });
           }
         }
         await dropFromSnapshot(role);

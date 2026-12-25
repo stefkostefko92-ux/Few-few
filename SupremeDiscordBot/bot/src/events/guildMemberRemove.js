@@ -9,7 +9,9 @@ import { closeTicket } from "../utils/ticketLifecycle.js";
 import { anotherBotIn, guildWith } from "../services/guildScope.js";
 import { PermissionFlagsBits } from "discord.js";
 import { t, resolveLangForGuild } from "../i18n/index.js";
-import { forgetMember, isWatched } from "../utils/tempRoles.js";
+import { isWatched } from "../utils/tempRoles.js";
+import { forgetRoles, saveRoles } from "../utils/stickyRoles.js";
+import { trackLeave } from "../utils/roleGaps.js";
 
 const AUDIT_RETRY_MS = 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -26,96 +28,98 @@ async function isBanned(guild, userId) {
   }
 }
 
+/** Защо е излязъл, записът в лога и какво става с ролите му. Влизане на същия човек го изчаква (trackLeave). */
+async function handleLeave(member) {
+  const leftAt = Date.now();
+  // ─── Server Event Logging (category "members") ────────────────────────────
+  // Best-effort разграничаване kick vs. доброволно напускане: ако има audit
+  // log запис MemberKick за този target в последните ~5s → member_kick (с
+  // актьор + reason), иначе member_leave. Отделен try/catch — не бива да чупи
+  // ticket auto-close логиката отдолу.
+  // `kick`/`ban` се пазят ИЗВЪН блока: „лепкавите роли" по-долу трябва да
+  // знаят дали напускането е доброволно (виж бележката там).
+  let kick = null;
+  let ban = null;
+  try {
+    const targetTag = member.user?.tag || member.user?.username || null;
+    // ЕДНА заявка към audit log за двете причини (виж fetchRemovalCause).
+    let cause = await fetchRemovalCause(member.guild, member.id, 5000);
+    // В4: записът още липсва, а има какво да се снима → второ четене след ~1 s; и ако пак мълчи —
+    // списъкът с банове (guild.bans.fetch). Частичен член няма роли, не плащаме за проверката.
+    // При два наши бота и частичният изчаква: иначе записва „напуснал“, преди другият да е видял изгонването (Д18.20).
+    // Човек с временна роля също: без причината тя щеше да се върне на изгонен човек (3.20.0, ВР4.2).
+    const worthChecking = member.partial
+      ? anotherBotIn(member.guild.id, member.client) || (await isWatched(member.guild.id, member.id)) !== false
+      : [...member.roles.cache.values()].some((r) => r.id !== member.guild.id && !r.managed);
+    const dedupe = `member_remove:${member.id}`;
+    if (!cause && worthChecking) {
+      await sleep(AUDIT_RETRY_MS);
+      cause = await fetchRemovalCause(member.guild, member.id, 5000 + AUDIT_RETRY_MS);
+      if (!cause && (await isBanned(member.guild, member.id))) cause = { kind: "ban", executorId: null, executorTag: null, reason: null };
+    }
+    kick = cause?.kind === "kick" ? cause : null;
+    ban = cause?.kind === "ban" ? cause : null;
+    if (kick) {
+      await logServerEvent(member.client, member.guild, {
+        category: "members",
+        action: "member_kick",
+        dedupe,
+        targetId: member.id,
+        targetTag,
+        actorId: kick.executorId,
+        actorTag: kick.executorTag,
+        metadata: kick.reason ? { reason: kick.reason } : null,
+      });
+    } else {
+      await logServerEvent(member.client, member.guild, {
+        category: "members",
+        action: "member_leave",
+        dedupe,
+        targetId: member.id,
+        targetTag,
+        actorId: member.id,
+      });
+    }
+  } catch (err) {
+    console.warn(`[guildMemberRemove] event-log error: ${err?.message}`);
+  }
+
+  // ─── „Лепкави роли": заснемане на ролите при напускане ───────────────────
+  // Отделен try/catch — снимката е удобство, а не бива да пречи на
+  // авто-затварянето на тикети отдолу.
+  //
+  // `managed` роли се изключват СЕГА, а не при връщането: те се дават от
+  // интеграции (бот роли, Nitro буст) и Discord не позволява да се раздават
+  // ръчно — пазенето им би създало снимка, която обещава повече от реалното.
+  // ПРОПУСКАМЕ при kick/ban. Иначе наказанието се самоанулира: изгонен
+  // модератор се връща и ботът ЛЮБЕЗНО му връща правата, които току-що са
+  // му отнети. Санкцията трябва да значи нещо. (Червен екип, 12.08.2026)
+  if (kick || ban) {
+    console.log(
+      `[sticky-roles] ${member.id} напусна принудително (${kick ? "kick" : "ban"}) — ролите НЕ се пазят`,
+    );
+    // И старата снимка си отива: ако е останала от предишно доброволно напускане
+    // (връщането не е станало или изтриването ѝ е паднало), след разбан ролите
+    // щяха да се върнат (червен екип, 13.11.2026).
+    await forgetRoles(member.guild.id, member.id);
+  } else if (member.partial) {
+    // В5: частичен член (извън кеша) няма роли — празна снимка би изтрила истинската.
+    // Тикетът и логът по-долу/по-горе продължават да работят.
+    console.log(`[sticky-roles] ${member.id} е частичен член (извън кеша) — снимка на роли не се прави`);
+  } else {
+    await saveRoles(member.guild.id, member.id, [...member.roles.cache.values()]
+      .filter((r) => r.id !== member.guild.id && !r.managed)   // @everyone има id = guild id
+      .map((r) => r.id), leftAt);
+  }
+}
+
 export default {
   name: "guildMemberRemove",
   once: false,
   async execute(member) {
     if (!member?.id || !member?.guild?.id) return;
 
-    // ─── Server Event Logging (category "members") ────────────────────────────
-    // Best-effort разграничаване kick vs. доброволно напускане: ако има audit
-    // log запис MemberKick за този target в последните ~5s → member_kick (с
-    // актьор + reason), иначе member_leave. Отделен try/catch — не бива да чупи
-    // ticket auto-close логиката отдолу.
-    // `kick`/`ban` се пазят ИЗВЪН блока: „лепкавите роли" по-долу трябва да
-    // знаят дали напускането е доброволно (виж бележката там).
-    let kick = null;
-    let ban = null;
-    try {
-      const targetTag = member.user?.tag || member.user?.username || null;
-      // ЕДНА заявка към audit log за двете причини (виж fetchRemovalCause).
-      let cause = await fetchRemovalCause(member.guild, member.id, 5000);
-      // В4: записът още липсва, а има какво да се снима → второ четене след ~1 s; и ако пак мълчи —
-      // списъкът с банове (guild.bans.fetch). Частичен член няма роли, не плащаме за проверката.
-      // При два наши бота и частичният изчаква: иначе записва „напуснал“, преди другият да е видял изгонването (Д18.20).
-      // Човек с временна роля също: без причината тя щеше да се върне на изгонен човек (3.20.0, ВР4.2).
-      const worthChecking = member.partial
-        ? anotherBotIn(member.guild.id, member.client) || (await isWatched(member.guild.id, member.id)) === true
-        : [...member.roles.cache.values()].some((r) => r.id !== member.guild.id && !r.managed);
-      const dedupe = `member_remove:${member.id}`;
-      if (!cause && worthChecking) {
-        await sleep(AUDIT_RETRY_MS);
-        cause = await fetchRemovalCause(member.guild, member.id, 5000 + AUDIT_RETRY_MS);
-        if (!cause && (await isBanned(member.guild, member.id))) cause = { kind: "ban", executorId: null, executorTag: null, reason: null };
-      }
-      kick = cause?.kind === "kick" ? cause : null;
-      ban = cause?.kind === "ban" ? cause : null;
-      if (kick) {
-        await logServerEvent(member.client, member.guild, {
-          category: "members",
-          action: "member_kick",
-          dedupe,
-          targetId: member.id,
-          targetTag,
-          actorId: kick.executorId,
-          actorTag: kick.executorTag,
-          metadata: kick.reason ? { reason: kick.reason } : null,
-        });
-      } else {
-        await logServerEvent(member.client, member.guild, {
-          category: "members",
-          action: "member_leave",
-          dedupe,
-          targetId: member.id,
-          targetTag,
-          actorId: member.id,
-        });
-      }
-    } catch (err) {
-      console.warn(`[guildMemberRemove] event-log error: ${err?.message}`);
-    }
-
-    // ─── „Лепкави роли": заснемане на ролите при напускане ───────────────────
-    // Отделен try/catch — снимката е удобство, а не бива да пречи на
-    // авто-затварянето на тикети отдолу.
-    //
-    // `managed` роли се изключват СЕГА, а не при връщането: те се дават от
-    // интеграции (бот роли, Nitro буст) и Discord не позволява да се раздават
-    // ръчно — пазенето им би създало снимка, която обещава повече от реалното.
-    // ПРОПУСКАМЕ при kick/ban. Иначе наказанието се самоанулира: изгонен
-    // модератор се връща и ботът ЛЮБЕЗНО му връща правата, които току-що са
-    // му отнети. Санкцията трябва да значи нещо. (Червен екип, 12.08.2026)
-    if (kick || ban) {
-      console.log(
-        `[sticky-roles] ${member.id} напусна принудително (${kick ? "kick" : "ban"}) — ролите НЕ се пазят`,
-      );
-      // И старата снимка си отива: ако е останала от предишно доброволно напускане
-      // (връщането не е станало или изтриването ѝ е паднало), след разбан ролите
-      // щяха да се върнат (червен екип, 13.11.2026).
-      await api.delete(`/bot/member-roles/${member.guild.id}/${member.id}`).catch(() => {});
-      await forgetMember(member.guild.id, member.id);
-    } else if (member.partial) {
-      // В5: частичен член (извън кеша) няма роли — празна снимка би изтрила истинската.
-      // Тикетът и логът по-долу/по-горе продължават да работят.
-      console.log(`[sticky-roles] ${member.id} е частичен член (извън кеша) — снимка на роли не се прави`);
-    } else try {
-      const roleIds = [...member.roles.cache.values()]
-        .filter((r) => r.id !== member.guild.id && !r.managed)   // @everyone има id = guild id
-        .map((r) => r.id);
-      await api.post(`/bot/member-roles/${member.guild.id}/${member.id}`, { roleIds });
-    } catch (err) {
-      console.warn(`[guildMemberRemove] ролите на ${member.id} не бяха запазени: ${err?.message}`);
-    }
+    await trackLeave(member.guild.id, member.id, handleLeave(member));
 
     try {
       const { data: tickets } = await api.get(`/bot/user/${member.id}/open-tickets/${member.guild.id}`)

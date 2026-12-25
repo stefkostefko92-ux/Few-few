@@ -238,11 +238,20 @@ router.get("/server/:serverId/branding", async (req, res, next) => {
 // Тук се пази и гейтът на настройката — сървър с изключена функция не бива да
 // трупа снимки на роли изобщо (минимизация на данните, GDPR чл. 5(1)(в)).
 
+/** Снимката на човека; с `capturedAt` — само ако е същата, която ботът е прочел. null = лош час. */
+function sameSnapshot({ serverId, userId }, capturedAt) {
+  if (capturedAt === undefined || capturedAt === null) return { serverId, userId };
+  const at = typeof capturedAt === "string" ? new Date(capturedAt) : new Date(NaN);
+  return Number.isNaN(at.getTime()) ? null : { serverId, userId, capturedAt: at };
+}
+
 // POST /api/bot/member-roles/:serverId/:userId — записва снимка при напускане
 router.post("/member-roles/:serverId/:userId", async (req, res, next) => {
   const { serverId, userId } = req.params;
   const roleIds = Array.isArray(req.body?.roleIds) ? req.body.roleIds : null;
   if (!roleIds) return res.status(400).json({ error: "roleIds array required" });
+  const same = sameSnapshot(req.params, req.body.capturedAt);
+  if (!same) return res.status(400).json({ error: "capturedAt must be an ISO date" });
 
   try {
     const server = await prisma.server.findUnique({
@@ -262,6 +271,9 @@ router.post("/member-roles/:serverId/:userId", async (req, res, next) => {
     // 3.22.1: платената (и за срок) е на човека и остава, дори да е дадена и с /tr; при изтичане
     // lib/game/shopExpiry.js я вади оттук. Току-що свалена също не влиза: ботът праща списъка със закъснение.
     const now = Date.now();
+    // Ботът може да праща със закъснение (не сме отговаряли): важи часът, в който човекът е излязъл (3.23.0).
+    const left = typeof req.body.leftAt === "string" ? Date.parse(req.body.leftAt) : NaN;
+    const leftAt = left <= now ? left : now;
     const temporary = new Set((await prisma.tempRole.findMany({ where: { serverId, userId }, select: { roleId: true } })).map((r) => r.roleId));
     const purchases = await prisma.shopPurchase.findMany({
       where: { serverId, userId, itemType: "ROLE", roleId: { in: clean }, revokedAt: null },
@@ -270,18 +282,23 @@ router.post("/member-roles/:serverId/:userId", async (req, res, next) => {
     const over = (p) => p.expiresAt && p.expiresAt.getTime() <= now;
     const paid = new Set(purchases.filter((p) => !over(p)).map((p) => p.roleId));
     const expired = new Set(purchases.filter(over).map((p) => p.roleId));
-    clean = clean.filter((r) => paid.has(r) || (!temporary.has(r) && !expired.has(r) && !wasJustRemoved({ serverId, userId, roleId: r })));
+    clean = clean.filter((r) => paid.has(r) || (!temporary.has(r) && !expired.has(r) && !wasJustRemoved({ serverId, userId, roleId: r }, leftAt)));
 
     if (clean.length === 0) {
       // Член без роли: чистим стара снимка, вместо да пазим празна.
-      await prisma.memberRoleSnapshot.deleteMany({ where: { serverId, userId } });
+      await prisma.memberRoleSnapshot.deleteMany({ where: same });
       return res.json({ ok: true, saved: 0 });
+    }
+    // Остатъкът от връщане: само в същата снимка, никога нова (3.23.0).
+    if (same.capturedAt) {
+      const { count } = await prisma.memberRoleSnapshot.updateMany({ where: same, data: { roleIds: clean } });
+      return res.json({ ok: true, saved: count ? clean.length : 0 });
     }
 
     await prisma.memberRoleSnapshot.upsert({
       where: { serverId_userId: { serverId, userId } },
-      create: { serverId, userId, roleIds: clean },
-      update: { roleIds: clean, capturedAt: new Date() },
+      create: { serverId, userId, roleIds: clean, capturedAt: new Date(leftAt) },
+      update: { roleIds: clean, capturedAt: new Date(leftAt) },
     });
     res.json({ ok: true, saved: clean.length });
   } catch (err) { next(err); }
@@ -307,10 +324,10 @@ router.get("/member-roles/:serverId/:userId", async (req, res, next) => {
 
 // DELETE /api/bot/member-roles/:serverId/:userId — след успешно връщане
 router.delete("/member-roles/:serverId/:userId", async (req, res, next) => {
+  const same = sameSnapshot(req.params, req.query.capturedAt);
+  if (!same) return res.status(400).json({ error: "capturedAt must be an ISO date" });
   try {
-    await prisma.memberRoleSnapshot.deleteMany({
-      where: { serverId: req.params.serverId, userId: req.params.userId },
-    });
+    await prisma.memberRoleSnapshot.deleteMany({ where: same });
     res.json({ ok: true });
   } catch (err) { next(err); }
 });

@@ -15,6 +15,9 @@ import { isRoleSafeToSelfAssign } from "../utils/reactionRoles.js";
 import { welcomeRulesRow } from "../utils/welcomeRules.js";
 import { firstSeenBy } from "../utils/messageDedupe.js";
 import { restoreOnJoin } from "../utils/tempRoles.js";
+import { restoreSaved, rolesRemovedByVerified } from "../utils/stickyRoles.js";
+import { leaveHandled, recheckMember } from "../utils/roleGaps.js";
+import { punishmentsHandled } from "../utils/roleCatchUp.js";
 import { SUPPORTED_LANGUAGES } from "../i18n/index.js";
 
 // Правата, БЕЗ които приветствието в канал физически не може да излезе.
@@ -42,8 +45,13 @@ export default {
       actorId: member.id,
     });
 
+    // Изгонен, докато ботът не е слушал, не си връща нищо (3.23.0, ВР8.4). Не се ли знае още, ролите чакат обхода;
+    // автоматичните се дават и тогава: излишна „Unverified“ обходът я маха, а без нея нов човек остава заключен.
+    await leaveHandled(member.guild.id, member.id);
+    const mayRestore = await punishmentsHandled(member.guild, member.id);
+
     // Временните роли с неизтекъл срок (3.20.0, ВР4.1). Преди настройките на сървъра: не зависят от тях.
-    const temporary = await restoreOnJoin(member);
+    const temporary = mayRestore ? await restoreOnJoin(member) : [];
 
     let server;
     try {
@@ -57,6 +65,7 @@ export default {
       console.warn(
         `[guildMemberAdd] конфигурацията за guild ${member.guild.id} е недостъпна (${err?.message}) — welcomer и autorole се пропускат за ${member.user?.tag ?? member.id}`,
       );
+      recheckMember(member.guild.id, member.id); // запазените роли се връщат, щом бекендът отговори (ВР8.1)
       return;
     }
 
@@ -69,51 +78,15 @@ export default {
 
     // ─── 1. „Лепкави роли": връщане на ролите отпреди напускането ─────────────
     //
-    // Минава през СЪЩИЯ гард като autorole (`isRoleSafeToSelfAssign`), и то по
-    // по-силна причина: снимката е направена в миналото, а междувременно ролята
-    // може да е получила опасни права или да е вдигната над ботската. Връщаме
-    // само каквото е безопасно СЕГА, не каквото е било безопасно тогава.
-    //
     // Ботовете се пропускат: техните роли са managed и се дават от интеграцията.
     //
     // Редът е нарочен (З3): запазените роли се връщат ПРЕДИ автоматичните, за да
     // се знае дали човекът вече е верифициран, преди да му се даде „Unverified“.
     const held = new Set([...(member.roles?.cache?.keys?.() || []), ...temporary]);
-    if (server.stickyRolesEnabled && !member.user.bot) {
-      try {
-        const { data } = await api.get(`/bot/member-roles/${member.guild.id}/${member.id}`);
-        const saved = Array.isArray(data?.roleIds) ? data.roleIds : [];
-        if (saved.length) {
-          const restored = [];
-          const skipped = [];
-          for (const roleId of saved) {
-            const role = member.guild.roles.cache.get(roleId)
-              || await member.guild.roles.fetch(roleId).catch(() => null);
-            if (!isRoleSafeToSelfAssign(role, botMember)) { skipped.push(roleId); continue; }
-            try {
-              await member.roles.add(roleId, "Sticky roles — restored on rejoin");
-              restored.push(roleId);
-              held.add(roleId);
-            } catch (err) {
-              skipped.push(roleId);
-              console.warn(`[sticky-roles] ролята ${roleId} не беше върната на ${member.user.tag}: ${err.message}`);
-            }
-          }
-          if (skipped.length) {
-            console.warn(
-              `[sticky-roles] guild ${member.guild.id}: върнати ${restored.length}, пропуснати ${skipped.length} ` +
-              "(изтрити, managed, с опасни права или над ботската роля)",
-            );
-          }
-          // Снимката се чисти чак СЛЕД успешно връщане — ако ботът е бил офлайн
-          // или без права, тя остава за следващия опит.
-          if (restored.length) {
-            await api.delete(`/bot/member-roles/${member.guild.id}/${member.id}`).catch(() => {});
-          }
-        }
-      } catch (err) {
-        console.warn(`[sticky-roles] връщането за ${member.id} пропадна: ${err?.message}`);
-      }
+    if (server.stickyRolesEnabled && !member.user.bot && mayRestore) {
+      const { given, pending } = await restoreSaved(member);
+      for (const roleId of given) held.add(roleId);
+      if (pending) recheckMember(member.guild.id, member.id);
     }
 
     // ─── 2. Autorole ──────────────────────────────────────────────────────────
@@ -244,26 +217,6 @@ async function sendWelcomeToChannel(member, server, ctx) {
   } catch (err) {
     console.warn(`[welcomer] ${where}: Discord отказа изпращането в #${channel.name}: ${err?.message}`);
   }
-}
-
-/**
- * Роли, които панелите за верификация махат от човек, който вече е верифициран
- * (държи ВСИЧКИ grantRoleIds на поне един панел). Fail-open: при недостъпен
- * бекенд не се пропуска нищо (автоматичните роли се дават както преди).
- */
-async function rolesRemovedByVerified(guildId, heldRoleIds) {
-  const out = new Set();
-  try {
-    const { data } = await api.get(`/verification/bot/server/${guildId}/roles`);
-    for (const p of Array.isArray(data?.panels) ? data.panels : []) {
-      const grants = Array.isArray(p.grantRoleIds) ? p.grantRoleIds : [];
-      if (!grants.length || !grants.every((r) => heldRoleIds.has(r))) continue;
-      for (const r of Array.isArray(p.removeRoleIds) ? p.removeRoleIds : []) out.add(r);
-    }
-  } catch (err) {
-    console.warn(`[autorole] ролите на верификацията за guild ${guildId} са недостъпни (${err?.message})`);
-  }
-  return out;
 }
 
 function parseHex(hex) {

@@ -1,4 +1,4 @@
-# Discord App Verification + Privileged Intents — готовите отговори (v3.22.1)
+# Discord App Verification + Privileged Intents — готовите отговори (v3.23.0)
 
 Един документ за трите формуляра в Developer Portal, които собственикът попълва
 **сам**: App Verification, Privileged Intent review (при 10 000+ потребители и
@@ -236,26 +236,55 @@ discord.js (`Options.DefaultMakeCacheSettings`: `MessageManager: 200`; `bot/src/
 >    work together with verification panels, for example an "Unverified" role that
 >    the panel removes after verification.
 > 2. **Sticky roles:** a member's role ids are saved when they leave and given back
->    when they rejoin. They are not saved when a kick or a ban is detected.
+>    when they rejoin. They are not saved when a kick or a ban is detected. A saved
+>    snapshot is also deleted on a detected kick or ban and on an unban that the bot
+>    sees. If the member rejoined while the bot was offline, the roles that are still
+>    safe to give are given back when it reconnects, unless the audit log shows a
+>    kick or ban.
 > 3. **Closing a departed member's open tickets** (a ticket-panel option).
 > 4. **Server activity log, "members" category:** joins, leaves, kicks, role and
 >    nickname changes and timeouts, posted to a log channel in the same server.
 > 5. **Member list over the gateway, only for Sticky roles.** discord.js includes a
 >    leaving member's roles in the leave event only if that member is in the bot's
 >    memory cache. On servers where an administrator has enabled Sticky roles, the
->    bot therefore requests the server's member list once per bot start: one
->    server at a time, with a 3-second pause between servers. Servers that enable
->    the feature later are picked up within 10 minutes. The list is kept only in
->    the bot's memory cache, where it gives the leave event its roles and lets the
->    "members" log show role and nickname changes. It is not written to our
->    database. On servers without Sticky roles the bot never requests the list.
+>    bot therefore requests the server's member list once per gateway session of each
+>    of our bots in that server (the main bot and, for White-label servers, the
+>    server's own bot), again if Discord makes the server available again after an
+>    outage, because discord.js then clears its cache, and again if a request fails.
+>    Servers that enable the feature later are picked up within 10 minutes. The list
+>    is kept only in the bot's memory cache, where it gives the leave event its
+>    roles, shows which members with saved roles are back, and lets the "members" log
+>    show role and nickname changes. It is not written to our database. On servers
+>    without Sticky roles the bot never requests the list.
 >    This is the only place where a member list is requested.
 > 6. **Temporary roles:** a member with the Manage Roles permission gives someone a
 >    role for a number of hours or days. The join event gives the role back for the
 >    time that is left. The update event shows that a moderator removed the role by
->    hand, so the record is deleted. A ban or a kick that the bot can see in the
->    audit log (View Audit Log permission) deletes the record; after any other leave
->    the role is given back on rejoin.
+>    hand, so the record is deleted. A ban or an unban that the bot receives, and a
+>    kick or ban it can detect when the member leaves, delete the record (detecting a
+>    kick needs the View Audit Log permission). After any other leave the role is
+>    given back on rejoin, if the bot can still give it.
+>
+> **Catching up** (features 2 and 6): Discord does not replay events that the bot
+> missed while it had no session. After a restart, a new gateway session, a server
+> outage, a re-invite or a failed request, the bot checks only servers that hold a
+> saved or temporary role. If it has the View Audit Log permission, it first reads
+> the kicks and bans in the audit log (at most the latest 2,000 of each; Discord
+> keeps entries for 45 days, and members removed by a prune are not identified) and
+> deletes the records of the members it finds there. Records older than the oldest
+> entry it could read are left as they are, unless the bot saw the member leave with
+> the role. Without that permission, a kick
+> that happened while the bot was offline looks like an ordinary leave, and the
+> roles are given back.
+> It then looks up members with a temporary role one at a time by user id; where a
+> Sticky roles server has saved roles waiting, it uses the member list from item 5
+> instead. Saved roles are given back to members who are in the server again, only
+> if the role is still safe to give. For a temporary role, the date the member last
+> joined is compared with the time the role was confirmed: if they joined later, the
+> role is given back; if they did not and no longer have it, it was removed by hand
+> and the record is deleted. A role removed by hand shortly before the member left,
+> while the bot was offline, cannot be told apart and is given back. The join date
+> and the audit log entries are not stored.
 
 Код: 1 — `bot/src/events/guildMemberAdd.js` (autorole, приветствие в канала, `rolesRemovedByVerified`;
 без `user.send`/`createDM` — гейт Р4.4). 2 — `bot/src/events/guildMemberRemove.js` (одитният дневник
@@ -263,17 +292,23 @@ discord.js (`Options.DefaultMakeCacheSettings`: `MessageManager: 200`; `bot/src/
 (`autoCloseOnLeave`). 4 — `guildMemberUpdate.js`, `guildMemberAdd.js`, `guildMemberRemove.js`; банът
 е в категория „moderation“ през непривилегирования GuildModeration (`guildBanAdd.js`). 5 —
 `bot/src/utils/memberCacheWarm.js` (единственото `members.fetch()` без аргумент; входове: `ready`,
-`guildCreate.js`, `/internal/member-cache-warm`, всеки white-label клиент). 6 — `bot/src/utils/tempRoles.js`
+`guildCreate.js`, `/internal/member-cache-warm`, всеки white-label клиент; от 3.23.0 и `roleCatchUp.js`, щом
+`GuildAvailable` покаже, че кешът е изчистен — `roleGaps.js`). 6 — `bot/src/utils/tempRoles.js`
 (`restoreOnJoin`, `noteRolesChanged`, `forgetMember`; изтеклата роля от магазина — `backend/src/lib/game/shopExpiry.js`), викани от `guildMemberAdd.js`, `guildMemberUpdate.js`,
-`guildMemberRemove.js` и `guildBanAdd.js`; за сървър без временни роли събитията не питат бекенда.
+`guildMemberRemove.js` и `guildBanAdd.js`; за сървър без временни роли събитията не питат бекенда. Пропуснатото
+(3.23.0) — `bot/src/utils/roleCatchUp.js`, `stickyRoles.js`, `fetchPunishments` в `serverEventLog.js`, критерии
+ВР8 в `docs/TEMP_ROLES_SPEC.md`.
 
 **Why the REST alternatives are not enough:**
 
 > Items 1–6 react to joins, leaves and member updates at the moment they happen.
 > There is no interaction to hook into, no user id known in advance, and no REST
-> endpoint that reports these events. Where a single lookup is enough, the app uses
-> one: permission checks, verification, forms, reaction roles, temporary roles,
-> application decisions, giveaway draws (each entrant looked up by id), round-robin
+> endpoint that reports these events. The check after downtime only gives back
+> roles or deletes records for user ids we already hold; it cannot replace the
+> events, for example to save the roles of a member who is leaving. Where a single
+> lookup is enough, the app uses one: permission checks, verification, forms,
+> reaction roles, temporary roles, the check after the bot was offline, application
+> decisions, giveaway draws (each entrant looked up by id), round-robin
 > ticket assignment (Premium, opt-in: the administrator picks up to 25 staff members
 > in the dashboard, and for a new ticket our backend looks up only those members by
 > id, in turn, to skip anyone who has left or who holds none of the support roles
@@ -298,14 +333,22 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 **Data handling:**
 
 > Only what the enabled feature needs. Sticky-role snapshots hold role ids and are
-> deleted when the roles are given back, on a ban or a kick that the bot detects,
-> when the server turns the feature off, on an erasure request, after 180 days, or
+> deleted when the roles are given back (a role that has been deleted, is managed by an
+> integration, has moderation or administrator permissions or is above the bot is
+> dropped; one that cannot be given for another reason stays saved for a later
+> attempt), on an unban, on a ban or a kick that the bot detects, when the
+> server turns the feature off, on an erasure request, after 180 days, or
 > 30 days after the bot is removed from the server (later if a paid plan, free grant
 > or export window is still running). A temporary role stores the member's id, the
 > role id, the end time and the id of who gave it (an expired role from the server's
 > game shop that the bot could not take back yet is kept the same way), until the
-> role is removed or deleted, the member is kicked or banned, or the data is erased
-> on request; if the bot cannot remove it, at most 30 days after its end. The audit
+> role is removed or deleted, the member is kicked, banned or unbanned, the role turns
+> out to have been removed by hand, or the data is erased on request; if the bot
+> cannot remove it, at most 30 days after its end. If our backend is unreachable,
+> the role ids of a leaving member (on any server, because the setting is read by the
+> backend) and pending deletions are held in the bot's memory until the backend
+> answers; they are lost if the bot restarts, and are dropped after about two hours
+> if the backend keeps answering with an error. The audit
 > log keeps who gave which role to whom and for how long, for 2 years. Activity-log
 > events are posted to the server's own log channel and not stored by us. The member
 > list for Sticky roles lives only in the bot's memory. The round-robin setting
@@ -491,7 +534,7 @@ Short screen recordings per feature are even better (§8).
 | Manage Threads, Create Private Threads, Send Messages in Threads | тикети в нишки; триене на нишката на затворен тикет, изтрит от таблото (3.17.0 — за нишка Discord иска Manage Threads, не Manage Channels) |
 | Manage Messages | (1) триене на всяко съобщение, пуснато в канала-капан — спам бот, или член от екипа, когото капанът пощадява (`utils/bait.js`); (2) махане на реакцията на член под съобщение за роли — при „една роля наведнъж“ и при отказана опасна роля (`events/messageReactionAdd.js`, `reaction.users.remove`); (3) махане на емоджи за ВСИЧКИ членове, когато администраторът е изтрил двойката му от съобщението за роли в таблото — синхронизацията по `/internal/reaction-role-update` вика `MessageReaction.remove()` (Delete All Reactions for Emoji, изисква Manage Messages; `index.js`); (4) правото се дава на екипа в тикет каналите (`interactionCreate.js`, `ticketLifecycle.js`) и, в отделния частен текстов канал `discuss-…` за кандидатурата (не в нишка — на нишки не се дават права по канал), на проверяващия и на ролите-мениджъри от `managerRoleIds` (`index.js`) — ботът може да даде само право, което има. Собствените съобщения на бота (лепкави, панели) се трият и без него; закачането е Pin Messages. |
 | Manage Roles | верификация, autorole, reaction roles, sticky roles |
-| View Audit Log | актьорът в Server Activity Logging |
+| View Audit Log | актьорът в Server Activity Logging; изгонен или баннат не си получава ролите обратно |
 | Create Public Threads | нишка под всяко съобщение за преглед на кандидатура (3.14.0, `CREATE_PUBLIC_THREADS`, 1<<35). Препоръчително: без него кандидатурата се публикува, само нишка няма — ботът дори не опитва. |
 | Add Reactions | ✅/❌ под числото в канала за броене и ролите по реакция (3.17.0, `ADD_REACTIONS`, 1<<6). Препоръчително: Discord го иска само за първата реакция с дадено емоджи под съобщение; без него тази реакция липсва, всичко останало работи. |
 | Pin Messages | закачане на приветствието в тикета. От 2026 закачането е отделно право (`PIN_MESSAGES`, 1<<51) и не идва с Manage Messages. Препоръчително, не задължително: сървър, поканил бота по-рано, го няма и тикетите му работят — само приветствието не се закача. |
@@ -565,7 +608,7 @@ curl -s https://discord.com/api/v10/applications/1495342622670323743/rpc | jq '.
 - [ ] **Имейл през Brevo — само ако го включваш.** Преди `BREVO_API_KEY`: поискай от Brevo да изключи
       проследяването и си прати тестово писмо (`deploy/RELEASE-3.18.0.md` §1.8). Без ключа текстът е верен.
 - [ ] **Сървърите с роля за разпределяне** трябва да си изберат хора в таблото. До избора тикетите не се назначават.
-- [ ] **3.22.1 е деплойната**, преди да подадеш: текстът описва нея.
+- [ ] **3.23.0 е деплойната**, преди да подадеш: текстът описва нея.
 - [ ] **Магазинът в Discord.** §2 казва, че платените планове още не се продават. Отвориш ли го преди подаването,
       кажи и изречението се сменя.
 

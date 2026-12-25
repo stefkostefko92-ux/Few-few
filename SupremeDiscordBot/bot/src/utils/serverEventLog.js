@@ -402,6 +402,39 @@ export async function fetchRemovalCause(guild, targetId, maxAgeMs = 5000) {
   }
 }
 
+const PUNISHMENT_PAGES = 20; // по 100 записа на вид
+
+/**
+ * Кой е бил изгонен или баннат след `since` (мс) — за проверката на пропуснатото (ВР8.4). Дневникът няма филтър по
+ * засегнат човек, затова се чете веднъж за целия сървър. Без право View Audit Log → празно: изгонването изглежда
+ * като напускане. Отказ на Discord се хвърля: „не знам“ не е „не е изгонван“.
+ *
+ * @returns {Promise<{ last: Map<string, number>, readBackTo: number }>} последното наказание на човек; за по-старо
+ *   от `readBackTo` дневникът не е прочетен.
+ */
+export async function fetchPunishments(guild, since) {
+  const source = auditGuild(guild);
+  const last = new Map();
+  let readBackTo = 0;
+  if (!source.members?.me?.permissions?.has?.(PermissionFlagsBits.ViewAuditLog)) return { last, readBackTo };
+  for (const type of [AuditLogEvent.MemberKick, AuditLogEvent.MemberBanAdd]) {
+    let before;
+    for (let page = 1; ; page++) {
+      const { entries } = await source.fetchAuditLogs({ type, limit: 100, ...(before && { before }) });
+      const list = [...entries.values()];
+      for (const e of list) {
+        const id = e.targetId ?? e.target?.id;
+        last.set(id, Math.max(last.get(id) || 0, e.createdTimestamp));
+      }
+      const oldest = list.at(-1);
+      if (list.length < 100 || oldest.createdTimestamp < since) break;
+      if (page === PUNISHMENT_PAGES) { readBackTo = Math.max(readBackTo, oldest.createdTimestamp); break; }
+      before = oldest.id;
+    }
+  }
+  return { last, readBackTo };
+}
+
 export async function fetchAuditActor(guild, type, targetId, maxAgeMs = 5000) {
   try {
     const logs = await auditGuild(guild).fetchAuditLogs({ type, limit: 5 });
