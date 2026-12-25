@@ -233,7 +233,7 @@ export const COMMAND_CATALOG = [
         dashboard: "Temporary roles page · Give a role",
         permission: "Manage Roles" },
       { name: "/trleft", signature: "/trleft [user]",
-        description: "See how much time is left on your temporary roles, or on someone else's. Only you see the answer.",
+        description: "See how much time is left on your temporary roles, or on someone else's. The bot writes the answer in the channel.",
         dashboard: "Temporary roles page · sort by role or by time left",
         permission: "Everyone" },
     ],

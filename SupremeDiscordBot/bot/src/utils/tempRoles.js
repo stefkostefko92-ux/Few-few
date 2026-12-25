@@ -290,12 +290,12 @@ export async function noteRolesChanged(oldMember, newMember) {
 }
 
 // ─── Текст ───────────────────────────────────────────────────────────────────
-/** „2 d 5 h“, „5 h 12 min“, „12 min“. Закръгля нагоре: „0 min“ би значело, че вече е паднала. */
+/** „2 дни и 5 часа“, „5 часа и 12 минути“. Закръгля нагоре: „0 минути“ би значело, че вече е паднала. */
 export function formatLeft(ms, lang) {
   const minutes = Math.max(1, Math.ceil(ms / 60_000));
   const d = Math.floor(minutes / 1440), h = Math.floor((minutes % 1440) / 60), m = minutes % 60;
   const parts = d ? [["d", d], ["h", h]] : [["h", h], ["m", m]];
-  return parts.filter(([, n]) => n).map(([u, n]) => t(`tr.unit.${u}`, lang, { n })).join(" ");
+  return new Intl.ListFormat(lang).format(parts.filter(([, n]) => n).map(([u, n]) => formatFor(n, u, lang)));
 }
 
 /** „1 ден“, „2 дни“. Формите в превода са разделени с | : едно | много, а на полски едно | няколко | много. */
