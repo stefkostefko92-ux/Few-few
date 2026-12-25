@@ -14185,7 +14185,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 261
+        "lessons": 262
       },
       "evolution": [
         {
@@ -14565,9 +14565,20 @@
           "date": "2026-12-25",
           "event": "v25.8 — учене",
           "detail": "Научи: В SupremeDiscordBot публичен списък в content за /trleft (15 блока изречение + -# дата,…"
+        },
+        {
+          "version": "25.9.0",
+          "date": "2026-12-25",
+          "event": "v25.9 — учене",
+          "detail": "Научи: В SupremeDiscordBot публичният списък на /trleft (15 блока от изречение и дата с дребен…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-25",
+          "type": "learning",
+          "summary": "Научи: „В SupremeDiscordBot публичният списък на /trleft (15 блока от изречение и дата с дребен…\""
+        },
         {
           "date": "2026-12-25",
           "type": "learning",
