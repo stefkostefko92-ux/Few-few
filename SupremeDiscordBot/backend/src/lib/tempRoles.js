@@ -1,0 +1,220 @@
+// backend/src/lib/tempRoles.js
+// v72 (3.20.0) — временни роли. Срокът живее само тук: Discord няма срок на роля. Правата и йерархията ги
+// вижда само ботът, затова той решава ДАЛИ (bot/src/utils/tempRoles.js); тук е записът и махането след срока.
+// Критерии: docs/TEMP_ROLES_SPEC.md.
+import { z } from "zod";
+import { prisma } from "./prisma.js";
+import { writeAudit } from "./auditLog.js";
+import { notifyBotVerbose } from "../services/botNotifier.js";
+
+export const TEMP_ROLE_MAX_HOURS = 8760; // една година
+export const TEMP_ROLE_LIMIT = 2000; // активни на сървър
+export const SNOWFLAKE = /^\d{17,20}$/;
+const HOUR_MS = 3_600_000;
+
+const snowflake = z.string().regex(SNOWFLAKE);
+export const tempRoleSchema = z.object({
+  userId: snowflake,
+  roleId: snowflake,
+  hours: z.number().int().min(1).max(TEMP_ROLE_MAX_HOURS),
+}).strict();
+export const botTempRoleSchema = tempRoleSchema.extend({ grantedById: snowflake.nullish() }).strict();
+
+/**
+ * Записва срока ПРЕДИ ботът да даде ролята (ВР1.4). `appliedAt` остава празно до потвърждението.
+ * `previous` е старият срок — с него ботът връща записа, ако Discord откаже.
+ */
+export async function saveTempRole(serverId, { userId, roleId, hours, grantedById = null }) {
+  const where = { serverId_userId_roleId: { serverId, userId, roleId } };
+  const old = await prisma.tempRole.findUnique({ where });
+  if (!old && (await prisma.tempRole.count({ where: { serverId } })) >= TEMP_ROLE_LIMIT) {
+    return { ok: false, code: "TEMP_ROLE_LIMIT" };
+  }
+  const fresh = {
+    grantedById: grantedById ?? null,
+    expiresAt: new Date(Date.now() + hours * HOUR_MS),
+    appliedAt: null, attempts: 0, lastError: null, nextTryAt: null,
+  };
+  const row = await prisma.tempRole.upsert({ where, create: { serverId, userId, roleId, ...fresh }, update: fresh });
+  return {
+    ok: true, id: row.id, expiresAt: fresh.expiresAt, created: !old,
+    previous: old ? { expiresAt: old.expiresAt, grantedById: old.grantedById, appliedAt: old.appliedAt } : null,
+  };
+}
+
+/** Ролята е у човека: редът е действащ и нищо не чака нов опит. */
+const applied = () => ({ appliedAt: new Date(), attempts: 0, lastError: null, nextTryAt: null });
+
+/** Discord потвърди ролята → редът е действащ и действието влиза в одита. */
+export async function confirmTempRole(serverId, id, { hours, via, extended = false }) {
+  const row = await prisma.tempRole.findFirst({ where: { id, serverId } });
+  if (!row) return { ok: false };
+  await prisma.tempRole.updateMany({ where: { id, serverId }, data: applied() });
+  await writeAudit({
+    actorId: row.grantedById, serverId, action: extended ? "TEMP_ROLE_CHANGED" : "TEMP_ROLE_GRANTED",
+    targetId: row.userId, metadata: { roleId: row.roleId, hours, via },
+  });
+  return { ok: true };
+}
+
+/**
+ * Discord отказа ролята → записът става какъвто е бил. `expiresAt` е срокът, който ТОЗИ опит е записал:
+ * ако междувременно друг е дал същата роля, редът вече е негов и не се пипа (иначе ролята оставаше без срок).
+ */
+export async function rollbackTempRole(serverId, id, { previous, expiresAt }) {
+  const where = { id, serverId, expiresAt: new Date(expiresAt) };
+  if (!previous) return prisma.tempRole.deleteMany({ where });
+  return prisma.tempRole.updateMany({
+    where,
+    data: {
+      expiresAt: new Date(previous.expiresAt), grantedById: previous.grantedById ?? null,
+      appliedAt: previous.appliedAt ? new Date(previous.appliedAt) : null,
+    },
+  });
+}
+
+/** Активните временни роли на човек, най-близкият край първи. */
+export function memberTempRoles(serverId, userId) {
+  return prisma.tempRole.findMany({
+    where: { serverId, userId, expiresAt: { gt: new Date() } },
+    orderBy: { expiresAt: "asc" },
+    select: { roleId: true, expiresAt: true },
+  });
+}
+
+/**
+ * Човекът има точно `roleIds` (прочетено от Discord в `checkedAt`) → записите за липсващите роли си отиват.
+ * Роля, дадена след проверката или още непотвърдена, не се пипа: списъкът просто не я е видял.
+ */
+export function syncMember(serverId, userId, { roleIds, checkedAt }) {
+  return prisma.tempRole.deleteMany({
+    where: { serverId, userId, roleId: { notIn: roleIds }, appliedAt: { lt: new Date(checkedAt) } },
+  });
+}
+
+// ─── Махане след срока ───────────────────────────────────────────────────────
+// Само тези причини се пазят в реда — отговорът на бота не влиза в базата като текст.
+const REMOVE_ERRORS = new Set(["ROLE_ABOVE_BOT", "BOT_NO_PERMISSION", "ROLE_MANAGED", "ROLE_DANGEROUS", "BOT_NOT_IN_SERVER", "BOT_CONNECTING", "BOT_OFFLINE", "UNAVAILABLE"]);
+// Собственият бот на сървъра се свързва: редът чака малко, без растящо изчакване; другите роли може да минат.
+const CONNECTING_RETRY_MS = 120_000;
+
+/** Кодът от отговора на бота: null = направено. */
+export function botRefusal(r) {
+  if (r?.ok) return null;
+  if (!r || r.botError) return r?.botStatus ? "UNAVAILABLE" : "BOT_OFFLINE";
+  return typeof r.code === "string" ? r.code : "UNAVAILABLE";
+}
+
+/** 1, 2, 4… минути след всеки провал, най-много час. */
+export const retryDelayMs = (attempts) => Math.min(60, 2 ** Math.min(attempts, 10)) * 60_000;
+
+const reasonOf = (code) => (REMOVE_ERRORS.has(code) ? code : "UNAVAILABLE");
+/** Редът, КАКЪВТО го прочетохме: подновен междувременно ред не се трие и не се брои за провален. */
+const sameRow = ({ id, serverId, expiresAt }) => ({ id, serverId, expiresAt });
+/** Редът за този човек и роля СЕГА — и ако е изтрит и създаден наново с друго id. */
+const currentRow = ({ serverId, userId, roleId }) => prisma.tempRole.findUnique({ where: { serverId_userId_roleId: { serverId, userId, roleId } } });
+
+/**
+ * Активна роля, която ние сме свалили → обратно у човека. Не стане ли, редът чака нов опит с празно `appliedAt`:
+ * потвърден ред без роля сверката би приела за ръчно махнат и би го изтрила. Човек, който е напуснал, си я
+ * получава при влизане. Редът може да изчезне и преди, и докато ботът я дава — тогава ролята не бива да остане.
+ */
+async function giveBack(row, { now, notify }) {
+  const { serverId, userId, roleId } = row;
+  if (!(await prisma.tempRole.count({ where: sameRow(row) }))) return "kept";
+  const refusal = botRefusal(await notify("TEMP_ROLE_RESTORE", { serverId, userId, roleId }));
+  const done = !refusal || refusal === "MEMBER_MISSING";
+  const { count } = await prisma.tempRole.updateMany({
+    where: sameRow(row),
+    data: done ? applied()
+      : { appliedAt: null, attempts: { increment: 1 }, lastError: reasonOf(refusal), nextTryAt: new Date(now.getTime() + retryDelayMs(row.attempts)) },
+  });
+  if (!count && !(await currentRow(row))) {
+    await notify("TEMP_ROLE_EXPIRE", { serverId, userId, roleId });
+    return "removed";
+  }
+  return done ? "restored" : refusal === "BOT_OFFLINE" ? "offline" : "failed";
+}
+
+/**
+ * Ботът свали ролята → редът си отива. Подновен ли е междувременно (второ /tr), той остава и човекът си
+ * получава ролята обратно (ВР3.4) — иначе тя оставаше без ред, тоест завинаги.
+ */
+export async function settleRemoval(row, { now = new Date(), notify = notifyBotVerbose } = {}) {
+  const { count } = await prisma.tempRole.deleteMany({ where: sameRow(row) });
+  if (count) return "removed";
+  const newer = await currentRow(row);
+  if (!newer) return "removed";
+  await giveBack(newer, { now, notify });
+  return (await currentRow(row)) ? "restored" : "removed";
+}
+
+async function expireOne(row, { now, notify }) {
+  const { serverId, userId, roleId } = row;
+  const same = sameRow(row);
+  // Редовете са прочетени наведнъж: удължен, докато е чакал реда си, не бива да загуби ролята дори за миг.
+  if (!(await prisma.tempRole.count({ where: same }))) return "kept";
+  // Платена роля от магазина със същия ID: временният срок не отнема купеното (ВР3.6).
+  const bought = await prisma.shopPurchase.count({
+    where: { serverId, userId, itemType: "ROLE", roleId, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+  });
+  if (bought) {
+    await prisma.tempRole.deleteMany({ where: same });
+    return "kept";
+  }
+  const refusal = botRefusal(await notify("TEMP_ROLE_EXPIRE", { serverId, userId, roleId }));
+  if (refusal) {
+    const code = reasonOf(refusal);
+    const after = (ms) => new Date(now.getTime() + ms);
+    await prisma.tempRole.updateMany({
+      where: same,
+      data: code === "BOT_OFFLINE" ? { lastError: code }
+        : code === "BOT_CONNECTING" ? { lastError: code, nextTryAt: after(CONNECTING_RETRY_MS) }
+          : { attempts: { increment: 1 }, lastError: code, nextTryAt: after(retryDelayMs(row.attempts)) },
+    });
+    return code === "BOT_OFFLINE" ? "offline" : "failed";
+  }
+  return settleRemoval(row, { now, notify });
+}
+
+/** Връщанията, които не станаха от първия път (giveBack). */
+async function retryGiveBacks(out, { now, notify }) {
+  const rows = await prisma.tempRole.findMany({
+    where: { expiresAt: { gt: now }, appliedAt: null, nextTryAt: { lte: now }, server: { botRemovedAt: null } },
+    orderBy: { nextTryAt: "asc" }, take: 100,
+  });
+  for (const row of rows) {
+    const result = await giveBack(row, { now, notify });
+    if (result === "offline") { out.failed++; break; }
+    out[result]++;
+  }
+}
+
+/**
+ * Маха просрочените роли. Първо се избират СЪРВЪРИТЕ, после до `perServer` реда от всеки — един сървър с
+ * хиляди просрочени не държи останалите (ВР3.5). Грешка в един ред не спира другите.
+ */
+export async function expireTempRoles({ now = new Date(), notify = notifyBotVerbose, servers = 200, perServer = 25, parallel = 5 } = {}) {
+  const out = { removed: 0, kept: 0, restored: 0, failed: 0 };
+  const due = { expiresAt: { lte: now }, OR: [{ nextTryAt: null }, { nextTryAt: { lte: now } }], server: { botRemovedAt: null } };
+  const queue = await prisma.tempRole.groupBy({
+    by: ["serverId"], where: due, _min: { expiresAt: true }, orderBy: { _min: { expiresAt: "asc" } }, take: servers,
+  });
+  const worker = async () => {
+    for (let s = queue.shift(); s; s = queue.shift()) {
+      const rows = await prisma.tempRole.findMany({ where: { ...due, serverId: s.serverId }, orderBy: { expiresAt: "asc" }, take: perServer });
+      for (const row of rows) {
+        let result = "failed";
+        try { result = await expireOne(row, { now, notify }); } catch (err) {
+          console.error(`[temp-roles] ред ${row.id}: ${err?.code || err?.name || "error"}`);
+        }
+        // Ботът е един за всички: не отговаря ли, следващите редове само биха чакали таймаут след таймаут.
+        if (result === "offline") { out.failed++; break; }
+        out[result]++;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(parallel, queue.length) }, worker));
+  await retryGiveBacks(out, { now, notify });
+  return out;
+}

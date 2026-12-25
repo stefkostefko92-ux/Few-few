@@ -136,6 +136,8 @@ import botCompanionsRouter from "./routes/bot_companions.js"; // v50 Server Seas
 import botMinigamesRouter from "./routes/bot_minigames.js";   // v50 Server Season — Counting, куестове, trivia (бот)
 import honeypotRouter from "./routes/honeypot.js";            // v52 — капан за спам ботове (табло)
 import botHoneypotRouter from "./routes/bot_honeypot.js";     // v52 — капан за спам ботове (бот)
+import tempRolesRouter from "./routes/tempRoles.js";            // v72 — временни роли (табло)
+import botTempRolesRouter from "./routes/bot_temp_roles.js";     // v72 — временни роли (бот)
 import "./services/scheduler.js"; // Start background jobs
 import { prisma } from "./lib/prisma.js";
 import { ensureEncryptionKeyChecked, encryptionKeyMismatch } from "./lib/encryptionKeyCheck.js";
@@ -404,6 +406,8 @@ app.use("/api/bot", botCompanionsRouter);           // v50 Server Season — с�
 app.use("/api/bot", botMinigamesRouter);            // v50 Server Season — Counting, куестове, trivia (bot secret)
 app.use("/api/honeypot", honeypotRouter);           // v52 — капан за спам ботове (dashboard-authed)
 app.use("/api/bot", botHoneypotRouter);             // v52 — капан за спам ботове (bot secret)
+app.use("/api/temp-roles", tempRolesRouter);        // v72 — временни роли (dashboard-authed)
+app.use("/api/bot", botTempRolesRouter);            // v72 — временни роли (bot secret)
 app.use("/public/v1", publicApiRouter);       // v2.1 Public REST API (bearer token)
 app.use("/archive", archiveRouter);           // v2.1 Public ticket transcript viewer
 app.use("/support", supportLimiter, supportRouter); // v56 Публично пренасочване към сървъра за поддръжка (целта — от конзолата на главния акаунт)

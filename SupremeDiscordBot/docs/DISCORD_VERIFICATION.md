@@ -181,7 +181,7 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 > stored by us. Any user can run `/privacy delete` in Discord
 > (no dashboard needed): the first button anonymises their profile and their author
 > signature on ticket messages, deletes their sessions, role snapshots, verification
-> attempts, memberships and game data, removes them from round-robin staff lists and
+> attempts, memberships and game data, takes back their temporary roles, removes them from round-robin staff lists and
 > revokes their API keys, across all servers; for servers they own it also wipes the
 > custom bot token, name and avatar; the transcripts are then rebuilt without their
 > name. A second button also replaces the text of their ticket messages and their
@@ -235,6 +235,11 @@ discord.js (`Options.DefaultMakeCacheSettings`: `MessageManager: 200`; `bot/src/
 >    "members" log show role and nickname changes. It is not written to our
 >    database. On servers without Sticky roles the bot never requests the list.
 >    This is the only place where a member list is requested.
+> 6. **Temporary roles:** a member with the Manage Roles permission gives someone a
+>    role for a number of hours. The join event gives the role back for the time that
+>    is left. The update event shows that a moderator removed the role by hand, so
+>    the record is deleted. The leave event tells a kick, which deletes the record,
+>    from a normal leave.
 
 Код: 1 — `bot/src/events/guildMemberAdd.js` (autorole, приветствие в канала, `rolesRemovedByVerified`;
 без `user.send`/`createDM` — гейт Р4.4). 2 — `bot/src/events/guildMemberRemove.js` (одитният дневник
@@ -242,11 +247,13 @@ discord.js (`Options.DefaultMakeCacheSettings`: `MessageManager: 200`; `bot/src/
 (`autoCloseOnLeave`). 4 — `guildMemberUpdate.js`, `guildMemberAdd.js`, `guildMemberRemove.js`; банът
 е в категория „moderation“ през непривилегирования GuildModeration (`guildBanAdd.js`). 5 —
 `bot/src/utils/memberCacheWarm.js` (единственото `members.fetch()` без аргумент; входове: `ready`,
-`guildCreate.js`, `/internal/member-cache-warm`, всеки white-label клиент).
+`guildCreate.js`, `/internal/member-cache-warm`, всеки white-label клиент). 6 — `bot/src/utils/tempRoles.js`
+(`restoreOnJoin`, `noteRolesChanged`, `forgetMember`), викани от `guildMemberAdd.js`, `guildMemberUpdate.js`,
+`guildMemberRemove.js` и `guildBanAdd.js`; за сървър без временни роли събитията не питат бекенда.
 
 **Why the REST alternatives are not enough:**
 
-> Items 1–5 react to joins, leaves and member updates at the moment they happen.
+> Items 1–6 react to joins, leaves and member updates at the moment they happen.
 > There is no interaction to hook into, no user id known in advance, and no REST
 > endpoint that reports these events. Where a single lookup is enough, the app
 > uses one: permission checks, verification, forms, giveaway draws (each entrant
@@ -275,7 +282,9 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > Only what the enabled feature needs. Sticky-role snapshots hold role ids and are
 > deleted when the roles are given back, on a ban, when the server turns the
 > feature off, on an erasure request, after 180 days, or 30 days after the bot is
-> removed from the server. Activity-log events are posted to the server's own log
+> removed from the server. A temporary role stores the member's id, the role id, the
+> end time and the id of who gave it, until the role is removed; if the bot cannot
+> remove it, at most 30 days after its end. Activity-log events are posted to the server's own log
 > channel and not stored by us. The member list for Sticky roles lives only in the
 > bot's memory. The round-robin setting stores only the ids of the staff members
 > the administrator picked. No presence data, no profile scraping. Everything is
@@ -340,12 +349,13 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > removed from a server, the server's personal data (tickets and their messages,
 > applications, forms, panels, API keys, webhooks, scheduled and sticky messages,
 > polls and giveaways, the round-robin staff list of up to 25 Discord IDs,
-> sticky-role snapshots, game data, the white-label bot token, name and avatar, and
+> sticky-role snapshots, temporary roles, game data, the white-label bot token, name and avatar, and
 > the welcome texts) is purged 30 days later, unless the server still has an active
 > paid plan or free grant, or is within its export window. The server record (server ID, name,
 > owner ID, settings) is kept, and so are billing and audit records as the law
-> requires. Sticky-role snapshots: 180 days. Verification attempts: 90
-> days. Sessions: 7 days. Error monitoring: 30 days. White-label bot token, name and
+> requires. Sticky-role snapshots: 180 days. Temporary roles: until the role is
+> removed, or at most 30 days after its end if the bot cannot remove it.
+> Verification attempts: 90 days. Sessions: 7 days. Error monitoring: 30 days. White-label bot token, name and
 > avatar: destroyed no later than 30 days after the White-label right ends, and at
 > once when the customer removes it. Shareable transcript links: 30 days. Request logs keep only IP,
 > time, method, path and status, and rotate at 30 MB (3 files of 10 MB).
@@ -356,7 +366,7 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > backups only when they rotate out. Deletion on request:
 > `/privacy delete` in Discord for any user (the first button anonymises the
 > profile and message signatures, deletes sessions, snapshots, verification
-> attempts, memberships and game data, revokes their API keys and, for owned
+> attempts, memberships and game data, takes back temporary roles, revokes their API keys and, for owned
 > servers, wipes the custom bot token, name and avatar; a second button also erases
 > the text of their ticket messages and application answers; the user's Discord ID
 > remains as a plain number on their profile record, in tickets they opened, were

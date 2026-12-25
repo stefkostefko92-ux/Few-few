@@ -1,0 +1,302 @@
+// bot/src/utils/tempRoles.js
+// 3.20.0 — временни роли (/tr, /trleft, таблото). Критерии: docs/TEMP_ROLES_SPEC.md.
+//
+// Ботът решава ДАЛИ (само той вижда правата и йерархията на живо), бекендът пази срока. Редът при даване:
+// запис → роля → потвърждение. Прекъсне ли нещо по средата, остава запис без роля (безвреден, пада сам),
+// никога роля без срок.
+import { PermissionFlagsBits } from "discord.js";
+import api from "./api.js";
+import { roleAssignabilityReason } from "./reactionRoles.js";
+import { guildsFor, canManageRole, brandPending, connectingError, BOT_CONNECTING } from "../services/guildScope.js";
+import { t } from "../i18n/index.js";
+
+/** Всички причини за отказ. Текстът е в i18n: `tr.err.<КОД>` тук и `temp.err.<КОД>` в таблото. */
+export const TEMP_ROLE_CODES = [
+  "NO_PERMISSION", "ACTOR_NOT_MEMBER", "ROLE_MISSING", "ROLE_EVERYONE", "ROLE_MANAGED", "ROLE_DANGEROUS",
+  "ROLE_ABOVE_BOT", "ROLE_ABOVE_YOU", "BOT_NO_PERMISSION", "BOT_NOT_IN_SERVER", "BOT_CONNECTING",
+  "MEMBER_MISSING", "TEMP_ROLE_LIMIT", "CONFLICT", "UNAVAILABLE",
+];
+const ASSIGN_REASONS = { managed: "ROLE_MANAGED", dangerous: "ROLE_DANGEROUS", above_bot: "ROLE_ABOVE_BOT" };
+// Окончателни откази на Discord; всичко друго (таймаут, 5xx) е неясно.
+const DISCORD_REFUSALS = { 50013: "BOT_NO_PERMISSION", 10007: "MEMBER_MISSING", 10013: "MEMBER_MISSING", 10011: "ROLE_MISSING" };
+const GONE = new Set([10007, 10013]); // Unknown Member / Unknown User
+
+const refuse = (code) => ({ ok: false, code });
+function codeOf(err) {
+  if (err?.code === BOT_CONNECTING) return "BOT_CONNECTING";
+  const own = err?.response?.data?.code;
+  return TEMP_ROLE_CODES.includes(own) ? own : DISCORD_REFUSALS[err?.code] || "UNAVAILABLE";
+}
+/** Нито една от функциите долу не хвърля: командата и таблото получават код. */
+const safely = (fn) => async (...args) => {
+  try { return await fn(...args); } catch (err) {
+    const code = codeOf(err);
+    if (code === "UNAVAILABLE") console.warn(`[temp-roles] ${err?.code ?? "?"} ${err?.message ?? err}`);
+    return refuse(code);
+  }
+};
+
+/** Сървърът през наш бот, който може да пипа ролята; ако никой не може — през първия, за да се каже защо. */
+async function guildAndRole(client, serverId, roleId) {
+  const guilds = await guildsFor(serverId, client, { strict: true });
+  const able = guilds.find((g) => canManageRole(g, roleId));
+  // Главният не може, а собственият бот на сървъра още се свързва → „премести ролята ми“ би бил грешен съвет.
+  if (!able && guilds.length && brandPending(serverId)) throw connectingError();
+  const guild = able || guilds[0] || null;
+  if (!guild) return { guild: null, role: null };
+  const role = guild.roles.cache.get(roleId)
+    || await guild.roles.fetch(roleId).catch((err) => { if (err?.code === 10011) return null; throw err; });
+  return { guild, role: role || null };
+}
+
+/** Членът направо от Discord — отнето право или напуснал човек важат веднага. null = не е в сървъра. */
+const freshMember = (guild, userId) => guild.members.fetch({ user: userId, force: true })
+  .catch((err) => { if (GONE.has(err?.code)) return null; throw err; });
+
+/** Право да раздава роли на ниво СЪРВЪР: в канал същият бит значи „Manage Permissions“. */
+function canManageRoles(guild, actor) {
+  if (actor.id === guild.ownerId) return true;
+  if (actor.permissions.has(PermissionFlagsBits.Administrator)) return true;
+  return actor.permissions.has(PermissionFlagsBits.ManageRoles) && !actor.isCommunicationDisabled?.();
+}
+const outranks = (guild, actor, role) => actor.id === guild.ownerId || role.comparePositionTo(actor.roles.highest) < 0;
+
+/** Може ли `actor` да даде ролята през бота? null = да. */
+export function tempRoleBlocker({ guild, actor, role }) {
+  if (!canManageRoles(guild, actor)) return "NO_PERMISSION";
+  if (!role) return "ROLE_MISSING";
+  if (role.id === guild.id) return "ROLE_EVERYONE";
+  const me = guild.members.me;
+  if (!me?.permissions?.has(PermissionFlagsBits.ManageRoles)) return "BOT_NO_PERMISSION";
+  const reason = roleAssignabilityReason(role, me);
+  if (reason) return ASSIGN_REASONS[reason];
+  return outranks(guild, actor, role) ? null : "ROLE_ABOVE_YOU";
+}
+
+/** Единственото място тук, което дава роля. Връща причината, ако гардът я спре. */
+async function giveRole(guild, member, role, reason) {
+  const blocked = roleAssignabilityReason(role, guild.members.me);
+  if (blocked) return ASSIGN_REASONS[blocked];
+  await member.roles.add(role, reason);
+  // Ролята е пак дадена → следващото махане на ръка е истинско. Чак СЛЕД даването и само ако наше махане не върви.
+  const key = keyOf(guild.id, member.id, role.id);
+  if (!removing.has(key)) ownRemovals.delete(key);
+  return null;
+}
+
+// ─── Даване и смяна на срока ─────────────────────────────────────────────────
+export const grantTempRole = safely(async (client, { serverId, actorId, userId, roleId, hours, via }) => {
+  const { guild, role } = await guildAndRole(client, serverId, roleId);
+  if (!guild) return refuse("BOT_NOT_IN_SERVER");
+  const actor = await freshMember(guild, actorId);
+  if (!actor) return refuse("ACTOR_NOT_MEMBER");
+  const blocker = tempRoleBlocker({ guild, actor, role });
+  if (blocker) return refuse(blocker);
+  const member = await freshMember(guild, userId);
+  if (!member) return refuse("MEMBER_MISSING");
+  const had = member.roles.cache.has(roleId);
+
+  const { data: saved } = await api.put(`/bot/temp-roles/${serverId}`, { userId, roleId, hours, grantedById: actorId });
+  watch(serverId, userId);
+  const extended = !saved.created;
+  const undo = async (code) => {
+    await api.post(`/bot/temp-roles/${serverId}/${saved.id}/rollback`, { previous: saved.previous, expiresAt: saved.expiresAt })
+      .catch((err) => console.warn(`[temp-roles] записът ${saved.id} не беше върнат: ${err?.message}`));
+    return refuse(code);
+  };
+  try {
+    // Дава се и ако човекът я има: махане, което тъкмо върви, не бива да го остави без роля (ВР1.5).
+    const blocked = await giveRole(guild, member, role, `Temporary role for ${hours} h, given by ${actor.user.username} (${actorId})`);
+    if (blocked) return undo(blocked);
+  } catch (err) {
+    if (DISCORD_REFUSALS[err?.code]) return undo(DISCORD_REFUSALS[err.code]);
+    // Неясен провал: Discord може вече да е дал ролята. Не можем ли да проверим, срокът ОСТАВА — по-добре
+    // запис без роля, отколкото роля без срок.
+    const now = await freshMember(guild, userId).catch(() => undefined);
+    // Имал я е завинаги → ролята и така е у него; записаният срок само би му я отнел.
+    if (now === undefined) return had && !extended ? undo("UNAVAILABLE") : refuse("UNAVAILABLE");
+    if (!now?.roles.cache.has(roleId)) return undo("UNAVAILABLE");
+  }
+  const erased = await api.post(`/bot/temp-roles/${serverId}/${saved.id}/applied`, { hours, via, extended }).then(() => false, (err) => {
+    if (err?.response?.status === 404) return true;
+    console.warn(`[temp-roles] записът ${saved.id} не беше потвърден: ${err?.message}`);
+    return false;
+  });
+  if (erased) {
+    // Някой е махнал записа, докато ролята се даваше (таблото, бан, /privacy delete). Без него никой няма да я
+    // свали след срока → пада сега, освен ако човекът я е имал и преди, без срок.
+    if (!had || extended) {
+      const taken = await takeRole({ guild, role }, { serverId, userId, roleId }, "Temporary role record was removed").catch(() => null);
+      if (!taken?.ok) console.error(`[temp-roles] роля ${roleId} остана без срок в ${serverId}: ${taken?.code ?? "Discord не отговори"}`);
+    }
+    return refuse("CONFLICT");
+  }
+  return { ok: true, expiresAt: saved.expiresAt, hadRole: had && !extended, extended };
+});
+
+// ─── Махане ──────────────────────────────────────────────────────────────────
+// Нашето махане идва обратно като събитие guildMemberUpdate. Без тази бележка то изглеждаше като ръчно и
+// триеше записа, преди задачата да види дали срокът не е удължен междувременно.
+const OWN_REMOVAL_MS = 60_000;
+const ownRemovals = new Map(); // "сървър:човек:роля" → докога важи
+const removing = new Set(); // махания, на които Discord още не е отговорил
+const keyOf = (...ids) => ids.join(":");
+function markOwnRemoval(key) {
+  const now = Date.now();
+  for (const [k, until] of ownRemovals) { if (until <= now) ownRemovals.delete(k); else break; }
+  ownRemovals.delete(key);
+  ownRemovals.set(key, now + OWN_REMOVAL_MS);
+}
+const isOwnRemoval = (key) => (ownRemovals.get(key) || 0) > Date.now();
+
+async function takeRole({ guild, role }, { serverId, userId, roleId }, reason) {
+  const member = await freshMember(guild, userId);
+  if (!member || !role) return { ok: true }; // няма човек или роля → няма какво да се маха
+  if (role.managed) return refuse("ROLE_MANAGED");
+  if (!guild.members.me?.permissions?.has(PermissionFlagsBits.ManageRoles)) return refuse("BOT_NO_PERMISSION");
+  if (!canManageRole(guild, roleId)) return refuse("ROLE_ABOVE_BOT");
+  const key = keyOf(serverId, userId, roleId);
+  markOwnRemoval(key);
+  removing.add(key);
+  try {
+    // Без проверка в кеша дали я има: махането е безвредно, а остарял кеш би оставил ролята завинаги.
+    await member.roles.remove(roleId, reason);
+    return { ok: true };
+  } catch (err) {
+    if (GONE.has(err?.code) || err?.code === 10011) return { ok: true };
+    ownRemovals.delete(key);
+    throw err;
+  } finally {
+    removing.delete(key);
+  }
+}
+
+/** Срокът мина (задачата в бекенда). Опасна вече роля също пада — гардът пази даването, не махането. */
+export const expireTempRole = safely(async (client, ids) => {
+  const found = await guildAndRole(client, ids.serverId, ids.roleId);
+  if (!found.guild) return refuse("BOT_NOT_IN_SERVER");
+  return takeRole(found, ids, "Temporary role expired");
+});
+
+/** Махане преди срока от таблото: същото право и йерархия като при даването. */
+export const removeTempRole = safely(async (client, { actorId, ...ids }) => {
+  const found = await guildAndRole(client, ids.serverId, ids.roleId);
+  if (!found.guild) return refuse("BOT_NOT_IN_SERVER");
+  const actor = await freshMember(found.guild, actorId);
+  if (!actor) return refuse("ACTOR_NOT_MEMBER");
+  if (!canManageRoles(found.guild, actor)) return refuse("NO_PERMISSION");
+  if (found.role && !outranks(found.guild, actor, found.role)) return refuse("ROLE_ABOVE_YOU");
+  return takeRole(found, ids, `Temporary role removed early by ${actor.user.username} (${actorId})`);
+});
+
+/** Срокът е удължен, докато ролята падаше → човекът си я получава обратно (ВР3.4). */
+export const restoreTempRole = safely(async (client, { serverId, userId, roleId }) => {
+  const { guild, role } = await guildAndRole(client, serverId, roleId);
+  if (!guild) return refuse("BOT_NOT_IN_SERVER");
+  if (!role) return refuse("ROLE_MISSING");
+  const member = await freshMember(guild, userId);
+  if (!member) return refuse("MEMBER_MISSING"); // ще я получи при влизане
+  const blocked = await giveRole(guild, member, role, "Temporary role extended");
+  return blocked ? refuse(blocked) : { ok: true };
+});
+
+// ─── Кои хора следим ─────────────────────────────────────────────────────────
+// Събитията за членове са за ВСИЧКИ хора; без този списък всяка смяна на псевдоним щеше да пита бекенда.
+// Нови хора влизат само оттук (watch), затова старият списък е най-много по-дълъг от истинския.
+const WATCH_TTL_MS = 30 * 60_000;
+const WATCH_RETRY_MS = 30_000; // бекендът не отговори → не го питаме на всяко събитие
+const watched = new Map(); // serverId → { users: Set | null, until }
+const loading = new Map();
+
+function watch(serverId, userId) {
+  const add = () => watched.get(serverId)?.users?.add(userId);
+  add();
+  loading.get(serverId)?.then(add); // списък, прочетен точно преди записа, още не го носи
+}
+
+/** true/false; null = бекендът не отговори и не знаем. */
+export async function isWatched(serverId, userId) {
+  const hit = watched.get(serverId);
+  if (hit && hit.until > Date.now()) return hit.users ? hit.users.has(userId) : null;
+  if (!loading.has(serverId)) {
+    loading.set(serverId, api.get(`/bot/temp-roles/${serverId}/members`)
+      .then(({ data }) => (Array.isArray(data?.userIds) ? new Set(data.userIds) : null), () => null)
+      .then((users) => { watched.set(serverId, { users, until: Date.now() + (users ? WATCH_TTL_MS : WATCH_RETRY_MS) }); })
+      .finally(() => loading.delete(serverId)));
+  }
+  await loading.get(serverId);
+  return watched.get(serverId)?.users?.has(userId) ?? null;
+}
+
+// ─── Събития ─────────────────────────────────────────────────────────────────
+// Задачата минава всяка минута: роля с по-малко оставащо време може да загуби записа си, докато Discord я дава.
+const RESTORE_MIN_MS = 60_000;
+
+/** Човек влезе пак: активните му временни роли се връщат. Връща ID-тата им. Никога не хвърля. */
+export async function restoreOnJoin(member) {
+  const guild = member.guild;
+  const restored = [];
+  try {
+    if ((await isWatched(guild.id, member.id)) === false) return restored;
+    const { data } = await api.get(`/bot/temp-roles/${guild.id}/member/${member.id}`);
+    for (const { roleId, expiresAt } of Array.isArray(data?.roles) ? data.roles : []) {
+      if (new Date(expiresAt) - Date.now() < RESTORE_MIN_MS) continue;
+      const role = guild.roles.cache.get(roleId) || await guild.roles.fetch(roleId).catch(() => null);
+      const blocked = await (role ? giveRole(guild, member, role, "Temporary role, restored on rejoin") : "ROLE_MISSING");
+      if (blocked) console.warn(`[temp-roles] ролята ${roleId} не беше върната в ${guild.id}: ${blocked}`);
+      else restored.push(roleId);
+    }
+  } catch (err) {
+    console.warn(`[temp-roles] връщането за ${member.id} пропадна: ${err?.message}`);
+  }
+  return restored;
+}
+
+/** Изгонен или баннат: наказанието не бива да се отменя с повторно влизане. */
+export async function forgetMember(serverId, userId) {
+  if ((await isWatched(serverId, userId)) === false) return;
+  await api.delete(`/bot/temp-roles/${serverId}/member/${userId}`)
+    .catch((err) => console.warn(`[temp-roles] записите на ${userId} не бяха изтрити: ${err?.message}`));
+}
+
+/** Ролята е изтрита от сървъра → няма какво да пада. */
+export async function forgetRole(serverId, roleId) {
+  await api.delete(`/bot/temp-roles/${serverId}/role/${roleId}`)
+    .catch((err) => console.warn(`[temp-roles] записите за роля ${roleId} не бяха изтрити: ${err?.message}`));
+}
+
+/**
+ * Ролята е махната на ръка → записът си отива. Иначе роля, дадена по-късно завинаги, щеше да падне по стария срок.
+ * Истината се пита от Discord: събитието може да е по-старо от даване, което тъкмо е минало.
+ */
+export async function noteRolesChanged(oldMember, newMember) {
+  try {
+    const { guild, id: userId } = newMember;
+    const own = (roleId) => isOwnRemoval(keyOf(guild.id, userId, roleId));
+    // Частичен стар член (извън кеша) не казва какво е имал → проверяваме.
+    if (!oldMember.partial) {
+      const lost = [...(oldMember.roles?.cache?.keys() ?? [])].filter((id) => !newMember.roles.cache.has(id) && !own(id));
+      if (!lost.length) return;
+    }
+    if (!(await isWatched(guild.id, userId))) return;
+    const checkedAt = new Date().toISOString(); // преди четенето: роля, дадена след него, не се пипа
+    const now = await guild.members.fetch({ user: userId, force: true });
+    const ours = [...ownRemovals.keys()].filter((k) => k.startsWith(`${keyOf(guild.id, userId)}:`)).map((k) => k.split(":")[2]).filter(own);
+    const roleIds = [...new Set([...now.roles.cache.keys(), ...ours])].filter((id) => id !== guild.id);
+    await api.post(`/bot/temp-roles/${guild.id}/member/${userId}/sync`, { roleIds, checkedAt });
+  } catch (err) {
+    console.warn(`[temp-roles] сверката на ролите пропадна: ${err?.message}`);
+  }
+}
+
+// ─── Текст ───────────────────────────────────────────────────────────────────
+/** „2 d 5 h“, „5 h 12 min“, „12 min“. Закръгля нагоре: „0 min“ би значело, че вече е паднала. */
+export function formatLeft(ms, lang) {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  const d = Math.floor(minutes / 1440), h = Math.floor((minutes % 1440) / 60), m = minutes % 60;
+  const parts = d ? [["d", d], ["h", h]] : [["h", h], ["m", m]];
+  return parts.filter(([, n]) => n).map(([u, n]) => t(`tr.unit.${u}`, lang, { n })).join(" ");
+}
+
+/** Само за тестове. */
+export const __test = { reset() { ownRemovals.clear(); removing.clear(); watched.clear(); loading.clear(); } };

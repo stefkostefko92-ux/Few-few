@@ -694,6 +694,14 @@ cron.schedule("*/15 * * * *", job("game-shop-expiry", async () => {
   if (revoked) await jobHeartbeat("game-shop-expiry", { revoked });
 }), TZ);
 
+// ─── v72: временните роли (/tr) падат на минутата ────────────────────────────
+// Секундата 20 е нарочна: не се бие с останалите минутни задачи, а изразът е уникален (тестовете индексират по него).
+cron.schedule("20 * * * * *", job("temp-role-expiry", async () => {
+  const { expireTempRoles } = await import("../lib/tempRoles.js");
+  const r = await expireTempRoles();
+  if (r.removed || r.failed) console.log(`[temp-roles] махнати ${r.removed}, останали заради магазина ${r.kept}, върнати ${r.restored}, провалени ${r.failed}`);
+}), TZ);
+
 // ─── v50 Server Season, етап 3: куестове и trivia ────────────────────────────
 // Куестове: изтеклите → FAILED/COMPLETED с награди; сървър с включени куестове
 // и без жив куест получава седмичния (ротация по седмица). Уникален cron израз

@@ -44,7 +44,7 @@ const safeCount = (fn) => Promise.resolve().then(fn).catch(() => 0);
 /** Какво пазим за този Discord ID — само бройки, без съдържание. */
 export async function summarizeDiscordUser(userId) {
   const uid = String(userId);
-  const [user, tickets, messages, applications, roleSnapshots, verificationAttempts, memberships, sessions, apiKeys, auditRows, ownedServers, gameProfiles, companions, purchases, questContributions, triviaAnswers, roundRobinLists] =
+  const [user, tickets, messages, applications, roleSnapshots, verificationAttempts, memberships, sessions, apiKeys, auditRows, ownedServers, gameProfiles, companions, purchases, questContributions, triviaAnswers, roundRobinLists, tempRoles] =
     await Promise.all([
       prisma.user.findUnique({ where: { id: uid }, select: { id: true, username: true, globalRole: true, isBlacklisted: true, createdAt: true, email: true, mfaEnabledAt: true } }).catch(() => null),
       safeCount(() => prisma.ticket.count({ where: { creatorId: uid } })),
@@ -66,12 +66,13 @@ export async function summarizeDiscordUser(userId) {
       // v64 — списъкът за разпределяне по ред (LG1, финално ревю на 3.17.0): трие се при
       // /privacy delete, затова се и показва.
       safeCount(() => prisma.server.count({ where: { roundRobinStaffIds: { has: uid } } })),
+      safeCount(() => prisma.tempRole.count({ where: { userId: uid } })), // v72 (3.20.0)
     ]);
   return {
     userId: uid,
     registered: !!user,
     user: user ? { username: user.username, globalRole: user.globalRole, isBlacklisted: user.isBlacklisted, createdAt: user.createdAt, hasEmail: !!user.email, mfaEnabled: !!user.mfaEnabledAt } : null,
-    counts: { tickets, messages, applications, roleSnapshots, verificationAttempts, memberships, sessions, apiKeys, auditRows, ownedServers, gameProfiles, companions, purchases, questContributions, triviaAnswers, roundRobinLists },
+    counts: { tickets, messages, applications, roleSnapshots, verificationAttempts, memberships, sessions, apiKeys, auditRows, ownedServers, gameProfiles, companions, purchases, questContributions, triviaAnswers, roundRobinLists, tempRoles },
   };
 }
 
@@ -169,6 +170,20 @@ async function revokeTemporaryShopRoles(uid) {
   return out;
 }
 
+/**
+ * v72 (3.20.0, ВР6.2): същото за временните роли от /tr — първо ролята, после редът, защото без реда никой
+ * няма да я махне. Недостъпен бот не блокира изтриването; провалът остава в броячите на одита.
+ */
+async function revokeTempRoles(rows, counts) {
+  for (const { serverId, userId, roleId } of rows) {
+    const r = await notifyBot("TEMP_ROLE_EXPIRE", { serverId, userId, roleId }).catch(() => null);
+    counts[r?.ok ? "tempRoleRevoked" : "tempRoleRevokeFailed"]++;
+  }
+}
+const tempRolesOf = async (db, uid) => (await db.tempRole.findMany({
+  where: { userId: uid }, select: { id: true, serverId: true, userId: true, roleId: true, expiresAt: true },
+})) ?? [];
+
 /** Активни платени абонаменти на този човек — блокират изтриването (както в routes/gdpr.js). */
 export async function activeSubscriptionsFor(userId) {
   const uid = String(userId);
@@ -205,6 +220,10 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
   const tag = label(uid);
   // И4 — преди транзакцията (мрежа) и преди изтриването на покупките.
   Object.assign(counts, await revokeTemporaryShopRoles(uid));
+  Object.assign(counts, { tempRoleRevoked: 0, tempRoleRevokeFailed: 0 });
+  const tempRolesBefore = await tempRolesOf(prisma, uid).catch(() => []);
+  await revokeTempRoles(tempRolesBefore, counts);
+  let tempRolesErased = [];
   // Всичко или нищо. Грешка в стъпка НЕ се гълта: в Postgres тя прекъсва цялата
   // транзакция, следващите заявки падат, а COMMIT на прекъсната транзакция е тих
   // ROLLBACK. Преди всяка стъпка беше обвита в `.catch(() => counts[x] = 0)` —
@@ -250,6 +269,12 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
     }
     await c("messageTags", () => tx.ticketMessage.updateMany({ where: { authorId: uid }, data: { authorTag: tag } }));
     await c("roleSnapshots", () => tx.memberRoleSnapshot.deleteMany({ where: { userId: uid } }));
+    // v72: своите временни роли — редът се трие; в чуждите ID-то му излиза от „дал я“, срокът остава.
+    await c("tempRoles", async () => {
+      tempRolesErased = await tempRolesOf(tx, uid);
+      return tx.tempRole.deleteMany({ where: { userId: uid } });
+    });
+    await c("tempRolesGranted", () => tx.tempRole.updateMany({ where: { grantedById: uid }, data: { grantedById: null } }));
     await c("verificationAttempts", () => tx.verificationAttempt.deleteMany({ where: { userId: uid } }));
     await c("memberships", () => tx.serverMember.deleteMany({ where: { userId: uid } }));
     // А7 — анкети, раздавания, формуляри: гласове, участия, cooldown.
@@ -329,6 +354,10 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
     });
     return { ok: false, code: "ERASE_FAILED", error: "The erasure could not be completed. Nothing was deleted — please try again in a few minutes." };
   }
+
+  // Временна роля, дадена или подновена, докато горното вървеше: редът ѝ вече го няма, значи и тя пада сега.
+  const revoked = new Set(tempRolesBefore.map((r) => `${r.id}:${+r.expiresAt}`));
+  await revokeTempRoles(tempRolesErased.filter((r) => !revoked.has(`${r.id}:${+r.expiresAt}`)), counts);
 
   // KB2/DC1: токенът вече е изтрит (commit) — казваме на бота да свали белия клиент на всеки такъв
   // сървър (WHITELABEL_UPDATE → bootCustomClient вижда празен токен). Без чакане и без провал: същият

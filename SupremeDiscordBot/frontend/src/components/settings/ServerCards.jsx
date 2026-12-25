@@ -2,9 +2,6 @@
 // Картите на страницата „Настройки“: канали за тикетите, език на бота,
 // разпределяне на тикети, срок на транскриптите и собствен бот. Всичко друго,
 // което живееше тук до 12.11.2026, има своя страница (Посрещане и роли, Дневник).
-import { useState } from "react";
-import { useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { Hash, Globe, RefreshCw, Bot, Clock, ChevronUp, ChevronDown, X } from "../icons";
 import DiscordChannelSelect from "../DiscordPicker";
 import SettingsCard from "./SettingsCard";
@@ -12,7 +9,7 @@ import { useT } from "../../contexts/I18nContext";
 import { LANGUAGE_OPTIONS } from "../../i18n/dashboard";
 import HelpTip from "../HelpTip";
 import MemberName, { useMemberNames } from "../MemberName";
-import { searchServerMembers } from "../../api";
+import MemberSearch from "../MemberSearch";
 import { RETENTION_FREE, RETENTION_PAID_EXTRA, RETENTION_FOREVER, ROUND_ROBIN_MAX, isStandardRetention } from "./fields";
 
 export function TicketChannelsCard({ form, set }) {
@@ -81,16 +78,7 @@ export function RoundRobinCard({ form, set, isPremium }) {
 // бота (до 10 резултата), без списък на всички членове; пазят се само ID-та.
 function StaffList({ ids, legacyRole, onChange, disabled }) {
   const { t } = useT();
-  const { serverId } = useParams();
-  const [query, setQuery] = useState("");
-  const [searchFor, setSearchFor] = useState("");
   const names = useMemberNames(ids);
-  const people = useQuery({
-    queryKey: ["memberSearch", serverId, searchFor],
-    queryFn: () => searchServerMembers(serverId, searchFor),
-    enabled: searchFor.length >= 2 && !disabled,
-    retry: false,
-  });
   const full = ids.length >= ROUND_ROBIN_MAX;
   const add = (id) => { if (!ids.includes(id) && !full) onChange([...ids, id]); };
   const remove = (id) => onChange(ids.filter((x) => x !== id));
@@ -128,34 +116,7 @@ function StaffList({ ids, legacyRole, onChange, disabled }) {
       {full ? (
         <p className="text-xs text-cs-muted">{t("settings.rr.full")}</p>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          <input
-            className="cs-input flex-1 min-w-[10rem]"
-            aria-label={t("tickets.manage.searchLabel")}
-            placeholder={t("tickets.manage.searchLabel")}
-            maxLength={32}
-            value={query}
-            disabled={disabled}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); setSearchFor(query.trim()); } }}
-          />
-          <button type="button" className="cs-btn-secondary" disabled={disabled || query.trim().length < 2} onClick={() => setSearchFor(query.trim())}>{t("tickets.manage.search")}</button>
-        </div>
-      )}
-      {!full && searchFor.length >= 2 && (
-        <ul className="divide-y divide-cs-border" aria-live="polite">
-          {people.isLoading && <li className="py-2 text-sm text-cs-muted">{t("common.loading")}</li>}
-          {people.isError && <li className="py-2 text-sm text-danger">{t("tickets.manage.error")}</li>}
-          {people.data && people.data.members.length === 0 && <li className="py-2 text-sm text-cs-muted">{t("tickets.manage.noResults")}</li>}
-          {(people.data?.members || []).map((m) => (
-            <li key={m.id} className="py-2 flex items-center gap-3 min-w-0">
-              <span className="flex-1 min-w-0 truncate text-sm text-cs-text">
-                {m.name}{m.username && m.username !== m.name ? <span className="text-cs-muted"> · @{m.username}</span> : null}
-              </span>
-              <button type="button" className="cs-btn-secondary !py-1" disabled={disabled || ids.includes(m.id)} onClick={() => add(m.id)}>{t("tickets.manage.add")}</button>
-            </li>
-          ))}
-        </ul>
+        <MemberSearch onPick={(m) => add(m.id)} isTaken={(id) => ids.includes(id)} disabled={disabled} />
       )}
     </div>
   );

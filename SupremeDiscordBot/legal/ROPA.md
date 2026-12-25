@@ -5,7 +5,8 @@
 **EIK:** 208725180 · **VAT (ЗДДС):** BG208725180  
 **Address:** ul. Samuil 3, Bobov Dol, Kyustendil Province, Bulgaria  
 **Contact:** info@carbonstealth.eu  
-**Last updated:** 2026-12-22  
+**Last updated:** 2026-12-24  
+**Version:** 1.15 — version 3.20.0: Activity 24 added (temporary roles: who has which role, until when and who gave it; retention, recipients, what an erasure request does)  
 **Version:** 1.14 — version 3.19.0: Activity 23 added (platform blocks and internal team notes: legal basis, retention, what stays after an erasure request)  
 **Version:** 1.13 — version 3.18.0 (compliance with Discord and GDPR): every retention period now cites the code that enforces it or says "no automatic deletion" (three terms that the code does not enforce were replaced by the real ones: Activity 1 account retention, Activity 3 applications and Activity 7 abuse reports); Activity 22 added (request logs and rate-limit counters); Activity 1 and the sub-processor list name email for service notices and Brevo (planned); Activities 2 and 3 record that ticket messages and application answers are encrypted in the database and that transcript links expire after 30 days; Activity 16 names the Discord IDs in webhook payloads and the recipient outside our control; the `/privacy delete` scope text says that the Discord ID remains; Redis is a cache only  
 **Version:** 1.12 — version 3.17.1: the section "Database backups" — the pre-update snapshot is now encrypted like the daily backup and deleted after 30 days (before: not encrypted separately, the last five kept regardless of age); the pre-restore snapshot is added (encrypted, 30 days); the daily backup is deleted at the first daily run after it is 30 days old (before: up to about 32 days); snapshots are pruned even when the daily backup fails; transition rule for the old unencrypted snapshots; off-site copy conditions  
@@ -34,7 +35,7 @@
 
 | Channel | Who | Scope | Record |
 |---|---|---|---|
-| `/privacy info` · `/privacy delete` in Discord | any Discord user the bot has data about (no dashboard account needed) | identity: profile, message author signature, sessions (OAuth and dashboard login), role snapshots, verification attempts, memberships, actor name in the audit log, internal team notes (an active platform block stays, see Activity 23); revokes the user's API keys; game (Activity 18): progress counters, reward keys, companions, purchases, quest contributions, trivia answers (wins and catches anonymised). Second button (3.17.0): full — also the user's ticket message text and application answers → "[erased]"; only for the user who runs the command | audit `DSR_ERASED` (via: bot, scope) |
+| `/privacy info` · `/privacy delete` in Discord | any Discord user the bot has data about (no dashboard account needed) | identity: profile, message author signature, sessions (OAuth and dashboard login), role snapshots, temporary roles (Activity 24), verification attempts, memberships, actor name in the audit log, internal team notes (an active platform block stays, see Activity 23); revokes the user's API keys; game (Activity 18): progress counters, reward keys, companions, purchases, quest contributions, trivia answers (wins and catches anonymised). Second button (3.17.0): full — also the user's ticket message text and application answers → "[erased]"; only for the user who runs the command | audit `DSR_ERASED` (via: bot, scope) |
 | Dashboard → Privacy settings | dashboard users | Art. 15 export, Art. 17 account deletion, Art. 7(3) consent withdrawal | audit `GDPR_*` |
 | info@carbonstealth.eu → Admin console → Compliance | anyone; handled by Main Owner with a fresh second factor | identity or full (also ticket message text and application answers → "[erased]") | audit `DSR_ERASED` (via: admin, note = request reference, encrypted at rest since 3.18.0) |
 
@@ -404,3 +405,18 @@ This ROPA is reviewed:
 | **3rd country transfers** | None (own EU server) |
 | **Retention period** | Block, dates and reason: until the block ends — an expired block is cleared by the nightly job (`backend/src/jobs/dataRetention.js`); a block without an end date has no automatic deletion and stays until the team lifts it. Notes: no automatic deletion — until the team removes them or on an erasure request (`backend/src/lib/dsr.js`). An active block survives an erasure request: the data are still necessary for the purpose they were collected for (Art. 17(1)(a) does not apply) and rest on Art. 6(1)(f). If the person objects (Art. 21(1)), the team assesses the objection individually and erases the block and its reason unless there are overriding legitimate grounds (Art. 17(1)(c)). A blocked person can still use `/privacy info` and `/privacy delete` |
 | **Security measures** | Shown only in the admin console, after the second factor, and to the person in their own data export (`backend/src/routes/gdpr.js`); the audit log records that a reason exists, not its text. The reason and the notes are not encrypted at application level; database backups are encrypted and deleted after 30 days |
+
+---
+
+## Processing Activity 24 — Temporary roles
+
+| Field | Value |
+|---|---|
+| **Purpose** | Remove a Discord role that a server's staff gave for a number of hours, and show how much time is left |
+| **Legal basis** | Article 6(1)(f) — Legitimate interest of the Customer (server administration); processed on behalf of the Customer as controller (Article 28). Nothing is stored until someone with the Manage Roles permission gives a temporary role with `/tr` or from the dashboard |
+| **Data categories** | Discord user ID, server ID, role ID, end time, Discord ID of the person who gave the role, whether Discord confirmed it, number of removal attempts and a reason code from a fixed list (`TempRole`). No free text |
+| **Data subjects** | Discord members who hold a temporary role; the staff member who gave it |
+| **Recipients** | Any member of the same server sees a member's temporary roles and their end with `/trleft` (not who gave them); the server's administrators see the list in the dashboard, with who gave each role. The answer to `/tr` is posted in the channel where the command is used. Role changes are applied through Discord |
+| **3rd country transfers** | USA (Discord) — Standard Contractual Clauses |
+| **Retention period** | Until the role is removed (`backend/src/lib/tempRoles.js`, checked every minute). If it cannot be removed, 30 days after it was due to end (`backend/src/jobs/dataRetention.js`, step 2в). Deleted at once when the member is kicked or banned, the role is deleted or someone removes the role by hand; 30 days after the bot is removed from the server (step 3б). A member who leaves keeps the record until its end, so that the remaining time applies if they rejoin. An erasure request (Article 17) removes the role in Discord and deletes the record; for the person who gave roles, their ID is cleared from the records (`backend/src/lib/dsr.js`). Included in the Article 15 export, without the other person's ID. Giving, changing and removing a temporary role is recorded in the audit log (its own retention applies) |
+| **Security measures** | The bot checks the server-wide Manage Roles permission and the role hierarchy live in Discord on every change, for the command and for the dashboard alike; roles with moderation or administrator permissions, managed roles and roles above the bot are refused; every query is scoped by server |

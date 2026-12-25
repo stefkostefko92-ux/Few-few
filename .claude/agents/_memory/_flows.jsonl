@@ -1419,3 +1419,6 @@
 {"t":"handoff","ts":"2026-12-23T11:01:05.022Z","id":"r37686583","from":"kodadjiyata","to":"kachestveniyat","status":"блокер","run":"7c52295a"}
 {"t":"start","ts":"2026-12-23T11:01:34.666Z","id":"r347d6bdf","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-23T11:01:34.666Z","id":"r347d6bdf","from":"kodadjiyata","to":"човек","status":"блокер","run":"7c52295a"}
+{"t":"start","ts":"2026-12-24T17:40:06.421Z","id":"r1268dd2a","flow":"авто","lead":"diskordjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-24T17:40:06.421Z","id":"r1268dd2a","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"f94ec059"}
+{"t":"handoff","ts":"2026-12-24T17:41:00.540Z","id":"r1268dd2a","from":"kodadjiyata","to":"друг","status":"има бележки","run":"37f2dacb","toRaw":"агента, който ме пусна (после Изпитателя)"}

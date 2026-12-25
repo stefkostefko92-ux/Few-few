@@ -627,7 +627,7 @@ export function ComplianceTab() {
               <Tile label="Dashboard account" value={summary.registered ? "yes" : "no"} sub={summary.user ? `${summary.user.username} · ${summary.user.globalRole}${summary.user.hasEmail ? " · email on file" : ""}` : ""} />
               <Tile label="Tickets / messages" value={`${c.tickets ?? 0} / ${c.messages ?? 0}`} />
               <Tile label="Applications" value={c.applications ?? 0} />
-              <Tile label="Role snapshots" value={c.roleSnapshots ?? 0} sub={`${c.verificationAttempts ?? 0} verification attempts`} />
+              <Tile label="Role snapshots" value={c.roleSnapshots ?? 0} sub={`${c.tempRoles ?? 0} temporary roles · ${c.verificationAttempts ?? 0} verification attempts`} />
               <Tile label="Sessions / API keys" value={`${c.sessions ?? 0} / ${c.apiKeys ?? 0}`} sub={`${c.memberships ?? 0} memberships · ${c.ownedServers ?? 0} owned servers`} />
             </div>
             <div className="cs-card bg-cs-bg space-y-3">
@@ -643,7 +643,7 @@ export function ComplianceTab() {
                   <Trash2 className="w-4 h-4" /> Erase data
                 </button>
               </div>
-              <p className="text-xs text-cs-dim">identity: profile, message author signature, sessions (OAuth and dashboard login), role snapshots, verification attempts, memberships; revokes the user's API keys. full: additionally replaces the user's ticket message text and application answers with “[erased]” — the server operator loses that text. Staff accounts and accounts with active paid subscriptions are refused. Every erasure is audited as DSR_ERASED with your note.</p>
+              <p className="text-xs text-cs-dim">identity: profile, message author signature, sessions (OAuth and dashboard login), role snapshots, temporary roles, verification attempts, memberships; revokes the user's API keys. full: additionally replaces the user's ticket message text and application answers with “[erased]” — the server operator loses that text. Staff accounts and accounts with active paid subscriptions are refused. Every erasure is audited as DSR_ERASED with your note.</p>
             </div>
           </div>
         )}
