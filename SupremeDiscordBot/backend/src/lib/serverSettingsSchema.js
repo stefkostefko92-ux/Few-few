@@ -15,10 +15,21 @@ const text = z.string().max(MAX_WELCOME_TEXT).nullable().optional();
 // „#rrggbb“ (или без #); празно = подразбиращият се цвят.
 const color = z.union([z.literal(""), z.string().regex(/^#?[0-9a-fA-F]{6}$/, "invalid hex color")]).nullable().optional();
 
+// Канал: Discord ID или празно (изчистване). Преди всеки текст се записваше, а обект даваше 500 (3.22.1).
+const channel = z.union([z.literal(""), z.string().regex(SNOWFLAKE, "invalid channel id")]).nullable().optional();
+
 export const memberJoinSettingsSchema = z.object({
+  logChannelId: channel,
+  archiveChannelId: channel,
+  welcomerChannelId: channel,
+  eventLogChannelId: channel,
   autoroleIds: roleList,
   autoroleBotIds: roleList,
   welcomerMessage: text,
   welcomerDmMessage: text,
   welcomerEmbedColor: color,
 });
+
+/** Същите канали от админ конзолата, където се пишат на ръка → интервалите отпадат (3.22.1). */
+const typed = z.preprocess((v) => (typeof v === "string" ? v.trim() : v), channel);
+export const adminChannelsSchema = z.object({ logChannelId: typed, archiveChannelId: typed });

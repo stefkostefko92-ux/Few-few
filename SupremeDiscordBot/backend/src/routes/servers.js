@@ -205,10 +205,11 @@ router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
     language,
   } = req.body;
 
-  // З8: роли за автоматично даване и текстове за посрещане — валидират се ПРЕДИ
+  // З8: роли за автоматично даване, канали и текстове за посрещане — валидират се ПРЕДИ
   // всякаква работа с базата.
   const joinSettings = memberJoinSettingsSchema.safeParse({
     autoroleIds, autoroleBotIds, welcomerMessage, welcomerDmMessage, welcomerEmbedColor,
+    logChannelId, archiveChannelId, welcomerChannelId, eventLogChannelId,
   });
   if (!joinSettings.success) return res.status(400).json({ error: joinSettings.error.flatten() });
 

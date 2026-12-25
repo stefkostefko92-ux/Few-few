@@ -3,10 +3,11 @@
 // Преди ботът четеше всяко съобщение в канала за броене (Message Content). Сега се брои с
 // тази команда или със споменаване „@Supreme 12“ (utils/minigames.js). Съдията е бекендът,
 // а редът по сървър е общ за двата пътя (една опашка).
-import { SlashCommandBuilder, MessageFlags } from "discord.js";
+import { SlashCommandBuilder } from "discord.js";
 import { t, resolveLang } from "../i18n/index.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 import { getGameSettings } from "../utils/game.js";
+import { refusePrivately } from "../utils/refusePrivately.js";
 import { countFromCommand, countResultLines } from "../utils/minigames.js";
 
 export const COUNT_MAX = 999_999_999;
@@ -29,10 +30,7 @@ export default {
     // (одит на Дискорджията 25.09.2026).
     await interaction.deferReply();
     const [lang, settings] = await Promise.all([resolveLang(interaction), getGameSettings(interaction.guildId)]);
-    const refuse = async (content) => {
-      await interaction.deleteReply().catch(() => {});
-      return interaction.followUp({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-    };
+    const refuse = (content) => refusePrivately(interaction, { content, allowedMentions: { parse: [] } });
     if (!settings?.enabled) return refuse(t("game.disabled", lang));
     if (!settings.countingChannelId) return refuse(t("game.counting.noChannel", lang));
     if (settings.countingChannelId !== interaction.channelId) {

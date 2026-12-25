@@ -64,3 +64,13 @@ export function resolveBranches(questions) {
   }
   return { ok: true, targets };
 }
+
+const ANSWER_MAX = 4000; // таванът на Discord за текстово поле и за съобщение
+
+/** Границите за дължина, ако са сменени и никой не може да ги изпълни (или Discord ги отказва). */
+export function lengthProblem(q, current = null) {
+  const min = q.minLength ?? null, max = q.maxLength ?? null;
+  if (current && min === (current.minLength ?? null) && max === (current.maxLength ?? null)) return null;
+  const outside = (n, from) => n !== null && (n < from || n > ANSWER_MAX);
+  return outside(min, 0) || outside(max, 1) || (min ?? 0) > (max ?? ANSWER_MAX) ? "INVALID_LENGTH" : null;
+}

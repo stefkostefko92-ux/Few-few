@@ -1166,6 +1166,7 @@ export default {
   "forms.check.message": "Komunikat, gdy odpowiedź nie pasuje",
   "forms.check.pattern": "Wzorzec odpowiedzi",
   "forms.branch.invalid": "Odpowiedź może prowadzić tylko do pytania znajdującego się niżej.",
+  "forms.lengthInvalid": "Długość odpowiedzi musi wynosić od 0 do 4000 znaków, a minimum nie może być większe niż maksimum.",
   "forms.branch.noTargets": "To jest ostatnie pytanie. Dodaj pod nim kolejne, aby odpowiedź mogła do niego prowadzić.",
   "forms.branch.next": "Następne pytanie w kolejności",
   "forms.branch.aria": "Po odpowiedzi „{choice}” przejdź do",

@@ -97,6 +97,7 @@ export function questionPayload(questions) {
 /** Код на грешка от записа → преведен текст. */
 export const QUESTION_ERROR_KEYS = {
   INVALID_BRANCH: "forms.branch.invalid",
+  INVALID_LENGTH: "forms.lengthInvalid",
   INVALID_REGEX: "forms.check.invalid",
   UNSAFE_REGEX: "forms.check.unsafe",
 };

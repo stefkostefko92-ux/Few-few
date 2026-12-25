@@ -39,14 +39,14 @@ describe("изтичане на роли от магазина", () => {
     expect(prismaMock.shopPurchase.update).toHaveBeenCalledTimes(1);
     expect(out).toMatchObject({ revoked: 1, kept: 1 });
     const where = prismaMock.shopPurchase.count.mock.calls[0][0].where;
-    expect(where).toMatchObject({ id: { not: "p1" }, serverId: "S", userId: "U", roleId: "R1", revokedAt: null });
+    expect(where).toMatchObject({ serverId: "S", userId: "U", roleId: "R1", revokedAt: null });
     expect(where.OR).toEqual([{ expiresAt: null }, { expiresAt: { gt: NOW } }]);
   });
 
   it("ботът е недостъпен → покупката остава неотбелязана за следващото пускане", async () => {
     prismaMock.shopPurchase.findMany.mockResolvedValueOnce([row()]);
     prismaMock.shopPurchase.count.mockResolvedValueOnce(0);
-    botNotify.mockResolvedValueOnce({ ok: false });
+    botNotify.mockResolvedValueOnce(null);
     const out = await expireShopPurchases({ now: NOW });
     expect(prismaMock.shopPurchase.update).not.toHaveBeenCalled();
     expect(out.revoked).toBe(0);

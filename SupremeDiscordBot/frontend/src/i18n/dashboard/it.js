@@ -1166,6 +1166,7 @@ export default {
   "forms.check.message": "Messaggio quando la risposta non corrisponde",
   "forms.check.pattern": "Schema della risposta",
   "forms.branch.invalid": "Una risposta può portare solo a una domanda più in basso.",
+  "forms.lengthInvalid": "La lunghezza della risposta deve essere tra 0 e 4000 caratteri e il minimo non può superare il massimo.",
   "forms.branch.noTargets": "Questa è l'ultima domanda. Aggiungine un'altra sotto, così una risposta potrà portare lì.",
   "forms.branch.next": "Domanda successiva in ordine",
   "forms.branch.aria": "Dopo la risposta «{choice}», vai a",

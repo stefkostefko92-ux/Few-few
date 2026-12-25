@@ -111,7 +111,7 @@ export default function PrivacyPage() {
                 <Td>180 days, or earlier when the roles are restored, the member is banned, the operator turns the feature off, or on an erasure request</Td>
               </Tr>
               <Tr>
-                <Td>Temporary roles (only when someone gives you one)</Td>
+                <Td>Temporary roles (only when someone gives you one, or when a role you got for a limited time in the server’s game shop has expired and the bot could not remove it yet)</Td>
                 <Td>Discord user ID, server ID, role ID, when the role ends, the Discord ID of the person who gave it, whether Discord confirmed the role and, if it could not be removed, a short reason code</Td>
                 <Td>Remove the role when its time is up; show how much time is left, to any member of the server with <code>/trleft</code>, whose answer is posted in the channel where it is used, and to the server's administrators in the dashboard</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
@@ -465,7 +465,7 @@ export default function PrivacyPage() {
           <code>/privacy info</code> to see what the bot stores about them and{" "}
           <code>/privacy delete</code> to erase it across every server that uses Supreme Bot. The
           first button removes your identity (profile, author signature on ticket messages,
-          sessions, role snapshots, temporary roles (the bot also removes the role itself), verification attempts, memberships, game data, your ID in round-robin staff lists and, for servers you own, the custom bot token, name and avatar),
+          sessions, role snapshots, temporary roles (the bot also removes the role itself where it is able to, and tells you if it could not), verification attempts, memberships, game data, your ID in round-robin staff lists and, for servers you own, the custom bot token, name and avatar),
           revokes your API keys and rebuilds the transcripts without your name. The second button does the same and also replaces
           the text of your ticket messages and your application answers with “[erased]”. Your Discord ID remains in the records described above. Billing
           records required by law are kept. Server operators can also delete a closed ticket, with
