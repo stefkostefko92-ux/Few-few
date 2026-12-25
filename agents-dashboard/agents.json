@@ -14185,7 +14185,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 263
+        "lessons": 266
       },
       "evolution": [
         {
@@ -14559,9 +14559,20 @@
           "date": "2026-12-25",
           "event": "v26.0 — учене",
           "detail": "Научи: Възстановяване на състояние само от guildMemberAdd не стига; ако ботът е офлайн при вли… (+4 още)"
+        },
+        {
+          "version": "26.3.0",
+          "date": "2026-12-25",
+          "event": "v26.3 — учене",
+          "detail": "Научи: discord.js 14.28.1 при нова сесия без Resume - READY прави сървъра available=false, сле… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-25",
+          "type": "learning",
+          "summary": "Научи: „discord.js 14.28.1 при нова сесия без Resume - READY прави сървъра available=false, сле…\" (+2 още)"
+        },
         {
           "date": "2026-12-25",
           "type": "learning",
