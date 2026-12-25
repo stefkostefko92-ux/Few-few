@@ -528,7 +528,11 @@ export default {
   "app.history.more": "+{{count}} anteriores — consulta el panel.",
   "app.reminder.text": "⏰ La solicitud de {{user}} para **{{form}}** lleva {{hours}} h esperando una decisión (recordatorio {{n}}/{{max}}).",
   // 3.20.0 — временни роли (/tr, /trleft)
-  "tr.given": "⏳ {{user}} tiene {{role}} hasta el {{at}} ({{left}}).",
+  "tr.given": "{{user}} ha recibido el rol {{role}} durante {{time}}.",
+  "tr.until": "Hasta el {{at}}",
+  "tr.for.h": "hora|horas",
+  "tr.for.d": "día|días",
+  "tr.badTime": "❌ Escribe el tiempo como `1h` para una hora o `1d` para un día. Como máximo, `365d` (un año).",
   "tr.hadRole": "ℹ️ Esa persona ya tenía el rol sin fecha de fin. Ahora se le quitará en ese momento.",
   "tr.extended": "🔁 Ya lo tenía como rol temporal. El nuevo final sustituye al anterior.",
   "tr.err.NO_PERMISSION": "❌ Para dar roles temporales necesitas el permiso «Gestionar roles» (Manage Roles) en todo el servidor.",

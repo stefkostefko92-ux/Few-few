@@ -1422,3 +1422,5 @@
 {"t":"start","ts":"2026-12-24T17:40:06.421Z","id":"r1268dd2a","flow":"авто","lead":"diskordjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-24T17:40:06.421Z","id":"r1268dd2a","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"f94ec059"}
 {"t":"handoff","ts":"2026-12-24T17:41:00.540Z","id":"r1268dd2a","from":"kodadjiyata","to":"друг","status":"има бележки","run":"37f2dacb","toRaw":"агента, който ме пусна (после Изпитателя)"}
+{"t":"start","ts":"2026-12-25T05:23:47.873Z","id":"r935149b6","flow":"авто","lead":"diskordjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-25T05:23:47.873Z","id":"r935149b6","from":"diskordjiyata","to":"друг","status":"има бележки","run":"d1a9c516","toRaw":"агента, който поиска ревюто"}
