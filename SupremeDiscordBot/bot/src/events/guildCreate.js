@@ -5,6 +5,7 @@ import { checkBotPermissions, reinviteUrl } from "../utils/permissionCheck.js";
 import { BRAND, WARNING } from "../utils/colors.js";
 import { t, resolveLangForGuild } from "../i18n/index.js";
 import { memberCacheWarmer } from "../utils/memberCacheWarm.js";
+import { recheckServer } from "../utils/roleGaps.js";
 
 const DASHBOARD_URL = process.env.DASHBOARD_URL || "https://supremebot.carbonstealth.eu";
 const SUPPORT_URL = process.env.SUPPORT_URL || "https://supremebot.carbonstealth.eu/support";
@@ -22,6 +23,7 @@ export default {
 
     // В5: затопляне на кеша на членовете — само ако сървърът има включено запазване на роли.
     memberCacheWarmer.warmGuild(guild).catch(() => {});
+    recheckServer(guild.id); // поканен пак: каквото е станало междувременно, не сме го чули (ВР8.1)
 
     await sendWelcome(guild).catch((err) => {
       console.error(`[guildCreate] Failed to send welcome for ${guild.id}:`, err.message);

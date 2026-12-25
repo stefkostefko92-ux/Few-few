@@ -7,10 +7,11 @@ import { prisma } from "../lib/prisma.js";
 import { requireBotSecret } from "../middleware/auth.js";
 import {
   SNOWFLAKE, TEMP_ROLE_MAX_HOURS, botTempRoleSchema, saveTempRole, confirmTempRole, rollbackTempRole, memberTempRoles, syncMember, awaitGiveBack,
+  forgetMember, serversToCheck, rolesToCheck, confirmGivenBack, dropSeen,
 } from "../lib/tempRoles.js";
 
 const router = Router();
-router.use("/temp-roles", requireBotSecret);
+router.use(["/temp-roles", "/role-check"], requireBotSecret);
 
 /** Всяко Discord ID в пътя се проверява преди обработчика; грешка → next(err). */
 const handle = (ids, fn) => async (req, res, next) => {
@@ -18,8 +19,8 @@ const handle = (ids, fn) => async (req, res, next) => {
   if (bad) return res.status(400).json({ error: `invalid ${bad}` });
   try { await fn(req, res); } catch (err) { next(err); }
 };
-const parse = (schema, req, res) => {
-  const p = schema.safeParse(req.body);
+const parse = (schema, req, res, input = req.body) => {
+  const p = schema.safeParse(input);
   if (!p.success) res.status(400).json({ error: p.error.flatten() });
   return p.success ? p.data : null;
 };
@@ -35,7 +36,12 @@ const rollbackSchema = z.object({
 }).strict();
 const syncSchema = z.object({ roleIds: z.array(z.string().regex(SNOWFLAKE)).max(300), checkedAt: z.string().datetime() }).strict();
 
-const missingSchema = z.object({ roleIds: z.array(z.string().regex(SNOWFLAKE)).min(1).max(300) }).strict();
+const roleIdsSchema = z.object({ roleIds: z.array(z.string().regex(SNOWFLAKE)).min(1).max(300) }).strict();
+const dropSchema = z.object({
+  roles: z.array(z.object({ roleId: z.string().regex(SNOWFLAKE), appliedAt: z.string().datetime() }).strict()).min(1).max(300),
+}).strict();
+const forgetSchema = z.object({ before: z.string().datetime().optional() }).strict();
+const checkSchema = z.object({ userId: z.string().regex(SNOWFLAKE).optional() }).strict();
 
 router.put("/temp-roles/:serverId", handle(["serverId"], async (req, res) => {
   const body = parse(botTempRoleSchema, req, res);
@@ -77,21 +83,46 @@ router.post("/temp-roles/:serverId/member/:userId/sync", handle(["serverId", "us
 }));
 
 router.post("/temp-roles/:serverId/member/:userId/missing", handle(["serverId", "userId"], async (req, res) => {
-  const body = parse(missingSchema, req, res);
+  const body = parse(roleIdsSchema, req, res);
   if (!body) return;
   const { count } = await awaitGiveBack(req.params.serverId, req.params.userId, body.roleIds);
   res.json({ ok: true, waiting: count });
 }));
 
+router.post("/temp-roles/:serverId/member/:userId/restored", handle(["serverId", "userId"], async (req, res) => {
+  const body = parse(roleIdsSchema, req, res);
+  if (!body) return;
+  res.json({ ok: true, roleIds: await confirmGivenBack(req.params.serverId, req.params.userId, body.roleIds) });
+}));
+
+router.post("/temp-roles/:serverId/member/:userId/drop", handle(["serverId", "userId"], async (req, res) => {
+  const body = parse(dropSchema, req, res);
+  if (!body) return;
+  const { count } = await dropSeen(req.params.serverId, req.params.userId, body.roles);
+  res.json({ ok: true, deleted: count });
+}));
+
 // Изгонен или баннат: наказанието не бива да се отменя с повторно влизане.
 router.delete("/temp-roles/:serverId/member/:userId", handle(["serverId", "userId"], async (req, res) => {
-  await prisma.tempRole.deleteMany({ where: { serverId: req.params.serverId, userId: req.params.userId } });
+  const query = parse(forgetSchema, req, res, req.query);
+  if (!query) return;
+  await forgetMember(req.params.serverId, req.params.userId, query.before && new Date(query.before));
   res.json({ ok: true });
 }));
 
 router.delete("/temp-roles/:serverId/role/:roleId", handle(["serverId", "roleId"], async (req, res) => {
   await prisma.tempRole.deleteMany({ where: { serverId: req.params.serverId, roleId: req.params.roleId } });
   res.json({ ok: true });
+}));
+
+// 3.23.0 (ВР8): какво да провери ботът, след като не е слушал.
+router.get("/role-check/servers", handle([], async (_req, res) => {
+  res.json({ serverIds: await serversToCheck() });
+}));
+
+router.get("/role-check/:serverId", handle(["serverId"], async (req, res) => {
+  const query = parse(checkSchema, req, res, req.query);
+  if (query) res.json(await rolesToCheck(req.params.serverId, query.userId));
 }));
 
 export default router;

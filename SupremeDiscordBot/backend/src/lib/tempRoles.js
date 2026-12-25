@@ -78,7 +78,7 @@ export function memberTempRoles(serverId, userId) {
   return prisma.tempRole.findMany({
     where: { serverId, userId, expiresAt: { gt: new Date() } },
     orderBy: { expiresAt: "asc" },
-    select: { roleId: true, expiresAt: true },
+    select: { roleId: true, expiresAt: true, appliedAt: true },
   });
 }
 
@@ -100,6 +100,58 @@ export function awaitGiveBack(serverId, userId, roleIds) {
     data: { appliedAt: null, nextTryAt: now, lastError: "UNAVAILABLE" },
   });
 }
+
+/**
+ * Изгонен, баннат или отбанен: записите му си отиват. `before` — часът на наказанието, когато научаваме за него със
+ * закъснение: даденото след него остава. Непотвърден ред се мери по създаването си.
+ */
+export const forgetMember = (serverId, userId, before) => prisma.tempRole.deleteMany({
+  where: { serverId, userId, ...(before && { OR: [{ appliedAt: { lt: before } }, { appliedAt: null, createdAt: { lt: before } }] }) },
+});
+
+// ─── Проверка на пропуснатото, докато ботът не е слушал (3.23.0, ВР8) ─────────
+/**
+ * Потвърдените и тези, които още се опитваме да върнем (`appliedAt: null` с причина): и при тях човекът може да е
+ * бил изгонен. Даване, което върви в момента, няма причина и не се брои.
+ */
+const toCheck = (now) => ({ expiresAt: { gt: now }, OR: [{ appliedAt: { not: null } }, { lastError: { not: null } }] });
+
+/**
+ * Сървърите, в които има какво да се връща. `botRemovedAt` нарочно не се гледа: ботът пита само за сървъри, в
+ * които е, а поканен, докато е бил спрян, още се води „напуснал“.
+ */
+export async function serversToCheck(now = new Date()) {
+  const rows = await prisma.server.findMany({
+    where: { OR: [
+      { tempRoles: { some: toCheck(now) } },
+      { stickyRolesEnabled: true, memberRoleSnapshots: { some: {} } },
+    ] },
+    select: { id: true },
+  });
+  return rows.map((r) => r.id);
+}
+
+/** Временните роли и чакащите снимки на сървъра (или само на `userId`). Ролите в снимката се четат чак при връщането. */
+export async function rolesToCheck(serverId, userId, now = new Date()) {
+  const where = { serverId, ...(userId && { userId }) };
+  const [temp, saved] = await Promise.all([
+    prisma.tempRole.findMany({ where: { ...where, ...toCheck(now) }, select: { userId: true, roleId: true, appliedAt: true, createdAt: true } }),
+    prisma.memberRoleSnapshot.findMany({ where: { ...where, server: { stickyRolesEnabled: true } }, select: { userId: true, capturedAt: true } }),
+  ]);
+  return { temp, saved };
+}
+
+/** Ботът върна ролите. Отговорът казва за кои още има запис: другите не бива да останат у човека (ВР8.7). */
+export async function confirmGivenBack(serverId, userId, roleIds) {
+  const where = { serverId, userId, roleId: { in: roleIds }, expiresAt: { gt: new Date() } };
+  await prisma.tempRole.updateMany({ where, data: applied() });
+  return (await prisma.tempRole.findMany({ where, select: { roleId: true } })).map((r) => r.roleId);
+}
+
+/** Трие точно редовете, които ботът е видял: дадена наново роля има друг час на потвърждение и остава. */
+export const dropSeen = (serverId, userId, roles) => prisma.tempRole.deleteMany({
+  where: { serverId, userId, OR: roles.map(({ roleId, appliedAt }) => ({ roleId, appliedAt: new Date(appliedAt) })) },
+});
 
 // ─── Махане след срока ───────────────────────────────────────────────────────
 // Само тези причини се пазят в реда — отговорът на бота не влиза в базата като текст.
@@ -135,25 +187,51 @@ export const isPaidRole = ({ serverId, userId, roleId }, now = new Date()) => pr
   where: { serverId, userId, itemType: "ROLE", roleId, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
 });
 
+const removalKey = ({ serverId, userId, roleId }) => `${serverId}:${userId}:${roleId}`;
+
+// Платени роли, които Discord не прие обратно (ВР8.12): "сървър:човек:роля" → { ids, attempts, nextTryAt }.
+// Памет, не таблица: случаят иска покупка в секундата, в която старата роля пада, И отказ на Discord.
+const owedPaid = new Map();
+// Няма човек или роля → няма какво да се връща, докато нещо не се промени.
+const NOTHING_TO_GIVE = new Set(["MEMBER_MISSING", "ROLE_MISSING"]);
+
 /** Купил я е пак, докато я сваляхме: покупката я е видяла още на място и не е дала нищо → връща се. */
-export async function restoreIfPaid({ serverId, userId, roleId }, notify) {
-  if (!(await isPaidRole({ serverId, userId, roleId }))) return;
-  const refusal = botRefusal(await notify("TEMP_ROLE_RESTORE", { serverId, userId, roleId }));
-  if (refusal) console.error(`[temp-roles] платената роля ${roleId} не беше върната в ${serverId}: ${refusal}`);
+export async function restoreIfPaid({ serverId, userId, roleId }, notify, { now = new Date(), attempts = 0 } = {}) {
+  const ids = { serverId, userId, roleId };
+  // Записва се предварително: ролята вече е свалена и редът ѝ го няма, а базата може да не отговори точно сега.
+  owedPaid.set(removalKey(ids), { ids, attempts: attempts + 1, nextTryAt: now.getTime() + retryDelayMs(attempts) });
+  if (await isPaidRole(ids, now)) {
+    const refusal = botRefusal(await notify("TEMP_ROLE_RESTORE", ids));
+    if (refusal) console.error(`[temp-roles] платената роля ${roleId} не беше върната в ${serverId}: ${refusal}`);
+    if (refusal && !NOTHING_TO_GIVE.has(refusal)) return;
+  }
+  owedPaid.delete(removalKey(ids));
+}
+
+/** Новите опити за платените роли; спира, щом покупката вече не е в сила. */
+async function retryPaid({ now, notify }) {
+  for (const { ids, attempts, nextTryAt } of [...owedPaid.values()]) {
+    if (nextTryAt > now.getTime()) continue;
+    try { await restoreIfPaid(ids, notify, { now, attempts }); } catch (err) {
+      console.error(`[temp-roles] платената роля ${ids.roleId} чака: ${err?.code || err?.name || "error"}`);
+    }
+  }
 }
 
 // Човек напуска, а ботът праща списъка с ролите му секунда по-късно (чака одитния дневник). Роля, паднала точно
 // тогава, вече няма ред и влизаше в снимката завинаги. Задачата и снимката са в един процес → стига памет.
 const JUST_REMOVED_MS = 2 * 60_000;
-const justRemoved = new Map(); // "сървър:човек:роля" → докога важи
-const removalKey = ({ serverId, userId, roleId }) => `${serverId}:${userId}:${roleId}`;
+// Снимката може да дойде и часове по-късно, ако не сме отговаряли (ВР8.8): ботът я помни до два часа.
+const KEEP_REMOVED_MS = 3 * HOUR_MS;
+const removedAt = new Map(); // "сървър:човек:роля" → кога сме я свалили
 export function noteRemoved(ids) {
   const now = Date.now();
-  for (const [k, until] of justRemoved) { if (until <= now) justRemoved.delete(k); else break; }
-  justRemoved.delete(removalKey(ids));
-  justRemoved.set(removalKey(ids), now + JUST_REMOVED_MS);
+  for (const [k, at] of removedAt) { if (at <= now - KEEP_REMOVED_MS) removedAt.delete(k); else break; }
+  removedAt.delete(removalKey(ids));
+  removedAt.set(removalKey(ids), now);
 }
-export const wasJustRemoved = (ids) => (justRemoved.get(removalKey(ids)) || 0) > Date.now();
+/** Свалена е малко преди човекът да излезе (`leftAt`, мс) или след това. */
+export const wasJustRemoved = (ids, leftAt = Date.now()) => (removedAt.get(removalKey(ids)) || 0) > leftAt - JUST_REMOVED_MS;
 
 const reasonOf = (code) => (REMOVE_ERRORS.has(code) ? code : "UNAVAILABLE");
 /** Редът, КАКЪВТО го прочетохме: подновен междувременно ред не се трие и не се брои за провален. */
@@ -173,7 +251,8 @@ async function giveBack(row, { now, notify }) {
   const done = !refusal || refusal === "MEMBER_MISSING";
   const { count } = await prisma.tempRole.updateMany({
     where: sameRow(row),
-    data: done ? applied()
+    // Човека го няма: „сега“ би скрило изгонване отпреди този опит, което ботът още не е прочел (3.23.0, ВР8.4).
+    data: done ? { ...applied(), ...(refusal && { appliedAt: row.createdAt }) }
       : { appliedAt: null, attempts: { increment: 1 }, lastError: reasonOf(refusal), nextTryAt: new Date(now.getTime() + retryDelayMs(row.attempts)) },
   });
   if (!count && !(await currentRow(row))) {
@@ -220,7 +299,7 @@ async function expireOne(row, { now, notify }) {
     return code === "BOT_OFFLINE" ? "offline" : "failed";
   }
   const result = await settleRemoval(row, { now, notify });
-  if (result === "removed") await restoreIfPaid(row, notify);
+  if (result === "removed") await restoreIfPaid(row, notify, { now });
   return result;
 }
 
@@ -263,5 +342,9 @@ export async function expireTempRoles({ now = new Date(), notify = notifyBotVerb
   };
   await Promise.all(Array.from({ length: Math.min(parallel, queue.length) }, worker));
   await retryGiveBacks(out, { now, notify });
+  await retryPaid({ now, notify });
   return out;
 }
+
+/** Само за тестове. */
+export const __test = { reset() { removedAt.clear(); owedPaid.clear(); } };

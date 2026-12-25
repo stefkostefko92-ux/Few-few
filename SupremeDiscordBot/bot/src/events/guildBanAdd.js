@@ -5,8 +5,7 @@
 // white-label клиентите.
 
 import { logServerEvent, fetchAuditActor, isEventCategoryEnabled, AuditLogEvent } from "../utils/serverEventLog.js";
-import api from "../utils/api.js";
-import { forgetMember } from "../utils/tempRoles.js";
+import { forgetRoles } from "../utils/stickyRoles.js";
 
 function tagOf(user) {
   if (!user) return null;
@@ -31,11 +30,8 @@ export default {
       // виси на несвързана настройка („логване на модерация"). Първата ми
       // версия беше след него — тоест сървър с изключено логване тихо губеше
       // защитата. (Червен екип, 12.08.2026)
-      if (ban.user?.id) {
-        api.delete(`/bot/member-roles/${guild.id}/${ban.user.id}`)
-          .catch((err) => console.warn(`[sticky-roles] снимката на ${ban.user.id} не беше изтрита: ${err?.message}`));
-        await forgetMember(guild.id, ban.user.id); // и временните роли (3.20.0): същата причина
-      }
+      // Временните роли (3.20.0) — по същата причина.
+      if (ban.user?.id) await forgetRoles(guild.id, ban.user.id);
 
       // Гейт ПРЕДИ audit-log fetch (rate limit) — виж messageDelete.
       if (!(await isEventCategoryEnabled(guild.id, "moderation"))) return;

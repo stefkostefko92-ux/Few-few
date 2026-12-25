@@ -8,6 +8,7 @@
 // the main client does. This is robust across Discord.js internal changes.
 
 import { memberCacheWarmer } from "../utils/memberCacheWarm.js";
+import { watchGaps } from "../utils/roleGaps.js";
 import {
   Client,
   GatewayIntentBits,
@@ -260,6 +261,7 @@ export async function bootCustomClient(serverId, mainClient, { force = false } =
     }
 
     client = await createConfiguredClient(mainClient, serverId);
+    watchGaps(client, { serverId }); // преди login: и пропуснатото преди старта (ВР8)
 
     // Register slash commands once the client is ready
     client.once(Events.ClientReady, async () => {
