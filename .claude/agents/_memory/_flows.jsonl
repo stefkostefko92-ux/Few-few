@@ -1431,3 +1431,9 @@
 {"t":"start","ts":"2026-12-25T06:52:04.272Z","id":"rbe56e2b0","flow":"авто","lead":"diskordjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-25T06:52:04.273Z","id":"rbe56e2b0","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"b2dd1a53"}
 {"t":"handoff","ts":"2026-12-25T07:05:19.997Z","id":"rbe56e2b0","from":"kodadjiyata","to":"човек","status":"има бележки","run":"315d28d5"}
+{"t":"start","ts":"2026-12-25T11:15:50.673Z","id":"r505a0cf3","flow":"авто","lead":"diskordjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-25T11:15:50.673Z","id":"r505a0cf3","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"2abadf81"}
+{"t":"handoff","ts":"2026-12-25T11:15:52.936Z","id":"r505a0cf3","from":"kodadjiyata","to":"друг","status":"блокер","run":"f68417f2","toRaw":"агента, който възложи ревюто"}
+{"t":"handoff","ts":"2026-12-25T11:38:02.866Z","id":"r505a0cf3","from":"diskordjiyata","to":"друг","status":"има бележки (кодът), блокер за подаване на формуляра (Б1, Б2, Дейност 24)","run":"cd1d9cb8","toRaw":"водещия агент (К1-К5"}
+{"t":"start","ts":"2026-12-25T11:40:25.986Z","id":"rb61684fd","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-25T11:40:25.986Z","id":"rb61684fd","from":"kodadjiyata","to":"човек","status":"блокер","run":"9cd48ef1"}

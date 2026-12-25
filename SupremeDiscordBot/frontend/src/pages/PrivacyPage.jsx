@@ -108,14 +108,14 @@ export default function PrivacyPage() {
                 <Td>Discord user ID, server ID, the role IDs a member held when leaving, timestamp</Td>
                 <Td>Give the roles back when the member rejoins the server</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
-                <Td>180 days, or earlier when the roles are restored, the member is banned, the operator turns the feature off, or on an erasure request</Td>
+                <Td>180 days, or earlier when the roles are restored, the member is kicked, banned or unbanned, the operator turns the feature off, or on an erasure request</Td>
               </Tr>
               <Tr>
                 <Td>Temporary roles (only when someone gives you one, or when a role you got for a limited time in the server’s game shop has expired and the bot could not remove it yet)</Td>
-                <Td>Discord user ID, server ID, role ID, when the role ends, the Discord ID of the person who gave it, whether Discord confirmed the role and, if it could not be removed, a short reason code</Td>
+                <Td>Discord user ID, server ID, role ID, when the role ends, the Discord ID of the person who gave it, when Discord confirmed the role and, if it could not be removed, a short reason code</Td>
                 <Td>Remove the role when its time is up; show how much time is left, to any member of the server with <code>/trleft</code>, whose answer is posted in the channel where it is used, and to the server's administrators in the dashboard</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
-                <Td>Until the role is removed. If the bot cannot remove it, at most 30 days after it was due to end. Earlier if the member is kicked or banned, the role is deleted, or on an erasure request</Td>
+                <Td>Until the role is removed. If the bot cannot remove it, at most 30 days after it was due to end. Earlier if the member is kicked, banned or unbanned, the role is deleted or removed by hand, or on an erasure request</Td>
               </Tr>
               <Tr>
                 <Td>Server structure backups (optional)</Td>
@@ -272,7 +272,11 @@ export default function PrivacyPage() {
         servers where an administrator has turned on Sticky roles. This memory is never written to
         disk, is cleared when the bot restarts, and is used only for the purposes in section 2: the
         ticket record, the before and after text in a server's activity log, and giving roles back
-        to returning members.</p>
+        to returning members. After the bot has been offline, it reads the join date and current
+        roles of members who have a saved or temporary role, and the kicks and bans in the server's
+        audit log, to decide whether to give roles back; the join date and the log entries are not
+        stored. If our backend is unreachable, the role IDs of members who leave wait in this memory
+        until they can be saved.</p>
 
         <p><strong>4.4 Payment data.</strong> We do not store credit card numbers or payment
         instrument details. Subscriptions are purchased through Discord's store, where Discord
@@ -494,8 +498,8 @@ export default function PrivacyPage() {
           <li><strong>Database backups</strong> — Daily backups and the snapshots taken before a software update or a restore are encrypted and deleted once they are 30 days old. Deletion runs once a day, so a copy can last about a day longer. Old daily backups are deleted only after a new daily backup has succeeded, so that a failing backup never leaves us without one. Data deleted in the live system (by a retention period or on request) leaves these backups only when they rotate out;</li>
           <li><strong>Server structure backups</strong> — Until deleted by the server operator; 90 days after the bot is removed, then deleted;</li>
           <li><strong>Verification attempts</strong> — 90 days;</li>
-          <li><strong>Sticky-role snapshots</strong> — 180 days, or earlier when restored, on a ban, when the feature is turned off, or on request;</li>
-          <li><strong>Temporary roles</strong> — Until the role is removed; if the bot cannot remove it, at most 30 days after it was due to end;</li>
+          <li><strong>Sticky-role snapshots</strong> — 180 days, or earlier when restored, on a kick, ban or unban, when the feature is turned off, or on request;</li>
+          <li><strong>Temporary roles</strong> — Until the role is removed; earlier on a kick, ban or unban, if the role is deleted or removed by hand, or on request; if the bot cannot remove it, at most 30 days after it was due to end;</li>
           <li><strong>Application data</strong> — Until deleted by the server operator or purged with the server's data (see above); encrypted in the database;</li>
           <li><strong>Server Season game data</strong> — While the game is enabled in the server; purged 30 days after the bot leaves the server; deleted (or anonymised where a record is shared, e.g. a trivia win) on your <code>/privacy delete</code> request;</li>
           <li><strong>Billing records</strong> are not deleted automatically: we keep them for at least 7 years, as accounting law requires. For former Agency plans, the invoices are kept in our Stripe account, not in Supreme&apos;s database.</li>

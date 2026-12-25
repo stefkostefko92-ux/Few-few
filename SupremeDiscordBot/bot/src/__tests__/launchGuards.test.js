@@ -52,7 +52,7 @@ beforeEach(() => {
 });
 
 // ─── З4 + З5: роли с реакция ────────────────────────────────────────────────
-const botMember = { roles: { highest: { position: 10 } } };
+const botMember = { permissions: { has: () => true }, roles: { highest: { position: 10 } } }; // има Manage Roles
 function fakeRole(id, { bits = 0n, position = 3 } = {}) {
   return { id, managed: false, permissions: new PermissionsBitField(bits), comparePositionTo: (o) => position - o.position };
 }

@@ -38,6 +38,7 @@ import { manageTicket, searchMembers } from "./utils/ticketManage.js";
 import { roleAssignabilityReason } from "./utils/reactionRoles.js";
 import { presentMembers } from "./utils/giveawayMembers.js";
 import { memberCacheWarmer } from "./utils/memberCacheWarm.js";
+import { startRoleCatchUp } from "./utils/roleCatchUp.js";
 import { invalidateVerificationPanel } from "./utils/verificationPanelCache.js";
 import { discussionWelcome, discussionDecisionText } from "./utils/applicationDiscussion.js";
 import { reminderMessage, createReminderLedger } from "./utils/applicationReview.js";
@@ -80,8 +81,8 @@ export const client = new Client({
     // снимка на ролите и затваряне на тикетите при напускане; временна роля,
     // махната на ръка, спира срока си; категория „members“ в лога.
     // Пълният списък се тегли (opcode 8) САМО в utils/memberCacheWarm.js — за
-    // сървъри със „запазване на роли“, веднъж на процес. Навсякъде другаде — по
-    // един член (REST). Изисква включване в Dev Portal + review при 10 000+.
+    // сървъри със „запазване на роли“, веднъж на връзка. Навсякъде другаде — по
+    // един член (REST), вкл. проверката на пропуснатото (utils/roleCatchUp.js). Изисква включване в Dev Portal + review при 10 000+.
     GatewayIntentBits.GuildMembers,
     // Непривилегирован intent (1<<7): нужен за Server Event Logging на гласови
     // действия (voiceStateUpdate → join/leave/move, server/self mute+deaf,
@@ -1570,7 +1571,7 @@ client.once(Events.ClientReady, async () => {
 
   // В5: кешът на членовете се затопля САМО за сървъри със запазване на роли (виж
   // utils/memberCacheWarm.js — защо е нужно и защо е допустимо изключение от GDPR гейта).
-  memberCacheWarmer.start(client);
+  memberCacheWarmer.start(client, () => customClients.values());
 });
 
 // Graceful shutdown — destroy white-label sessions and the main client so
@@ -1618,6 +1619,7 @@ process.on("uncaughtException", (err) => {
 // процеса жив. Резултат: контейнерът стои `Up (unhealthy)` завинаги — Docker не
 // рестартира по health, а само по изход на процеса. Ботът никога не влиза, а
 // нищо не го поправя. (Наблюдателят, 07.08.2026)
+startRoleCatchUp(client); // роли, пропуснати докато ботът не е слушал (3.23.0, ВР8)
 expectCustomClients(); // до първия списък с бранд ботове „няма го“ не е отговор (Д18.20)
 client.login(process.env.BOT_TOKEN).catch((err) => {
   console.error(`[bot] LOGIN се провали: ${err?.code || ""} ${err?.message}`);

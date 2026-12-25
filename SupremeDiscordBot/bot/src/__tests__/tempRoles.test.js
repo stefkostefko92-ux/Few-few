@@ -341,7 +341,7 @@ describe("влизане, напускане, бан", () => {
   it("всичко се върна → нищо не се обявява за липсващо; спряна от гарда роля се обявява", async () => {
     const { user } = world(); active();
     await tr.restoreOnJoin(user);
-    expect(http.post).not.toHaveBeenCalled();
+    expect(http.post.mock.calls.map(([u]) => u)).toEqual([`/bot/temp-roles/${SID}/member/${USER}/restored`]);
     const above = world({ role: mkRole(ROLE, 12) }); tr.__test.reset();
     await tr.restoreOnJoin(above.user);
     expect(http.post).toHaveBeenCalledWith(`/bot/temp-roles/${SID}/member/${USER}/missing`, { roleIds: [ROLE] });
@@ -360,7 +360,7 @@ describe("влизане, напускане, бан", () => {
     expect(http.get.mock.calls.some(([u]) => u.includes(`/temp-roles/${SID}/member/`))).toBe(false);
   });
 
-  const deletes = () => http.delete.mock.calls.map(([u]) => u);
+  const deletes = () => http.delete.mock.calls.map(([u]) => u.split("?")[0]); // от 3.23.0 носи и часа на наказанието
   it("изгонен → записите се трият; напуснал сам → остават", async () => {
     const { user } = world();
     user.roles.cache.set(ROLE, mkRole(ROLE, 5));

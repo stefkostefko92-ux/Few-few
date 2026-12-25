@@ -61,6 +61,10 @@ describe("ВР7 — достъп", () => {
     ["get", `/api/bot/temp-roles/${SID}/member/${USER}`],
     ["delete", `/api/bot/temp-roles/${SID}/member/${USER}`],
     ["post", `/api/bot/temp-roles/${SID}/member/${USER}/sync`],
+    ["post", `/api/bot/temp-roles/${SID}/member/${USER}/restored`],
+    ["post", `/api/bot/temp-roles/${SID}/member/${USER}/drop`],
+    ["get", "/api/bot/role-check/servers"],
+    ["get", `/api/bot/role-check/${SID}`],
     ["delete", `/api/bot/temp-roles/${SID}/role/${ROLE}`],
     ["post", `/api/bot/temp-roles/${SID}/t1/applied`],
     ["post", `/api/bot/temp-roles/${SID}/t1/rollback`],
@@ -159,7 +163,7 @@ describe("ВР2, ВР4 — каквото ботът пита и чисти", ()
     const q = prismaMock.tempRole.findMany.mock.calls[0][0];
     expect(q.where).toMatchObject({ serverId: SID, userId: USER, expiresAt: { gt: expect.any(Date) } });
     expect(q.orderBy).toEqual({ expiresAt: "asc" });
-    expect(q.select).toEqual({ roleId: true, expiresAt: true });
+    expect(q.select).toEqual({ roleId: true, expiresAt: true, appliedAt: true });
   });
 
   it("изгонен или баннат → всичките му записи в ТОЗИ сървър", async () => {
