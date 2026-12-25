@@ -14564,13 +14564,8 @@
       "activity": [
         {
           "date": "2026-12-25",
-          "type": "quarantine",
-          "summary": "Хипотеза → карантина: „Шаблонът „публичен deferReply, после deleteReply().catch и ephemeral followUp“ прави от…\""
-        },
-        {
-          "date": "2026-12-25",
           "type": "learning",
-          "summary": "Научи: „discord.js 14 емитва guildMemberUpdate и за некеширан член, когато Partials.GuildMember…\" (+1 още)"
+          "summary": "Научи: „discord.js 14 емитва guildMemberUpdate и за некеширан член, когато Partials.GuildMember…\" (+1 още) · 1 в карантина"
         },
         {
           "date": "2026-12-23",

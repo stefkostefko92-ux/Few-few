@@ -526,7 +526,11 @@ export default {
   "app.history.more": "+{{count}} precedenti — vedi la dashboard.",
   "app.reminder.text": "⏰ La candidatura di {{user}} per **{{form}}** attende una decisione da {{hours}} h (promemoria {{n}}/{{max}}).",
   // 3.20.0 — временни роли (/tr, /trleft)
-  "tr.given": "⏳ {{user}} ha {{role}} fino al {{at}} ({{left}}).",
+  "tr.given": "{{user}} ha ricevuto il ruolo {{role}} per {{time}}.",
+  "tr.until": "Fino al {{at}}",
+  "tr.for.h": "ora|ore",
+  "tr.for.d": "giorno|giorni",
+  "tr.badTime": "❌ Scrivi il tempo come `1h` per un'ora o `1d` per un giorno. Al massimo `365d` (un anno).",
   "tr.hadRole": "ℹ️ Questa persona aveva già il ruolo senza scadenza. Ora verrà tolto in quel momento.",
   "tr.extended": "🔁 Il ruolo era già temporaneo. La nuova scadenza sostituisce quella vecchia.",
   "tr.err.NO_PERMISSION": "❌ Per dare ruoli temporanei ti serve il permesso «Gestisci ruoli» (Manage Roles) su tutto il server.",

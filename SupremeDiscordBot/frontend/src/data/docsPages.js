@@ -927,10 +927,10 @@ export const DOCS_PAGES = [
       },
       {
         id: "temporary-roles",
-        heading: "Give a role for a number of hours",
+        heading: "Give a role for a limited time",
         steps: [
-          "In Discord, type `/tr`, pick the user and the role, and write the hours. Or open Community → Temporary roles and click Give a role.",
-          "The bot gives the role and shows when it ends. When the time is up, it removes the role by itself.",
+          "In Discord, type `/tr`, pick the user and the role, and write the time: `1h` for one hour, `1d` for one day. Or open Community → Temporary roles and click Give a role.",
+          "The bot gives the role. After `/tr` it also writes in the channel who got which role and for how long. When the time is up, it removes the role by itself.",
           "To change the time, run `/tr` again with the same person and role, or click the pencil in the list. The new time counts from that moment.",
           "To end it early, click Remove now in the list, or remove the role in Discord.",
         ],
@@ -940,7 +940,7 @@ export const DOCS_PAGES = [
         ],
         list: [
           "You need the server-wide Manage Roles permission, and the role must be below your highest role and below the bot's.",
-          "The time is between 1 and 8760 hours (one year). A server can have 2000 active temporary roles.",
+          "The longest time is 365 days: `365d` in `/tr`, 8760 hours in the dashboard. A server can have 2000 active temporary roles.",
           "Roles with moderation or administrator permissions and roles managed by integrations or boosts cannot be given.",
           "If the member leaves and comes back before the end, they get the role back for the time that is left. A kick or a ban ends it. The bot recognises a kick through the audit log, so it needs View Audit Log.",
           "If the member already had the role with no end date, it gets one: the role is removed when the time is up.",

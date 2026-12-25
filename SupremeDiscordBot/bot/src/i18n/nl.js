@@ -528,7 +528,11 @@ export default {
   "app.history.more": "+{{count}} oudere — zie het dashboard.",
   "app.reminder.text": "⏰ De sollicitatie van {{user}} voor **{{form}}** wacht al {{hours}} u op een beslissing (herinnering {{n}}/{{max}}).",
   // 3.20.0 — временни роли (/tr, /trleft)
-  "tr.given": "⏳ {{user}} heeft {{role}} tot {{at}} ({{left}}).",
+  "tr.given": "{{user}} heeft de rol {{role}} gekregen voor {{time}}.",
+  "tr.until": "Tot {{at}}",
+  "tr.for.h": "uur|uur",
+  "tr.for.d": "dag|dagen",
+  "tr.badTime": "❌ Schrijf de tijd als `1h` voor een uur of `1d` voor een dag. Maximaal `365d` (een jaar).",
   "tr.hadRole": "ℹ️ Deze persoon had de rol al zonder einddatum. Nu wordt die op dat moment verwijderd.",
   "tr.extended": "🔁 De rol was al tijdelijk. Het nieuwe einde vervangt het oude.",
   "tr.err.NO_PERMISSION": "❌ Voor tijdelijke rollen heb je op de hele server het recht ‘Rollen beheren’ (Manage Roles) nodig.",

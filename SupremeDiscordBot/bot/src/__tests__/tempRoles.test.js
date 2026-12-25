@@ -1,10 +1,11 @@
 // bot/src/__tests__/tempRoles.test.js
 // 3.20.0 (docs/TEMP_ROLES_SPEC.md) — временни роли: правата, даването, махането, събитията и двете команди.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Collection, MessageFlags, PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import { ApplicationCommandOptionType, Collection, MessageFlags, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 
+const BG_SID = vi.hoisted(() => "999999999999999999"); // сървър с български в таблото
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn(), patch: vi.fn() }));
-vi.mock("../utils/api.js", async (orig) => ({ ...(await orig()), default: http, getServer: async () => ({ language: "en" }) }));
+vi.mock("../utils/api.js", async (orig) => ({ ...(await orig()), default: http, getServer: async (id) => ({ language: id === BG_SID ? "bg" : "en" }) }));
 const log = vi.hoisted(() => ({ cause: vi.fn() }));
 vi.mock("../utils/serverEventLog.js", async (orig) => ({ ...(await orig()), logServerEvent: vi.fn(async () => {}), isEventCategoryEnabled: async () => false, fetchRemovalCause: (...a) => log.cause(...a) }));
 
@@ -422,7 +423,7 @@ function interaction(w, { user = MOD, options = {} } = {}) {
   const out = { edit: null, private: null, deferred: null, deleted: false };
   return {
     out, id: "i1", guildId: SID, guild: w.guild, client: w.client, locale: "en", user: { id: user },
-    options: { getUser: (n) => options[n] ?? null, getRole: (n) => options[n] ?? null, getInteger: (n) => options[n] ?? null },
+    options: { getUser: (n) => options[n] ?? null, getRole: (n) => options[n] ?? null, getString: (n) => options[n] ?? null },
     deferReply: vi.fn(async (o) => { out.deferred = o || {}; }),
     editReply: vi.fn(async (p) => { out.edit = p; }),
     deleteReply: vi.fn(async () => { out.deleted = true; }),
@@ -433,22 +434,40 @@ const L10N = ["bg", "de", "es-ES", "fr", "it", "nl", "pl"];
 
 describe("/tr", () => {
   const def = cmdTr.data.toJSON();
-  it("скрита е за хора без Manage Roles, не работи в ЛС, часовете са 1–8760", () => {
+  it("скрита е за хора без Manage Roles, не работи в ЛС, времето е текст („1h“, „1d“)", () => {
     expect(def.name).toBe("tr");
     expect(def.default_member_permissions).toBe(String(P.ManageRoles));
     expect(def.dm_permission).toBe(false);
-    expect(def.options.map((o) => [o.name, o.required])).toEqual([["user", true], ["role", true], ["hours", true]]);
-    expect(def.options[2]).toMatchObject({ min_value: 1, max_value: 8760 });
+    expect(def.options.map((o) => [o.name, o.required])).toEqual([["user", true], ["role", true], ["time", true]]);
+    expect(def.options[2].type).toBe(ApplicationCommandOptionType.String);
     expect(Object.keys(def.description_localizations).sort()).toEqual(L10N);
   });
-  const opts = { user: { id: USER }, role: { id: ROLE }, hours: 24 };
-  it("успех: видим в канала, точен край, без да известява никого", async () => {
+  const opts = { user: { id: USER }, role: { id: ROLE }, time: "1d" };
+  it("успех: съобщение в канала — кой, коя роля, за колко; точният край е под него; никой не се известява", async () => {
     const i = interaction(world(), { options: opts });
     await cmdTr.execute(i);
     expect(i.out.deferred.flags).toBeUndefined();
-    const ts = Math.floor(Date.parse(EXP) / 1000);
-    for (const part of [`<@${USER}>`, `<@&${ROLE}>`, `<t:${ts}:f>`, `<t:${ts}:R>`]) expect(i.out.edit.content).toContain(part);
+    const [first, second] = i.out.edit.content.split("\n");
+    expect(first).toBe(`<@${USER}> got the role <@&${ROLE}> for 1 day.`);
+    expect(second).toContain(`<t:${Math.floor(Date.parse(EXP) / 1000)}:f>`);
     expect(i.out.edit.allowedMentions).toEqual({ parse: [] });
+  });
+  it.each([["1h", 1, "1 час"], ["24h", 24, "24 часа"], ["1d", 24, "1 ден"], ["7D", 168, "7 дни"], [" 2 д ", 48, "2 дни"], ["3ч", 3, "3 часа"], ["5", 5, "5 часа"], ["365d", 8760, "365 дни"], ["8760h", 8760, "8760 часа"]])(
+    "%s → %i часа за бекенда, „%s“ в канала — на езика на сървъра, не на модератора", async (time, hours, text) => {
+      const w = world();
+      w.client.guilds.cache.set(BG_SID, w.guild);
+      const i = Object.assign(interaction(w, { options: { ...opts, time } }), { locale: "pl", guildId: BG_SID });
+      await cmdTr.execute(i);
+      expect(http.put.mock.calls[0][1].hours).toBe(hours);
+      expect(i.out.edit.content.split("\n")[0]).toBe(`<@${USER}> получи роля <@&${ROLE}> за ${text}.`);
+    });
+  it.each(["0h", "0", "366d", "8761h", "1w", "1.5d", "-1h", "1d12h", "h", "", "abc", "99999d", null])("„%s“ → нищо не се дава, обяснението е само за човека", async (time) => {
+    const i = interaction(world(), { options: { ...opts, time } });
+    await cmdTr.execute(i);
+    expect(http.put).not.toHaveBeenCalled();
+    expect(i.out.deferred.flags).toBe(MessageFlags.Ephemeral);
+    expect(i.out.edit.content).toBe(t("tr.badTime", "en"));
+    expect(i.out.edit.content).toMatch(/1h.*1d.*365d/);
   });
   it("вече я има завинаги → казва, че ще бъде махната; удължена → казва, че срокът е нов", async () => {
     const w = world(); w.user.roles.cache.set(ROLE, w.role);
@@ -467,6 +486,24 @@ describe("/tr", () => {
     expect(i.out.deleted).toBe(true);
     expect(i.out.edit).toBeNull();
     expect(i.out.private).toMatchObject({ content: t("tr.err.NO_PERMISSION", "en"), flags: MessageFlags.Ephemeral });
+  });
+});
+
+describe("/tr: отказът остава личен и когато Discord не изтрие публичния отговор", () => {
+  // Първият followUp след публичен defer го РЕДАКТИРА и флагът Ephemeral се губи → причината щеше да е за всички.
+  const refused = (over) => Object.assign(interaction(world({ modPerms: [] }), { options: { user: { id: USER }, role: { id: ROLE }, time: "1h" } }), over);
+  const fail = () => vi.fn(async () => { throw err(500); });
+  it("изтриването пада → публично остава само ❌, причината е лична", async () => {
+    const i = refused({ deleteReply: fail() });
+    await cmdTr.execute(i);
+    expect(i.out.edit).toEqual({ content: "❌" });
+    expect(i.editReply.mock.invocationCallOrder[0]).toBeLessThan(i.followUp.mock.invocationCallOrder[0]);
+    expect(i.out.private).toMatchObject({ content: t("tr.err.NO_PERMISSION", "en"), flags: MessageFlags.Ephemeral });
+  });
+  it("и редакцията пада → причината не се праща", async () => {
+    const i = refused({ deleteReply: fail(), editReply: fail() });
+    await cmdTr.execute(i);
+    expect(i.followUp).not.toHaveBeenCalled();
   });
 });
 
@@ -526,6 +563,21 @@ describe("оставащо време", () => {
   it("мерните единици са преведени", () => {
     expect(tr.formatLeft(49 * H, "bg")).toBe("2 д 1 ч");
     expect(tr.formatLeft(12 * M, "bg")).toBe("12 мин");
+  });
+});
+
+describe("„за колко време“ с вярната форма за броя", () => {
+  it.each([
+    ["en", "1 hour", "2 hours", "1 day", "30 days"], ["bg", "1 час", "2 часа", "1 ден", "30 дни"],
+    ["de", "1 Stunde", "2 Stunden", "1 Tag", "30 Tage"], ["es", "1 hora", "2 horas", "1 día", "30 días"],
+    ["fr", "1 heure", "2 heures", "1 jour", "30 jours"], ["it", "1 ora", "2 ore", "1 giorno", "30 giorni"],
+    ["nl", "1 uur", "2 uur", "1 dag", "30 dagen"], ["pl", "1 godzinę", "2 godziny", "1 dzień", "30 dni"],
+  ])("%s", (lang, h1, h2, d1, d30) => {
+    expect([tr.formatFor(1, "h", lang), tr.formatFor(2, "h", lang), tr.formatFor(1, "d", lang), tr.formatFor(30, "d", lang)]).toEqual([h1, h2, d1, d30]);
+    for (const key of ["tr.given", "tr.until", "tr.badTime"]) if (lang !== "en") expect(t(key, lang)).not.toBe(t(key, "en"));
+  });
+  it("полски: 5 godzin, 12 godzin, 22 godziny", () => {
+    expect([5, 12, 22].map((n) => tr.formatFor(n, "h", "pl"))).toEqual(["5 godzin", "12 godzin", "22 godziny"]);
   });
 });
 
