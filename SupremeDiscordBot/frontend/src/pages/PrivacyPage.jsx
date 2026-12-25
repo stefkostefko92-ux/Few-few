@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   const COUNTRY    = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="Privacy Policy" updated="24 December 2026">
+    <LegalPage title="Privacy Policy" updated="25 December 2026">
       <Seo
         title="Privacy Policy — Supreme Bot"
         description="Privacy Policy for Supreme Bot: what data we process, EU data residency, GDPR rights, subprocessors, and retention periods."
@@ -113,7 +113,7 @@ export default function PrivacyPage() {
               <Tr>
                 <Td>Temporary roles (only when someone gives you one)</Td>
                 <Td>Discord user ID, server ID, role ID, when the role ends, the Discord ID of the person who gave it, whether Discord confirmed the role and, if it could not be removed, a short reason code</Td>
-                <Td>Remove the role when its time is up; show how much time is left, to any member of the server with <code>/trleft</code> and to the server's administrators in the dashboard</Td>
+                <Td>Remove the role when its time is up; show how much time is left, to any member of the server with <code>/trleft</code>, whose answer is posted in the channel where it is used, and to the server's administrators in the dashboard</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
                 <Td>Until the role is removed. If the bot cannot remove it, at most 30 days after it was due to end. Earlier if the member is kicked or banned, the role is deleted, or on an erasure request</Td>
               </Tr>

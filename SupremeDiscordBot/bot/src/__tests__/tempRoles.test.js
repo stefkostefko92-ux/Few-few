@@ -5,7 +5,7 @@ import { ApplicationCommandOptionType, Collection, MessageFlags, PermissionFlags
 
 const BG_SID = vi.hoisted(() => "999999999999999999"); // сървър с български в таблото
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn(), patch: vi.fn() }));
-vi.mock("../utils/api.js", async (orig) => ({ ...(await orig()), default: http, getServer: async (id) => ({ language: id === BG_SID ? "bg" : "en" }) }));
+vi.mock("../utils/api.js", async (orig) => ({ ...(await orig()), default: http, getServer: async (id) => ({ language: id === BG_SID ? "bg" : /^lang-(..)$/.exec(id)?.[1] ?? "en" }) }));
 const log = vi.hoisted(() => ({ cause: vi.fn() }));
 vi.mock("../utils/serverEventLog.js", async (orig) => ({ ...(await orig()), logServerEvent: vi.fn(async () => {}), isEventCategoryEnabled: async () => false, fetchRemovalCause: (...a) => log.cause(...a) }));
 
@@ -518,51 +518,80 @@ describe("/trleft", () => {
   });
   const roles = (list) => http.get.mockImplementation(async (u) => ({ data: u.includes("/temp-roles/") ? { roles: list } : {} }));
 
-  it("без посочен човек показва питащия; отговорът е личен", async () => {
-    const at = new Date(Date.now() + (2 * 24 + 5) * 3_600_000 + 30_000).toISOString();
+  const inHours = (h) => new Date(Date.now() + h * 3_600_000 - 1000).toISOString();
+
+  it("без посочен човек показва питащия: съобщение в канала като на /tr, с точния край под него; никой не се известява", async () => {
+    const at = inHours(2 * 24 + 5);
     roles([{ roleId: ROLE, expiresAt: at }]);
     const i = interaction(world(), { user: USER });
     await cmdLeft.execute(i);
-    expect(i.out.deferred.flags).toBe(MessageFlags.Ephemeral);
+    expect(i.out.deferred?.flags).toBeUndefined();
     expect(http.get).toHaveBeenCalledWith(`/bot/temp-roles/${SID}/member/${USER}`);
-    const text = JSON.stringify(i.out.edit);
-    expect(text).toContain(`<@&${ROLE}>`);
-    expect(text).toContain(tr.formatLeft(Date.parse(at) - Date.now(), "en"));
-    expect(text).toContain(`<t:${Math.floor(Date.parse(at) / 1000)}:f>`);
+    expect(i.out.edit).toEqual({
+      content: `<@${USER}> has the role <@&${ROLE}> for 2 days and 5 hours more.\n-# Until <t:${Math.floor(Date.parse(at) / 1000)}:f>`,
+      allowedMentions: { parse: [] },
+    });
   });
-  it("друг човек → неговите роли; няма → ясно изречение", async () => {
+  it("на езика на сървъра, не на питащия; всяка роля е отделно изречение", async () => {
+    const w = world();
+    w.client.guilds.cache.set(BG_SID, w.guild);
+    roles([{ roleId: ROLE, expiresAt: inHours(1) }, { roleId: "444444444444444444", expiresAt: inHours(24) }]);
+    const i = Object.assign(interaction(w, { user: USER }), { locale: "pl", guildId: BG_SID });
+    await cmdLeft.execute(i);
+    const lines = i.out.edit.content.split("\n");
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toBe(`<@${USER}> има роля <@&${ROLE}> още 1 час.`);
+    expect(lines[2]).toBe(`<@${USER}> има роля <@&444444444444444444> още 1 ден.`);
+  });
+  it("друг човек → неговите роли; няма → ясно изречение, пак в канала", async () => {
     roles([]);
     const i = interaction(world(), { user: USER, options: { user: { id: MOD } } });
     await cmdLeft.execute(i);
     expect(http.get).toHaveBeenCalledWith(`/bot/temp-roles/${SID}/member/${MOD}`);
-    expect(i.out.edit.content).toBe(t("tr.left.none", "en", { user: `<@${MOD}>` }));
+    expect(i.out.deferred?.flags).toBeUndefined();
+    expect(i.out.edit).toEqual({ content: t("tr.left.none", "en", { user: `<@${MOD}>` }), allowedMentions: { parse: [] } });
   });
-  it("много роли → 20 и „още N“, под границата на Discord", async () => {
-    roles(Array.from({ length: 50 }, (_, n) => ({ roleId: `3333333333333${String(n).padStart(5, "0")}`, expiresAt: EXP })));
-    const i = interaction(world(), { user: USER });
+  it.each(["en", "bg", "de", "es", "fr", "it", "nl", "pl"])("%s: много роли → 15 и „още N“, под границата от 2000 знака", async (lang) => {
+    const id = (n) => `99999999999999999${String(n).padStart(3, "0")}`; // най-дългото възможно ID
+    roles(Array.from({ length: 50 }, (_, n) => ({ roleId: id(n), expiresAt: inHours(364 * 24 + 23) })));
+    const i = Object.assign(interaction(world(), { user: id(999) }), { guildId: `lang-${lang}` });
     await cmdLeft.execute(i);
-    const d = JSON.stringify(i.out.edit);
-    expect((d.match(/<@&/g) || []).length).toBe(20);
-    expect(d).toContain(t("tr.left.more", "en", { count: 30 }));
-    expect(d.length).toBeLessThan(4000);
+    const { content } = i.out.edit;
+    expect(content.match(/<@&/g)).toHaveLength(15);
+    expect(content).toContain(t("tr.left.more", lang, { count: 35 }));
+    expect(content.length).toBeLessThanOrEqual(2000);
+    if (lang !== "en") expect(t("tr.left", lang)).not.toBe(t("tr.left", "en"));
   });
-  it("бекендът е недостъпен → обяснение, не „няма роли“", async () => {
+  it("бекендът е недостъпен → в канала не остава нищо, обяснението е само за питащия", async () => {
     http.get.mockRejectedValue(Object.assign(new Error("x"), { code: "ECONNREFUSED" }));
     const i = interaction(world(), { user: USER });
     await cmdLeft.execute(i);
-    expect(JSON.stringify(i.out.edit)).not.toContain(t("tr.left.none", "en", { user: `<@${USER}>` }));
-    expect(i.out.edit.embeds?.length || i.out.edit.content).toBeTruthy();
+    expect(i.out.deleted).toBe(true);
+    expect(i.out.edit).toBeNull();
+    expect(i.out.private.flags).toBe(MessageFlags.Ephemeral);
+    expect(i.out.private.embeds).toHaveLength(1);
+  });
+  it("и Discord не изтрие публичния отговор → там остава само ❌", async () => {
+    http.get.mockRejectedValue(Object.assign(new Error("x"), { code: "ECONNREFUSED" }));
+    const i = Object.assign(interaction(world(), { user: USER }), { deleteReply: vi.fn(async () => { throw err(500); }) });
+    await cmdLeft.execute(i);
+    expect(i.out.edit).toEqual({ content: "❌" });
+    expect(i.out.private.flags).toBe(MessageFlags.Ephemeral);
   });
 });
 
 describe("оставащо време", () => {
   const H = 3_600_000, M = 60_000;
-  it.each([[49 * H, "2 d 1 h"], [48 * H, "2 d"], [5 * H + 12 * M, "5 h 12 min"], [12 * M, "12 min"], [20_000, "1 min"], [-5, "1 min"]])("%i ms → %s", (ms, out) => {
+  it.each([[49 * H, "2 days and 1 hour"], [48 * H, "2 days"], [5 * H + 12 * M, "5 hours and 12 minutes"], [12 * M, "12 minutes"], [20_000, "1 minute"], [-5, "1 minute"]])("%i ms → %s", (ms, out) => {
     expect(tr.formatLeft(ms, "en")).toBe(out);
   });
-  it("мерните единици са преведени", () => {
-    expect(tr.formatLeft(49 * H, "bg")).toBe("2 д 1 ч");
-    expect(tr.formatLeft(12 * M, "bg")).toBe("12 мин");
+  it.each([
+    ["bg", "2 дни и 1 час", "5 часа и 12 минути", "1 минута"], ["de", "2 Tage und 1 Stunde", "5 Stunden und 12 Minuten", "1 Minute"],
+    ["es", "2 días y 1 hora", "5 horas y 12 minutos", "1 minuto"], ["fr", "2 jours et 1 heure", "5 heures et 12 minutes", "1 minute"],
+    ["it", "2 giorni e 1 ora", "5 ore e 12 minuti", "1 minuto"], ["nl", "2 dagen en 1 uur", "5 uur en 12 minuten", "1 minuut"],
+    ["pl", "2 dni i 1 godzinę", "5 godzin i 12 minut", "1 minutę"],
+  ])("с думи на %s", (lang, days, hours, minute) => {
+    expect([49 * H, 5 * H + 12 * M, M].map((ms) => tr.formatLeft(ms, lang))).toEqual([days, hours, minute]);
   });
 });
 

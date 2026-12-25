@@ -5,6 +5,7 @@ import { SlashCommandBuilder, MessageFlags, PermissionFlagsBits } from "discord.
 import { t, resolveLang, resolveLangForGuild } from "../i18n/index.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 import { grantTempRole, formatFor } from "../utils/tempRoles.js";
+import { refusePrivately } from "../utils/refusePrivately.js";
 
 const MAX_HOURS = 8760; // една година — същото като TEMP_ROLE_MAX_HOURS в бекенда
 const UNITS = { h: "h", "ч": "h", d: "d", "д": "d" };
@@ -42,12 +43,7 @@ export default {
       // Скритата команда не е проверка: администратор може да я отвори за всеки. Правото се гледа там, на живо.
       grantTempRole(interaction.client, { serverId: interaction.guildId, actorId: interaction.user.id, userId, roleId, hours: time.hours, via: "discord" }),
     ]);
-    if (!r.ok) {
-      // Докато публичният отговор чака, първият followUp го редактира и причината става видима за всички.
-      const cleared = await interaction.deleteReply().catch(() => interaction.editReply({ content: "❌" })).then(() => true, () => false);
-      if (!cleared) return;
-      return interaction.followUp({ content: t(`tr.err.${r.code}`, await resolveLang(interaction)), flags: MessageFlags.Ephemeral });
-    }
+    if (!r.ok) return refusePrivately(interaction, { content: t(`tr.err.${r.code}`, await resolveLang(interaction)) });
     const ts = Math.floor(Date.parse(r.expiresAt) / 1000);
     const lines = [
       t("tr.given", lang, { user: `<@${userId}>`, role: `<@&${roleId}>`, time: formatFor(time.n, time.unit, lang) }),

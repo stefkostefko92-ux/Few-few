@@ -935,7 +935,7 @@ export const DOCS_PAGES = [
           "To end it early, click Remove now in the list, or remove the role in Discord.",
         ],
         body: [
-          "`/trleft` shows how much time is left on your temporary roles, or on another member's. Everyone can use it, and only the person who asks sees the answer.",
+          "`/trleft` shows how much time is left on your temporary roles, or on another member's. Everyone can use it, and the bot writes the answer in the channel.",
           "The dashboard list can be sorted by role or by time left, and filtered to a single role.",
         ],
         list: [
