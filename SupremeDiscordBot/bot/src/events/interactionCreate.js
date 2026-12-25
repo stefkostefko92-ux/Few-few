@@ -25,6 +25,7 @@ import { invalidateTicketChannel } from "../utils/ticketCaches.js";
 import { loadVerificationPanelCapped } from "../utils/verificationPanelCache.js";
 import { resetSelectMenu } from "../utils/selectReset.js";
 import { ticketPingPayload } from "../utils/ticketPing.js";
+import { answerLimits } from "../utils/answerLimits.js";
 import { answerPairs, buildTicketWelcomeMessages, plainMessages } from "../utils/ticketWelcome.js";
 import { handledByCollector, isCollectorComponent } from "../utils/liveComponents.js";
 import { decidedReviewMessage, historyEmbed, createModalClock, cutUnits } from "../utils/applicationReview.js";
@@ -450,13 +451,14 @@ function buildFormModal(form, panelId, buttonId) {
   const questions = [...form.questions].sort((a, b) => a.order - b.order).slice(0, MODAL_MAX_QUESTIONS);
   for (const q of questions) {
     const isParagraph = q.type === "PARAGRAPH";
+    const { min, max } = answerLimits(q, isParagraph ? 1500 : 400);
     const input = new TextInputBuilder()
       .setCustomId(q.id)
       .setLabel(cutUnits(q.label || "Answer", 45))
       .setStyle(isParagraph ? TextInputStyle.Paragraph : TextInputStyle.Short)
       .setRequired(!!q.required)
-      .setMaxLength(Math.min(q.maxLength || (isParagraph ? 1500 : 400), 4000));
-    if (q.minLength) input.setMinLength(Math.min(q.minLength, 4000));
+      .setMaxLength(max);
+    if (min) input.setMinLength(min);
     if (q.placeholder) input.setPlaceholder(cutUnits(q.placeholder, 100));
     modal.addComponents(new ActionRowBuilder().addComponents(input));
   }

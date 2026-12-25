@@ -1166,6 +1166,7 @@ export default {
   "forms.check.message": "Bericht als het antwoord niet aan het patroon voldoet",
   "forms.check.pattern": "Patroon van het antwoord",
   "forms.branch.invalid": "Een antwoord kan alleen naar een vraag verder naar beneden leiden.",
+  "forms.lengthInvalid": "De lengte van het antwoord moet tussen 0 en 4000 tekens liggen en het minimum mag niet hoger zijn dan het maximum.",
   "forms.branch.noTargets": "Dit is de laatste vraag. Voeg er hieronder nog een toe, zodat een antwoord daarnaartoe kan leiden.",
   "forms.branch.next": "Volgende vraag op volgorde",
   "forms.branch.aria": "Na het antwoord ‘{choice}’ naar",

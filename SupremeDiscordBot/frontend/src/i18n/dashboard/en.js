@@ -1177,6 +1177,7 @@ export default {
   "forms.check.message": "Message when the answer doesn't match",
   "forms.check.pattern": "Answer pattern",
   "forms.branch.invalid": "An answer can only lead to a question further down.",
+  "forms.lengthInvalid": "The answer length must be between 0 and 4000 characters, and the minimum cannot be above the maximum.",
   "forms.branch.noTargets": "This is the last question. Add another one below it so an answer can lead there.",
   "forms.branch.next": "Next question in order",
   "forms.branch.aria": "After the answer “{choice}”, go to",

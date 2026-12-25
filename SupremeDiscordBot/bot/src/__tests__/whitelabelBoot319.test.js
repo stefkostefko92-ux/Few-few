@@ -30,7 +30,7 @@ vi.mock("../utils/api.js", async (orig) => ({
 const SID = "111111111111111111";
 const { bootCustomClient, restartCustomClient, reconcileCustomClients, bootAllCustomClients, shutdownCustomClient, expectCustomClients, customClients } = await import("../services/clientManager.js");
 const { setMainClient, anotherBotIn, ownMessage, guildsFor } = await import("../services/guildScope.js");
-const { revokeShopRole } = await import("../utils/game.js");
+const { expireTempRole } = await import("../utils/tempRoles.js");
 const guildDelete = (await import("../events/guildDelete.js")).default;
 const { Events } = await import("discord.js");
 const main = { commands: new Map(), isReady: () => true, guilds: { cache: new Map() }, user: { id: "1" } };
@@ -117,10 +117,10 @@ describe("бранд ботът още се свързва → „опитай �
 
   it("изтекла платена роля не се брои за махната", async () => {
     const c = await connecting();
-    expect(await revokeShopRole(main, role)).toBe(false);
+    expect(await expireTempRole(main, role)).toEqual({ ok: false, code: "BOT_CONNECTING" });
     c.ready = true; // свърза се и наистина го няма
     c.guilds.fetch = main.guilds.fetch;
-    expect(await revokeShopRole(main, role)).toBe(true);
+    expect(await expireTempRole(main, role)).toEqual({ ok: false, code: "BOT_NOT_IN_SERVER" });
   });
   it("редакция на негово съобщение → „още се свързва“, не „публикувай пак“ и не „изтрито е“", async () => {
     await connecting();
@@ -181,9 +181,8 @@ describe("бранд ботът още се свързва → „опитай �
   });
   it("главният няма право за ролята, а бранд ботът се свързва → „опитай пак“", async () => {
     await connecting();
-    const held = { cache: new Map([["5", {}]]), remove: async () => { throw Object.assign(new Error("Missing Permissions"), { code: 50013 }); } };
-    main.guilds.cache.set(SID, { id: SID, client: main, members: { fetch: async () => ({ roles: held }) } });
-    expect(await revokeShopRole(main, role)).toBe(false);
+    main.guilds.cache.set(SID, { id: SID, client: main, roles: { cache: new Map([["5", { id: "5" }]]) }, members: { me: { permissions: { has: () => false } } } });
+    expect(await expireTempRole(main, role)).toEqual({ ok: false, code: "BOT_CONNECTING" });
   });
   it("мрежова грешка при вдигане → още го чакаме", async () => {
     h.login = async () => { throw Object.assign(new Error("connect ETIMEDOUT"), { code: "ETIMEDOUT" }); };

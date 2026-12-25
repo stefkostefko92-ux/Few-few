@@ -94,6 +94,14 @@ describe("страницата", () => {
   });
 });
 
+describe("3.22.1 — търсенето на човек", () => {
+  it("„Търси“ със същото име пита пак: след грешка бутонът не остава без ефект", () => {
+    const src = read("components/MemberSearch.jsx");
+    expect(src).toMatch(/if \(name === searchFor\) people\.refetch\(\);/);
+    expect(src.match(/setSearchFor\(/g), "едно място, и за Enter, и за бутона").toHaveLength(1);
+  });
+});
+
 describe("ВР5.7 — на 8 езика", () => {
   const used = () => [...read("pages/TempRolesPage.jsx").matchAll(/["'`](temp\.[A-Za-z0-9.]+)["'`]/g)].map((m) => m[1]);
   it.each(LANGS)("%s", async (lang) => {

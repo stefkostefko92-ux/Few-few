@@ -212,3 +212,18 @@ describe("дневник на сървъра", () => {
     expect(payload.eventLogChannels).toEqual({ voice: "200000000000000004" });
   });
 });
+
+describe("стара невалидна стойност за канал не спира записа (3.22.1)", () => {
+  // Бекендът приема само Discord ID, а страницата праща всичките си полета наведнъж. Избирачът показва такава
+  // стойност като празна, затова и формата я чете така: следващият запис я изчиства.
+  const FIELDS = ["logChannelId", "archiveChannelId", "welcomerChannelId", "eventLogChannelId"];
+  const find = (field) => Object.keys(SECTIONS).filter((k) => field in SECTIONS[k].toForm(server()));
+  it.each(FIELDS)("%s", (field) => {
+    const [part] = find(field);
+    const sent = (value) => SECTIONS[part].toPayload(SECTIONS[part].toForm(server({ [field]: value })), server())[field];
+    expect(sent("#welcome")).toBeNull();
+    expect(sent("323456789012345678 ")).toBe("323456789012345678");
+    expect(sent("323456789012345678")).toBe("323456789012345678");
+    expect(sent(null)).toBeNull();
+  });
+});

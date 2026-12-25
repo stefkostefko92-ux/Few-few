@@ -10,7 +10,7 @@ import { BRAND, MUTED } from "./colors.js";
 import api from "./api.js";
 import { roleAssignabilityReason } from "./reactionRoles.js";
 import { rarityName } from "./companionText.js";
-import { brandPending, canManageRole, channelFor, guildsFor } from "../services/guildScope.js";
+import { canManageRole, channelFor, guildsFor } from "../services/guildScope.js";
 
 const SETTINGS_TTL_MS = 60 * 1000;
 const FLUSH_MS = 30 * 1000;
@@ -340,33 +340,6 @@ export async function applyLevelUp(client, serverId, up, announceChannelId, leve
     .setColor(BRAND)
     .setDescription(t("game.levelUp.announce", lang, { user: `<@${up.userId}>`, level: up.level, roles, sparks }));
   await channel.send({ embeds: [embed], allowedMentions: { users: [up.userId] } }).catch(() => {});
-}
-
-/** Маха изтекла роля от магазина (backend → /internal/game-role-revoke). */
-// Грешки, които НИКОГА няма да минат при повторен опит: неизвестна роля/член,
-// липсващ достъп/права. „false“ за тях държеше покупката завинаги начело на
-// опашката (asc, take 200) и при достатъчно такива нито една по-нова роля не
-// изтичаше (одит 26.09.2026). Няма какво да се маха → свършено.
-const PERMANENT_ROLE_ERRORS = new Set([10011, 10007, 50001, 50013]);
-// Членът или сървърът ги няма за бота (Unknown Guild/Member/User, Missing Access).
-const GONE_ERRORS = new Set([10004, 10007, 10013, 50001]);
-
-export async function revokeShopRole(client, { serverId, userId, roleId }) {
-  let member;
-  try {
-    const guild = guildForRole(await guildsFor(serverId, client, { strict: true }), roleId);
-    if (!guild) return true; // ботът вече не е в сървъра — ролята не може и не трябва да се пипа
-    member = await guild.members.fetch(userId);
-  } catch (err) {
-    // Само „няма такъв член/сървър“ значи свършено. Срив на Discord преди се броеше за същото и
-    // платената за седмица роля оставаше завинаги (Д18.17).
-    return GONE_ERRORS.has(err?.code);
-  }
-  if (!member?.roles.cache.has(roleId)) return true;
-  return member.roles.remove(roleId, "Server Season: shop role expired")
-    .then(() => true)
-    // Докато бранд ботът се свързва, отказ на главния не е окончателен — другият може да има правото (Д18.20).
-    .catch((err) => PERMANENT_ROLE_ERRORS.has(err?.code) && !brandPending(serverId));
 }
 
 /**

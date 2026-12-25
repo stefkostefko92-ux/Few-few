@@ -92,6 +92,15 @@ export function syncMember(serverId, userId, { roleIds, checkedAt }) {
   });
 }
 
+/** Човекът влезе пак, а ботът не успя да му върне тези роли → редовете чакат нов опит (retryGiveBacks). */
+export function awaitGiveBack(serverId, userId, roleIds) {
+  const now = new Date();
+  return prisma.tempRole.updateMany({
+    where: { serverId, userId, roleId: { in: roleIds }, expiresAt: { gt: now } },
+    data: { appliedAt: null, nextTryAt: now, lastError: "UNAVAILABLE" },
+  });
+}
+
 // ─── Махане след срока ───────────────────────────────────────────────────────
 // Само тези причини се пазят в реда — отговорът на бота не влиза в базата като текст.
 const REMOVE_ERRORS = new Set(["ROLE_ABOVE_BOT", "BOT_NO_PERMISSION", "ROLE_MANAGED", "ROLE_DANGEROUS", "BOT_NOT_IN_SERVER", "BOT_CONNECTING", "BOT_OFFLINE", "UNAVAILABLE"]);
@@ -107,6 +116,44 @@ export function botRefusal(r) {
 
 /** 1, 2, 4… минути след всеки провал, най-много час. */
 export const retryDelayMs = (attempts) => Math.min(60, 2 ** Math.min(attempts, 10)) * 60_000;
+
+/**
+ * Изтекла роля от магазина, която ботът не може да свали сега, продължава като просрочена временна роля:
+ * там има изчакване между опитите, причина в таблото и край след 30 дни. Срокът ѝ е „сега“, за да се
+ * пробва цели 30 дни. Има ли вече ред за ролята, той остава — /tr може да е дал нов срок в същия миг.
+ */
+export function adoptExpiredRole({ serverId, userId, roleId }, refusal, now = new Date()) {
+  return prisma.tempRole.upsert({
+    where: { serverId_userId_roleId: { serverId, userId, roleId } },
+    create: { serverId, userId, roleId, expiresAt: now, appliedAt: now, attempts: 1, lastError: reasonOf(refusal), nextTryAt: new Date(now.getTime() + retryDelayMs(0)) },
+    update: {},
+  });
+}
+
+/** Активна покупка на същата роля от магазина. */
+export const isPaidRole = ({ serverId, userId, roleId }, now = new Date()) => prisma.shopPurchase.count({
+  where: { serverId, userId, itemType: "ROLE", roleId, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+});
+
+/** Купил я е пак, докато я сваляхме: покупката я е видяла още на място и не е дала нищо → връща се. */
+export async function restoreIfPaid({ serverId, userId, roleId }, notify) {
+  if (!(await isPaidRole({ serverId, userId, roleId }))) return;
+  const refusal = botRefusal(await notify("TEMP_ROLE_RESTORE", { serverId, userId, roleId }));
+  if (refusal) console.error(`[temp-roles] платената роля ${roleId} не беше върната в ${serverId}: ${refusal}`);
+}
+
+// Човек напуска, а ботът праща списъка с ролите му секунда по-късно (чака одитния дневник). Роля, паднала точно
+// тогава, вече няма ред и влизаше в снимката завинаги. Задачата и снимката са в един процес → стига памет.
+const JUST_REMOVED_MS = 2 * 60_000;
+const justRemoved = new Map(); // "сървър:човек:роля" → докога важи
+const removalKey = ({ serverId, userId, roleId }) => `${serverId}:${userId}:${roleId}`;
+export function noteRemoved(ids) {
+  const now = Date.now();
+  for (const [k, until] of justRemoved) { if (until <= now) justRemoved.delete(k); else break; }
+  justRemoved.delete(removalKey(ids));
+  justRemoved.set(removalKey(ids), now + JUST_REMOVED_MS);
+}
+export const wasJustRemoved = (ids) => (justRemoved.get(removalKey(ids)) || 0) > Date.now();
 
 const reasonOf = (code) => (REMOVE_ERRORS.has(code) ? code : "UNAVAILABLE");
 /** Редът, КАКЪВТО го прочетохме: подновен междувременно ред не се трие и не се брои за провален. */
@@ -141,6 +188,7 @@ async function giveBack(row, { now, notify }) {
  * получава ролята обратно (ВР3.4) — иначе тя оставаше без ред, тоест завинаги.
  */
 export async function settleRemoval(row, { now = new Date(), notify = notifyBotVerbose } = {}) {
+  noteRemoved(row); // преди триенето: снимката гледа и двете
   const { count } = await prisma.tempRole.deleteMany({ where: sameRow(row) });
   if (count) return "removed";
   const newer = await currentRow(row);
@@ -155,10 +203,7 @@ async function expireOne(row, { now, notify }) {
   // Редовете са прочетени наведнъж: удължен, докато е чакал реда си, не бива да загуби ролята дори за миг.
   if (!(await prisma.tempRole.count({ where: same }))) return "kept";
   // Платена роля от магазина със същия ID: временният срок не отнема купеното (ВР3.6).
-  const bought = await prisma.shopPurchase.count({
-    where: { serverId, userId, itemType: "ROLE", roleId, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-  });
-  if (bought) {
+  if (await isPaidRole(row, now)) {
     await prisma.tempRole.deleteMany({ where: same });
     return "kept";
   }
@@ -174,7 +219,9 @@ async function expireOne(row, { now, notify }) {
     });
     return code === "BOT_OFFLINE" ? "offline" : "failed";
   }
-  return settleRemoval(row, { now, notify });
+  const result = await settleRemoval(row, { now, notify });
+  if (result === "removed") await restoreIfPaid(row, notify);
+  return result;
 }
 
 /** Връщанията, които не станаха от първия път (giveBack). */

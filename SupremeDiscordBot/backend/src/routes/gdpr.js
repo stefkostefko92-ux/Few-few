@@ -226,7 +226,12 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
         applications_submitted: applications.map(openApplication),
         api_keys: apiKeys,
         active_sessions: sessions,
-        audit_log_entries: auditLogs.map((l) => ({ ...l, metadata: openAuditMetadata(l.action, l.metadata) })),
+        // Чл. 15(4): получателят на временна роля, дадена от субекта, е друг човек (3.22.1).
+        audit_log_entries: auditLogs.map((l) => ({
+          ...l,
+          targetId: l.action?.startsWith("TEMP_ROLE_") && l.targetId !== userId ? null : l.targetId,
+          metadata: openAuditMetadata(l.action, l.metadata),
+        })),
         verification_attempts: verificationAttempts,
         form_submission_counters: formCooldowns,
         poll_votes: pollVotes,
@@ -392,6 +397,10 @@ router.post("/report-abuse", async (req, res, next) => {
     }
     if (typeof reason !== "string" || reason.length < 10 || reason.length > 2000) {
       return res.status(400).json({ error: "reason must be 10–2000 characters" });
+    }
+
+    if (targetId != null && (typeof targetId !== "string" || targetId.length > 200)) {
+      return res.status(400).json({ error: "targetId must be text up to 200 characters" });
     }
 
     // Store as audit log entry with ABUSE_REPORT action

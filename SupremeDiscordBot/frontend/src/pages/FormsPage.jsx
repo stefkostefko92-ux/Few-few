@@ -628,11 +628,11 @@ export default function FormsPage() {
                             </label>
                             <label className="block flex-1">
                               <span className="cs-label text-xs">{t("forms.minLength")}<HelpTip k="help.forms.qMin" /></span>
-                              <input type="number" className="cs-input py-1 text-sm" value={q.minLength} onChange={(e) => updateQuestion(i, "minLength", e.target.value)} placeholder="0" />
+                              <input type="number" min="0" max="4000" className="cs-input py-1 text-sm" value={q.minLength} onChange={(e) => updateQuestion(i, "minLength", e.target.value)} placeholder="0" />
                             </label>
                             <label className="block flex-1">
                               <span className="cs-label text-xs">{t("forms.maxLength")}<HelpTip k="help.forms.qMax" /></span>
-                              <input type="number" className="cs-input py-1 text-sm" value={q.maxLength} onChange={(e) => updateQuestion(i, "maxLength", e.target.value)} placeholder="1000" />
+                              <input type="number" min="1" max="4000" className="cs-input py-1 text-sm" value={q.maxLength} onChange={(e) => updateQuestion(i, "maxLength", e.target.value)} placeholder="1000" />
                             </label>
                           </div>
 

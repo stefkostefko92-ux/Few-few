@@ -1293,14 +1293,14 @@ app.post("/internal/game-level-up", async (req, res) => {
     res.json({ ok: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
-// Изтекла роля от магазина (scheduler game-shop-expiry). ok:false → backend ще опита пак.
+// Изтекла роля от магазина (scheduler game-shop-expiry): същото махане като на временната роля. Отговорът е
+// { ok, code } — „нямам право“ вече не минава за „готово“ (3.22.1: ролята оставаше завинаги).
 app.post("/internal/game-role-revoke", async (req, res) => {
   const { serverId, userId, roleId } = req.body || {};
   if (!serverId || !userId || !roleId) return res.status(400).json({ error: "serverId, userId и roleId са задължителни" });
   try {
-    const { revokeShopRole } = await import("./utils/game.js");
-    const ok = await revokeShopRole(client, { serverId, userId, roleId });
-    res.json({ ok });
+    const { expireTempRole } = await import("./utils/tempRoles.js");
+    res.json(await expireTempRole(client, { serverId, userId, roleId }, "Server Season: shop role expired"));
   } catch (err) { res.status(500).json({ ok: false, error: err.message }); }
 });
 // 3.20.0 — временни роли: даване и махане от таблото, махане след срока и връщане (utils/tempRoles.js).

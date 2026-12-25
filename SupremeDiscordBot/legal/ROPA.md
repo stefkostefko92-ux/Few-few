@@ -6,6 +6,7 @@
 **Address:** ul. Samuil 3, Bobov Dol, Kyustendil Province, Bulgaria  
 **Contact:** info@carbonstealth.eu  
 **Last updated:** 2026-12-25  
+**Version:** 1.17 — version 3.22.1: Activity 24 — an expired role from the server's game shop that the bot could not remove is kept in the same record until it is removed, at most 30 days; `/privacy delete` tells the person how many roles could not be removed; the export of the person who gave a role no longer carries the recipient's ID in the audit log entries  
 **Version:** 1.16 — version 3.22.0: Activity 24 — the answer to `/trleft` is posted in the channel where the command is used, like the answer to `/tr` (before: shown only to the person who asked)  
 **Version:** 1.15 — version 3.20.0: Activity 24 added (temporary roles: who has which role, until when and who gave it; retention, recipients, what an erasure request does)  
 **Version:** 1.14 — version 3.19.0: Activity 23 added (platform blocks and internal team notes: legal basis, retention, what stays after an erasure request)  
@@ -415,7 +416,7 @@ This ROPA is reviewed:
 |---|---|
 | **Purpose** | Remove a Discord role that a server's staff gave for a number of hours, and show how much time is left |
 | **Legal basis** | Article 6(1)(f) — Legitimate interest of the Customer (server administration); processed on behalf of the Customer as controller (Article 28). Nothing is stored until someone with the Manage Roles permission gives a temporary role with `/tr` or from the dashboard |
-| **Data categories** | Discord user ID, server ID, role ID, end time, Discord ID of the person who gave the role, whether Discord confirmed it, number of removal attempts and a reason code from a fixed list (`TempRole`). No free text |
+| **Data categories** | Discord user ID, server ID, role ID, end time, Discord ID of the person who gave the role, whether Discord confirmed it, number of removal attempts and a reason code from a fixed list (`TempRole`). No free text. The same record holds an expired role from the server's game shop that the bot could not remove yet (`backend/src/lib/game/shopExpiry.js`); nobody is recorded as the giver |
 | **Data subjects** | Discord members who hold a temporary role; the staff member who gave it |
 | **Recipients** | Any member of the same server sees a member's temporary roles and their end with `/trleft` (not who gave them); the server's administrators see the list in the dashboard, with who gave each role. The answers to `/tr` and `/trleft` are posted in the channel where the command is used. Role changes are applied through Discord |
 | **3rd country transfers** | USA (Discord) — Standard Contractual Clauses |

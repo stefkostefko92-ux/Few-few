@@ -51,6 +51,7 @@ export function isStaleFormLock(lock) {
 // блокира еднократния worker (който убиваме), не главния loop. Зависимост:
 // нула (вграденото `node:worker_threads`), за разлика от re2 (нативен билд).
 import { Worker } from "node:worker_threads";
+import { answerLimits } from "./answerLimits.js";
 
 const REGEX_INPUT_MAX = 512;      // разумен таван на входа (не защита сам по себе си)
 // Щедър timeout: катастрофичният backtracking върви в ИЗОЛИРАН worker и НЕ
@@ -427,14 +428,15 @@ async function sendTextQuestion(client, dmChannel, session, sessionKey, question
       return;
     }
 
-    if (question.minLength && content.length < question.minLength) {
-      await dmChannel.send(t("form.tooShort", lang, { min: question.minLength }));
+    const { min, max } = answerLimits(question);
+    if (content.length < min) {
+      await dmChannel.send(t("form.tooShort", lang, { min }));
       await sendQuestion(client, dmChannel, session, sessionKey);
       return;
     }
 
-    if (question.maxLength && content.length > question.maxLength) {
-      await dmChannel.send(t("form.tooLong", lang, { max: question.maxLength }));
+    if (content.length > max) {
+      await dmChannel.send(t("form.tooLong", lang, { max }));
       await sendQuestion(client, dmChannel, session, sessionKey);
       return;
     }

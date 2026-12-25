@@ -6,7 +6,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { requireBotSecret } from "../middleware/auth.js";
 import {
-  SNOWFLAKE, TEMP_ROLE_MAX_HOURS, botTempRoleSchema, saveTempRole, confirmTempRole, rollbackTempRole, memberTempRoles, syncMember,
+  SNOWFLAKE, TEMP_ROLE_MAX_HOURS, botTempRoleSchema, saveTempRole, confirmTempRole, rollbackTempRole, memberTempRoles, syncMember, awaitGiveBack,
 } from "../lib/tempRoles.js";
 
 const router = Router();
@@ -34,6 +34,8 @@ const rollbackSchema = z.object({
   }).nullable(),
 }).strict();
 const syncSchema = z.object({ roleIds: z.array(z.string().regex(SNOWFLAKE)).max(300), checkedAt: z.string().datetime() }).strict();
+
+const missingSchema = z.object({ roleIds: z.array(z.string().regex(SNOWFLAKE)).min(1).max(300) }).strict();
 
 router.put("/temp-roles/:serverId", handle(["serverId"], async (req, res) => {
   const body = parse(botTempRoleSchema, req, res);
@@ -72,6 +74,13 @@ router.post("/temp-roles/:serverId/member/:userId/sync", handle(["serverId", "us
   if (!body) return;
   const { count } = await syncMember(req.params.serverId, req.params.userId, body);
   res.json({ ok: true, deleted: count });
+}));
+
+router.post("/temp-roles/:serverId/member/:userId/missing", handle(["serverId", "userId"], async (req, res) => {
+  const body = parse(missingSchema, req, res);
+  if (!body) return;
+  const { count } = await awaitGiveBack(req.params.serverId, req.params.userId, body.roleIds);
+  res.json({ ok: true, waiting: count });
 }));
 
 // Изгонен или баннат: наказанието не бива да се отменя с повторно влизане.

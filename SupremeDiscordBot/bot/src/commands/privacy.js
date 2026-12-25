@@ -145,6 +145,8 @@ export default {
         recent.set(interaction.user.id, Date.now());
         if (recent.size > 5000) recent.clear();
         const c = data.counts || {};
+        // Записите вече ги няма и никой няма да пробва пак → човекът трябва да знае кого да пита (3.22.1).
+        const stuck = (c.tempRoleRevokeFailed ?? 0) + (c.roleRevokeFailed ?? 0);
         return interaction.editReply({
           content:
             `✅ Done. Anonymised profile: ${data.registered ? "yes" : "n/a"} · message signatures: ${c.messageTags ?? 0} · ` +
@@ -152,6 +154,7 @@ export default {
             `role snapshots: ${c.roleSnapshots ?? 0} · temporary roles: ${c.tempRoles ?? 0} · verification attempts: ${c.verificationAttempts ?? 0} · memberships: ${c.memberships ?? 0} · ` +
             // LG5: броят идва от backend-а (dsr.js, стъпка ownedCustomBots → counts.ownedCustomBots).
             `custom bots: ${c.ownedCustomBots ?? 0}.\n` +
+            (stuck ? `⚠️ ${stuck} temporary ${stuck === 1 ? "role" : "roles"} could not be removed. Ask the server's staff to remove ${stuck === 1 ? "it" : "them"}.\n` : "") +
             // 17.12.2026: пълният списък на колоните, които dsr.js оставя (гейт: backend dsrRetainedDisclosure.test.js).
             `Your Discord ID remains as a plain number: on your profile record (name, avatar and email removed), in tickets you opened, were assigned or closed, in the author field of ticket messages, in applications you submitted or reviewed, on server items you created (polls, giveaways, scheduled and sticky messages, saved replies, webhooks, knowledge-base articles), on your revoked API keys, in audit and billing records, and as owner ID of servers you own. ${BLOCK_AND_NOTES}`,
           embeds: [], components: [],
