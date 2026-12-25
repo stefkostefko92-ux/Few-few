@@ -30,6 +30,7 @@ import { normalizeTicketSettings, prepareFormTicketSettings } from "../lib/ticke
 import { fireApplicationReviewed } from "../lib/webhookEvents.js";
 import { TRANSCRIPT_INCLUDE } from "../lib/transcriptInclude.js";
 import { USER_NAME, TICKET_COLUMNS, publicTicket } from "../lib/publicRows.js";
+import { wasJustRemoved } from "../lib/tempRoles.js";
 
 const router = Router();
 const BOT_SNOWFLAKE = /^\d{17,20}$/;
@@ -258,15 +259,18 @@ router.post("/member-roles/:serverId/:userId", async (req, res, next) => {
       .slice(0, 250);
 
     // ВР4.3 (3.20.0): временната роля не влиза в снимката — иначе се връщаше завинаги, без срок.
+    // 3.22.1: платената (и за срок) е на човека и остава, дори да е дадена и с /tr; при изтичане
+    // lib/game/shopExpiry.js я вади оттук. Току-що свалена също не влиза: ботът праща списъка със закъснение.
+    const now = Date.now();
     const temporary = new Set((await prisma.tempRole.findMany({ where: { serverId, userId }, select: { roleId: true } })).map((r) => r.roleId));
-    if (temporary.size) {
-      // Купена завинаги роля е негова и без временния срок (ВР3.6) → влиза в снимката.
-      const bought = await prisma.shopPurchase.findMany({
-        where: { serverId, userId, itemType: "ROLE", roleId: { in: [...temporary] }, revokedAt: null, expiresAt: null }, select: { roleId: true },
-      });
-      for (const p of bought ?? []) temporary.delete(p.roleId);
-    }
-    clean = clean.filter((r) => !temporary.has(r));
+    const purchases = await prisma.shopPurchase.findMany({
+      where: { serverId, userId, itemType: "ROLE", roleId: { in: clean }, revokedAt: null },
+      select: { roleId: true, expiresAt: true },
+    }) ?? [];
+    const over = (p) => p.expiresAt && p.expiresAt.getTime() <= now;
+    const paid = new Set(purchases.filter((p) => !over(p)).map((p) => p.roleId));
+    const expired = new Set(purchases.filter(over).map((p) => p.roleId));
+    clean = clean.filter((r) => paid.has(r) || (!temporary.has(r) && !expired.has(r) && !wasJustRemoved({ serverId, userId, roleId: r })));
 
     if (clean.length === 0) {
       // Член без роли: чистим стара снимка, вместо да пазим празна.

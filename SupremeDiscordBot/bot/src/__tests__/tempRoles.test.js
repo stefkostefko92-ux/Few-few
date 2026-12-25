@@ -264,9 +264,23 @@ describe("махане след срока", () => {
     ["ролята вече е над бота", { role: mkRole(ROLE, 12) }, "ROLE_ABOVE_BOT"],
     ["ботът вече няма Manage Roles", { botPerms: [] }, "BOT_NO_PERMISSION"],
   ])("%s → причината, без отказана заявка към Discord", async (_n, opts, code) => {
-    const { client, user } = world(opts);
+    const { client, user, role } = world(opts);
+    user.roles.cache.set(ROLE, role);
     expect(await expire(client)).toEqual({ ok: false, code });
     expect(user.roles.remove).not.toHaveBeenCalled();
+    // Вече я няма → свършено. Иначе чакащият ред сваляше ролята, ако после я дадат завинаги (3.22.1).
+    user.roles.cache.delete(ROLE);
+    expect(await expire(client)).toEqual({ ok: true });
+  });
+  it("отказана роля от магазина се следи веднага: махната на ръка, редът ѝ си отива (3.22.1)", async () => {
+    http.get.mockImplementation(async (u) => ({ data: u.endsWith("/members") ? { userIds: [] } : {} }));
+    const { client, user, role } = world({ role: mkRole(ROLE, 12) });
+    await tr.isWatched(SID, USER); // списъкът е зареден, преди покупката да изтече
+    user.roles.cache.set(ROLE, role);
+    await expire(client);
+    user.roles.cache.delete(ROLE);
+    await onUpdate.execute({ ...user, partial: false, roles: { cache: new Collection([[ROLE, role]]) } }, user);
+    expect(http.post).toHaveBeenCalledWith(`/bot/temp-roles/${SID}/member/${USER}/sync`, expect.objectContaining({ roleIds: [] }));
   });
   it("срив на Discord → опитай пак", async () => {
     const w = world(); w.user.roles.remove.mockRejectedValue(err(undefined, { status: 503 }));
@@ -313,6 +327,24 @@ describe("влизане, напускане, бан", () => {
       await onAdd.execute(user);
       expect(user.roles.add).not.toHaveBeenCalled();
     }
+  });
+  it("една роля падна при връщане → другите се връщат, а падналата чака нов опит (3.22.1)", async () => {
+    const OTHER = "999999999999999991";
+    const { user, guild } = world();
+    guild.roles.cache.set(OTHER, mkRole(OTHER, 4));
+    http.get.mockImplementation(async (u) => ({ data: u.endsWith("/members") ? { userIds: [USER] }
+      : u.includes("/temp-roles/") ? { roles: [ROLE, OTHER].map((roleId) => ({ roleId, expiresAt: EXP })) } : {} }));
+    user.roles.add.mockRejectedValueOnce(err(503));
+    expect(await tr.restoreOnJoin(user)).toEqual([OTHER]);
+    expect(http.post).toHaveBeenCalledWith(`/bot/temp-roles/${SID}/member/${USER}/missing`, { roleIds: [ROLE] });
+  });
+  it("всичко се върна → нищо не се обявява за липсващо; спряна от гарда роля се обявява", async () => {
+    const { user } = world(); active();
+    await tr.restoreOnJoin(user);
+    expect(http.post).not.toHaveBeenCalled();
+    const above = world({ role: mkRole(ROLE, 12) }); tr.__test.reset();
+    await tr.restoreOnJoin(above.user);
+    expect(http.post).toHaveBeenCalledWith(`/bot/temp-roles/${SID}/member/${USER}/missing`, { roleIds: [ROLE] });
   });
   it("няма конфигурация на сървъра (бекендът пада за нея) → временните роли пак се връщат", async () => {
     const { user } = world(); active();

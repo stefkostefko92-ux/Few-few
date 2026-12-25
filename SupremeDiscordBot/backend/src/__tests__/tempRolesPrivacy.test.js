@@ -44,7 +44,7 @@ describe("ВР4.3 — снимката на ролите не прави вре�
     prismaMock.shopPurchase.findMany.mockResolvedValue([{ roleId: TEMP }]);
     prismaMock.memberRoleSnapshot.upsert.mockResolvedValue({});
     await request(a).post(`/api/bot/member-roles/${SID}/${USER}`).set("x-bot-secret", "test-bot-secret").send({ roleIds: [TEMP, KEEP] });
-    expect(prismaMock.shopPurchase.findMany.mock.calls.at(-1)[0].where).toEqual({ serverId: SID, userId: USER, itemType: "ROLE", roleId: { in: [TEMP] }, revokedAt: null, expiresAt: null });
+    expect(prismaMock.shopPurchase.findMany.mock.calls.at(-1)[0].where).toMatchObject({ serverId: SID, userId: USER, itemType: "ROLE", roleId: { in: [TEMP, KEEP] } });
     expect(prismaMock.memberRoleSnapshot.upsert.mock.calls.at(-1)[0].create.roleIds).toEqual([TEMP, KEEP]);
   });
 });

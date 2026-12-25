@@ -24,6 +24,7 @@ const messageDelete = (await import("../events/messageDelete.js")).default;
 const { firstSeenBy } = await import("../utils/messageDedupe.js");
 const { customClients } = await import("../services/clientManager.js");
 const { setMainClient } = await import("../services/guildScope.js");
+const { expireTempRole } = await import("../utils/tempRoles.js");
 
 const SID = "111111111111111111", USER = "222222222222222222", ROLE = "333333333333333333", LOG = "444444444444444444";
 let seq = 0;
@@ -232,27 +233,28 @@ describe("Д18.17 — роли в сезона при два бота", () => {
   it("членът не може да се прочете заради срив → „опитай пак“, не „свършено“", async () => {
     const { client } = botIn("1", { memberFetch: vi.fn(async () => { throw Object.assign(new Error("503"), { status: 503 }); }) });
     setMainClient(client);
-    expect(await game.revokeShopRole(client, args)).toBe(false);
+    expect((await expireTempRole(client, args)).ok).toBe(false);
   });
   it("човекът е напуснал сървъра → няма какво да се маха", async () => {
     for (const code of [10007, 10013]) {
       const { client } = botIn("1", { memberFetch: vi.fn(async () => { throw Object.assign(new Error("gone"), { code }); }) });
       setMainClient(client);
-      expect(await game.revokeShopRole(client, args)).toBe(true);
+      expect((await expireTempRole(client, args)).ok).toBe(true);
     }
   });
-  it("сървърът не може да се прочете заради срив → „опитай пак“; ботът е изваден → свършено", async () => {
-    for (const [err, done] of [[{ status: 503 }, false], [{ code: 10004 }, true], [{ code: 50001 }, true]]) {
+  // 3.22.1: „ботът е изваден“ вече не значи „ролята е свалена“ — покупката чака (и пада, щом ботът се върне).
+  it("сървърът не може да се прочете заради срив → „опитай пак“; ботът е изваден → казва го", async () => {
+    for (const [err, code] of [[{ status: 503 }, "UNAVAILABLE"], [{ code: 10004 }, "BOT_NOT_IN_SERVER"], [{ code: 50001 }, "BOT_NOT_IN_SERVER"]]) {
       const { client } = botIn("1", { guildFetch: vi.fn(async () => { throw Object.assign(new Error("x"), err); }) });
       client.guilds.cache.clear();
       setMainClient(client);
-      expect(await game.revokeShopRole(client, args)).toBe(done);
+      expect(await expireTempRole(client, args)).toEqual({ ok: false, code });
     }
   });
   it("ролята я маха ботът, който може — не първият в списъка", async () => {
     for (const weak of [{ perms: () => false }, { roleTop: 1 }]) {
       const { main, brand } = twoBots({}, weak);
-      expect(await game.revokeShopRole(main.client, args)).toBe(true);
+      expect(await expireTempRole(main.client, args)).toEqual({ ok: true });
       expect(main.memberRoles.remove).toHaveBeenCalledTimes(1);
       expect(brand.memberRoles.remove).not.toHaveBeenCalled();
     }

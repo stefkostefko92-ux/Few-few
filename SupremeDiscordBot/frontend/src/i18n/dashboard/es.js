@@ -1166,6 +1166,7 @@ export default {
   "forms.check.message": "Mensaje cuando la respuesta no coincide",
   "forms.check.pattern": "Patrón de la respuesta",
   "forms.branch.invalid": "Una respuesta solo puede llevar a una pregunta que esté más abajo.",
+  "forms.lengthInvalid": "La longitud de la respuesta debe estar entre 0 y 4000 caracteres, y el mínimo no puede superar el máximo.",
   "forms.branch.noTargets": "Esta es la última pregunta. Añade otra debajo para que una respuesta pueda llevar a ella.",
   "forms.branch.next": "La siguiente pregunta en orden",
   "forms.branch.aria": "Después de la respuesta «{choice}», ir a",

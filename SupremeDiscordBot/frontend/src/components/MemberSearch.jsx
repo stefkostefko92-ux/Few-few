@@ -20,6 +20,14 @@ export default function MemberSearch({ onPick, isTaken = () => false, disabled =
     retry: false,
   });
 
+  // Същото име не сменя ключа на заявката → след грешка „Търси“ не правеше нищо (3.22.1).
+  const search = () => {
+    const name = query.trim();
+    if (name.length < 2) return;
+    if (name === searchFor) people.refetch();
+    else setSearchFor(name);
+  };
+
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -32,9 +40,9 @@ export default function MemberSearch({ onPick, isTaken = () => false, disabled =
           value={query}
           disabled={disabled}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); setSearchFor(query.trim()); } }}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); search(); } }}
         />
-        <button type="button" className="cs-btn-secondary" disabled={disabled || query.trim().length < 2} onClick={() => setSearchFor(query.trim())}>{t("tickets.manage.search")}</button>
+        <button type="button" className="cs-btn-secondary" disabled={disabled || query.trim().length < 2} onClick={search}>{t("tickets.manage.search")}</button>
       </div>
       {searchFor.length >= 2 && (
         <ul className="divide-y divide-cs-border" aria-live="polite">

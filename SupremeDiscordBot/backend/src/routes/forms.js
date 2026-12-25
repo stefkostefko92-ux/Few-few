@@ -9,7 +9,7 @@ import { validatePremiumFields, getServerTier } from "../lib/premium.js";
 import { notifyBot, notifyBotVerbose } from "../services/botNotifier.js";
 import { createWithinLimit } from "../lib/withinLimit.js";
 import { ticketSettingsSchema, TICKET_SETTINGS_PREMIUM_FIELDS, changedTicketSettings, normalizeTicketSettings } from "../lib/ticketSettings.js";
-import { changedPremiumFields, resolveBranches } from "../lib/formQuestions.js";
+import { changedPremiumFields, lengthProblem, resolveBranches } from "../lib/formQuestions.js";
 import { regexProblem } from "../lib/regexSafety.js";
 
 // ─── Premium field map ──────────────────────────────────────────────────────
@@ -113,7 +113,8 @@ async function writeBranches(tx, formId, targets, ids) {
   }
 }
 
-const REGEX_ERRORS = {
+const ANSWER_ERRORS = {
+  INVALID_LENGTH: "The answer length must be between 0 and 4000 characters, and the minimum cannot be above the maximum",
   INVALID_REGEX: "The answer pattern is not a valid regular expression",
   UNSAFE_REGEX: "The answer pattern repeats a group that already contains a repeat, which can take too long to check",
 };
@@ -131,8 +132,9 @@ async function checkQuestions(serverId, questions, existing, isPremium) {
       if (err) return { error: err };
     }
     // Заварен шаблон, който не е пипан, не спира записа — ботът го изпълнява изолирано.
-    const code = q.validationRegex !== current?.validationRegex ? regexProblem(q.validationRegex) : null;
-    if (code) return { error: { status: 400, body: { error: `Question ${i + 1}: ${REGEX_ERRORS[code]}.`, code, question: i } } };
+    // Същото за границите на дължината: ботът сам ги прави изпълними (bot/src/utils/answerLimits.js).
+    const code = lengthProblem(q, current) || (q.validationRegex !== current?.validationRegex ? regexProblem(q.validationRegex) : null);
+    if (code) return { error: { status: 400, body: { error: `Question ${i + 1}: ${ANSWER_ERRORS[code]}.`, code, question: i } } };
   }
   const resolved = resolveBranches(questions);
   if (!resolved.ok) {

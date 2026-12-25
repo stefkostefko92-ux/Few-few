@@ -105,6 +105,7 @@ describe("Д15.5 — грешката стои до полето", () => {
     const err = (data, status = 400) => ({ response: { status, data } });
     expect(saveErrorOf(err({ code: "INVALID_REGEX", question: 2, error: "x" }))).toEqual({ index: 2, code: "INVALID_REGEX" });
     expect(saveErrorOf(err({ code: "INVALID_BRANCH", question: 0 }))).toEqual({ index: 0, code: "INVALID_BRANCH" });
+    expect(saveErrorOf(err({ code: "INVALID_LENGTH", question: 1 }))).toEqual({ index: 1, code: "INVALID_LENGTH" });
     expect(saveErrorOf(err({ error: "друго" }))).toBeNull();
     expect(saveErrorOf(new Error("мрежа"))).toBeNull();
   });
@@ -135,7 +136,7 @@ describe("Д5 — таблото показва въпросите, на кои�
 
 describe("Страницата ползва правилата, а текстовете са на 8 езика", () => {
   const KEYS = [
-    "forms.branch.title", "forms.branch.aria", "forms.branch.next", "forms.branch.noTargets", "forms.branch.invalid",
+    "forms.branch.title", "forms.branch.aria", "forms.branch.next", "forms.branch.noTargets", "forms.branch.invalid", "forms.lengthInvalid",
     "forms.check.pattern", "forms.check.message", "forms.check.messagePh", "forms.check.invalid", "forms.check.unsafe",
     "help.forms.qBranch", "help.forms.qPattern", "help.forms.qPatternMessage", "help.forms.qChoices",
   ];

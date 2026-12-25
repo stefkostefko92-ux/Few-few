@@ -8,6 +8,9 @@
 // 403, щом полето ПРИСЪСТВА в тялото, а `null` е присъствие (одит 07.08.2026).
 const fromList = (a) => (a || []).join(",");
 const toList = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean);
+// Стара невалидна стойност (от админ конзолата) се чете като празна, както я показва избирачът: иначе бекендът
+// отказваше записа на цялата страница, а собственикът не виждаше защо (3.22.1).
+const channelId = (v) => (/^\d{17,20}$/.test((v || "").trim()) ? v.trim() : "");
 
 export const LOG_CATEGORIES = ["voice", "members", "moderation", "messages", "server"];
 
@@ -30,7 +33,7 @@ export const ROUND_ROBIN_MAX = 25;
 
 export const SECTIONS = {
   general: {
-    toForm: (s) => ({ logChannelId: s.logChannelId || "", archiveChannelId: s.archiveChannelId || "" }),
+    toForm: (s) => ({ logChannelId: channelId(s.logChannelId), archiveChannelId: channelId(s.archiveChannelId) }),
     toPayload: (f) => ({ logChannelId: f.logChannelId || null, archiveChannelId: f.archiveChannelId || null }),
   },
 
@@ -83,7 +86,7 @@ export const SECTIONS = {
   welcome: {
     toForm: (s) => ({
       welcomerEnabled: s.welcomerEnabled || false,
-      welcomerChannelId: s.welcomerChannelId || "",
+      welcomerChannelId: channelId(s.welcomerChannelId),
       welcomerMessage: s.welcomerMessage || "",
       welcomerEmbedColor: s.welcomerEmbedColor || "#8fe600",
       welcomerDmEnabled: s.welcomerDmEnabled || false,
@@ -113,7 +116,7 @@ export const SECTIONS = {
   activityLog: {
     toForm: (s) => ({
       eventLogEnabled: s.eventLogEnabled || false,
-      eventLogChannelId: s.eventLogChannelId || "",
+      eventLogChannelId: channelId(s.eventLogChannelId),
       ...Object.fromEntries(LOG_CATEGORIES.flatMap((cat) => [
         [`eventLogCat_${cat}`, (s.eventLogCategories || []).includes(cat)],
         // v37 — по избор СВОЙ канал за всяка категория (празно = общият канал).

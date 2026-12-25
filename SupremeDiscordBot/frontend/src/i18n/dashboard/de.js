@@ -1166,6 +1166,7 @@ export default {
   "forms.check.message": "Nachricht, wenn die Antwort nicht passt",
   "forms.check.pattern": "Muster für die Antwort",
   "forms.branch.invalid": "Eine Antwort kann nur zu einer Frage weiter unten führen.",
+  "forms.lengthInvalid": "Die Antwortlänge muss zwischen 0 und 4000 Zeichen liegen, und das Minimum darf nicht über dem Maximum liegen.",
   "forms.branch.noTargets": "Das ist die letzte Frage. Füge darunter eine weitere hinzu, damit eine Antwort dorthin führen kann.",
   "forms.branch.next": "Nächste Frage der Reihe nach",
   "forms.branch.aria": "Nach der Antwort „{choice}“ weiter zu",

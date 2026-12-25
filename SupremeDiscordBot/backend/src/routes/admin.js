@@ -5,6 +5,7 @@ import { prisma } from "../lib/prisma.js";
 import { openAuditMetadata } from "../lib/auditLog.js";
 import { guildIconUrl } from "../lib/discordCdn.js";
 import { planConfig, effectivePremiumWhere, grantActive, accessEndPatch } from "../lib/premium.js";
+import { adminChannelsSchema } from "../lib/serverSettingsSchema.js";
 import { requireAuth, loadUser, requireSuperUser, requireMainOwner } from "../middleware/auth.js";
 import { requireMfa, requireFreshMfa } from "../middleware/mfa.js";
 import { adminIpAllowlist } from "../middleware/adminIpAllowlist.js";
@@ -1002,10 +1003,15 @@ router.get("/servers/:serverId", async (req, res, next) => {
 
 router.patch("/servers/:serverId", stepUp, async (req, res, next) => {
   const {
-    name, logChannelId, archiveChannelId, archiveRetentionDays,
+    name, archiveRetentionDays,
     customBotName, customBotAvatar,
     roundRobinEnabled, roundRobinRoleId,
   } = req.body;
+
+  // Записана тук невалидна стойност после спираше записа на собственика в таблото (3.22.1).
+  const channels = adminChannelsSchema.safeParse({ logChannelId: req.body.logChannelId, archiveChannelId: req.body.archiveChannelId });
+  if (!channels.success) return res.status(400).json({ error: "The channel must be a Discord channel ID (17 to 20 digits) or empty", code: "INVALID_CHANNEL" });
+  const { logChannelId, archiveChannelId } = channels.data;
 
   // null = пази завинаги; иначе цели дни 1–3650. 0 правеше границата „сега“ и
   // нощната метла триеше ВСИЧКИ затворени транскрипти (одит 26.09.2026).
