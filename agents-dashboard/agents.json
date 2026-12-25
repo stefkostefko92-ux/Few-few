@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-12-24",
+    "updated": "2026-12-25",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -2260,28 +2260,17 @@
           "detail": "Научи: В Gaming /api/auth/refresh издава нов refresh токен през issueSession, без да отменя пр…"
         },
         {
-          "version": "92.9.0",
-          "date": "2026-12-24",
-          "event": "v92.9 — учене",
-          "detail": "Научи: При ред „запис, външно действие, потвърждение“ отговор 404 на потвърждението значи, че … (+1 още)"
-        },
-        {
           "version": "93.0.0",
-          "date": "2026-12-24",
+          "date": "2026-12-25",
           "event": "v93.0 — учене",
-          "detail": "Научи: Компенсиращо действие (връщане на право след надпревара) има същата надпревара като пър…"
+          "detail": "Научи: Компенсиращо действие (връщане на право след надпревара) има същата надпревара като пър… (+2 още)"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-24",
+          "date": "2026-12-25",
           "type": "learning",
-          "summary": "Научи: „Компенсиращо действие (връщане на право след надпревара) има същата надпревара като пър…\""
-        },
-        {
-          "date": "2026-12-24",
-          "type": "learning",
-          "summary": "Научи: „При ред „запис, външно действие, потвърждение“ отговор 404 на потвърждението значи, че …\" (+1 още)"
+          "summary": "Научи: „Компенсиращо действие (връщане на право след надпревара) има същата надпревара като пър…\" (+2 още)"
         },
         {
           "date": "2026-12-24",
@@ -14566,28 +14555,17 @@
           "detail": "Научи: В discord.js 14.28.1 с @discordjs/ws 1.2.3 отказ на gateway-а при login (4004, 4013, 40… (+3 още)"
         },
         {
-          "version": "25.6.0",
-          "date": "2026-12-24",
-          "event": "v25.6 — учене",
-          "detail": "Научи: discord.js 14 emit-ва guildMemberUpdate и за некеширан член, когато Partials.GuildMembe…"
-        },
-        {
           "version": "25.7.0",
-          "date": "2026-12-24",
+          "date": "2026-12-25",
           "event": "v25.7 — учене",
-          "detail": "Научи: discord.js 14 емитва guildMemberUpdate и за некеширан член, когато Partials.GuildMember…"
+          "detail": "Научи: discord.js 14 емитва guildMemberUpdate и за некеширан член, когато Partials.GuildMember… (+1 още)"
         }
       ],
       "activity": [
         {
-          "date": "2026-12-24",
+          "date": "2026-12-25",
           "type": "learning",
-          "summary": "Научи: „discord.js 14 емитва guildMemberUpdate и за некеширан член, когато Partials.GuildMember…\""
-        },
-        {
-          "date": "2026-12-24",
-          "type": "learning",
-          "summary": "Научи: „discord.js 14 emit-ва guildMemberUpdate и за некеширан член, когато Partials.GuildMembe…\""
+          "summary": "Научи: „discord.js 14 емитва guildMemberUpdate и за некеширан член, когато Partials.GuildMember…\" (+1 още)"
         },
         {
           "date": "2026-12-23",

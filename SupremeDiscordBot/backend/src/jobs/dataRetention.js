@@ -180,6 +180,18 @@ export async function runRetentionJob() {
     results.errors.push({ type: "roleSnapshots", error: err.message });
   }
 
+  // ── 2в. Временни роли, които не могат да паднат (v72) ──────────────────────
+  // Обикновено редът се трие до минута след срока. Остане ли (ролята е над бота, няма право), след 30 дни
+  // опитите спират и записът за човека си отива; самата роля вече е работа на екипа на сървъра.
+  try {
+    const deleted = await prisma.tempRole.deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - 30 * MS_PER_DAY) } } });
+    results.tempRolesDeleted = deleted.count;
+    console.log(`[retention] ✅ Overdue temporary roles deleted: ${deleted.count}`);
+  } catch (err) {
+    console.error(`[retention] ❌ Temporary role retention failed:`, err.message);
+    results.errors.push({ type: "tempRoles", error: err.message });
+  }
+
   // ── 3. Delete resolved abuse reports older than 1 year ──────────────────────
   try {
     const oneYearAgo = new Date(Date.now() - 365 * MS_PER_DAY);
@@ -287,6 +299,7 @@ export async function runRetentionJob() {
           // Р8.2 (3.17.0): снимките на ролите (Discord ID + роли) — лични данни; редът Server
           // нарочно оцелява, затова каскадата не ги стигаше и чакаха 180-дневната чистка.
           prisma.memberRoleSnapshot.deleteMany({ where: { serverId } }),
+          prisma.tempRole.deleteMany({ where: { serverId } }), // v72
           // К16.1: API ключовете (userId/createdBy = Discord ID) — без релация към Server, не падат по каскада.
           prisma.apiKey.deleteMany({ where: { serverId } }),
           // ─── Таблици БЕЗ външен ключ към Server ────────────────────────────

@@ -57,6 +57,7 @@ export default {
             .setDescription(
               `Supreme Bot stores only what the servers you use need: tickets you opened, messages inside those tickets, applications you submitted, ` +
               `verification attempts, (if the server enables it) a snapshot of your roles so they can be restored if you rejoin, ` +
+              `temporary roles you were given (which role, until when and who gave it), ` +
               `(if you are on a server's staff) your place in its round-robin ticket list, ` +
               `and (if the server enables the Server Season game) your game progress — XP, sparks, companions, purchases, quest contributions and trivia answers. Ordinary messages are never read for the game; only a message that mentions the bot in the counting channel is read, to get the number. ` +
               `We also store any block on your account (dates and reason) and any internal note our team wrote about you.\n\n` +
@@ -68,6 +69,7 @@ export default {
               { name: "Ticket messages", value: String(c.messages ?? 0), inline: true },
               { name: "Applications", value: String(c.applications ?? 0), inline: true },
               { name: "Role snapshots", value: String(c.roleSnapshots ?? 0), inline: true },
+              { name: "Temporary roles", value: String(c.tempRoles ?? 0), inline: true },
               { name: "Verification attempts", value: String(c.verificationAttempts ?? 0), inline: true },
               { name: "Round-robin staff lists", value: String(c.roundRobinLists ?? 0), inline: true },
               { name: "Game (servers · companions · purchases)", value: `${c.gameProfiles ?? 0} · ${c.companions ?? 0} · ${c.purchases ?? 0}`, inline: true },
@@ -102,7 +104,7 @@ export default {
           .setDescription(
             // 17.12.2026 (ревюто на Разбивача): ключовете се отменят (revokedAt), не се трият — dsr.js.
             "This anonymises your profile and the author signature on your ticket messages, deletes your sessions, role snapshots, " +
-            "verification attempts and membership records, and revokes your API keys, across **all servers** that use Supreme Bot. It cannot be undone.\n\n" +
+            "verification attempts and membership records, removes your temporary roles, and revokes your API keys, across **all servers** that use Supreme Bot. It cannot be undone.\n\n" +
             // LG5 (3.18.0): dsr.js (К16.2) трие белия бот на притежаваните сървъри — казваме го преди необратимото.
             "For servers you own, it also erases the custom bot token, name and avatar — the white-label bot stops.\n\n" +
             "**Yes, delete my data** keeps the text of your ticket messages as the server's record, under an anonymous name. " +
@@ -147,7 +149,7 @@ export default {
           content:
             `✅ Done. Anonymised profile: ${data.registered ? "yes" : "n/a"} · message signatures: ${c.messageTags ?? 0} · ` +
             (data.scope === "full" ? `message text: ${c.messageContent ?? 0} · application answers: ${c.applicationAnswers ?? 0} · ` : "") +
-            `role snapshots: ${c.roleSnapshots ?? 0} · verification attempts: ${c.verificationAttempts ?? 0} · memberships: ${c.memberships ?? 0} · ` +
+            `role snapshots: ${c.roleSnapshots ?? 0} · temporary roles: ${c.tempRoles ?? 0} · verification attempts: ${c.verificationAttempts ?? 0} · memberships: ${c.memberships ?? 0} · ` +
             // LG5: броят идва от backend-а (dsr.js, стъпка ownedCustomBots → counts.ownedCustomBots).
             `custom bots: ${c.ownedCustomBots ?? 0}.\n` +
             // 17.12.2026: пълният списък на колоните, които dsr.js оставя (гейт: backend dsrRetainedDisclosure.test.js).

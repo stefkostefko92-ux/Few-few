@@ -76,8 +76,9 @@ export const client = new Client({
     // подновява всяка година.
     GatewayIntentBits.MessageContent,
     // Привилегирован intent (1<<1): събитията GUILD_MEMBER_ADD/UPDATE/REMOVE —
-    // приветствие, autorole и връщане на запазените роли при влизане; снимка на
-    // ролите и затваряне на тикетите при напускане; категория „members“ в лога.
+    // приветствие, autorole и връщане на запазените и временните роли при влизане;
+    // снимка на ролите и затваряне на тикетите при напускане; временна роля,
+    // махната на ръка, спира срока си; категория „members“ в лога.
     // Пълният списък се тегли (opcode 8) САМО в utils/memberCacheWarm.js — за
     // сървъри със „запазване на роли“, веднъж на процес. Навсякъде другаде — по
     // един член (REST). Изисква включване в Dev Portal + review при 10 000+.
@@ -1302,6 +1303,18 @@ app.post("/internal/game-role-revoke", async (req, res) => {
     res.json({ ok });
   } catch (err) { res.status(500).json({ ok: false, error: err.message }); }
 });
+// 3.20.0 — временни роли: даване и махане от таблото, махане след срока и връщане (utils/tempRoles.js).
+// Отговорът винаги е 200 { ok, code }: отказът е отговор, не срив, а кодът се превежда в таблото.
+for (const [event, fn] of Object.entries({ grant: "grantTempRole", remove: "removeTempRole", expire: "expireTempRole", restore: "restoreTempRole" })) {
+  app.post(`/internal/temp-role-${event}`, async (req, res) => {
+    const { serverId, userId, roleId } = req.body || {};
+    if (!serverId || !userId || !roleId) return res.status(400).json({ error: "serverId, userId и roleId са задължителни" });
+    try {
+      const tempRoles = await import("./utils/tempRoles.js");
+      res.json(await tempRoles[fn](client, req.body));
+    } catch (err) { res.status(500).json({ error: err.message }); }
+  });
+}
 // Етап 3: куест (STARTED публикува, PROGRESS редактира, COMPLETED/FAILED затваря + обявява).
 app.post("/internal/game-quest", async (req, res) => {
   const { event, serverId } = req.body || {};

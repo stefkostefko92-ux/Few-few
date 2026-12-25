@@ -90,7 +90,9 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
            // v57 — копията, на които човекът е собственик (само сводка)
            serverBackupsOwned,
            // v64 — списъци за разпределяне по ред (LG1): само кои сървъри, без чуждите ID-та
-           roundRobinStaffLists] = await Promise.all([
+           roundRobinStaffLists,
+           // v72 — временни роли: своите и дадените от човека
+           tempRoles, tempRolesGranted] = await Promise.all([
       prisma.user.findUnique({ where: { id: userId } }),
       // Server membership — relation is `members` (ServerMember[]), not `users`
       prisma.server.findMany({
@@ -174,6 +176,13 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
       Promise.resolve().then(() => prisma.serverBackup.findMany({ where: { ownerId: userId },
         select: { id: true, serverId: true, guildName: true, kind: true, createdAt: true, expiresAt: true } })).catch(() => []),
       Promise.resolve().then(() => prisma.server.findMany({ where: { roundRobinStaffIds: { has: userId } }, select: { id: true } })).catch(() => []),
+      Promise.resolve().then(() => prisma.tempRole.findMany({
+        where: { userId }, select: { serverId: true, roleId: true, expiresAt: true, createdAt: true },
+      })).catch(() => []),
+      // Чл. 15(4): получателят е друг човек — ID-то му не влиза в копието.
+      Promise.resolve().then(() => prisma.tempRole.findMany({
+        where: { grantedById: userId }, select: { serverId: true, roleId: true, expiresAt: true, createdAt: true },
+      })).catch(() => []),
     ]);
 
     const payload = {
@@ -224,6 +233,9 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
         giveaway_entries: giveawayEntries,
         server_memberships: memberships,
         discord_role_snapshots: roleSnapshots,
+        // v72 (3.20.0) — временни роли (/tr).
+        temporary_roles: tempRoles,
+        temporary_roles_granted: tempRolesGranted,
         // v50 — Server Season (одит 25.09.2026: експортът ги пропускаше).
         server_season_game: game,
         // Чл. 15(1) — какво субектът е СЪЗДАЛ, не само какво е получил.

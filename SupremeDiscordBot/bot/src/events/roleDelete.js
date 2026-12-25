@@ -3,6 +3,7 @@
 // Ролята вече не съществува, затова логваме ИМЕТО (mention би се показал като
 // счупен @deleted-role).
 import { logServerEvent, fetchAuditActor, isEventCategoryEnabled, AuditLogEvent } from "../utils/serverEventLog.js";
+import { forgetRole } from "../utils/tempRoles.js";
 
 export default {
   name: "roleDelete",
@@ -11,6 +12,8 @@ export default {
     try {
       const guild = role.guild;
       if (!guild?.id) return;
+      // Преди гейта за логване: чистенето не зависи от дневника (3.20.0, ВР4.5).
+      await forgetRole(guild.id, role.id);
       if (!(await isEventCategoryEnabled(guild.id, "server"))) return;
 
       const actor = await fetchAuditActor(guild, AuditLogEvent.RoleDelete, role.id);

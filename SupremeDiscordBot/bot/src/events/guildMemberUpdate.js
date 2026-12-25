@@ -8,6 +8,7 @@
 // хабим fetchAuditLogs rate limit-а. Закача се и на white-label клиентите.
 
 import { logServerEvent, fetchAuditActor, isEventCategoryEnabled, AuditLogEvent } from "../utils/serverEventLog.js";
+import { noteRolesChanged } from "../utils/tempRoles.js";
 
 function tagOf(user) {
   if (!user) return null;
@@ -25,6 +26,10 @@ export default {
     try {
       const guild = newMember.guild || oldMember.guild;
       if (!guild?.id) return;
+
+      // Временна роля, махната на ръка (3.20.0, ВР4.4). Преди гейтовете: важи и за некеширан член, и при
+      // изключен дневник. Пита Discord само за хора с временна роля.
+      await noteRolesChanged(oldMember, newMember);
 
       // Частичен стар член = некеширан (Partials.GuildMember, В5): няма с какво да
       // сравним. Без тази проверка всяка негова роля излизаше „добавена“, а

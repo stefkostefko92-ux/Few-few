@@ -9,6 +9,7 @@ import { closeTicket } from "../utils/ticketLifecycle.js";
 import { anotherBotIn, guildWith } from "../services/guildScope.js";
 import { PermissionFlagsBits } from "discord.js";
 import { t, resolveLangForGuild } from "../i18n/index.js";
+import { forgetMember, isWatched } from "../utils/tempRoles.js";
 
 const AUDIT_RETRY_MS = 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -47,8 +48,9 @@ export default {
       // В4: записът още липсва, а има какво да се снима → второ четене след ~1 s; и ако пак мълчи —
       // списъкът с банове (guild.bans.fetch). Частичен член няма роли, не плащаме за проверката.
       // При два наши бота и частичният изчаква: иначе записва „напуснал“, преди другият да е видял изгонването (Д18.20).
+      // Човек с временна роля също: без причината тя щеше да се върне на изгонен човек (3.20.0, ВР4.2).
       const worthChecking = member.partial
-        ? anotherBotIn(member.guild.id, member.client)
+        ? anotherBotIn(member.guild.id, member.client) || (await isWatched(member.guild.id, member.id)) === true
         : [...member.roles.cache.values()].some((r) => r.id !== member.guild.id && !r.managed);
       const dedupe = `member_remove:${member.id}`;
       if (!cause && worthChecking) {
@@ -101,6 +103,7 @@ export default {
       // (връщането не е станало или изтриването ѝ е паднало), след разбан ролите
       // щяха да се върнат (червен екип, 13.11.2026).
       await api.delete(`/bot/member-roles/${member.guild.id}/${member.id}`).catch(() => {});
+      await forgetMember(member.guild.id, member.id);
     } else if (member.partial) {
       // В5: частичен член (извън кеша) няма роли — празна снимка би изтрила истинската.
       // Тикетът и логът по-долу/по-горе продължават да работят.

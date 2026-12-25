@@ -226,7 +226,7 @@ export const DOCS_PAGES = [
             ["View Channels", "See the channels and ticket channels it works in."],
             ["Send Messages", "Post panels, ticket messages, replies and logs."],
             ["Manage Channels", "Create, move and delete ticket channels, including the channel of a closed ticket when you delete that ticket from the dashboard. Also lets /bait setup create the bait channel and the bot create the private discussion channel of an application."],
-            ["Manage Roles", "Give and remove roles: verification, auto roles, reaction roles, role saver, shop and level rewards, application decisions."],
+            ["Manage Roles", "Give and remove roles: verification, auto roles, reaction roles, role saver, temporary roles, shop and level rewards, application decisions."],
             ["Manage Messages", "Delete any message posted in the bait channel; remove a member's extra reaction on a reaction-role message (one-role-at-a-time mode, or a role the bot refuses to give); remove an emoji from a reaction-role message for everyone when you delete its pair in the dashboard (the reaction disappears for all members); and give staff this right inside ticket channels and, for the reviewer and the manager roles, inside the private discussion channel (discuss-…) of an application. A bot can only grant a permission it holds."],
             ["Embed Links", "Panels, review messages and logs are embeds."],
             ["Attach Files", "Let the ticket opener, staff and applicants attach files in their channels. The bot uploads no files itself, but it can only grant a permission it holds."],
@@ -766,7 +766,7 @@ export const DOCS_PAGES = [
     keywords: ["discord bot data privacy", "discord bot gdpr export delete", "supreme bot privacy command", "discord ticket data retention", "discord bot data deletion", "carbon stealth"],
     answer:
       "How long Supreme Bot keeps each kind of data, what a member can do with /privacy, how a server owner chooses transcript retention, deletes tickets and exports data, and what is deleted when you remove the bot. The legal texts are the [Privacy Policy](/privacy) and the [Terms](/terms); this page is the practical guide.",
-    updated: "2026-12-16",
+    updated: "2026-12-24",
     sections: [
       {
         id: "what-is-kept",
@@ -777,6 +777,7 @@ export const DOCS_PAGES = [
             ["Ticket transcripts and the message text of closed tickets, Free servers", "7, 14 or 30 days after the ticket closes (you choose in Settings; 30 by default), then removed"],
             ["Ticket transcripts and message text, Premium servers", "The period you choose: up to 365 days, or no limit. You can delete a closed ticket at any time"],
             ["Role snapshots (role saver)", "180 days, or at once when you turn role saver off"],
+            ["Temporary roles", "Until the role is removed. If the bot cannot remove it, 30 days after it was due to end"],
             ["Verification attempts", "90 days"],
             ["Companion battle records", "30 days"],
             ["Audit log entries", "2 years"],
@@ -791,8 +792,8 @@ export const DOCS_PAGES = [
         id: "members-privacy-command",
         heading: "For members: /privacy",
         list: [
-          "`/privacy info` shows what the bot stores about you: tickets, ticket messages, applications, role snapshots, verification attempts and game progress, with counts, and links to the policy.",
-          "`/privacy delete` offers two buttons. Yes, delete my data anonymises your profile and the author signature on your ticket messages, deletes your sessions (including dashboard logins), role snapshots, verification attempts and membership records across all servers that use Supreme Bot, and revokes your API keys. Also erase the text of my ticket messages does the same and also replaces the text of your ticket messages and your application answers with “[erased]”. Transcripts are rebuilt without your name. It cannot be undone. The erasure is all or nothing: if a step fails, no data is removed, you are asked to try again, and the failure is recorded in the audit log.",
+          "`/privacy info` shows what the bot stores about you: tickets, ticket messages, applications, role snapshots, temporary roles, verification attempts and game progress, with counts, and links to the policy.",
+          "`/privacy delete` offers two buttons. Yes, delete my data anonymises your profile and the author signature on your ticket messages, deletes your sessions (including dashboard logins), role snapshots, verification attempts and membership records, removes your temporary roles, across all servers that use Supreme Bot, and revokes your API keys. Also erase the text of my ticket messages does the same and also replaces the text of your ticket messages and your application answers with “[erased]”. Transcripts are rebuilt without your name. It cannot be undone. The erasure is all or nothing: if a step fails, no data is removed, you are asked to try again, and the failure is recorded in the audit log.",
         ],
         note: "Payment records required by law are kept. An active paid subscription must be cancelled first, in Discord under User Settings → Subscriptions.",
       },
@@ -856,14 +857,14 @@ export const DOCS_PAGES = [
   {
     slug: "welcome-and-roles",
     kind: "how-to",
-    nav: "Welcome, auto roles, role saver",
-    title: "Welcome Messages, Auto Roles and Role Saver",
+    nav: "Welcome, auto & temporary roles",
+    title: "Welcome Messages, Auto Roles and Temporary Roles",
     description:
-      "Greet new members with variables, give roles on join, restore roles when members return, and let people pick roles with reactions, including one-role mode.",
-    keywords: ["discord welcome bot", "discord autorole", "discord reaction roles setup", "discord role saver", "discord sticky roles", "carbon stealth"],
+      "Greet new members, give roles on join, restore roles when members return, let people pick roles with reactions, and give temporary roles that end by themselves.",
+    keywords: ["discord welcome bot", "discord autorole", "discord reaction roles setup", "discord role saver", "discord sticky roles", "discord temporary roles", "carbon stealth"],
     answer:
-      "Everything that happens when a person joins, all on one dashboard page: the greeting, the roles given at once, the roles given back to returning members, and the roles people choose themselves. All four are free.",
-    updated: "2026-12-16",
+      "Everything that happens when a person joins, all on one dashboard page: the greeting, the roles given at once, the roles given back to returning members, and the roles people choose themselves. Temporary roles, which end after the hours you set, have their own page. All of them are free.",
+    updated: "2026-12-24",
     requires: ["The bot's role is above the roles you want it to give (see [Permissions](/docs/permissions))"],
     sections: [
       {
@@ -924,11 +925,33 @@ export const DOCS_PAGES = [
         ],
         note: "If a role is one the bot will not give (managed, risky permissions, or above the bot), the bot removes the person's reaction instead of giving the role. If your reactions keep vanishing, check the role order.",
       },
+      {
+        id: "temporary-roles",
+        heading: "Give a role for a number of hours",
+        steps: [
+          "In Discord, type `/tr`, pick the user and the role, and write the hours. Or open Community → Temporary roles and click Give a role.",
+          "The bot gives the role and shows when it ends. When the time is up, it removes the role by itself.",
+          "To change the time, run `/tr` again with the same person and role, or click the pencil in the list. The new time counts from that moment.",
+          "To end it early, click Remove now in the list, or remove the role in Discord.",
+        ],
+        body: [
+          "`/trleft` shows how much time is left on your temporary roles, or on another member's. Everyone can use it, and only the person who asks sees the answer.",
+          "The dashboard list can be sorted by role or by time left, and filtered to a single role.",
+        ],
+        list: [
+          "You need the server-wide Manage Roles permission, and the role must be below your highest role and below the bot's.",
+          "The time is between 1 and 8760 hours (one year). A server can have 2000 active temporary roles.",
+          "Roles with moderation or administrator permissions and roles managed by integrations or boosts cannot be given.",
+          "If the member leaves and comes back before the end, they get the role back for the time that is left. A kick or a ban ends it. The bot recognises a kick through the audit log, so it needs View Audit Log.",
+          "If the member already had the role with no end date, it gets one: the role is removed when the time is up.",
+        ],
+      },
     ],
     faq: [
       { q: "Why does the bot not give a role I picked?", a: "The role is managed by an integration, has a risky permission, or sits above the bot's role. The role picker marks such roles. Move the bot's role higher or choose another role." },
       { q: "Does role saver restore Administrator?", a: "No. Roles with dangerous permissions are never restored." },
       { q: "How long are saved roles kept?", a: "180 days. Turning role saver off deletes the saved roles at once." },
+      { q: "What happens to a temporary role if the bot is offline when it ends?", a: "The bot removes it as soon as it is back. If the bot cannot remove it, for example because its role was moved below, the Temporary roles page shows the reason and the bot keeps trying." },
       { q: "Where did the welcome settings go?", a: "They moved out of Settings. Settings → Other settings live next to what they control points to Community → Welcome & roles." },
     ],
     related: ["/docs/permissions", "/docs/troubleshooting", "/features/discord-welcome-bot-autorole", "/features/discord-reaction-roles"],

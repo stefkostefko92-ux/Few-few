@@ -48,6 +48,13 @@ vi.mock("../lib/prisma.js", () => ({
     reactionRoleMessage: del("reactionRoleMessage"),
     kbArticle: del("kbArticle"),
     serverMember: del("serverMember"),
+    // v72: със `serverId` — чистенето на сървър без бот (3б); с дата — 30-те дни след срока (2в).
+    tempRole: {
+      deleteMany: vi.fn(({ where }) => {
+        if (where?.serverId) { db.deleted.push({ table: "tempRole", serverId: where.serverId }); return { count: 1 }; }
+        db.tempRoleCutoff = where?.expiresAt?.lt; return { count: 0 };
+      }),
+    },
     // Седемте без външен ключ към Server — точно тези нищо не достигаше.
     poll: del("poll"),
     giveaway: del("giveaway"),
@@ -304,6 +311,24 @@ describe("таблици БЕЗ външен ключ към Server (одит 07
     db.servers.push({ id: "s1", botRemovedAt: recent, stripeStatus: null });
     await runRetentionJob();
     expect(db.deleted).toEqual([]);
+  });
+});
+
+describe("retention 2в — временни роли, които не могат да паднат (v72)", () => {
+  it("трие записи, чийто срок е минал преди повече от 30 дни, и не логва провал", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const before = Date.now();
+    await runRetentionJob();
+    const days30 = 30 * 24 * 60 * 60 * 1000;
+    expect(db.tempRoleCutoff.getTime()).toBeGreaterThanOrEqual(before - days30);
+    expect(db.tempRoleCutoff.getTime()).toBeLessThanOrEqual(Date.now() - days30);
+    expect(err.mock.calls.flat().join(" ")).not.toMatch(/Temporary role/);
+    err.mockRestore();
+  });
+  it("сървър без бот: записите му се чистят с останалите данни", async () => {
+    db.servers.push({ id: "s1", botRemovedAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000), stripeStatus: null });
+    await runRetentionJob();
+    expect(db.deleted).toContainEqual({ table: "tempRole", serverId: "s1" });
   });
 });
 

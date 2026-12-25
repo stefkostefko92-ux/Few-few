@@ -13,6 +13,7 @@ import { notifyBot as defaultNotify } from "../../services/botNotifier.js";
  *   смяна или изтриване на артикула вече не маха чужда роля и не оставя вечна.
  * - Друга, още валидна покупка на същата роля → ролята остава, тази покупка
  *   само се отбелязва (иначе вторият платен срок изгаряше).
+ * - Активна временна роля (/tr, v72) със същия ID → ролята остава до своя срок.
  * - Ботът недостъпен → покупката остава за следващото пускане (идемпотентно).
  */
 export async function expireShopPurchases({ now = new Date(), notify = defaultNotify, take = 200 } = {}) {
@@ -31,7 +32,10 @@ export async function expireShopPurchases({ now = new Date(), notify = defaultNo
           OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
         },
       });
-      if (stillPaid) {
+      const tempActive = stillPaid ? 0 : await prisma.tempRole.count({
+        where: { serverId: p.serverId, userId: p.userId, roleId: p.roleId, expiresAt: { gt: now } },
+      });
+      if (stillPaid || tempActive) {
         kept++;
       } else {
         const r = await notify("GAME_ROLE_REVOKE", { serverId: p.serverId, userId: p.userId, roleId: p.roleId, purchaseId: p.id });

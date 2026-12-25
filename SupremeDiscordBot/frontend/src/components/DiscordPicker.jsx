@@ -136,7 +136,7 @@ function roleWarning(role, t) {
   return t(`picker.role.${role.reason || "managed"}`);
 }
 
-function RoleDot({ color }) {
+export function RoleDot({ color }) {
   return (
     <span
       className="w-2.5 h-2.5 rounded-full flex-shrink-0 border border-white/20"
