@@ -543,29 +543,14 @@ Monetization Terms и Policy. После: две месечни **guild** SKU-т
 
 Подаваш **ти** (Developer Portal → приложението → известието за ревю). Аз само подготвям.
 
-### 8.1 Първо поправи профила в портала (проверено на живо 25.12.2026)
+### 8.1 Публичният профил — готов (проверено на живо 25.12.2026)
 
-Ревюерът вижда публичния профил на бота. Днес той противоречи на отговорите на две места:
+Ревюерът вижда профила на бота. Двете противоречия с отговорите вече са поправени в портала:
 
-- [ ] **Описанието обещава AI.** Пише „an optional AI-suggested first reply for support tickets“, а §2 и §4 казват,
-      че няма изкуствен интелект (махнат в 3.16.0). General Information → Description, смени целия текст с:
+- [x] Описанието не обещава AI и изброява само функции, които ботът има.
+- [x] Бутонът „Add App“ иска 15-те права от §5 (`2252195219238096`), без Administrator.
 
-```text
-https://supremebot.carbonstealth.eu/
-Supreme Bot is a server management app for Discord communities: tickets with transcripts, application forms, member verification (captcha / account-age gate), reaction roles, autoroles, temporary roles, welcome messages, scheduled messages, polls and giveaways, and an optional server activity log.
-```
-
-- [ ] **Бутонът „Add App“ иска Administrator** (`permissions: 8`), а §5 казва, че обикновената покана не го иска.
-      Installation → Install Link → **Custom URL**, и постави поканата с 15-те права:
-
-```text
-https://discord.com/oauth2/authorize?client_id=1495342622670323743&permissions=2252195219238096&scope=bot+applications.commands
-```
-
-      Ако оставиш „Discord Provided Link“, махни Administrator от Default Install Settings и отметни правата от §5.
-
-Проверка след записа: първо излиза описанието (без „AI“), после правата, накрая поканата. При Custom URL важи
-последният ред — да съдържа `permissions=2252195219238096`; при Discord Provided Link правата да не са `"8"`:
+Смениш ли нещо там, провери пак: първо излиза описанието (без „AI“), после правата (не `"8"`):
 
 ```bash
 curl -s https://discord.com/api/v10/applications/1495342622670323743/rpc | jq '.description, .install_params.permissions, .custom_install_url'
