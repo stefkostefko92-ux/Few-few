@@ -6,6 +6,7 @@
 (verified → тук; друго → Карантина); `tools/memory/curate.mjs` дедупира и пази от дрейф.
 **Закон:** само проверено става факт; източник или нищо; противоречие → стоп (човек решава).
 ## Проверени поуки (verified)
+- **2026-12-25:** Отложен запис в опашка за повторен опит трябва да се отменя и когато по-късно изтриване за същия ключ успее веднага, не само когато то се провали. _(опашки за повторен опит при паднал бекенд; verified; SupremeDiscordBot/bot/src/utils/stickyRoles.js forgetRoles + roleCatchUp.js settleOwed)_
 - **2026-12-25:** discord.js 14.28.1 при нова сесия без Resume - READY прави сървъра available=false, следващият GUILD_CREATE чисти members.cache и излъчва guildAvailable (при старт - преди ClientReady); при Resume не се излъчва. _(наваксване на пропуснати събития и кешове, ключирани по Guild обект; verified; SupremeDiscordBot/bot/node_modules/discord.js/src/structures/Guild.js:151-154,414-416 + client/websocket/handlers/GUILD_CREATE.js)_
 - **2026-12-25:** Одитният дневник пази 45 дни, затова изчерпано страниране не значи, че няма по-старо наказание. _(решения по дневника за записи, по-стари от 45 дни; verified; https://docs.discord.com/developers/resources/audit-log)_
 - **2026-12-25:** Отложен запис в опашка (повторен опит) трябва да се отменя и когато по-късно изтриване за същия ключ успее веднага, не само когато то се провали. _(опашки за повторен опит при паднал бекенд; verified; SupremeDiscordBot/bot/src/utils/stickyRoles.js forgetRoles + roleCatchUp.js settleOwed)_
