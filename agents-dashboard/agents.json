@@ -14196,7 +14196,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 267
+        "lessons": 270
       },
       "evolution": [
         {
@@ -14582,9 +14582,20 @@
           "date": "2026-12-25",
           "event": "v26.4 — учене",
           "detail": "Научи: Отложен запис в опашка за повторен опит трябва да се отменя и когато по-късно изтриване…"
+        },
+        {
+          "version": "26.7.0",
+          "date": "2026-12-25",
+          "event": "v26.7 — учене",
+          "detail": "Научи: discord.js 14.28.1 пропуска GUILD_MEMBER_ADD през BeforeReadyWhitelist, но излъчва guil… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-25",
+          "type": "learning",
+          "summary": "Научи: „discord.js 14.28.1 пропуска GUILD_MEMBER_ADD през BeforeReadyWhitelist, но излъчва guil…\" (+2 още)"
+        },
         {
           "date": "2026-12-25",
           "type": "learning",
