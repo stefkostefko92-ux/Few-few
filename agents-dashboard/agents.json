@@ -14555,39 +14555,17 @@
           "detail": "Научи: В discord.js 14.28.1 с @discordjs/ws 1.2.3 отказ на gateway-а при login (4004, 4013, 40… (+3 още)"
         },
         {
-          "version": "25.7.0",
-          "date": "2026-12-25",
-          "event": "v25.7 — учене",
-          "detail": "Научи: discord.js 14 емитва guildMemberUpdate и за некеширан член, когато Partials.GuildMember… (+1 още)"
-        },
-        {
-          "version": "25.8.0",
-          "date": "2026-12-25",
-          "event": "v25.8 — учене",
-          "detail": "Научи: В SupremeDiscordBot публичен списък в content за /trleft (15 блока изречение + -# дата,…"
-        },
-        {
           "version": "25.9.0",
           "date": "2026-12-25",
           "event": "v25.9 — учене",
-          "detail": "Научи: В SupremeDiscordBot публичният списък на /trleft (15 блока от изречение и дата с дребен…"
+          "detail": "Научи: В SupremeDiscordBot публичният списък на /trleft (15 блока от изречение и дата с дребен… (+3 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-25",
           "type": "learning",
-          "summary": "Научи: „В SupremeDiscordBot публичният списък на /trleft (15 блока от изречение и дата с дребен…\""
-        },
-        {
-          "date": "2026-12-25",
-          "type": "learning",
-          "summary": "Научи: „В SupremeDiscordBot публичен списък в content за /trleft (15 блока изречение + -# дата,…\""
-        },
-        {
-          "date": "2026-12-25",
-          "type": "learning",
-          "summary": "Научи: „discord.js 14 емитва guildMemberUpdate и за некеширан член, когато Partials.GuildMember…\" (+1 още) · 1 в карантина"
+          "summary": "Научи: „В SupremeDiscordBot публичният списък на /trleft (15 блока от изречение и дата с дребен…\" (+3 още) · 1 в карантина"
         },
         {
           "date": "2026-12-23",

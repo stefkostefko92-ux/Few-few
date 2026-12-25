@@ -75,7 +75,7 @@ export default {
     "/quest": "Aktywne misje serwera (cotygodniowe cele drużynowe, np. wiadomości, odebrane /daily, minuty na głosowym, głosy w ankietach, weryfikacje) z postępem i Twoim wkładem. Każdy, kto się dokłada, dostaje nagrodę; największy wkład otwiera skrzynię.",
     "/spawn": "Przywołaj towarzysza od razu zamiast czekać na aktywność: konkretnego (z autouzupełnianiem) lub losowego, na tym lub innym kanale. Te same zasady co przy naturalnym pojawieniu się — jeden naraz na serwer, zatrzymuje go ten, kto pierwszy naciśnie Catch; serwery Free mogą przywoływać tylko common/uncommon, sezonowe tylko w trakcie ich sezonu.",
     "/tr": "Nadaje komuś rolę na określony czas: `1h` to godzina, `1d` to dzień, najwyżej `365d` (rok). Bot pisze na kanale, kto otrzymał jaką rolę i na jak długo. Ponowne użycie dla tej samej osoby i roli ustawia nowy koniec, liczony od tej chwili. Możesz nadawać tylko role poniżej swojej najwyższej roli i nigdy role z uprawnieniami moderatora lub administratora.",
-    "/trleft": "Pokazuje, ile czasu zostało Twoim rolom tymczasowym albo rolom innej osoby. Odpowiedź widzisz tylko Ty.",
+    "/trleft": "Pokazuje, ile czasu zostało Twoim rolom tymczasowym albo rolom innej osoby. Bot pisze odpowiedź na kanale.",
     "/count": "Dodaje kolejną liczbę na kanale do liczenia. Działa też oznaczenie bota z liczbą („@Supreme 12”); sama liczba się nie liczy.",
     "/trivia": "Rozpoczyna od razu rundę quizu na bieżącym kanale. Cztery przyciski, pierwsza poprawna odpowiedź wygrywa iskry i XP. Zaplanowane rundy ustawia się w panelu sterowania; pytania z bazy wiedzy są w Premium.",
     "/wyr": "Co wolisz… — publikuje pytanie z dwoma wyborami i przyciskami głosowania 🅰️/🅱️ z naszego zbioru SFW.",
