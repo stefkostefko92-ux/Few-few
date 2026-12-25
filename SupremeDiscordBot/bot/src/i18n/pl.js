@@ -528,7 +528,11 @@ export default {
   "app.history.more": "+{{count}} starszych — zobacz panel.",
   "app.reminder.text": "⏰ Podanie {{user}} do **{{form}}** czeka na decyzję od {{hours}} godz. (przypomnienie {{n}}/{{max}}).",
   // 3.20.0 — временни роли (/tr, /trleft)
-  "tr.given": "⏳ {{user}} ma {{role}} do {{at}} ({{left}}).",
+  "tr.given": "{{user}} otrzymuje rolę {{role}} na {{time}}.",
+  "tr.until": "Do {{at}}",
+  "tr.for.h": "godzinę|godziny|godzin",
+  "tr.for.d": "dzień|dni|dni",
+  "tr.badTime": "❌ Wpisz czas jako `1h` (jedna godzina) albo `1d` (jeden dzień). Najwyżej `365d` (rok).",
   "tr.hadRole": "ℹ️ Ta osoba miała już tę rolę bez daty końca. Teraz zostanie wtedy odebrana.",
   "tr.extended": "🔁 Rola była już tymczasowa. Nowy koniec zastępuje poprzedni.",
   "tr.err.NO_PERMISSION": "❌ Do nadawania ról tymczasowych potrzebujesz uprawnienia „Zarządzanie rolami” (Manage Roles) na całym serwerze.",

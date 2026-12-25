@@ -528,7 +528,11 @@ export default {
   "app.history.more": "+{{count}} ältere — siehe Dashboard.",
   "app.reminder.text": "⏰ Die Bewerbung von {{user}} für **{{form}}** wartet seit {{hours}} Std. auf eine Entscheidung (Erinnerung {{n}}/{{max}}).",
   // 3.20.0 — временни роли (/tr, /trleft)
-  "tr.given": "⏳ {{user}} hat {{role}} bis {{at}} ({{left}}).",
+  "tr.given": "{{user}} hat die Rolle {{role}} für {{time}} bekommen.",
+  "tr.until": "Bis {{at}}",
+  "tr.for.h": "Stunde|Stunden",
+  "tr.for.d": "Tag|Tage",
+  "tr.badTime": "❌ Schreib die Zeit als `1h` für eine Stunde oder `1d` für einen Tag. Höchstens `365d` (ein Jahr).",
   "tr.hadRole": "ℹ️ Die Person hatte diese Rolle schon ohne Enddatum. Jetzt wird sie zu diesem Zeitpunkt entfernt.",
   "tr.extended": "🔁 Die Rolle war schon befristet. Das neue Ende ersetzt das alte.",
   "tr.err.NO_PERMISSION": "❌ Für befristete Rollen brauchst du die serverweite Berechtigung „Rollen verwalten“ (Manage Roles).",

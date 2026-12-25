@@ -226,10 +226,10 @@ export const COMMAND_CATALOG = [
   {
     category: "Temporary Roles",
     icon: "⏳",
-    description: "Give a role for a number of hours. The bot removes it when the time is up.",
+    description: "Give a role for a number of hours or days. The bot removes it when the time is up.",
     commands: [
-      { name: "/tr", signature: "/tr <user> <role> <hours>",
-        description: "Give someone a role for 1–8760 hours. Running it again for the same person and role sets a new end time, counted from now. You can only give roles below your highest role, and never roles with moderation or admin permissions.",
+      { name: "/tr", signature: "/tr <user> <role> <time>",
+        description: "Give someone a role for a limited time: `1h` is one hour, `1d` is one day, up to `365d` (one year). The bot writes in the channel who got which role and for how long. Running it again for the same person and role sets a new end time, counted from now. You can only give roles below your highest role, and never roles with moderation or admin permissions.",
         dashboard: "Temporary roles page · Give a role",
         permission: "Manage Roles" },
       { name: "/trleft", signature: "/trleft [user]",

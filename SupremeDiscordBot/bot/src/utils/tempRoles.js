@@ -298,5 +298,11 @@ export function formatLeft(ms, lang) {
   return parts.filter(([, n]) => n).map(([u, n]) => t(`tr.unit.${u}`, lang, { n })).join(" ");
 }
 
+/** „1 ден“, „2 дни“. Формите в превода са разделени с | : едно | много, а на полски едно | няколко | много. */
+export function formatFor(n, unit, lang) {
+  const forms = t(`tr.for.${unit}`, lang).split("|");
+  return `${n} ${forms[{ one: 0, few: 1 }[new Intl.PluralRules(lang).select(n)] ?? forms.length - 1]}`;
+}
+
 /** Само за тестове. */
 export const __test = { reset() { ownRemovals.clear(); removing.clear(); watched.clear(); loading.clear(); } };

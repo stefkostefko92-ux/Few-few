@@ -539,7 +539,11 @@ export default {
   "app.history.more": "+{{count}} older submission(s) — see the dashboard.",
   "app.reminder.text": "⏰ The application from {{user}} for **{{form}}** has been waiting for a decision for {{hours}} h (reminder {{n}}/{{max}}).",
   // 3.20.0 — временни роли (/tr, /trleft)
-  "tr.given": "⏳ {{user}} has {{role}} until {{at}} ({{left}}).",
+  "tr.given": "{{user}} got the role {{role}} for {{time}}.",
+  "tr.until": "Until {{at}}",
+  "tr.for.h": "hour|hours",
+  "tr.for.d": "day|days",
+  "tr.badTime": "❌ Write the time as `1h` for one hour or `1d` for one day. The longest is `365d` (one year).",
   "tr.hadRole": "ℹ️ They already had this role with no end date. Now it will be removed at that time.",
   "tr.extended": "🔁 They already had it as a temporary role. This end time replaces the old one.",
   "tr.err.NO_PERMISSION": "❌ You need the server-wide Manage Roles permission to give temporary roles.",
