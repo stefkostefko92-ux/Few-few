@@ -6,7 +6,7 @@
 //                       или application/x-www-form-urlencoded (форма без JS → малка HTML страница)
 //   GET  /api/health    {"ok":true}
 //
-// Имейлът се праща през Brevo (transactional API, HTTPS 443) — Hetzner блокира 25/465/587. Нищо не се
+// Имейлът се праща през Brevo (transactional API, HTTPS 443) — изходящите 25/465/587 често са блокирани на VPS. Нищо не се
 // записва в база; логовете са структуриран JSON без лични данни (нито имейл, нито IP, нито съобщение).
 import { createServer } from "node:http";
 

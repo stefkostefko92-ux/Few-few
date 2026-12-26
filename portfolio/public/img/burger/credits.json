@@ -1,7 +1,7 @@
 {
   "license": "https://creativecommons.org/licenses/by/2.0/",
   "licenseName": "CC BY 2.0",
-  "generated": "2026-09-17",
+  "generated": "2026-12-26",
   "photos": [
     {
       "slot": "hero",
@@ -65,6 +65,30 @@
       "photographer": "Ingrid Taylar",
       "photographer_url": "https://www.flickr.com/people/taylar/",
       "url": "https://www.flickr.com/photos/taylar/4118784372",
+      "source": "openimages"
+    },
+    {
+      "slot": "t1",
+      "id": "1b1d44dee7b4ed84",
+      "photographer": "Gary Stevens",
+      "photographer_url": "https://www.flickr.com/people/garysoup/",
+      "url": "https://www.flickr.com/photos/garysoup/7179711730",
+      "source": "openimages"
+    },
+    {
+      "slot": "t2",
+      "id": "a64f1f6d0eac0635",
+      "photographer": "Hajime NAKANO",
+      "photographer_url": "https://www.flickr.com/people/jetalone/",
+      "url": "https://www.flickr.com/photos/jetalone/383227143",
+      "source": "openimages"
+    },
+    {
+      "slot": "t3",
+      "id": "9a441743fe08b52f",
+      "photographer": "Charleston&#x27;s TheDigitel",
+      "photographer_url": "https://www.flickr.com/people/29456235@N04/",
+      "url": "https://www.flickr.com/photos/29456235@N04/5283150518",
       "source": "openimages"
     }
   ]

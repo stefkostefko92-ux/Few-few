@@ -1,0 +1,31 @@
+# deploy/portfolio-watch.service — алармата (api/watch.mjs). Инсталира го deploy.sh; пуска го portfolio-watch.timer.
+[Unit]
+Description=Carbon Stealth Portfolio — health watch
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+# /var/lib/portfolio-watch — помни дали вече е пратен имейл
+StateDirectory=portfolio-watch
+WorkingDirectory=/opt/portfolio-api
+EnvironmentFile=/etc/portfolio-api.env
+ExecStart=/usr/bin/env node /opt/portfolio-api/watch.mjs
+TimeoutStartSec=2min
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+SystemCallArchitectures=native
+MemoryMax=512M
+CapabilityBoundingSet=

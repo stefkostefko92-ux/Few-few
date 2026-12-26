@@ -52,6 +52,15 @@ const LOCAL = {
   panev: { dir: join(REPO, "panev"), path: "/index.html" },
 };
 
+// Подготовка на живия сайт преди кадъра: коя страница, какво да се натисне (текст на бутона), какво сезонно да се скрие.
+// ouvaptsarov: страница без снимки на деца. erp: вграденото публично демо с примерни данни.
+const PREP = {
+  ouvaptsarov: { path: "/#/projects" },
+  erp: { click: "Direzione", wait: 9000 },
+  tretimart: { click: "Само необходими", wait: 1500 },
+  zabobovdol: { click: "Продължете към сайта", wait: 1500, hide: ".xmas-greeting,.xmas-deco" },
+};
+
 const argv = process.argv.slice(2);
 const live = argv.includes("--live");
 const urls = {};
@@ -106,11 +115,16 @@ async function withChrome(fn) {
       return Buffer.from(r.result.data, "base64");
     };
     /** Зарежда страницата и връща {суфикс → webp} за двата размера. */
-    const shot = async (url) => {
+    const shot = async (url, prep = {}) => {
       await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: SIZES[0][1], mobile: false });
       const nav = await send("Page.navigate", { url });
       if (nav.result?.errorText) throw new Error(nav.result.errorText);
       await sleep(2500);
+      if (prep.click) {
+        await send("Runtime.evaluate", { expression: `[...document.querySelectorAll("button,a")].find(e=>e.textContent.includes(${JSON.stringify(prep.click)}))?.click()` });
+        await sleep(prep.wait || 1500);
+      }
+      if (prep.hide) await send("Runtime.evaluate", { expression: `(()=>{const s=document.createElement("style");s.textContent=${JSON.stringify(prep.hide + "{display:none!important}")};document.head.appendChild(s)})()` });
       // Оставя reveal анимациите да се изиграят (лек скрол надолу и обратно за IntersectionObserver),
       // после спира преходите и скрива фиксираните cookie банери, за да е кадърът чист и стабилен.
       await send("Runtime.evaluate", { expression: `(async()=>{window.scrollTo(0,400);await new Promise(r=>setTimeout(r,500));window.scrollTo(0,0);await new Promise(r=>setTimeout(r,900));const s=document.createElement("style");s.textContent="*,*::before,*::after{transition:none!important;caret-color:transparent}";document.head.appendChild(s);document.querySelectorAll("[class*=cookie],[id*=cookie],[class*=consent],[id*=consent]").forEach(e=>{const p=getComputedStyle(e).position;if(p==="fixed"||p==="sticky")e.style.setProperty("display","none","important")});return 1})()`, awaitPromise: true });
@@ -149,7 +163,7 @@ await withChrome(async (shot) => {
       if (urls[p.id]) imgs = await shot(urls[p.id]);
       else if (local?.file) imgs = await fromFile(local);
       else if (local?.dir) { const s = await serveDir(local.dir); srv = s.srv; imgs = await shot(s.base + local.path); }
-      else imgs = await shot(p.url);
+      else imgs = await shot(p.url + (PREP[p.id]?.path || ""), PREP[p.id]);
       console.log(`✓ ${p.id}: ${save(p.id, imgs)}  ← ${urls[p.id] || (local?.file ? local.file.replace(REPO, "..") : local?.dir ? local.dir.replace(REPO, "..") : p.url)}`);
       ok++;
     } catch (e) {

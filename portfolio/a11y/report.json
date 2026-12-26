@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-09",
+  "date": "2026-12-26",
   "viewport": "1366×900",
   "rules": {
     "errors": [
@@ -44,7 +44,7 @@
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "707×22 /bg/blog/kolko-struva-sait-2026/"
+          "detail": "705×22 /bg/blog/kolko-struva-sait/"
         },
         {
           "rule": "target-size",
@@ -53,7 +53,29 @@
         }
       ]
     },
-    "/bg/blog/kolko-struva-sait-2026/": {
+    "/bg/blog/kakvo-iziskva-zakonat-ot-firmen-sait-i-onlain-magazin/": {
+      "errors": 0,
+      "warnings": 1,
+      "issues": [
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "137×17 https://carbonstealth.eu"
+        }
+      ]
+    },
+    "/bg/blog/kolko-struva-sait/": {
+      "errors": 0,
+      "warnings": 1,
+      "issues": [
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "137×17 https://carbonstealth.eu"
+        }
+      ]
+    },
+    "/bg/blog/kolko-vreme-otnema-izrabotka-na-sait/": {
       "errors": 0,
       "warnings": 1,
       "issues": [
@@ -87,6 +109,17 @@
       ]
     },
     "/bg/blog/statichen-sait-bez-wordpress/": {
+      "errors": 0,
+      "warnings": 1,
+      "issues": [
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "137×17 https://carbonstealth.eu"
+        }
+      ]
+    },
+    "/bg/blog/zashto-saitat-mi-ne-izliza-v-google/": {
       "errors": 0,
       "warnings": 1,
       "issues": [
@@ -534,8 +567,8 @@
     }
   },
   "summary": {
-    "pages": 57,
+    "pages": 60,
     "errors": 0,
-    "warnings": 38
+    "warnings": 41
   }
 }

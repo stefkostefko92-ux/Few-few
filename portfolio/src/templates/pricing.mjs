@@ -10,7 +10,7 @@ const range = ([a, b], lang, suffix = "") => `${fmt(shownMarket(a, lang), lang)}
 
 function market(p, lang) {
   const monthly = new Set(["maint", "seo"]);
-  return `<section class="section alt" id="market"><div class="wrap"><div class="tag reveal">// 2026</div>${ghost(esc(p.marketTitle))}<p class="lede reveal">${esc(p.marketLede)}</p><div class="table-wrap reveal"><table class="table"><thead><tr><th>${esc(p.marketCols.item)}</th><th>${esc(p.marketCols.bg)}</th><th>${esc(p.marketCols.it)}</th><th>${esc(p.marketCols.eu)}</th></tr></thead><tbody>${MARKET_RANGES.map((r) => { const s = monthly.has(r.id) ? " " + p.perMonth : ""; return `<tr><th scope="row">${esc(p.marketRows[r.id])}</th><td>${range(r.bg, lang, s)}</td><td>${range(r.it, lang, s)}</td><td>${range(r.eu, lang, s)}</td></tr>`; }).join("")}</tbody></table></div></div></section>`;
+  return `<section class="section alt" id="market"><div class="wrap"><div class="tag reveal">// 2027</div>${ghost(esc(p.marketTitle))}<p class="lede reveal">${esc(p.marketLede)}</p><div class="table-wrap reveal"><table class="table"><thead><tr><th>${esc(p.marketCols.item)}</th><th>${esc(p.marketCols.bg)}</th><th>${esc(p.marketCols.it)}</th><th>${esc(p.marketCols.eu)}</th></tr></thead><tbody>${MARKET_RANGES.map((r) => { const s = monthly.has(r.id) ? " " + p.perMonth : ""; return `<tr><th scope="row">${esc(p.marketRows[r.id])}</th><td>${range(r.bg, lang, s)}</td><td>${range(r.it, lang, s)}</td><td>${range(r.eu, lang, s)}</td></tr>`; }).join("")}</tbody></table></div></div></section>`;
 }
 
 function tiers(p, lang) {

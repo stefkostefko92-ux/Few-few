@@ -1,24 +1,34 @@
 // blog/index.mjs — статиите (BG е източникът, EN/IT са преводи). Всяка статия: факти със източник (sources),
 // автор = студиото (Organization), дата на публикуване и на последна промяна (видими + Article JSON-LD),
 // въпроси като H2 (AEO) и директен отговор в първото изречение. Никакви измислени статистики.
+import google from "./google.mjs";
+import srokove from "./srokove.mjs";
+import zakon from "./zakon.mjs";
+
 export const AUTHOR = { name: "Carbon Stealth VCC", url: "https://carbonstealth.eu" };
 
 export const ARTICLES = [
   {
-    id: "kolko-struva-sait-2026", date: "2026-09-18", updated: "2026-09-18", cover: "/img/previews/bg/avtoservis.webp",
-    slug: { bg: "kolko-struva-sait-2026", en: "how-much-does-a-website-cost-2026", it: "quanto-costa-un-sito-web-2026" },
-    keywords: { bg: ["колко струва сайт 2026", "цена за изработка на сайт", "цена лендинг страница", "цена онлайн магазин", "цена фирмен сайт"], en: ["website cost 2026", "how much does a website cost", "landing page price", "online shop price", "business website price"], it: ["quanto costa un sito web 2026", "prezzo sito web", "prezzo landing page", "costo e-commerce", "prezzo sito aziendale"] },
+    id: "kolko-struva-sait", date: "2026-09-18", updated: "2026-12-26", cover: "/img/previews/bg/avtoservis.webp",
+    // Без година в адреса: старите „…-2026“ се пренасочват с 301 в nginx.conf (`moved` ги държи за теста).
+    moved: { bg: "kolko-struva-sait-2026", en: "how-much-does-a-website-cost-2026", it: "quanto-costa-un-sito-web-2026" },
+    slug: { bg: "kolko-struva-sait", en: "how-much-does-a-website-cost", it: "quanto-costa-un-sito-web" },
+    keywords: { bg: ["колко струва сайт 2027", "цена за изработка на сайт", "цена лендинг страница", "цена онлайн магазин", "цена фирмен сайт"], en: ["website cost 2027", "how much does a website cost", "landing page price", "online shop price", "business website price"], it: ["quanto costa un sito web 2027", "prezzo sito web", "prezzo landing page", "costo e-commerce", "prezzo sito aziendale"] },
     sources: [
-      { name: "Carbon Stealth — цени и пазарно проучване (11 публични източника, BG/IT/ЕС)", url: "https://portfolio.carbonstealth.eu/bg/ceni/" },
+      { name: "Carbon Stealth — цени и пазарно проучване (10 публични източника, BG/IT/ЕС)", url: "https://portfolio.carbonstealth.eu/bg/ceni/" },
       { name: "saitami.bg — Колко струва сайт в България през 2026", url: "https://saitami.bg/kolko-struva-sait-2026" },
+      { name: "denvelkoff.studio — Цена за изработка на сайт", url: "https://denvelkoff.studio/blog/cena-za-izrabotka-na-sait/" },
+      { name: "codingturtles.com — Изработка на сайт цени 2026", url: "https://codingturtles.com/kolko-struva-izrabotka-na-sait" },
+      { name: "ascend.bg — Website prices in Bulgaria: 2026 breakdown", url: "https://ascend.bg/blog/website-cost-breakdown-bulgaria" },
+      { name: "artworkstudios.it — Quanto costa un sito web nel 2027", url: "https://www.artworkstudios.it/sito-web/quanto-costa-un-sito-web-nel-2026/" },
       { name: "webars.at — Website costs in Europe 2026", url: "https://webars.at/en/blog/website-cost-europe" },
     ],
     t: {
       bg: {
-        title: "Колко струва сайт през 2026 г.? Реални цени за България и Италия",
-        metaTitle: "Колко струва сайт през 2026? Реални цени | Carbon Stealth", metaDesc: "Лендинг от 790 €, фирмен сайт от 1 890 €, магазин от 2 190 € с ДДС — и какво влиза в цената. Сравнение с пазарните диапазони в България, Италия и ЕС.",
+        title: "Колко струва сайт през 2027 г.? Реални цени за България и Италия",
+        metaTitle: "Колко струва сайт през 2027? Реални цени | Carbon Stealth", metaDesc: "Лендинг от 790 €, фирмен сайт от 1 890 €, магазин от 2 190 € с ДДС — и какво влиза в цената. Сравнение с пазарните диапазони в България, Италия и ЕС.",
         desc: "Лендинг от 790 €, фирмен сайт от 1 890 €, онлайн магазин от 2 190 € с ДДС — и какво реално влиза в цената. Сравнение с пазарните диапазони в България, Италия и ЕС.",
-        lede: "Кратък отговор: през 2026 г. лендинг страница струва между 800 и 1 200 € при агенциите в България, фирмен сайт — между 1 500 и 3 500 €, онлайн магазин — от 2 000 € нагоре. Нашите цени са поне 15% под тези диапазони и са крайни, с ДДС.",
+        lede: "Кратък отговор: по публичните цени от декември 2026 г. лендинг страница в България струва 250–1 200 €, фирмен сайт 800–2 050 €, а онлайн магазин 1 300–9 000 €. Долният край е на фрийлансъри, които често са по-евтини и от нас. Нашите цени са фиксирани: 790, 1 890 и 2 190 € с включен ДДС.",
         sections: [
           { h: "Какво определя цената на един сайт?", p: ["Три неща: обхватът (брой страници и функции), езиците и това кой пише текстовете и прави снимките. Дизайнът сам по себе си рядко е най-скъпата част — по-скъпо е всичко, което се прави два пъти, защото не е било уточнено в началото.", "Затова офертата ни е с фиксирана цена и обхват: до 8 страници за фирмен сайт, два езика, блог, пълна SEO основа. Каквото е извън обхвата, е добавка с публична цена — допълнителен език 350 €, страница 120 €, копирайтинг 90 € на страница."] },
           { h: "Колко струват лендинг, фирмен сайт и магазин при нас?", p: ["Лендинг страница „Старт“ — 790 € с ДДС, готова за 5–7 работни дни. Фирмен сайт „Бизнес“ — 1 890 €, 10–15 дни. Онлайн магазин — 2 190 €, с кошница, карта/Stripe плащания и фактури, готови за ДДС. „Премиум“ с три езика и админ панел — 4 290 €.", "Всеки пакет включва хостинг в ЕС за 12 месеца, SSL, структурирани данни за Google, регистрация в търсачките и обучение за поддръжка. Фирми от ЕС извън България не плащат български ДДС (обратно начисляване)."] },
@@ -27,10 +37,10 @@ export const ARTICLES = [
         ],
       },
       en: {
-        title: "How much does a website cost in 2026? Real prices for Bulgaria and Italy",
-        metaTitle: "How much does a website cost in 2026? | Carbon Stealth", metaDesc: "Landing page from €658, business website from €1,575, shop from €1,825 excl. VAT — and what goes into the price. Compared with BG, IT and EU market ranges.",
+        title: "How much does a website cost in 2027? Real prices for Bulgaria and Italy",
+        metaTitle: "How much does a website cost in 2027? | Carbon Stealth", metaDesc: "Landing page from €658, business website from €1,575, shop from €1,825 excl. VAT — and what goes into the price. Compared with BG, IT and EU market ranges.",
         desc: "Landing page from €658, business website from €1,575, online shop from €1,825 excl. VAT — and what actually goes into the price. Compared with market ranges in Bulgaria, Italy and the EU.",
-        lede: "Short answer: in 2026 a landing page costs between €800 and €1,200 at agencies in Bulgaria, a business website between €1,500 and €3,500, an online shop from €2,000 upwards. Our prices are at least 15% below those ranges and fixed.",
+        lede: "Short answer: by public prices read in December 2026, a landing page in Bulgaria costs €250–1,200, a business website €800–2,050 and an online shop €1,300–9,000; in Italy €400–1,500, €2,000–5,000 and €1,400–6,500. The lower end is freelancers, who are often cheaper than us. Our prices are fixed: €658, €1,575 and €1,825 excl. VAT.",
         sections: [
           { h: "What determines the price of a website?", p: ["Three things: the scope (number of pages and features), the languages, and who writes the copy and takes the photos. Design itself is rarely the most expensive part — what costs is everything done twice because it was not specified at the start.", "That is why our quote has a fixed price and scope: up to 8 pages for a business website, two languages, a blog, a full SEO foundation. Anything beyond the scope is an add-on with a public price — an extra language €292, a page €100, copywriting €75 per page."] },
           { h: "How much do a landing page, a business website and a shop cost with us?", p: ["“Start” landing page — €658 excl. VAT, ready in 5–7 working days. “Business” website — €1,575, 10–15 days. Online shop — €1,825, with a cart, card/Stripe payments and VAT-ready invoices. “Premium” with three languages and an admin panel — €3,575.", "Every package includes 12 months of EU hosting, SSL, structured data for Google, search engine registration and training for maintenance. EU companies with a valid VAT number pay no Bulgarian VAT (reverse charge)."] },
@@ -39,10 +49,10 @@ export const ARTICLES = [
         ],
       },
       it: {
-        title: "Quanto costa un sito web nel 2026? Prezzi reali per Italia e Bulgaria",
-        metaTitle: "Quanto costa un sito web nel 2026? | Carbon Stealth", metaDesc: "Landing da 658 €, sito aziendale da 1.575 €, e-commerce da 1.825 € IVA esclusa — e cosa entra nel prezzo. Confronto con le fasce di mercato IT, BG e UE.",
+        title: "Quanto costa un sito web nel 2027? Prezzi reali per Italia e Bulgaria",
+        metaTitle: "Quanto costa un sito web nel 2027? | Carbon Stealth", metaDesc: "Landing da 658 €, sito aziendale da 1.575 €, e-commerce da 1.825 € IVA esclusa — e cosa entra nel prezzo. Confronto con le fasce di mercato IT, BG e UE.",
         desc: "Landing page da 658 €, sito aziendale da 1.575 €, e-commerce da 1.825 € IVA esclusa — e cosa entra davvero nel prezzo. Confronto con le fasce di mercato in Italia, Bulgaria e UE.",
-        lede: "Risposta breve: nel 2026 una landing page costa tra 800 e 1.200 € presso le agenzie, un sito aziendale tra 1.500 e 3.500 €, un e-commerce da 2.000 € in su. I nostri prezzi sono almeno il 15% sotto queste fasce e sono fissi.",
+        lede: "Risposta breve: secondo i prezzi pubblici letti a dicembre 2026, in Italia una landing page costa 400–1.500 €, un sito aziendale 2.000–5.000 € e un e-commerce 1.400–6.500 €. Il minimo è di freelance, spesso più economici anche di noi. I nostri prezzi sono fissi: 658, 1.575 e 1.825 € IVA esclusa.",
         sections: [
           { h: "Cosa determina il prezzo di un sito?", p: ["Tre cose: l'ampiezza (numero di pagine e funzioni), le lingue e chi scrive i testi e fa le foto. Il design in sé raramente è la parte più cara — costa tutto ciò che si fa due volte perché non era stato definito all'inizio.", "Per questo il nostro preventivo ha prezzo e ampiezza fissi: fino a 8 pagine per un sito aziendale, due lingue, blog, base SEO completa. Tutto ciò che è fuori ampiezza è un extra con prezzo pubblico — una lingua in più 292 €, una pagina 100 €, copywriting 75 € a pagina."] },
           { h: "Quanto costano landing, sito aziendale e shop da noi?", p: ["Landing page «Start» — 658 € IVA esclusa, pronta in 5–7 giorni lavorativi. Sito «Business» — 1.575 €, 10–15 giorni. E-commerce — 1.825 €, con carrello, pagamenti carta/Stripe e fatture pronte per l'IVA. «Premium» con tre lingue e pannello admin — 3.575 €.", "Ogni pacchetto include 12 mesi di hosting in UE, SSL, dati strutturati per Google, registrazione sui motori e formazione per la manutenzione. Le aziende UE con partita IVA valida non pagano l'IVA bulgara (reverse charge)."] },
@@ -52,6 +62,9 @@ export const ARTICLES = [
       },
     },
   },
+  google,
+  srokove,
+  zakon,
   {
     id: "reverse-charge-dds-es", date: "2026-09-18", updated: "2026-09-18", cover: "/img/previews/bg/schetovodstvo.webp",
     slug: { bg: "reverse-charge-dds-firmi-ot-es", en: "reverse-charge-vat-eu-companies", it: "reverse-charge-iva-aziende-ue" },
@@ -196,12 +209,12 @@ export const ARTICLES = [
     },
   },
   {
-    id: "hosting-es-gdpr", date: "2026-09-18", updated: "2026-09-18", cover: "/img/previews/bg/klinika.webp",
+    id: "hosting-es-gdpr", date: "2026-09-18", updated: "2026-12-26", cover: "/img/previews/bg/klinika.webp",
     slug: { bg: "hosting-v-es-i-gdpr", en: "eu-hosting-and-gdpr", it: "hosting-in-ue-e-gdpr" },
     keywords: { bg: ["хостинг в ЕС", "GDPR сайт", "договор за обработка на данни", "бисквитки съгласие", "сигурност на сайт"], en: ["EU hosting", "GDPR website", "data processing agreement", "cookie consent", "website security"], it: ["hosting in UE", "GDPR sito web", "accordo trattamento dati", "consenso cookie", "sicurezza sito"] },
     sources: [
       { name: "Регламент (ЕС) 2016/679 (GDPR) — чл. 28 (обработващ) и глава V (предаване извън ЕС), EUR-Lex", url: "https://eur-lex.europa.eu/eli/reg/2016/679/oj" },
-      { name: "Hetzner — центрове за данни в Германия и Финландия", url: "https://www.hetzner.com/" },
+      { name: "netcup — доставчик на сървъри в Германия", url: "https://www.netcup.com/" },
     ],
     t: {
       bg: {
@@ -210,7 +223,7 @@ export const ARTICLES = [
         desc: "Къде са сървърите, има ли договор за обработка на данни (чл. 28 GDPR), какви бисквитки има, кой има достъп и какво става при прекратяване. Отговорите ни за всеки сайт, който правим.",
         lede: "Кратък отговор: ако сайтът ви събира и едно име от форма, вие сте администратор на лични данни, а хостингът ви е обработващ. GDPR иска писмен договор с него (чл. 28) и внимание при предаване на данни извън ЕС (глава V). Ето петте въпроса и как ги решаваме.",
         sections: [
-          { h: "Къде физически са сървърите?", p: ["Нашите — в центрове за данни на Hetzner в Германия и Финландия. Данните не напускат Европейския съюз, значи не ви трябват допълнителни гаранции за предаване към трети държави.", "При „облачни“ платформи извън ЕС трябва да питате изрично: къде се съхраняват данните, къде се правят бекъпите и през чии сървъри минават формите."] },
+          { h: "Къде физически са сървърите?", p: ["Нашият — при netcup в Германия. Данните не напускат Европейския съюз, значи не ви трябват допълнителни гаранции за предаване към трети държави.", "При „облачни“ платформи извън ЕС трябва да питате изрично: къде се съхраняват данните, къде се правят бекъпите и през чии сървъри минават формите."] },
           { h: "Има ли договор за обработка на данни?", p: ["Чл. 28 от GDPR изисква администраторът и обработващият да имат писмен договор с конкретно съдържание: предмет, срок, вид данни, задължения за сигурност, подизпълнители. Даваме такъв договор (DPA) при поискване към всеки пакет с хостинг.", "Ако доставчикът ви не може да покаже такъв документ, това е отговор само по себе си."] },
           { h: "Какви бисквитки и проследяване има?", p: ["По подразбиране — никакви. Демотата и портфолиото нямат бисквитки, нямат Google Analytics и нямат външни скриптове; затова и нямат банер за съгласие. Ако искате аналитика, предлагаме приватностно решение, което не иска съгласие, или класическо с коректен банер.", "Правилото е просто: не събирай, каквото не ти трябва, и няма да имаш какво да губиш."] },
           { h: "Кой има достъп до сървъра и как?", p: ["Достъпът е само по SSH ключ, без пароли, от ограничен кръг хора, с fail2ban срещу автоматизирани опити. Обновяванията на системата са автоматични, бекъпите — ежедневни, пазени 30 дни на отделен сървър.", "Това са конкретните мерки по чл. 32 (сигурност на обработването), които можете да опишете и в собствения си регистър на дейностите."] },
@@ -223,7 +236,7 @@ export const ARTICLES = [
         desc: "Where the servers are, whether there is a data processing agreement (Art. 28 GDPR), which cookies exist, who has access and what happens on termination. Our answers for every site we build.",
         lede: "Short answer: if your site collects even one name from a form, you are a controller of personal data and your host is a processor. The GDPR requires a written contract with the processor (Art. 28) and care when transferring data outside the EU (Chapter V). Here are the five questions and how we handle them.",
         sections: [
-          { h: "Where are the servers physically?", p: ["Ours — in Hetzner data centres in Germany and Finland. Data never leaves the European Union, so you need no additional safeguards for transfers to third countries.", "With “cloud” platforms outside the EU you must ask explicitly: where data is stored, where backups are made and whose servers the forms pass through."] },
+          { h: "Where are the servers physically?", p: ["Ours — with netcup in Germany. Data never leaves the European Union, so you need no additional safeguards for transfers to third countries.", "With “cloud” platforms outside the EU you must ask explicitly: where data is stored, where backups are made and whose servers the forms pass through."] },
           { h: "Is there a data processing agreement?", p: ["Art. 28 of the GDPR requires the controller and the processor to have a written contract with specific content: subject matter, duration, types of data, security obligations, sub-processors. We provide such an agreement (DPA) on request with every hosting package.", "If your provider cannot show such a document, that is an answer in itself."] },
           { h: "Which cookies and tracking are there?", p: ["By default — none. The demos and the portfolio have no cookies, no Google Analytics and no external scripts; that is why they have no consent banner either. If you want analytics, we offer a privacy-first option that needs no consent, or the classic one with a proper banner.", "The rule is simple: do not collect what you do not need, and you will have nothing to lose."] },
           { h: "Who has access to the server and how?", p: ["Access is by SSH key only, no passwords, for a limited circle of people, with fail2ban against automated attempts. System updates are automatic, backups daily, kept for 30 days on a separate server.", "These are the concrete measures under Art. 32 (security of processing) that you can also describe in your own record of processing activities."] },
@@ -236,7 +249,7 @@ export const ARTICLES = [
         desc: "Dove sono i server, se c'è un accordo sul trattamento dei dati (art. 28 GDPR), quali cookie ci sono, chi ha accesso e cosa succede alla disdetta. Le nostre risposte per ogni sito che realizziamo.",
         lede: "Risposta breve: se il tuo sito raccoglie anche un solo nome da un modulo, sei titolare del trattamento e il tuo hosting è responsabile del trattamento. Il GDPR richiede un contratto scritto con lui (art. 28) e attenzione al trasferimento di dati fuori UE (capo V). Ecco le cinque domande e come le gestiamo.",
         sections: [
-          { h: "Dove sono fisicamente i server?", p: ["I nostri — nei data center Hetzner in Germania e Finlandia. I dati non lasciano mai l'Unione Europea, quindi non servono garanzie aggiuntive per trasferimenti verso paesi terzi.", "Con le piattaforme «cloud» fuori UE devi chiedere esplicitamente: dove sono conservati i dati, dove si fanno i backup e da quali server passano i moduli."] },
+          { h: "Dove sono fisicamente i server?", p: ["Il nostro — da netcup in Germania. I dati non lasciano mai l'Unione Europea, quindi non servono garanzie aggiuntive per trasferimenti verso paesi terzi.", "Con le piattaforme «cloud» fuori UE devi chiedere esplicitamente: dove sono conservati i dati, dove si fanno i backup e da quali server passano i moduli."] },
           { h: "C'è un accordo sul trattamento dei dati?", p: ["L'art. 28 del GDPR richiede che titolare e responsabile abbiano un contratto scritto con contenuti precisi: oggetto, durata, tipi di dati, obblighi di sicurezza, sub-responsabili. Forniamo questo accordo (DPA) su richiesta con ogni pacchetto hosting.", "Se il tuo fornitore non può mostrare un documento simile, è già una risposta."] },
           { h: "Quali cookie e tracciamenti ci sono?", p: ["Di default — nessuno. Le demo e il portfolio non hanno cookie, non hanno Google Analytics e non hanno script esterni; per questo non hanno nemmeno il banner di consenso. Se vuoi le statistiche, proponiamo una soluzione privacy-first che non richiede consenso, oppure quella classica con un banner corretto.", "La regola è semplice: non raccogliere ciò che non ti serve, e non avrai nulla da perdere."] },
           { h: "Chi ha accesso al server e come?", p: ["L'accesso è solo con chiave SSH, senza password, per una cerchia ristretta di persone, con fail2ban contro i tentativi automatici. Gli aggiornamenti di sistema sono automatici, i backup giornalieri, conservati 30 giorni su un server separato.", "Sono le misure concrete dell'art. 32 (sicurezza del trattamento) che puoi descrivere anche nel tuo registro dei trattamenti."] },

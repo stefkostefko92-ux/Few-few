@@ -3,7 +3,8 @@
 # папката portfolio/ на разархивирания GitHub архив:
 #   sudo bash portfolio/deploy.sh
 # Идемпотентен: билд → атомарна смяна на web root-а → (сертификат при първи път) → nginx reload → health
-# → контактният API (systemd, само ако тайните са на сървъра — api/README.md).
+# → контактният API, алармата и отчетът (systemd, само ако тайните са на сървъра — api/README.md).
+# Изход 3 = сайтът е жив, но формата не праща (последните редове казват защо).
 # Nginx конфигът е ФАЙЛ в репото (nginx.conf), не се пише на ръка на сървъра.
 set -euo pipefail
 
@@ -82,27 +83,54 @@ for p in /bg/ /en/ /it/; do
 done
 echo "✓ Живо: https://$DOMAIN (bg · en · it)"
 
-# 7. Контактният API — Node на 127.0.0.1:4187 зад Nginx. Тайните са САМО на сървъра в $API_ENV
-#    (root, mode 600: BREVO_API_KEY · CONTACT_TO · CONTACT_FROM). Без него сайтът работи, формата пада на mailto.
-echo "[7/7] Контактен API…"
+# 7. Контактният API + алармата + седмичният отчет. Тайните са САМО на сървъра в $API_ENV (root, mode 600 —
+#    portfolio/api/README.md). Без него сайтът работи, но формата не праща: деплоят го казва накрая, на висок глас.
+echo "[7/7] Контактен API, аларма и седмичен отчет…"
 API_ENV="/etc/portfolio-api.env"
 API_DIR="/opt/portfolio-api"
+FORM_PROBLEM=""
 if [ ! -f "$API_ENV" ]; then
-  echo "  ⚠ Липсва $API_ENV — API-то не се пуска. Създай го по portfolio/api/README.md и пусни деплоя пак."
+  FORM_PROBLEM="липсва $API_ENV — API-то, алармата и отчетът не са пуснати"
+elif ! grep -Eq '^BREVO_API_KEY=.+' "$API_ENV"; then
+  FORM_PROBLEM="в $API_ENV няма ключ за Brevo — API-то не може да праща"
 else
   chmod 600 "$API_ENV"
   install -d -o www-data -g www-data -m 755 "$API_DIR"
-  install -o www-data -g www-data -m 644 "$HERE/api/server.mjs" "$API_DIR/server.mjs"
-  install -m 644 "$HERE/deploy/portfolio-api.service" /etc/systemd/system/portfolio-api.service
+  for f in server mail watch report; do install -o www-data -g www-data -m 644 "$HERE/api/$f.mjs" "$API_DIR/$f.mjs"; done
+  for u in portfolio-api.service portfolio-watch.service portfolio-watch.timer portfolio-report.service portfolio-report.timer; do
+    install -m 644 "$HERE/deploy/$u" "/etc/systemd/system/$u"
+  done
   systemctl daemon-reload
   systemctl enable portfolio-api >/dev/null 2>&1 || true
-  systemctl restart portfolio-api
+  systemctl restart portfolio-api || true
   sleep 1
   hc="$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' "http://127.0.0.1:4187/api/health")" || true
-  if [ "$hc" != "200" ]; then
-    echo "  ✗ API health → HTTP $hc"; journalctl -u portfolio-api -n 20 --no-pager; exit 1
+  if [ "$hc" = "200" ]; then
+    echo "  ✓ API отговаря на 127.0.0.1:4187"
+    systemctl enable --now portfolio-watch.timer portfolio-report.timer >/dev/null
+    echo "  ✓ Аларма на всеки 5 минути · отчет всеки понеделник 08:11"
+  else
+    FORM_PROBLEM="API-то не тръгва (health → HTTP ${hc:-000})"
+    journalctl -u portfolio-api -n 20 --no-pager || true
   fi
-  echo "  ✓ API health 200 (https://$DOMAIN/api/health)"
+fi
+# Локалното 200 не стига: посетителят минава през Nginx, затова се пита и публичният адрес.
+if [ -z "$FORM_PROBLEM" ]; then
+  pc="$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' "https://$DOMAIN/api/health")" || true
+  if [ "$pc" != "200" ]; then FORM_PROBLEM="API-то работи, но https://$DOMAIN/api/health връща HTTP ${pc:-000}"; fi
 fi
 # IndexNow (Bing/Yandex/Seznam/Naver/Yep) — Google не поддържа; за него sitemap-ът е свеж.
 if [ -f "$HERE/../tools/seo/indexnow.mjs" ]; then node "$HERE/../tools/seo/indexnow.mjs" "https://$DOMAIN" || echo "(IndexNow пропуснат)"; fi
+
+# Последното на екрана е състоянието на формата — да не се изгуби сред другите редове.
+if [ -n "$FORM_PROBLEM" ]; then
+  echo ""
+  echo "════════════════════════════════════════════════════════════════"
+  echo "✗ ФОРМАТА ЗА ЗАПИТВАНЕ НЕ РАБОТИ: $FORM_PROBLEM"
+  echo "  Сайтът е жив, но запитванията НЕ стигат до вас."
+  echo "  Как се оправя: portfolio/api/README.md → „Сървърът (еднократно)“, после пуснете деплоя пак."
+  echo "════════════════════════════════════════════════════════════════"
+  exit 3
+fi
+echo "✓ Формата работи: https://$DOMAIN/api/health → 200"
+echo "  Пробно писмо: sudo systemd-run --pipe --wait -p User=www-data -p EnvironmentFile=$API_ENV /usr/bin/env node $API_DIR/watch.mjs --test"
