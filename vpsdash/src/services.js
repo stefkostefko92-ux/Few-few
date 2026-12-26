@@ -4,7 +4,9 @@ import { spawn } from 'node:child_process';
 import { readCgroupStats } from './kernel.js';
 
 const UNIT_RX = /^[\w@.\\-]+$/; // валидни имена на unit-и — нищо друго не стига до systemctl
-const ACTIONS = new Set(['start', 'stop', 'restart', 'reload', 'enable', 'disable']);
+// `retry` = „Пусни пак" от алармата: чисти брояча на провалите и рестартира, без
+// да чака края (oneshot като филтрите на adblock върви с минути).
+const ACTIONS = new Set(['start', 'stop', 'restart', 'reload', 'enable', 'disable', 'retry']);
 
 // Услуги, чието СПИРАНЕ те оставя без път обратно към машината или сваля самия
 // панел по средата на действие. Задачите вървят като ДЕЦА на панела (в неговия
@@ -101,7 +103,14 @@ export async function serviceAction(unit, action, audit, user) {
   if (!ACTIONS.has(action)) throw Object.assign(new Error('Невалидно действие'), { status: 400 });
   assertActionAllowed(unit, action);
   audit.log({ action: `service.${action}`, unit, user });
-  await runOk('systemctl', [action, unit], { timeout: 60000 });
+  if (action === 'retry') {
+    // Услуга, спряна от systemd заради чести провали, отказва нов старт без това.
+    await run('systemctl', ['reset-failed', unit], { timeout: 10000 });
+    await runOk('systemctl', ['restart', '--no-block', unit], { timeout: 20000 });
+    await new Promise((r) => setTimeout(r, 4000)); // да има какво да се види
+  } else {
+    await runOk('systemctl', [action, unit], { timeout: 60000 });
+  }
   const st = await run('systemctl', ['is-active', unit]);
   return { unit, action, state: st.stdout.trim() };
 }

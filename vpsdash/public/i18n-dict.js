@@ -2295,4 +2295,12 @@ export const ENTRIES = [
   ['зададен: ⟦0⟧', 'set: ⟦0⟧', 'impostato: ⟦0⟧'],
   ['Няма настроен Discord уебхук.', 'No Discord webhook is set.', 'Nessun webhook Discord impostato.'],
   ['Discord не е пуснат', 'Discord is not running', 'Discord non è avviato'],
+  ['⟳ Пусни пак', '⟳ Start again', '⟳ Riavvia'],
+  ['Рестартира услугата и казва дали е тръгнала.', 'Restarts the service and says whether it came up.', 'Riavvia il servizio e indica se è partito.'],
+  ['Услугата тръгна.', 'The service is up.', 'Il servizio è partito.'],
+  ['Услугата е пусната и още работи. Провери пак след минута.', 'The service was started and is still working. Check again in a minute.', 'Il servizio è stato avviato ed è ancora in esecuzione. Ricontrolli tra un minuto.'],
+  ['Услугата свърши работата си без грешка.', 'The service finished without errors.', 'Il servizio ha terminato senza errori.'],
+  ['Услугата пак падна. Причината е в алармата.', 'The service failed again. The reason is in the alert.', 'Il servizio è caduto di nuovo. Il motivo è nell\'allarme.'],
+  ['Пробата още не е минавала: ⟦0⟧', 'The probe has never succeeded yet: ⟦0⟧', 'La verifica non è ancora mai riuscita: ⟦0⟧'],
+  ['Панелът сложи тази проба сам, защото продуктът е качен на машината. Провери адреса в „Продукти“.', 'The panel added this probe itself because the product is installed on this machine. Check the address under "Products".', 'Il pannello ha aggiunto questa verifica da solo, perché il prodotto è installato sulla macchina. Controlli l\'indirizzo in «Prodotti».'],
 ];

@@ -1641,6 +1641,30 @@ function businessCard(d) {
   ]);
 }
 
+// „Пусни пак" направо от алармата: паднала услуга се оправя оттам, където я
+// виждаш. Резултатът се КАЗВА — рестарт, след който тя пак пада, не е успех.
+function retryBtn(unit) {
+  return el('button', {
+    class: 'btn btn-sm',
+    text: '⟳ Пусни пак',
+    title: 'Рестартира услугата и казва дали е тръгнала.',
+    onclick: async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        const r = await api('/services/action', { method: 'POST', body: { unit, action: 'retry' } });
+        if (r.state === 'active') toast('Услугата тръгна.');
+        else if (r.state === 'activating') toast('Услугата е пусната и още работи. Провери пак след минута.', 'warn');
+        else if (r.state === 'inactive') toast('Услугата свърши работата си без грешка.');
+        else toast('Услугата пак падна. Причината е в алармата.', 'bad');
+      } catch (err) {
+        toast(err.message, 'bad');
+      }
+      btn.disabled = false;
+    },
+  });
+}
+
 async function renderAlerts() {
   const view = document.getElementById('view');
   const [a, maint, digest, business] = await Promise.all([
@@ -1706,6 +1730,7 @@ async function renderAlerts() {
               ]),
               el('td', { class: 'muted', text: fmtWhen(new Date(x.since).toISOString()) }),
               el('td', {}, [
+                x.unit ? retryBtn(x.unit) : null,
                 x.silenced
                   ? el('button', { class: 'btn btn-sm', text: '🔔 Върни', onclick: () => silenceAlert(x.key, { remove: true }) })
                   : el('button', { class: 'btn btn-sm', text: '🔕 Заглуши', title: 'Спира ИЗВЕСТИЯТА за срок. Алармата остава видима тук.', onclick: () => silenceAlert(x.key) }),
@@ -1788,7 +1813,10 @@ async function renderAlerts() {
           el('td', { class: 'muted', text: fmtWhen(x.ts) }),
           el('td', { text: x.type }),
           el('td', {}, [pill(sevClass(x.severity), x.severity)]),
-          el('td', { text: x.title }),
+          el('td', {}, [
+            x.title,
+            x.detail ? el('div', { class: 'mono', style: 'font-size:11px;opacity:.75;white-space:pre-wrap', raw: x.detail }) : null,
+          ]),
           el('td', { class: 'muted', text: (x.sent || []).join(', ') || (x.failed || []).join(', ') || '—' }),
         ])
       )),

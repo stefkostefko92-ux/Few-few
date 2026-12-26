@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { hashPassword } from './auth.js';
-import { currentProbes, isLocalProbe } from './probefix.js';
+import { currentProbes, deployedProbes, isLocalProbe } from './probefix.js';
 
 export const CONFIG_PATH = process.env.CSD_CONFIG || '/etc/vps-dashboard/config.json';
 
@@ -305,7 +305,7 @@ export function loadConfig({ configPath = CONFIG_PATH, allowDev = true } = {}) {
   }
 
   const cfg = deepMerge(DEFAULTS, raw);
-  cfg.healthChecks = currentProbes(cfg.healthChecks);
+  cfg.healthChecks = deployedProbes(currentProbes(cfg.healthChecks));
   if (recovered) cfg.recovered = recovered; // панелът го показва, не мълчи
   return finalize(cfg);
 }

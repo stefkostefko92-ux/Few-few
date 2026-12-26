@@ -21,6 +21,7 @@ const BRUTE_ALERT_FAILS = 15;
 const BRUTE_ALERT_ADDRESSES = 5;
 import { evaluateBurn } from './slo.js';
 import { backupChecks } from './drill.js';
+import { unitCause } from './cause.js';
 import { scheduleChecks } from './backupsched.js';
 import { trafficChecks } from './traffic.js';
 import { restartCounts, detectFlapping, domainExpiry, registrableDomain } from './health.js';
@@ -388,31 +389,25 @@ export class AlertEngine {
     // показва се дословно. Слети в един низ, те дават шаблон, който се мени с
     // всяка машина и затова не може да се преведе на нито един език.
     if (!svc.ok) this.stale.set('service:', { reason: 'systemd не отговори', detail: svc.error });
-    for (const unit of svc.units) {
+    // Причината се чете за първите десет: при масов срив списъкът е новината, а
+    // не шейсет извиквания на journalctl на всеки каданс.
+    const causes = await Promise.all(svc.units.slice(0, 10).map((u) => this.causeOf(u)));
+    svc.units.forEach((unit, i) => {
       out.push({
         key: `service:${unit}`,
         severity: 'critical',
         title: 'Паднала услуга',
         body: `${unit} е в състояние failed`,
+        detail: causes[i] || null,
+        unit,
         sustain: false,
       });
-    }
+    });
 
     const probes = await productHealth(this.cfg);
     // За живото табло в Discord: последната проба на всеки продукт, с часа ѝ.
     this.lastProducts = { ts: Date.now(), list: probes.map((p) => ({ name: p.name, up: p.up })) };
-    for (const p of probes) {
-      // Всяка проба влиза в SLO историята — оттам идват burn-rate алармите.
-      this.slo?.record(p.name, { up: p.up, ms: p.ms, latencyTargetMs: this.cfg.slo?.latencyTargetMs });
-      if (!p.up) {
-        out.push({
-          key: `product:${p.name}`,
-          severity: 'critical',
-          title: `Продукт не отговаря: ${p.name}`,
-          body: `${p.url} → ${p.error || 'статус ' + (p.status ?? '?')}`,
-        });
-      }
-    }
+    for (const c of this.productChecks(probes)) out.push(c);
 
     for (const b of this.burnChecks()) out.push(b);
     for (const b of backupChecks(this.cfg, this.drill)) out.push(b);
@@ -545,6 +540,40 @@ export class AlertEngine {
           ? `Вече е на 100%. Записите се провалят СЕГА — освободи място или разшири дяла.`
           : `При сегашния темп (${f.slopePerDay.toFixed(1)}%/ден) стига 100% след ${fmtDuration(f.etaMs)} — около ${new Date(Date.now() + f.etaMs).toLocaleDateString('bg-BG')}.`,
       });
+    }
+    return out;
+  }
+
+  // Защо падна — мълчи при грешка: липсата на причина не бива да скрие алармата.
+  async causeOf(unit) {
+    try {
+      return await unitCause(unit);
+    } catch {
+      return null;
+    }
+  }
+
+  // Пробите на продуктите → аларми + SLO историята (оттам идва burn-rate).
+  productChecks(probes) {
+    const out = [];
+    this.everUp ||= new Set();
+    for (const p of probes) {
+      const why = `${p.url} → ${p.error || 'статус ' + (p.status ?? '?')}`;
+      if (p.up || this.slo?.seen == null) this.everUp.add(p.name);
+      else if (p.auto && !this.everUp.has(p.name) && this.slo.seen(p.name)) this.everUp.add(p.name);
+      if (p.auto && !this.everUp.has(p.name)) {
+        out.push({
+          key: `product:${p.name}`,
+          severity: 'info',
+          title: `Пробата още не е минавала: ${p.name}`,
+          body: 'Панелът сложи тази проба сам, защото продуктът е качен на машината. Провери адреса в „Продукти“.',
+          detail: why,
+          repeatEvery: 7 * 24 * 3600000,
+        });
+        continue;
+      }
+      this.slo?.record(p.name, { up: p.up, ms: p.ms, latencyTargetMs: this.cfg.slo?.latencyTargetMs });
+      if (!p.up) out.push({ key: `product:${p.name}`, severity: 'critical', title: `Продукт не отговаря: ${p.name}`, body: why });
     }
     return out;
   }
@@ -766,6 +795,8 @@ export class AlertEngine {
         body:
           `${f.delta} рестарта от последната проверка (общо ${f.total}). systemd я показва като жива, ` +
           `защото тя наистина се вдига — и пада отново. Виж защо: journalctl -u ${f.unit} -n 100`,
+        detail: await this.causeOf(f.unit),
+        unit: f.unit,
         sustain: false,
         transient: true,
       });
@@ -1118,7 +1149,13 @@ export class AlertEngine {
       });
     }
 
-    const conditions = await this.collect();
+    const conditions = mergeOutages(await this.collect(), {
+      seen: (this.outages ||= new Map()),
+      active: this.active,
+      streaks: this.streaks,
+      need,
+      now,
+    });
 
     // „Не знам" НЕ е „възстановено". Ключ от източник, който не е отговорил,
     // остава активен и НЕ праща фалшиво „Възстановено".
@@ -1174,6 +1211,8 @@ export class AlertEngine {
           severity: c.severity,
           title: c.title,
           body: c.body,
+          detail: c.detail || null,
+          unit: c.unit || null,
         });
         events.push({ type: 'firing', ...c });
       } else {
@@ -1183,6 +1222,8 @@ export class AlertEngine {
         // от момента на пламване, а тялото — днешната, и двете си противоречаха.
         prev.title = c.title;
         prev.body = c.body;
+        prev.detail = c.detail || null;
+        prev.unit = c.unit || null;
         // Повторението е съразмерно на ВРЕМЕТО ЗА ДЕЙСТВИЕ, не на един плосък
         // час. Изтичащ след 30 дни домейн, напомнян на всеки час, е 720
         // критични съобщения — точно начинът да приучиш човека да мълчи канала.
@@ -1426,6 +1467,8 @@ export class AlertEngine {
       severity: ev.severity,
       title: ev.title,
       body: ev.body,
+      ...(ev.detail ? { detail: ev.detail } : {}),
+      ...(ev.unit ? { unit: ev.unit } : {}),
     };
     this.log.push(entry);
     if (this.log.length > 200) this.log.shift();
@@ -1538,6 +1581,23 @@ export function shouldFire({ sustain, streak, need }) {
 // всяка машина — значи не може да се преведе на нито един език и завинаги стои в
 // списъка „непреведени". Разделени: изречението е стабилно, изходът се показва
 // дословно, а известието ги слепва веднъж на изхода (`notify`).
+// Един проблем = една аларма. Паднал продукт гори и бюджета си за грешки, тоест
+// вдигаше `product:X` И `slo:X` — две критични за едно и също. Докато продуктът е
+// долу и докато прозорците на SLO-то още помнят ТОЗИ инцидент (6 ч), говори само
+// първата. Брои се само ПЛАМНАЛА аларма: мигащ сайт, чийто провал никога не се
+// задържа, няма първа аларма и SLO-то е единственият му глас. Вече пламнала SLO
+// аларма не се маха: изчезването ѝ би пратило „Възстановено", докато сайтът лежи.
+const OUTAGE_MEMORY_MS = 6 * 3600000;
+export function mergeOutages(list, { seen, active = new Map(), streaks = new Map(), need = 1, now = Date.now() }) {
+  for (const c of list) {
+    if (!c.key.startsWith('product:') || c.severity !== 'critical') continue;
+    // Редицата се брои СЛЕД тук, затова +1 за текущата проверка.
+    if (active.has(c.key) || (streaks.get(c.key) || 0) + 1 >= need) seen.set(c.key.slice(8), now);
+  }
+  for (const [name, ts] of seen) if (now - ts > OUTAGE_MEMORY_MS) seen.delete(name);
+  return list.filter((c) => !(c.key.startsWith('slo:') && seen.has(c.key.slice(4)) && !active.has(c.key)));
+}
+
 export function staleConditions(stale, active = new Map()) {
   const out = [];
   for (const [prefix, info] of stale || new Map()) {
