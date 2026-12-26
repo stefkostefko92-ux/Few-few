@@ -167,7 +167,9 @@ export function createApp({ send = (d) => sendViaBrevo(buildEmail(d)), allow = r
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-  if (!process.env.BREVO_API_KEY) { log("error", "config.missing", { env: "BREVO_API_KEY" }); process.exit(1); }
+  // 78 (EX_CONFIG): услугата не опитва пак (RestartPreventExitStatus). Липсващ ключ не се оправя с рестарт — на
+  // 26.12.2026 тя се въртя 2401 пъти, без да се вижда като паднала.
+  if (!(process.env.BREVO_API_KEY || "").trim()) { log("error", "config.missing", { env: "BREVO_API_KEY" }); process.exit(78); }
   const server = createServer(createApp());
   server.requestTimeout = 15_000;
   server.headersTimeout = 10_000;

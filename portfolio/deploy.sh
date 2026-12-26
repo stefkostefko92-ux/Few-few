@@ -91,7 +91,8 @@ API_DIR="/opt/portfolio-api"
 FORM_PROBLEM=""
 if [ ! -f "$API_ENV" ]; then
   FORM_PROBLEM="липсва $API_ENV — API-то, алармата и отчетът не са пуснати"
-elif ! grep -Eq '^BREVO_API_KEY=.+' "$API_ENV"; then
+# Празни кавички или интервал минаваха за ключ, а systemd ги чете като празна стойност.
+elif ! grep -Eq "^BREVO_API_KEY=[\"']?[^\"'[:space:]]" "$API_ENV"; then
   FORM_PROBLEM="в $API_ENV няма ключ за Brevo — API-то не може да праща"
 else
   chmod 600 "$API_ENV"
@@ -102,6 +103,7 @@ else
   done
   systemctl daemon-reload
   systemctl enable portfolio-api >/dev/null 2>&1 || true
+  systemctl reset-failed portfolio-api 2>/dev/null || true   # спряна заради чести провали услуга отказва нов старт
   systemctl restart portfolio-api || true
   sleep 1
   hc="$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' "http://127.0.0.1:4187/api/health")" || true
