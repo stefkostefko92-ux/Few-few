@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readDeployed, Versions } from '../src/versions.js';
-import { BootWatch, rebootChecks } from '../src/bootwatch.js';
+import { BootWatch, parsePs, rebootChecks } from '../src/bootwatch.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'csd-ver-'));
 const A = 'a'.repeat(40), B = 'b'.repeat(40), C = 'c'.repeat(40);
@@ -183,4 +183,48 @@ test('Р4: проверката преди рестарт', () => {
   assert.deepEqual(lv({ offsite: { configured: false } }), ['warn:offsite']);
   assert.deepEqual(lv({ failed: ['x.service'] }), ['warn:failed']);
   assert.deepEqual(lv({ failed: null }), ['warn:failed'], '„не знам“ не е „наред“');
+});
+
+test('Р3: втори рестарт не гаси алармата за това, което липсва от първия', async () => {
+  const { b, set } = watch(tmp());
+  await b.tick(1000);
+  const half = { containers: [{ name: 'rotta-app-1', project: 'rotta' }] };
+  set({ boot: 'b2', uptimeSec: 600, ...half });
+  await b.tick(2000);
+  assert.deepEqual(b.status().missing, ['piuma-db-1']);
+  set({ boot: 'b3', uptimeSec: 600, ...half });
+  await b.tick(3000);
+  assert.deepEqual(b.status().missing, ['piuma-db-1']);
+  assert.equal(b.checks().length, 1);
+  // Ден по-късно е нечие решение и вече не се очаква.
+  await b.tick(3000 + 2 * 86400000);
+  set({ boot: 'b4', uptimeSec: 600, ...half });
+  await b.tick(4000 + 2 * 86400000);
+  assert.deepEqual(b.checks(), []);
+});
+
+test('Р4: Docker мълчи след рестарт → аларма, а сравнението чака', async () => {
+  const { b, set } = watch(tmp());
+  await b.tick(1000);
+  set({ boot: 'b2', uptimeSec: 60, containers: null });
+  await b.tick(2000);
+  assert.deepEqual(b.checks(), [], 'още се вдига');
+  set({ boot: 'b2', uptimeSec: 900, containers: null });
+  await b.tick(3000);
+  assert.deepEqual(b.checks().map((c) => c.key), ['reboot:docker']);
+  set({ boot: 'b2', uptimeSec: 1500, containers: [] });
+  await b.tick(4000);
+  assert.deepEqual(b.checks().map((c) => c.key), ['reboot:missing']);
+  // Мълчание без рестарт е работа на другите аларми.
+  const c = watch(tmp());
+  await c.b.tick(1000);
+  c.set({ containers: null });
+  await c.b.tick(2000);
+  assert.deepEqual(c.b.checks(), []);
+});
+
+test('Р5: контейнер от `compose run` не се очаква след рестарт', () => {
+  assert.deepEqual(parsePs('app-web-1\tapp\tFalse\napp-web-run-1a2b\tapp\tTrue\nsam\t\t\n'), [
+    { name: 'app-web-1', project: 'app' }, { name: 'app-web-run-1a2b', project: '' }, { name: 'sam', project: '' },
+  ]);
 });

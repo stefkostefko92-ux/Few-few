@@ -136,7 +136,7 @@ export function volumeBackupSpec(item) {
           ...sealLib(DUMP_DIR),
           `${stamp}=$(date +%Y%m%d-%H%M%S)`,
           // busybox tar е в alpine — нула допълнителни зависимости на хоста.
-          `docker run --rm -v ${name}:/src:ro alpine tar czf - -C /src . | seal_tar "$D/vol-${name}-$${stamp}.tar.gz.enc"`,
+          `tar_to "$D/vol-${name}-$${stamp}.tar.gz.enc" docker run --rm -v ${name}:/src:ro alpine tar czf - -C /src .`,
           `ls -lh "$D/vol-${name}-$${stamp}.tar.gz.enc"`,
         ].join('\n'),
       ],
@@ -159,7 +159,7 @@ export function volumeBackupSpec(item) {
         'set -euo pipefail',
         ...sealLib(DUMP_DIR),
         `${stamp}=$(date +%Y%m%d-%H%M%S)`,
-        `tar czf - -C ${JSON.stringify(src)} . | seal_tar "$D/dir-${safeName}-$${stamp}.tar.gz.enc"`,
+        `tar_to "$D/dir-${safeName}-$${stamp}.tar.gz.enc" tar czf - -C ${JSON.stringify(src)} .`,
         `ls -lh "$D/dir-${safeName}-$${stamp}.tar.gz.enc"`,
       ].join('\n'),
     ],
@@ -188,7 +188,7 @@ export function backupAllVolumesSpec(items) {
       const name = assertVolume(i.name);
       lines.push(
         `echo "  · том ${name}"`,
-        `if docker run --rm -v ${name}:/src:ro alpine tar czf - -C /src . | seal_tar "$D/vol-${name}-$TS.tar.gz.enc"; ` +
+        `if tar_to "$D/vol-${name}-$TS.tar.gz.enc" docker run --rm -v ${name}:/src:ro alpine tar czf - -C /src .; ` +
           `then echo "    ✔"; else echo "    ✘"; rc=1; fi`
       );
     } else {
@@ -197,7 +197,7 @@ export function backupAllVolumesSpec(items) {
       const safeName = archiveName(src);
       lines.push(
         `echo "  · папка ${src}"`,
-        `if tar czf - -C ${JSON.stringify(src)} . | seal_tar "$D/dir-${safeName}-$TS.tar.gz.enc"; ` +
+        `if tar_to "$D/dir-${safeName}-$TS.tar.gz.enc" tar czf - -C ${JSON.stringify(src)} .; ` +
           `then echo "    ✔"; else echo "    ✘"; rc=1; fi`
       );
     }
@@ -334,36 +334,29 @@ export function volumeRestoreApplySpec(name, { target = null, containers = [] } 
     // счупен файл иначе се разбира чак след изпразването.
     `openArchive() { ${openCmd(archive)}; }`,
     'openArchive | tar tzf - >/dev/null || { echo "✘ архивът не се отваря — НЕ пипам нищо"; exit 1; }',
-    'STOPPED=""',
+    'STOPPED=""; STOP=""',
     // Trap-ът е обявен ПРЕДИ първото спиране: пътят, по който контейнер остава
     // спрян завинаги, не бива да съществува.
     'restart_stopped() { for c in $STOPPED; do docker start "$c" >/dev/null 2>&1 && echo "  ▶ пуснат: $c"; done; }',
     'trap restart_stopped EXIT',
+    // „Убий" не реже по средата: чака текущата стъпка и тогава връща старото (`graceMs`).
+    "trap 'STOP=1' TERM INT HUP",
   ];
 
   let pre;
   let target_label;
+  let mark; // файлът „тук тече подмяна" — виж interruptedRestores()
+  let snap; // командата, която чете текущото състояние
+  let refill; // команда (stdin = архив), която ИЗПРАЗВА целта и налива
   if (parsed.kind === 'volume') {
     const vol = parsed.volume;
     pre = `pre-restore-vol-${vol}-$TS.tar.gz.enc`;
     target_label = `том ${vol}`;
-    lines.push(
-      `echo "▸ Защитна снимка на ТЕКУЩОТО състояние на том ${vol}"`,
-      `docker run --rm -v ${vol}:/src:ro alpine tar czf - -C /src . | seal_tar "$D/${pre}" ` +
-        '|| { echo "✘ защитната снимка не стана — НЕ пипам нищо"; exit 1; }',
-      ...stops.map((c) => `docker stop ${c} >/dev/null && STOPPED="$STOPPED ${c}" && echo "  ■ спрян: ${c}"`),
-      `echo "▸ Изпразвам тома и разархивирам ${parsed.name}"`,
-      // Изпразване + extract в ЕДИН контейнер: между двете няма прозорец, в
-      // който някой да види полупразен том.
-      `if openArchive | docker run --rm -i -v ${vol}:/dst alpine sh -c 'find /dst -mindepth 1 -delete && tar xzf - -C /dst'; then`,
-      '  echo "✔ Върнато."',
-      'else',
-      '  echo "✘ Разархивирането се провали — връщам защитната снимка"',
-      `  ${openCmd(`$D/${pre}`)} | docker run --rm -i -v ${vol}:/dst alpine sh -c 'find /dst -mindepth 1 -delete && tar xzf - -C /dst' ` +
-        `&& echo "↩ старото състояние е върнато" || echo "‼ И откатът се провали — старото състояние е в ${pre}"`,
-      '  exit 1',
-      'fi'
-    );
+    mark = `vol-${vol}`;
+    snap = `docker run --rm -v ${vol}:/src:ro alpine tar czf - -C /src .`;
+    // Изпразване + extract в ЕДИН контейнер: между двете няма прозорец, в
+    // който някой да види полупразен том.
+    refill = `docker run --rm -i -v ${vol}:/dst alpine sh -c 'find /dst -mindepth 1 -delete && tar xzf - -C /dst'`;
   } else {
     const dst = assertRestoreDir(target);
     // Доказателството: хешът от пълния път е в името на архива. Несъвпадение
@@ -376,23 +369,33 @@ export function volumeRestoreApplySpec(name, { target = null, containers = [] } 
     }
     pre = `pre-restore-dir-${parsed.safeName}-$TS.tar.gz.enc`;
     target_label = `папка ${dst}`;
-    lines.push(
-      `echo "▸ Защитна снимка на ТЕКУЩОТО състояние на ${dst}"`,
-      `tar czf - -C ${JSON.stringify(dst)} . | seal_tar "$D/${pre}" || { echo "✘ защитната снимка не стана — НЕ пипам нищо"; exit 1; }`,
-      ...stops.map((c) => `docker stop ${c} >/dev/null && STOPPED="$STOPPED ${c}" && echo "  ■ спрян: ${c}"`),
-      `echo "▸ Изпразвам папката и разархивирам ${parsed.name}"`,
-      `if find ${JSON.stringify(dst)} -mindepth 1 -delete && openArchive | tar xzf - -C ${JSON.stringify(dst)}; then`,
-      '  echo "✔ Върнато."',
-      'else',
-      '  echo "✘ Разархивирането се провали — връщам защитната снимка"',
-      `  find ${JSON.stringify(dst)} -mindepth 1 -delete; ${openCmd(`$D/${pre}`)} | tar xzf - -C ${JSON.stringify(dst)} ` +
-        `&& echo "↩ старото състояние е върнато" || echo "‼ И откатът се провали — старото състояние е в ${pre}"`,
-      '  exit 1',
-      'fi'
-    );
+    mark = `dir-${parsed.safeName}`;
+    snap = `tar czf - -C ${JSON.stringify(dst)} .`;
+    refill = `{ find ${JSON.stringify(dst)} -mindepth 1 -delete && tar xzf - -C ${JSON.stringify(dst)}; }`;
   }
 
-  lines.push(`echo "ℹ Защитната снимка остава в ${DUMP_DIR}/${pre} — изтрий я, когато си сигурен."`);
+  lines.push(
+    `MARK="$D/${MARK_PREFIX}${mark}"`,
+    `echo "▸ Защитна снимка на ТЕКУЩОТО състояние: ${target_label}"`,
+    `tar_to "$D/${pre}" ${snap} || { echo "✘ защитната снимка не стана — НЕ пипам нищо"; exit 1; }`,
+    // Неуспешно спиране е отказ: изпразване под жив процес е повреда. Името влиза в
+    // списъка ПРЕДИ опита, за да го пусне trap-ът и ако спирането е прекъснато.
+    ...stops.map((c) => `STOPPED="$STOPPED ${c}"; docker stop ${c} >/dev/null || { echo "✘ ${c} не спря — НЕ пипам нищо"; exit 1; }; echo "  ■ спрян: ${c}"`),
+    '[ -z "$STOP" ] || { echo "✘ Прекъснато навреме — нищо не е пипнато"; exit 1; }',
+    // Срещу SIGKILL и рестарт trap не помага. Файлът остава и панелът вдига аларма.
+    `printf '%s\\t%s\\t%s\\t%s\\n' "$$" "${target_label}" "${pre}" "${stops.join(' ')}" > "$MARK" || { echo "✘ не мога да пиша в $D — НЕ пипам нищо"; exit 1; }`,
+    `echo "▸ Изпразвам и разархивирам ${parsed.name}"`,
+    `if openArchive | ${refill}; then`,
+    '  rm -f "$MARK"; echo "✔ Върнато."',
+    'else',
+    "  trap '' TERM INT HUP",
+    '  echo "✘ Разархивирането се провали — връщам защитната снимка"',
+    `  if ${openCmd(`$D/${pre}`)} | ${refill}; then rm -f "$MARK"; echo "↩ старото състояние е върнато"`,
+    `  else STOPPED=""; echo "‼ И откатът се провали. Старото състояние е в ${pre}; контейнерите остават спрени, за да не пишат върху празно."; fi`,
+    '  exit 1',
+    'fi',
+    `echo "ℹ Защитната снимка остава в ${DUMP_DIR}/${pre} — изтрий я, когато си сигурен."`
+  );
 
   return {
     title: `Възстановяване на ${target_label} от ${parsed.name}`,
@@ -401,5 +404,50 @@ export function volumeRestoreApplySpec(name, { target = null, containers = [] } 
     needsKey: true,
     exclusive: 'backup',
     timeoutMs: 60 * 60 * 1000,
+    graceMs: 60 * 60 * 1000, // колкото и на отката може да му трябва
   };
+}
+
+// Подмяна, убита по средата (SIGKILL, рестарт на панела или на машината): целта може
+// да е празна, а контейнерите — спрени. Файлът я издава; живият процес е работа, не авария.
+const MARK_PREFIX = '.restore-';
+
+export function interruptedRestores(dir = DUMP_DIR) {
+  let names = [];
+  try {
+    names = fs.readdirSync(dir).filter((n) => n.startsWith(MARK_PREFIX));
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const n of names) {
+    try {
+      const [pid, target, pre, stopped] = fs.readFileSync(`${dir}/${n}`, 'utf8').trim().split('\t');
+      let cmd = '';
+      try {
+        cmd = fs.readFileSync(`/proc/${Number(pid)}/cmdline`, 'utf8');
+      } catch {
+        /* процесът го няма */
+      }
+      if (cmd.includes(MARK_PREFIX)) continue;
+      out.push({ file: `${dir}/${n}`, target: target || n, pre: pre || null, stopped: (stopped || '').split(' ').filter(Boolean) });
+    } catch {
+      /* махнат междувременно */
+    }
+  }
+  return out;
+}
+
+export function restoreChecks(dir = DUMP_DIR) {
+  const list = interruptedRestores(dir);
+  if (!list.length) return [];
+  return [{
+    key: 'backup:restore',
+    severity: 'critical',
+    title: 'Възстановяване е прекъснато по средата',
+    body: 'Данните може да са празни или наполовина. Върни защитната снимка от „Бекъпи“ → „Възстановяване на томове и папки“, преди да пускаш продукта.',
+    detail: list.map((r) => `${r.target} ← ${r.pre || '?'}${r.stopped.length ? ` · ${r.stopped.join(', ')}` : ''}\n${r.file}`).join('\n'),
+    sustain: false,
+    repeatEvery: 6 * 3600000,
+  }];
 }

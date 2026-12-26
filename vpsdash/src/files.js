@@ -12,7 +12,7 @@ const VIEW_CAP = 256 * 1024; // 256KB преглед
 // вади sessionSecret → подправени сесии завинаги (преживяват смяна на паролата) и
 // ключа за бекъпите. Root shell пак може да ги прочете — това не е
 // граница на привилегии, а стесняване на щетата от открадната сесия.
-const SECRET_KEYS = /("(?:passwordHash|sessionSecret|peerToken|secret|token|botToken|password|apiKey)"\s*:\s*)"[^"]*"/gi;
+const SECRET_KEYS = /("(?:passwordHash|sessionSecret|peerToken|secret|token|botToken|password|apiKey|panelKey|agentKey|githubSecret|heartbeatUrl)"\s*:\s*)"[^"]*"/gi;
 // Копията носят СЪЩИТЕ тайни: `config.json.bak` (saveConfig) и `.tmp` от атомарния
 // запис. Регекс, закотвен на `config.json$`, ги пропускаше — прегледът показваше
 // копието нередактирано. desktop.env е паролата на махнатия десктоп (v2.0): файлът
@@ -79,6 +79,11 @@ export function redactSecrets(fullPath, text) {
   let out = text.replace(SECRET_KEYS, (_m, prefix) => {
     changed = true;
     return `${prefix}"«скрито — виж файла на сървъра»"`;
+  });
+  // Адресът на Discord уебхук Е тайната: който го има, пише в канала.
+  out = out.replace(/"https:\/\/[^"\s]*\/api\/webhooks\/[^"]*"/gi, () => {
+    changed = true;
+    return '"«скрито — виж файла на сървъра»"';
   });
   // .env форма: КЛЮЧ=стойност
   out = out.replace(/^(\s*[\w.]*(?:SECRET|TOKEN|PASSWORD|KEY)[\w.]*\s*=).*$/gim, (_m, prefix) => {

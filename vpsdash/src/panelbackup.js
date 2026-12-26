@@ -24,7 +24,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DUMP_DIR } from './databases.js';
 import { CONFIG_PATH } from './config.js';
-import { SEAL } from './seal.js';
+import { OPEN } from './seal.js';
 
 // „panel-" префиксът го държи извън възстановяването на томове
 // (RESTORABLE_RX иска vol-/dir-) и извън възрастта на дъмповете (не е .sql.gz).
@@ -49,13 +49,13 @@ export function panelBackupLines(cfg) {
     `if [ -n "\${CSD_PANEL_KEY:-}" ] && [ -d ${JSON.stringify(etcDir)} ]; then`,
     // tar чете от корена с --exclude по ПЪЛEN път: offsite/ (копия от втория
     // сървър) и restore/ (разопаковани прегледи) не влизат.
-    `  if tar czf - --exclude=${JSON.stringify(`${stateDir}/offsite`)} --exclude=${JSON.stringify(`${stateDir}/restore`)} ` +
-      `-C / ${JSON.stringify(etcDir.replace(/^\//, ''))} ${JSON.stringify(stateDir.replace(/^\//, ''))} 2>/dev/null ` +
-      `| ${SEAL} -out "${DUMP_DIR}/panel-${node}-$TS.tar.gz.enc" && [ -s "${DUMP_DIR}/panel-${node}-$TS.tar.gz.enc" ]; then`,
+    `  if tar_to "$D/panel-${node}-$TS.tar.gz.enc" tar czf - --warning=no-file-changed --exclude=${JSON.stringify(`${stateDir}/offsite`)} --exclude=${JSON.stringify(`${stateDir}/restore`)} ` +
+      `-C / ${JSON.stringify(etcDir.replace(/^\//, ''))} ${JSON.stringify(stateDir.replace(/^\//, ''))}; then`,
     '    echo "  ✔ панелът е сниман (шифрирано)"',
+    // Пазим последните 5 и чистим САМО след успех: пет провалени нощи иначе изтриваха
+    // петте добри архива.
+    `    ls -1t "$D"/panel-${node}-*.tar.gz.enc 2>/dev/null | tail -n +6 | xargs -r rm -f`,
     '  else echo "  ✘ снимката на панела се провали"; rc=1; fi',
-    // Пазим последните 5 — панелният архив е малък, но е на всеки бекъп.
-    `  ls -1t ${DUMP_DIR}/panel-${node}-*.tar.gz.enc 2>/dev/null | tail -n +6 | xargs -r rm -f`,
     'else echo "  (пропуснато — няма ключ или конфиг папка)"; fi',
   ];
 }
@@ -66,14 +66,15 @@ export function panelBackupLines(cfg) {
 export function restoreInstructions(name) {
   const base = path.basename(String(name || 'panel-<възел>-<дата>.tar.gz.enc'));
   return [
-    `# 1) Разшифровай (ключът е от „запиши го извън машината" — или от конфига, ако е жив):`,
-    `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass pass:'<КЛЮЧЪТ>' -in ${DUMP_DIR}/${base} | tar tzf -   # първо ПРЕГЛЕД`,
+    `# 1) Въведи ключа (от записа извън машината или от конфига, ако е жив). Не го пиши в командата: остава в историята.`,
+    `read -rsp 'Ключ: ' CSD_PANEL_KEY; export CSD_PANEL_KEY`,
+    `${OPEN} -in ${DUMP_DIR}/${base} | tar tzf -   # първо ПРЕГЛЕД`,
     `# 2) Спри панела, разопаковай в КОРЕНА (възстановява /etc/vps-dashboard и /var/lib/vps-dashboard), пусни:`,
     `systemctl stop vps-dashboard`,
-    `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass pass:'<КЛЮЧЪТ>' -in ${DUMP_DIR}/${base} | tar xzf - -C /`,
+    `${OPEN} -in ${DUMP_DIR}/${base} | tar xzf - -C /`,
     `systemctl start vps-dashboard`,
     `# 3) Снимка на база се отваря със същия ключ (.sql.gz.enc, .sqlite.gz.enc, .tar.gz.enc):`,
-    `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass pass:'<КЛЮЧЪТ>' -in <файл>.sql.gz.enc | gzip -dc > <файл>.sql`,
+    `${OPEN} -in <файл>.sql.gz.enc | gzip -dc > <файл>.sql`,
   ].join('\n');
 }
 

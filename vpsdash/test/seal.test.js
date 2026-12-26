@@ -20,6 +20,13 @@
 //  Б10. Копието извън сървъра (offsite-backup) се разпознава; настроено, но
 //       неминало от два дни — аларма.
 //  Б11. Томовете се архивират и връщат шифровани; счупен архив не изпразва целта.
+//  Б12. (v2.1.1) Отрязан Postgres дъмп не се прилага; COMMIT тръгва само след целия файл.
+//  Б13. Прекъснато връщане на том: „Убий“ връща старото; SIGKILL оставя следа и аларма;
+//       неспрян контейнер е отказ; след провален откат нищо не тръгва върху празно.
+//  Б14. SQLite се подменя наведнъж: провал насред копието оставя живата база цяла.
+//  Б15. Провалена снимка на панела не трие добрите; отрязан архив не остава на диска.
+//  Б16. Приложение с „postgres“ в тага и контейнер без сървър не провалят нощта.
+//  Б17. Ръчната снимка носи стека; убита снимка не оставя база в чист вид.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -50,15 +57,18 @@ const VOL = path.join(ROOT, 'vol');
 fs.writeFileSync(path.join(BIN, 'docker'), `#!/bin/bash
 case "$1" in
   ps) [ -n "\${NO_DB:-}" ] || printf '%s\\n' id1 id2 id3 ;;
-  inspect) printf '%s\\n' '/chat-db|pgvector/pgvector:pg16|chatchat' '/chat-st-db|pgvector/pgvector:pg16|chatchat-staging' '/exp|prometheuscommunity/postgres-exporter|chatchat' ;;
+  inspect) case "$4" in chat-st-db) echo chatchat-staging; exit ;; chat-db) echo chatchat; exit ;; esac
+    printf '%s\\n' '/chat-db|pgvector/pgvector:pg16|chatchat|docker-entrypoint.sh' '/chat-st-db|registry:5000/pgvector/pgvector:pg16@sha256:ab|chatchat-staging|/usr/local/bin/docker-entrypoint.sh' '/exp|prometheuscommunity/postgres-exporter|chatchat|/bin/x' '/umami-1|ghcr.io/umami-software/umami:postgresql-latest|umami|docker-entrypoint.sh' '/erp-backup-1|postgres:16-alpine|erp|/bin/sh' ;;
+  start|stop) echo "$1 $2" >> ${ROOT}/docker.log; [ "$1" = start ] || [ ! -f ${ROOT}/nespira ] ;;
   exec) shift; [ "$1" = -i ] && shift; c=$1; shift
     case "$1" in
       printenv) echo app ;;
-      psql) echo chatchat ;;
+      pg_isready) exit 2 ;;
+      psql) case "$*" in *ON_ERROR_STOP*) cat > ${ROOT}/psql.in ;; *) echo chatchat ;; esac ;;
       pg_dump) echo "-- PostgreSQL database dump"; echo "данни на $c"; [ -n "\${CUT:-}" ] || printf -- '--\\n-- PostgreSQL database dump complete\\n--\\n\\n\\\\unrestrict x\\n' ;;
     esac ;;
   run) shift; w=""; while [ $# -gt 0 ]; do case "$1" in --rm|-i) shift ;; -v) shift 2 ;; alpine) shift; break ;; *) shift ;; esac; done
-    if [ "$1" = tar ]; then tar czf - -C ${VOL} .; elif [ -f ${ROOT}/provali ]; then rm ${ROOT}/provali; find ${VOL} -mindepth 1 -delete; exit 1; else find ${VOL} -mindepth 1 -delete && tar xzf - -C ${VOL}; fi ;;
+    if [ "$1" = tar ]; then tar czf - -C ${VOL} .; elif [ -f ${ROOT}/provali ]; then [ "$(cat ${ROOT}/provali)" = vinagi ] || rm ${ROOT}/provali; find ${VOL} -mindepth 1 -delete; exit 1; elif [ -f ${ROOT}/visi ]; then rm ${ROOT}/visi; find ${VOL} -mindepth 1 -delete; touch ${ROOT}/prazno; sleep 30; else find ${VOL} -mindepth 1 -delete && tar xzf - -C ${VOL}; fi ;;
 esac
 `, { mode: 0o755 });
 
@@ -310,4 +320,175 @@ test('Б11: том → шифрован архив → връщане; счуп�
   assert.deepEqual(fs.readdirSync(VOL), ['snimka.jpg']);
   assert.ok(volumes.listVolumeArchives().some((x) => x.preRestore));
   assert.equal(sh(volumes.volumeRestorePreviewSpec(name)).code, 0);
+});
+
+const alt = (s) => ({ ...s, shell: s.shell.replaceAll(backups.RESTORE_PREVIEW_DIR, path.join(ROOT, 'restore')) });
+const freshVol = () => {
+  wipe();
+  for (const n of fs.readdirSync(D)) fs.rmSync(path.join(D, n));
+  fs.rmSync(VOL, { recursive: true, force: true });
+  fs.mkdirSync(VOL);
+  fs.rmSync(path.join(ROOT, 'docker.log'), { force: true });
+  fs.writeFileSync(path.join(VOL, 'a.txt'), 'от архива');
+  assert.equal(sh(volumes.volumeBackupSpec({ type: 'volume', name: 'uploads' })).code, 0);
+  fs.writeFileSync(path.join(VOL, 'a.txt'), 'живото');
+  return ls()[0];
+};
+const live = () => fs.readdirSync(VOL).map((n) => fs.readFileSync(path.join(VOL, n), 'utf8'));
+const dockerLog = () => { try { return fs.readFileSync(path.join(ROOT, 'docker.log'), 'utf8').trim().split('\n'); } catch { return []; } };
+const until = async (fn) => { for (let i = 0; i < 100 && !fn(); i++) await new Promise((r) => setTimeout(r, 50)); assert.ok(fn(), 'не дочаках'); };
+
+test('Б12: отрязан дъмп не стига до базата; COMMIT е само след целия файл', () => {
+  wipe();
+  plain('s-20261220-030000.sql.gz', 'CREATE TABLE t();\n');
+  const spec = alt(backups.restoreApplySpec('s-20261220-030000.sql.gz', { container: 'chat-db', database: 'chatchat' }));
+  const src = path.join(ROOT, 'restore', 's-20261220-030000.sql');
+  fs.mkdirSync(path.dirname(src), { recursive: true });
+  const seen = path.join(ROOT, 'psql.in');
+  fs.rmSync(seen, { force: true });
+  fs.writeFileSync(src, 'CREATE TABLE t();\nCOPY t FROM stdin;\n1');
+  const bad = sh(spec);
+  assert.notEqual(bad.code, 0);
+  assert.match(bad.out, /отрязан/);
+  assert.equal(fs.existsSync(seen), false, 'psql изобщо не е пуснат');
+  assert.deepEqual(ls().filter((n) => n.startsWith('pre-restore')), [], 'отказът е преди всичко друго');
+  fs.writeFileSync(src, 'CREATE TABLE t();\n-- PostgreSQL database dump complete\n');
+  const ok = sh(spec);
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(fs.readFileSync(seen, 'utf8'), /^BEGIN;\nCREATE[\s\S]*complete\nCOMMIT;\n$/);
+  // Четенето спира по средата (диск, убит процес): няма COMMIT и задачата е провал.
+  fs.writeFileSync(path.join(BIN, 'cat'), `#!/bin/bash\nif [ "$1" = "${src}" ]; then head -c 9 "$1"; exit 1; fi\nexec /bin/cat "$@"\n`, { mode: 0o755 });
+  try {
+    assert.notEqual(sh(spec).code, 0);
+    assert.doesNotMatch(fs.readFileSync(seen, 'utf8'), /COMMIT/);
+  } finally { fs.rmSync(path.join(BIN, 'cat')); }
+});
+
+test('Б13: „Убий“ насред връщането връща старото и пуска продукта', async () => {
+  const name = freshVol();
+  fs.writeFileSync(path.join(ROOT, 'visi'), '');
+  const env = { PATH: process.env.PATH };
+  process.env.PATH = `${BIN}:${env.PATH}`;
+  try {
+    const jobs = new Jobs();
+    jobs.panelKey = () => KEY;
+    const j = jobs.start(volumes.volumeRestoreApplySpec(name, { containers: ['app'] }));
+    await until(() => fs.existsSync(path.join(ROOT, 'prazno')));
+    fs.rmSync(path.join(ROOT, 'prazno'));
+    assert.deepEqual(volumes.restoreChecks(D), [], 'вървящата задача не е авария');
+    jobs.kill(j.id, 'x');
+    await until(() => jobs.get(j.id).endedAt);
+    await new Promise((r) => setTimeout(r, 50));
+    assert.match(jobs.get(j.id).output, /старото състояние е върнато/);
+    assert.deepEqual(live(), ['живото']);
+    assert.deepEqual(dockerLog(), ['stop app', 'start app']);
+    assert.deepEqual(volumes.restoreChecks(D), []);
+
+    // SIGKILL: нищо не може да се върне само, но следата остава и вдига аларма.
+    fs.writeFileSync(path.join(ROOT, 'visi'), '');
+    const k = jobs.start(volumes.volumeRestoreApplySpec(name, { containers: ['app'] }));
+    await until(() => fs.existsSync(path.join(ROOT, 'prazno')));
+    fs.rmSync(path.join(ROOT, 'prazno'));
+    jobs.get(k.id).signal('SIGKILL');
+    await until(() => jobs.get(k.id).endedAt);
+    await until(() => volumes.restoreChecks(D).length === 1);
+    const [al] = volumes.restoreChecks(D);
+    assert.equal(al.severity, 'critical');
+    assert.match(al.detail, /том uploads ← pre-restore-vol-uploads-.*app/);
+    // Пътят, който алармата сочи: връща се защитната снимка и следата изчезва.
+    const pre = /pre-restore-vol-\S+/.exec(al.detail)[0];
+    assert.equal(sh(volumes.volumeRestoreApplySpec(pre)).code, 0);
+    assert.deepEqual(live(), ['живото']);
+    assert.deepEqual(volumes.restoreChecks(D), []);
+  } finally { process.env.PATH = env.PATH; }
+});
+
+test('Б13: контейнер, който не спира → нищо не се пипа; провален откат → нищо не тръгва', () => {
+  const name = freshVol();
+  fs.writeFileSync(path.join(ROOT, 'nespira'), '');
+  const r = sh(volumes.volumeRestoreApplySpec(name, { containers: ['app'] }));
+  fs.rmSync(path.join(ROOT, 'nespira'));
+  assert.notEqual(r.code, 0);
+  assert.match(r.out, /не спря/);
+  assert.deepEqual(live(), ['живото']);
+  assert.ok(dockerLog().includes('start app'), 'пуска се пак');
+
+  fs.rmSync(path.join(ROOT, 'docker.log'));
+  fs.writeFileSync(path.join(ROOT, 'provali'), 'vinagi');
+  const f = sh(volumes.volumeRestoreApplySpec(name, { containers: ['app'] }));
+  fs.rmSync(path.join(ROOT, 'provali'));
+  assert.notEqual(f.code, 0);
+  assert.match(f.out, /откатът се провали/);
+  assert.deepEqual(dockerLog(), ['stop app'], 'продуктът не тръгва върху празен том');
+  assert.equal(volumes.restoreChecks(D).length, 1);
+});
+
+test('Б14: провал насред копието не пипа живата SQLite база', () => {
+  wipe();
+  const db = path.join(ROOT, 'zhiva.db');
+  const q = (sql) => execFileSync('sqlite3', [db, sql], { encoding: 'utf8', env: { ...process.env, PATH: `${BIN}:${process.env.PATH}` } }).trim();
+  q('CREATE TABLE t(x); INSERT INTO t VALUES (1);');
+  assert.equal(sh(databases.sqliteDumpSpec(db)).code, 0);
+  const [name] = ls();
+  q('INSERT INTO t VALUES (2);');
+  assert.equal(sh(alt(backups.previewSpecFor(name, path.join(D, name)))).code, 0);
+  fs.chmodSync(db, 0o640);
+  const link = path.join(ROOT, 'vrazka.db');
+  fs.symlinkSync(db, link);
+  const spec = alt(backups.restoreApplySpec(name, { path: link }));
+  // Две повреди: копие, което гърми, и копие, което излиза късо, но „успешно“.
+  for (const code of [1, 0]) {
+    fs.writeFileSync(path.join(BIN, 'cp'), `#!/bin/bash\nhead -c 5 "$1" > "$2"; exit ${code}\n`, { mode: 0o755 });
+    const r = sh(spec);
+    fs.rmSync(path.join(BIN, 'cp'));
+    assert.notEqual(r.code, 0);
+    assert.equal(q('SELECT count(*) FROM t;'), '2', 'живото е цяло');
+    assert.deepEqual(fs.readdirSync(ROOT).filter((n) => n.includes('restore-new')), [], 'без остатъци');
+  }
+  const ok = sh(spec);
+  assert.equal(ok.code, 0, ok.out);
+  assert.equal(q('SELECT count(*) FROM t;'), '1');
+  assert.ok(fs.lstatSync(link).isSymbolicLink(), 'връзката остава връзка');
+  assert.equal(fs.statSync(db).mode & 0o777, 0o640);
+});
+
+test('Б15: пет провалени нощи не изтриват добрите архиви на панела', async () => {
+  wipe();
+  const { panelBackupLines } = await import('../src/panelbackup.js');
+  const { sealLib } = await import('../src/seal.js');
+  const etc = path.dirname((await import('../src/config.js')).CONFIG_PATH);
+  const lines = (tar) => ['set -uo pipefail', ...sealLib(D), 'rc=0', tar, ...panelBackupLines(cfg).map((l) => l.replace(JSON.stringify(etc), '/')), 'exit $rc'].join('\n');
+  for (let i = 1; i <= 5; i++) { fs.writeFileSync(path.join(D, `panel-local-2026122${i}-030000.tar.gz.enc`), 'добър'); }
+  for (let i = 1; i <= 5; i++) {
+    // Половин архив + изход 2: gzip е валиден, съдържанието — не.
+    const r = sh({ shell: `TS=2026123${i}-030000\n` + lines('tar() { echo половин | gzip; return 2; }') });
+    assert.notEqual(r.code, 0);
+  }
+  assert.deepEqual(ls().map((n) => n.slice(12, 20)), ['20261221', '20261222', '20261223', '20261224', '20261225']);
+  // Файл, сменен по време на четенето (изход 1), не е провал: state папката е жива.
+  const ok = sh({ shell: 'TS=20261231-030000\n' + lines('tar() { echo цял | gzip; return 1; }') });
+  assert.equal(ok.code, 0, ok.out);
+  assert.equal(ls().length, 5, 'пазят се последните пет');
+});
+
+test('Б16: образ с „postgres“ само в тага и контейнер без сървър не са бази', () => {
+  wipe();
+  const r = sh(backups.backupAllSpec(cfg));
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /umami/);
+  assert.match(r.out, /erp-backup-1: в него няма сървър/, 'пропускането се вижда');
+  assert.equal(databases.isPgImage('ghcr.io/umami-software/umami:postgresql-latest'), false);
+  assert.equal(databases.isPgImage('postgres:16-alpine@sha256:72'), true);
+  assert.equal(databases.isPgImage('registry:5000/pgvector/pgvector:pg16'), true);
+  assert.equal(databases.isPgImage('quay.io/prometheuscommunity/postgres-exporter:v0.2'), false);
+});
+
+test('Б17: ръчната снимка на staging не минава за продукцията; остатъците се чистят', () => {
+  wipe();
+  assert.equal(sh(databases.postgresDumpSpec({ container: 'chat-st-db', database: 'chatchat' })).code, 0);
+  assert.equal(sh(databases.postgresDumpSpec({ container: 'chat-db', database: 'chatchat' })).code, 0);
+  assert.deepEqual(backups.listDumps().map((d) => d.base).sort(), ['chatchat', 'chatchat-staging.chatchat']);
+  for (const [n, days] of [['x_db-20261201-030000.sqlite', 2], ['x-20261201-030000.sql.gz.enc.part', 2], ['syasha-20261226-030000.sqlite', 0]]) { fs.writeFileSync(path.join(D, n), 'чиста база'); age(n, days); }
+  assert.equal(sh(backups.backupAllSpec(cfg)).code, 0);
+  assert.deepEqual(ls().filter((n) => /\.(sqlite|part)$/.test(n)), ['syasha-20261226-030000.sqlite'], 'вървящата снимка не се пипа');
 });

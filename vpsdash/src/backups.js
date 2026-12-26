@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DUMP_DIR } from './databases.js';
 import { panelBackupLines } from './panelbackup.js';
-import { sealLib, sealOldLines, pruneLines, openCmd, isSealed } from './seal.js';
+import { sealLib, sealOldLines, pruneLines, openCmd, isSealed, SWEEP_LEFTOVERS } from './seal.js';
 
 // САМО дъмпове на бази. Архивите на томове (`vol-*`/`dir-*`) живеят в същата
 // папка, но не са снимки на база: ако попаднат тук, „най-новият бекъп" става
@@ -43,6 +43,7 @@ export function backupAllSpec(cfg = null) {
   const script = [
     'set -uo pipefail',
     ...sealLib(DUMP_DIR),
+    SWEEP_LEFTOVERS,
     'TS=$(date +%Y%m%d-%H%M%S)',
     'rc=0',
     'RUN="$D/.last-run.tsv"; : > "$RUN.part"',
@@ -70,12 +71,18 @@ export function backupAllSpec(cfg = null) {
     'elif ! IDS=$(docker ps -q); then echo "  ✘ docker не отговори"; rc=1',
     // Образът се чете от СЪЗДАВАНЕТО на контейнера. `docker ps` показва голо ID, щом
     // тагът е преместен (теглен по-нов pgvector:pg16), и базата тихо отпадаше.
-    'elif [ -n "$IDS" ] && ! CT=$(docker inspect -f \'{{.Name}}|{{.Config.Image}}|{{index .Config.Labels "com.docker.compose.project"}}\' $IDS); then echo "  ✘ docker не отговори"; rc=1',
+    'elif [ -n "$IDS" ] && ! CT=$(docker inspect -f \'{{.Name}}|{{.Config.Image}}|{{index .Config.Labels "com.docker.compose.project"}}|{{.Path}}\' $IDS); then echo "  ✘ docker не отговори"; rc=1',
     'else',
-    "  while IFS='|' read -r c img proj; do",
+    "  while IFS='|' read -r c img proj entry; do",
     '    c=${c#/}',
-    '    case "$img" in *exporter*) continue ;; *postgres*|*pgvector*) ;; *) continue ;; esac',
+    // Само името, без тага (isPgImage в databases.js): `umami:postgresql-latest` е
+    // приложение и проваляше нощта всяка нощ.
+    '    img=${img##*/}; img=${img%%[:@]*}',
+    '    case "$img" in *exporter*) continue ;; *postgres*|*pgvector*|*postgis*) ;; *) continue ;; esac',
     '    proj=${proj:-$c}',
+    // Услугите `backup` на zabobovdol и erp ползват същия образ само заради pg_dump. Пита се
+    // местният сокет: с PGHOST в средата отговаря чуждата база. Пропускането се вижда.
+    '    if [ "${entry##*/}" != docker-entrypoint.sh ] && ! docker exec "$c" pg_isready -q -h /var/run/postgresql </dev/null >/dev/null 2>&1; then echo "  ○ $c: в него няма сървър на база, пропускам"; continue; fi',
     // Суперпотребителят се КАЗВА $POSTGRES_USER, не „postgres". Официалният образ
     // прави `initdb --username="$POSTGRES_USER"`, а нашите стекове го задават:
     // zabobovdol, bot (Supreme), eternaltouch. Заковано „-U postgres" значи
@@ -91,10 +98,7 @@ export function backupAllSpec(cfg = null) {
     '    dbs=$(docker exec "$c" psql -U "$PGU" -d postgres -At -c "SELECT datname FROM pg_database WHERE datistemplate = false AND datname <> \'postgres\';" </dev/null) || { echo "  ✘ $c: psql не отговори (потребител $PGU)"; rec fail postgres "$proj" "$c" ""; rc=1; continue; }',
     '    [ -n "$dbs" ] || { echo "  ✘ $c: нула бази (потребител $PGU) — това не е успех"; rec fail postgres "$proj" "$c" ""; rc=1; continue; }',
     '    for d in $dbs; do',
-    // Базата „chatchat" я има и в chatchat, и в chatchat-staging: само с името си
-    // втората презаписваше първата в същата секунда.
-    '      case "$d" in "$proj"*) name=$d ;; *) name="$proj.$d" ;; esac',
-    '      name=$(printf %s "$name" | tr -c "A-Za-z0-9._-" "_")',
+    '      name=$(pg_name "$proj" "$d")',
     // `--clean --if-exists` е в самия дъмп (dump_pg), не при възстановяването: без
     // него връщането в НЕПРАЗНА база дава „relation already exists" на всеки
     // CREATE, а COPY след това налива в СТАРИТЕ таблици — слята база, която
@@ -197,12 +201,14 @@ export function restorePreviewSpec(name) {
 // за да може тестът да пусне `bash -n` върху ИСТИНСКИЯ скрипт. Една незатворена
 // кавичка в последния ред („Приложи" с права затваряща) правеше ВСЕКИ преглед и
 // всяка проба за възстановяване „провалени" с код 2, при напълно здрав дъмп.
+const pgComplete = (file) => `tail -n 5 "${file}" | grep -c "PostgreSQL database dump complete" >/dev/null || { echo "✘ Дъмпът е отрязан: липсва краят му."; exit 1; }`;
+
 export function previewSpecFor(base, full) {
   const isSqlite = isSqliteDump(base);
   const out = `${RESTORE_PREVIEW_DIR}/${plainName(base)}`;
   const describe = isSqlite
-    ? `sqlite3 "${out}" "PRAGMA integrity_check;" && echo "--- таблици ---" && sqlite3 "${out}" ".tables" && echo "--- брой редове ---" && sqlite3 "${out}" "SELECT name FROM sqlite_master WHERE type='table';" | while read t; do printf '%s: ' "$t"; sqlite3 "${out}" "SELECT COUNT(*) FROM \\"$t\\";"; done`
-    : `tail -n 5 "${out}" | grep -c "PostgreSQL database dump complete" >/dev/null || { echo "✘ Дъмпът е отрязан: липсва краят му."; exit 1; }; echo "--- първите 40 реда от дъмпа ---" && head -40 "${out}" && echo "--- размер ---" && wc -l "${out}"`;
+    ? `sqlite3 "${out}" "PRAGMA integrity_check;" | grep -qx ok || { echo "✘ Снимката е повредена."; exit 1; }; echo "Целостта е проверена." && echo "--- таблици ---" && sqlite3 "${out}" ".tables" && echo "--- брой редове ---" && sqlite3 "${out}" "SELECT name FROM sqlite_master WHERE type='table';" | while read t; do printf '%s: ' "$t"; sqlite3 "${out}" "SELECT COUNT(*) FROM \\"$t\\";"; done`
+    : `${pgComplete(out)}; echo "--- първите 40 реда от дъмпа ---" && head -40 "${out}" && echo "--- размер ---" && wc -l "${out}"`;
   return {
     title: `Преглед на снимка · ${base}`,
     needsKey: true,
@@ -260,8 +266,12 @@ export function restoreApplySpec(name, target) {
         // оставя root-owned файл, услугата под собствен потребител го отваря
         // само за четене и пада с „attempt to write a readonly database" —
         // възстановяване, което „мина", но продуктът не тръгва.
+        // През връзката до истинския файл: `mv` иначе подменя самата връзка.
+        `DST=$(readlink -f "${dst}" || printf %s "${dst}"); NEW="$DST.restore-new"`,
         `OWNER=""; MODE=""`,
-        `if [ -f "${dst}" ]; then OWNER=$(stat -c '%u:%g' "${dst}"); MODE=$(stat -c '%a' "${dst}"); fi`,
+        `if [ -f "$DST" ]; then OWNER=$(stat -c '%u:%g' "$DST"); MODE=$(stat -c '%a' "$DST"); fi`,
+        `drop_new() { rm -f "$NEW" "$NEW-wal" "$NEW-shm"; }`,
+        `trap drop_new EXIT`,
         unit
           ? [
               `echo "▸ Спирам ${unit} — презапис под жив процес е повреда, не възстановяване…"`,
@@ -270,7 +280,7 @@ export function restoreApplySpec(name, target) {
               // (пълен дял, счупена цел). Без trap провалът оставя ПРОДУКТА
               // ДОЛУ — по-лошо състояние от преди възстановяването, и то без да
               // го пише никъде. Изричното пускане отдолу маха капана.
-              `trap 'echo "⚠ Прекъснато — връщам ${unit}"; systemctl start ${unit} >/dev/null 2>&1 || true' EXIT`,
+              `trap 'drop_new; echo "⚠ Прекъснато — връщам ${unit}"; systemctl start ${unit} >/dev/null 2>&1 || true' EXIT`,
               // Дори след stop SQLite може да е оставил WAL — изчакваме файловете.
               `sleep 1`,
             ].join('\n')
@@ -281,19 +291,21 @@ export function restoreApplySpec(name, target) {
         // провала на ВСЯКА брънка от веригата, не само на `[ -f ]`: заключена от
         // жив процес база връща „database is locked", изходът лъже „(няма текущ
         // файл)" и следващият ред презаписва данните БЕЗ точка за връщане.
-        `if [ -f "${dst}" ]; then`,
-        `  dump_sqlite "${dst}" "$D/pre-restore-${path.basename(dst).replace(/\W+/g, '_')}-${stamp}.sqlite.gz.enc" || { echo "Защитната снимка се провали (заключена база?) — СПИРАМ, преди да пипна данните."; exit 1; }`,
+        `if [ -f "$DST" ]; then`,
+        `  dump_sqlite "$DST" "$D/pre-restore-${path.basename(dst).replace(/\W+/g, '_')}-${stamp}.sqlite.gz.enc" || { echo "Защитната снимка се провали (заключена база?) — СПИРАМ, преди да пипна данните."; exit 1; }`,
         `else echo "(няма текущ файл — няма какво да се пази)"; fi`,
         `echo "▸ Възстановявам…"`,
-        `cp "${src}" "${dst}"`,
+        // Новата база се сглобява ДО живата и я сменя с едно преместване. `cp` направо
+        // върху нея при пълен диск оставяше 5 байта и пускаше услугата върху тях.
+        `cp "${src}" "$NEW"`,
+        `sqlite3 "$NEW" "PRAGMA integrity_check;" | grep -qx ok || { echo "✘ Копието не излезе цяло. Живата база не е пипната."; exit 1; }`,
+        `if [ -n "$OWNER" ]; then chown "$OWNER" "$NEW"; chmod "$MODE" "$NEW"; fi`,
         // Най-коварното: WAL и SHM от СТАРАТА база остават до новия главен файл.
         // SQLite ги приема за свои, „възпроизвежда" ги отгоре и получаваш смес от
         // две бази — или отказ да отвори. Възстановената база е самодостатъчна;
         // тези два файла трябва да ги няма.
-        `rm -f "${dst}-wal" "${dst}-shm"`,
-        `[ -n "$OWNER" ] && chown "$OWNER" "${dst}" || true`,
-        `[ -n "$MODE" ] && chmod "$MODE" "${dst}" || true`,
-        `sqlite3 "${dst}" "PRAGMA integrity_check;"`,
+        `rm -f "$NEW-wal" "$NEW-shm" "$DST-wal" "$DST-shm"`,
+        `mv -f "$NEW" "$DST"`,
         // Пускането не бива да маркира ЦЯЛОТО възстановяване като провалено —
         // данните вече са върнати. Провалът се КАЗВА, изходът остава 0.
         unit
@@ -320,6 +332,8 @@ export function restoreApplySpec(name, target) {
     shell: [
       `set -euo pipefail`,
       `[ -f "${src}" ] || { echo "Първо направи преглед — няма разопакован файл."; exit 1; }`,
+      // Провален преглед оставя файла си: краят се проверява и тук.
+      pgComplete(src),
       `echo "▸ Снимка на ТЕКУЩОТО състояние преди презапис…"`,
       ...sealLib(DUMP_DIR),
       // Пак: потребителят се чете ОТ контейнера. „postgres" не съществува в нито
@@ -328,15 +342,16 @@ export function restoreApplySpec(name, target) {
       // Празна „защитна" снимка е по-лоша от липсваща: тя дава увереност да
       // натиснеш „Приложи", а после няма към какво да се върнеш. dump_pg отваря
       // записаното и иска да види края му.
-      `dump_pg ${container} "$PGU" ${database} "$D/pre-restore-${database}-${stamp}.sql.gz.enc" || { echo "Защитната снимка се провали — СПИРАМ преди да пипна базата."; exit 1; }`,
+      `dump_pg ${container} "$PGU" ${database} "$D/pre-restore-${container}.${database}-${stamp}.sql.gz.enc" || { echo "Защитната снимка се провали — СПИРАМ преди да пипна базата."; exit 1; }`,
       `echo "▸ Възстановявам (psql)…"`,
       // Двете флагчета са разликата между възстановяване и мълчаливо
       // полувъзстановяване:
       //   ON_ERROR_STOP=1 — по подразбиране psql ПРОДЪЛЖАВА след грешка и излиза
       //     с код 0. Половин върната база рапортува „✔ Готово".
-      //   --single-transaction — всичко или нищо. Без него провалът по средата
-      //     оставя базата в състояние, което не е нито старото, нито новото.
-      `cat "${src}" | docker exec -i ${container} psql -U "$PGU" -v ON_ERROR_STOP=1 --single-transaction -d ${database}`,
+      //   BEGIN … COMMIT — всичко или нищо. COMMIT тръгва САМО след целия файл.
+      //     `--single-transaction` го праща и при прекъсната тръба: psql приема края на
+      //     входа за нормален и записва половин база с изход 0 (истински Postgres 16).
+      `{ echo 'BEGIN;'; cat "${src}" && echo 'COMMIT;'; } | docker exec -i ${container} psql -q -U "$PGU" -v ON_ERROR_STOP=1 -d ${database}`,
       `echo "✔ Готово. Рестартирай приложението, което ползва тази база."`,
     ].join('\n'),
     needsKey: true,

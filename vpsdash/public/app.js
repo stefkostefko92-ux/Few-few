@@ -1,7 +1,7 @@
 // Carbon Stealth VPS Dashboard — клиент (vanilla ES modules, нула зависимости).
 import {
   el, fmtBytes, fmtBps, fmtUptime, fmtWhen, pill, toast, escapeHtml, pctHtml, memPctOf, plural,
-  registerCommand, clearCommands, openPalette, liveStream, confirmDanger, ansiAppender,
+  registerCommand, clearCommands, openPalette, liveStream, confirmDanger, chooseOne, ansiAppender,
 } from './ui.js';
 import { t, setLang, getLang, languages, translateDom } from './i18n.js';
 import { mountTerrain } from './terrain.js';
@@ -2793,11 +2793,17 @@ async function restoreDialog(dump, db) {
     if (unit === null) return;
     target = { path: sqlitePath, unit: unit.trim() || undefined };
   } else {
-    const inst = (db.postgres?.instances || [])[0];
-    if (!inst) { toast('Няма Postgres контейнер за възстановяване', 'bad'); return; }
-    const dbName = prompt(`В коя база в контейнера ${inst.container} да възстановя ${dump.name}?`, inst.databases[0]?.name || '');
-    if (!dbName) return;
-    target = { container: inst.container, database: dbName };
+    const all = (db.postgres?.instances || []).flatMap((i) => (i.databases || []).map((d) => ({ container: i.container, database: d.name })));
+    if (!all.length) { toast('Няма Postgres контейнер за възстановяване', 'bad'); return; }
+    const name = (x) => `${x.container} / ${x.database}`;
+    const picked = await chooseOne({
+      title: 'Къде да възстановя?',
+      what: 'Избери базата, от която е тази снимка. Чужда цел се презаписва.',
+      label: 'Контейнер и база',
+      options: all.map(name),
+    });
+    if (!picked) return;
+    target = all.find((x) => name(x) === picked);
   }
   const label = isSqlite ? sqlitePath : `${target.container}/${target.database}`;
   const ok = await confirmDanger({
@@ -2813,7 +2819,7 @@ async function restoreDialog(dump, db) {
           : 'НЯМА да спирам услуга — увери се, че нищо не държи базата отворена.'
         : 'Възстановяването е в ЕДНА транзакция: при грешка нищо не се променя.',
     ],
-    expect: isSqlite ? String(sqlitePath).split('/').pop() : target.database,
+    expect: isSqlite ? String(sqlitePath).split('/').pop() : target.container,
     confirmLabel: 'Възстанови',
     delayMs: 2000,
   });

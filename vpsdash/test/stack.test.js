@@ -229,13 +229,13 @@ test('архивът на том минава през контейнер, не 
   const spec = volumeBackupSpec({ type: 'volume', name: 'uploads' });
   const script = spec.args[1];
   assert.match(script, /docker run --rm -v uploads:\/src:ro/, 'пътят на тома е вътрешна подробност на docker');
-  assert.match(script, /tar czf - -C \/src \. \| seal_tar "\$D\/vol-uploads-/, 'пише се само шифрован');
+  assert.match(script, /tar_to "\$D\/vol-uploads-\S+\.enc" docker run .* tar czf - -C \/src \./, 'пише се само шифрован');
   assert.equal(spec.exclusive, 'backup', 'не бива да върви успоредно с друг бекъп');
 });
 
 test('bind папка се архивира с ЦИТИРАН път и отказва опасния', () => {
   const spec = volumeBackupSpec({ type: 'bind', source: '/opt/app/src/public/uploads' });
-  assert.match(spec.args[1], /tar czf .*\| seal_tar .*dir-opt_app_src_public_uploads-[0-9a-f]{6}-/);
+  assert.match(spec.args[1], /tar_to "\$D\/dir-opt_app_src_public_uploads-[0-9a-f]{6}-\S+" tar czf /);
   assert.match(spec.args[1], /-C "\/opt\/app\/src\/public\/uploads"/, 'пътят е цитиран');
   assert.throws(() => volumeBackupSpec({ type: 'bind', source: '/tmp/x; rm -rf /' }), /Невалиден път/);
   assert.throws(() => volumeBackupSpec({ type: 'bind', source: 'относителен/път' }), /Невалиден път/);

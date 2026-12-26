@@ -105,6 +105,13 @@ function assertSqlite(file) {
 }
 
 // Postgres обикновено върви в Docker контейнер — питаме през docker exec.
+// По името на образа, БЕЗ тага: `umami:postgresql-latest` е приложение, не база, а
+// износителят на метрики носи „postgres" в името си. Същото правило е и в backups.js.
+export function isPgImage(image) {
+  const name = String(image || '').split('/').pop().replace(/[:@].*$/, '');
+  return /postgres|pgvector|postgis/i.test(name) && !/exporter/i.test(name);
+}
+
 async function postgresOverview() {
   const ps = await run('docker', ['ps', '--format', '{{json .}}'], { timeout: 15000 });
   if (!ps.ok) return { available: false, instances: [] };
@@ -118,7 +125,7 @@ async function postgresOverview() {
         return null;
       }
     })
-    .filter((c) => c && /postgres|pgvector/i.test(c.Image || ''));
+    .filter((c) => c && isPgImage(c.Image));
 
   const instances = [];
   for (const c of containers) {
@@ -208,7 +215,8 @@ export function postgresDumpSpec({ container, database }) {
       'set -uo pipefail',
       ...sealLib(DUMP_DIR),
       `PGU=$(docker exec ${container} printenv POSTGRES_USER 2>/dev/null || echo postgres)`,
-      `out="$D/${database}-$(date +%Y%m%d-%H%M%S).sql.gz.enc"`,
+      `proj=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' ${container} 2>/dev/null || true)`,
+      `out="$D/$(pg_name "\${proj:-${container}}" ${database})-$(date +%Y%m%d-%H%M%S).sql.gz.enc"`,
       `dump_pg ${container} "$PGU" ${database} "$out" && ls -lh "$out"`,
     ].join('\n'),
     needsKey: true,

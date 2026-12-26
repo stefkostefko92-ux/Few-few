@@ -20,6 +20,7 @@ const BRUTE_ALERT_FAILS = 15;
 const BRUTE_ALERT_ADDRESSES = 5;
 import { evaluateBurn } from './slo.js';
 import { backupChecks } from './drill.js';
+import { restoreChecks } from './volumes.js';
 import { unitCause } from './cause.js';
 import { scheduleChecks } from './backupsched.js';
 import { trafficChecks } from './traffic.js';
@@ -434,6 +435,7 @@ export class AlertEngine {
     // ъпдейт за сигурност — най-тихата от всички повреди.
     for (const c of await this.aptChecks()) out.push(c);
     for (const b of this.bootwatch?.checks?.() || []) out.push(b);
+    for (const b of restoreChecks()) out.push(b);
     for (const b of await this.flappingChecks()) out.push(b);
     for (const b of await this.domainChecks()) out.push(b);
     for (const b of await this.redisChecks()) out.push(b);

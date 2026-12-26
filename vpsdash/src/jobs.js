@@ -61,11 +61,15 @@ export class Jobs {
       }
     };
     job.signal = signal;
+    job.graceMs = spec.graceMs || 5000;
 
     const timeout = spec.timeoutMs
       ? setTimeout(() => {
           job.killed = true;
-          signal('SIGKILL');
+          // Задача с откат (`graceMs`) получава време да го довърши.
+          if (!spec.graceMs) return signal('SIGKILL');
+          signal('SIGTERM');
+          setTimeout(() => job.child && signal('SIGKILL'), spec.graceMs).unref?.();
         }, spec.timeoutMs)
       : null;
 
@@ -144,7 +148,7 @@ export class Jobs {
     job.signal?.('SIGTERM');
     setTimeout(() => {
       if (job.child) job.signal?.('SIGKILL');
-    }, 5000).unref?.();
+    }, job.graceMs).unref?.();
     this.audit?.log({ action: 'job.kill', jobId: id, user });
     return this.describe(job);
   }

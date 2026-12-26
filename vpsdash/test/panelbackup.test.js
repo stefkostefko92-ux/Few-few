@@ -36,7 +36,7 @@ test('панел-бекъп: offsite/ и restore/ се ИЗКЛЮЧВАТ (ин�
   assert.match(lines, /--exclude="\/var\/lib\/vps-dashboard\/offsite"/);
   assert.match(lines, /--exclude="\/var\/lib\/vps-dashboard\/restore"/);
   assert.match(lines, /etc\/vps-dashboard/, 'конфигът влиза');
-  assert.match(lines, /pbkdf2/, 'изрично усилено извеждане на ключа');
+  assert.match(backupAllSpec(CFG).shell, /pbkdf2/, 'изрично усилено извеждане на ключа');
 });
 
 test('панел-бекъп: без ключ секцията се пропуска ВИДИМО, не пада', () => {

@@ -245,7 +245,7 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
                          forecast · slo · manage · security · investigate ·
                          observe · stack · ux · guard · deployfiles · ports · backupsched · diskusage · traffic · volrestore · i18n · panelbackup ·
                          maintenance · guardians · digest · apthealth · reclaim · coverage · fileops · selfcheck ·
-                         machine · removed · proposals · nav · topo · looks · overview-live · discord · sitedeploy · probes · cause · seal · versions · smoke (656 теста)
+                         machine · removed · proposals · nav · topo · looks · overview-live · discord · sitedeploy · probes · cause · seal · versions · smoke (666 теста)
 ```
 
 ## Конвенции (важни)
@@ -911,6 +911,18 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
   името на архива (иначе uploads на един продукт се излива върху друг), а
   `assertRestoreDir` отказва път под 2 нива — `find -delete` върху „/" или „/opt"
   не бива да е изразимо.
+- **Прекъснатото възстановяване е отделен случай от провалилото се** (v2.1.1, Б12–Б17 в
+  `test/seal.test.js`). Откат в `else` не помага, когато задачата е УБИТА. Пет правила:
+  (1) скрипт, който изпразва цел, улавя TERM (`STOP=1`), довършва стъпката и връща старото, а
+  спецификацията носи `graceMs`, иначе `jobs.kill` праща SIGKILL след 5 s и реже и отката;
+  (2) срещу SIGKILL и рестарт стои файлът `.restore-<цел>` в папката с дъмпове → аларма
+  `backup:restore`; маха се само при успех или върнато старо; (3) след провален откат
+  контейнерите НЕ се пускат върху празното; (4) неспрял контейнер е отказ; (5) SQLite се
+  сглобява до живата и я сменя с `mv`, никога `cp` върху нея.
+- **`tar` с грешка пак дава валиден gzip.** Всеки архив минава през `tar_to` (seal.js): провалът на
+  командата трие файла, а чистенето на старите е САМО след успех.
+- **Postgres контейнерът се познава по името на образа без тага** (`isPgImage`), после по
+  `docker-entrypoint.sh` или `pg_isready` на местния сокет. Пропускането се пише в изхода.
 - **Възстановяването на SQLite не е `cp`.** Три неща го чупят тихо: WAL/SHM от
   СТАРАТА база остават до новия главен файл и SQLite ги „възпроизвежда" отгоре
   (смес от две бази) → трият се изрично; `cp` като root оставя root-owned файл и
@@ -918,7 +930,9 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
   правата се четат ПРЕДИ презаписа и се връщат след него; презапис под жив процес
   е повреда → услугата се спира и пуска (по избор, но силно препоръчано). Стартът
   ѝ не проваля задачата — данните вече са върнати, провалът се КАЗВА.
-- **Postgres: `ON_ERROR_STOP=1` + `--single-transaction`.** По подразбиране `psql`
+- **Postgres: `ON_ERROR_STOP=1` + `BEGIN; … COMMIT;` на ръка.** `--single-transaction` записва и
+  при прекъсната тръба: psql приема края на входа за нормален (истински Postgres 16: 52 810 от
+  200 000 реда, код 0). COMMIT тръгва само след целия файл. По подразбиране `psql`
   ПРОДЪЛЖАВА след грешка и излиза с код 0 — половин върната база рапортува
   „✔ Готово". Дъмпът пък носи `--clean --if-exists`, иначе връщането в непразна
   база налива в СТАРИТЕ таблици и получаваш слята база, която изглежда наред.
@@ -1300,7 +1314,7 @@ node -e "import('/opt/node22/lib/node_modules/playwright/index.mjs')…"
 отворен по дизайн. Ползвай `domcontentloaded`.
 
 ## Тестове
-656 теста, `node --test`, без мокове на системата — тестват се само детерминистични
+666 теста, `node --test`, без мокове на системата — тестват се само детерминистични
 чисти функции: пароли/сесии, TOTP (с контролните вектори на RFC 4226), парсване на
 `/proc`, рутера, allowlist-ите (unit имена, архиви, ufw правила, compose, dump),
 историята, сливането на конфига, файловия запис, SLO математиката (бюджет,

@@ -16,12 +16,19 @@ const STATE = 'bootwatch.json';
 const SETTLE_SEC = 5 * 60; // толкова се вдигат ~20 стека; преди това не се съди
 const DAY = 86400000;
 
+// `docker compose run` носи името на стека, но е еднократен: рестартът не го връща.
+export const parsePs = (stdout) =>
+  stdout.split('\n').filter(Boolean).map((l) => {
+    const [name, project, oneoff] = l.split('\t');
+    return { name, project: oneoff === 'True' ? '' : project || '' };
+  });
+
 async function readMachine() {
   try {
     const boot = fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
     const uptimeSec = Number(fs.readFileSync('/proc/uptime', 'utf8').split(' ')[0]);
     const [ps, svc] = await Promise.all([
-      run('docker', ['ps', '--format', '{{.Names}}\t{{.Label "com.docker.compose.project"}}'], { timeout: 15000 }),
+      run('docker', ['ps', '--format', '{{.Names}}\t{{.Label "com.docker.compose.project"}}\t{{.Label "com.docker.compose.oneoff"}}'], { timeout: 15000 }),
       listServices(),
     ]);
     // Липсващ docker (ENOENT) е „няма контейнери"; мълчащ — „не знам".
@@ -29,7 +36,7 @@ async function readMachine() {
     return {
       boot,
       uptimeSec,
-      containers: ps.ok ? ps.stdout.split('\n').filter(Boolean).map((l) => ({ name: l.split('\t')[0], project: l.split('\t')[1] || '' })) : noDocker ? [] : null,
+      containers: ps.ok ? parsePs(ps.stdout) : noDocker ? [] : null,
       units: svc.available ? svc.services.filter((s) => s.active === 'active' && s.sub === 'running').map((s) => ({ unit: s.unit, enabled: s.enabled })) : null,
     };
   } catch {
@@ -48,6 +55,7 @@ export class BootWatch {
     this.read = read;
     this.settling = false;
     this.unknown = false;
+    this.dockerSilent = false;
     this.state = { boot: null, expected: [], after: null };
     try {
       this.state = { ...this.state, ...JSON.parse(fs.readFileSync(this.file, 'utf8')) };
@@ -67,6 +75,8 @@ export class BootWatch {
   async tick(now = Date.now()) {
     const m = await this.read();
     this.unknown = !m || !m.containers || !m.units;
+    // Машината е тръгнала отдавна, а Docker мълчи: сравнение няма, но това Е новината.
+    this.dockerSilent = Boolean(m && !m.containers && this.state.boot && m.boot !== this.state.boot && m.uptimeSec >= SETTLE_SEC);
     if (this.unknown) return;
     const up = running(m);
     if (this.state.boot && m.boot !== this.state.boot) {
@@ -86,7 +96,8 @@ export class BootWatch {
       if (now - this.state.after.bootAt > DAY) this.state.after.missing = [];
     }
     this.state.boot = m.boot;
-    this.state.expected = up;
+    // Липсващото остава очаквано: втори рестарт иначе гаси алармата за него.
+    this.state.expected = [...new Set([...up, ...(this.state.after?.missing || [])])];
     this.save();
   }
 
@@ -103,6 +114,16 @@ export class BootWatch {
   }
 
   checks() {
+    if (this.dockerSilent) {
+      return [{
+        key: 'reboot:docker',
+        severity: 'critical',
+        title: 'Docker не отговаря след рестарта',
+        body: 'Машината е тръгнала, но нито един контейнер не може да се провери. Виж услугата docker в „Услуги“.',
+        sustain: false,
+        repeatEvery: 6 * 3600000,
+      }];
+    }
     const missing = this.state.after?.missing || [];
     if (!missing.length) return [];
     return [{

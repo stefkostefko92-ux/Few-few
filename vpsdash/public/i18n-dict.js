@@ -2349,4 +2349,13 @@ export const ENTRIES = [
   ['Пробно възстановено:', 'Trial restore:', 'Ripristino di prova:'],
   ['Най-нов:', 'Newest:', 'Più recente:'],
   ['Последен рестарт:', 'Last restart:', 'Ultimo riavvio:'],
+  ['— избери —', '— choose —', '— scegli —'],
+  ['Напред', 'Next', 'Avanti'],
+  ['Къде да възстановя?', 'Where should I restore it?', 'Dove ripristinare?'],
+  ['Избери базата, от която е тази снимка. Чужда цел се презаписва.', 'Choose the database this snapshot came from. Any other target will be overwritten.', 'Scelga il database da cui proviene questa copia. Qualsiasi altra destinazione verrà sovrascritta.'],
+  ['Контейнер и база', 'Container and database', 'Contenitore e database'],
+  ['Възстановяване е прекъснато по средата', 'A restore was interrupted midway', 'Un ripristino è stato interrotto a metà'],
+  ['Данните може да са празни или наполовина. Върни защитната снимка от „Бекъпи“ → „Възстановяване на томове и папки“, преди да пускаш продукта.', 'The data may be empty or partial. Restore the safety snapshot from "Backups" → "Restore volumes and folders" before starting the product.', 'I dati possono essere vuoti o parziali. Ripristini la copia di sicurezza da «Backup» → «Ripristino di volumi e cartelle» prima di avviare il prodotto.'],
+  ['Docker не отговаря след рестарта', 'Docker is not responding after the reboot', 'Docker non risponde dopo il riavvio'],
+  ['Машината е тръгнала, но нито един контейнер не може да се провери. Виж услугата docker в „Услуги“.', 'The machine is up, but no container can be checked. See the docker service in "Services".', 'La macchina è attiva, ma nessun contenitore può essere verificato. Veda il servizio docker in «Servizi».'],
 ];

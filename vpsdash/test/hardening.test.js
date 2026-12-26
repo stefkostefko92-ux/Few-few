@@ -80,6 +80,10 @@ test('тайните на панела се скриват при четене �
   assert.match(r.text, /"port": 7700/); // нетайното остава видимо
 
   // .env форма
+  // Ключът за бекъпите, ключът на агента и адресът на Discord уебхук са също тайни.
+  const more = redactSecrets('/etc/vps-dashboard/config.json', JSON.stringify({ agentKey: 'agent-1', backups: { panelKey: 'panel-1' }, notify: { discord: { url: 'https://discord.com/api/webhooks/1/uebhuk-1' } }, port: 1 }, null, 2)).text;
+  assert.doesNotMatch(more, /agent-1|panel-1|uebhuk-1/);
+  assert.match(more, /"port": 1/);
   const env = redactSecrets('/etc/vps-dashboard/restic.env', 'RESTIC_PASSWORD=таен\nRESTIC_REPOSITORY=/mnt/b\n');
   assert.doesNotMatch(env.text, /таен/);
 
