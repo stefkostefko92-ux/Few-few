@@ -9,7 +9,6 @@ import { execFileSync } from 'node:child_process';
 
 import { PANEL_RX, ensurePanelKey, panelBackupLines, restoreInstructions } from '../src/panelbackup.js';
 import { backupAllSpec } from '../src/backups.js';
-import { assertShipName } from '../src/backupsched.js';
 
 const CFG = {
   nodeId: 'vps-1',
@@ -17,10 +16,9 @@ const CFG = {
   backups: { panelKey: 'тестов-ключ-няма-да-се-покаже' },
 };
 
-test('панел-бекъп: името се разпознава и ПЪТУВА offsite, но не е том/дъмп', () => {
+test('панел-бекъп: името се разпознава, но не е том/дъмп', () => {
   const name = 'panel-vps-1-20260730-030001.tar.gz.enc';
   assert.ok(PANEL_RX.test(name));
-  assert.equal(assertShipName(name), name, 'шифрираният архив минава по offsite пътя');
   assert.ok(!PANEL_RX.test('vol-x-20260730-030001.tar.gz'), 'том-архивът не е панелен');
   assert.ok(!PANEL_RX.test('panel-x.tar.gz'), 'без времеви печат не е валиден');
 });
@@ -28,7 +26,7 @@ test('панел-бекъп: името се разпознава и ПЪТУВ�
 test('панел-бекъп: ключът НЕ влиза в shell реда — минава през env', () => {
   const spec = backupAllSpec(CFG);
   assert.equal(spec.shell.includes(CFG.backups.panelKey), false, 'ключ в shell текста = ключ в одита');
-  assert.equal(spec.env.CSD_PANEL_KEY, CFG.backups.panelKey);
+  assert.equal(spec.needsKey, true, 'jobs.js слага ключа в средата (test/seal.test.js)');
   assert.match(spec.shell, /pass env:CSD_PANEL_KEY/, 'openssl чете ключа от средата');
   execFileSync('bash', ['-n', '-c', spec.shell]);
 });
@@ -38,12 +36,11 @@ test('панел-бекъп: offsite/ и restore/ се ИЗКЛЮЧВАТ (ин�
   assert.match(lines, /--exclude="\/var\/lib\/vps-dashboard\/offsite"/);
   assert.match(lines, /--exclude="\/var\/lib\/vps-dashboard\/restore"/);
   assert.match(lines, /etc\/vps-dashboard/, 'конфигът влиза');
-  assert.match(lines, /pbkdf2/, 'изрично усилено извеждане на ключа');
+  assert.match(backupAllSpec(CFG).shell, /pbkdf2/, 'изрично усилено извеждане на ключа');
 });
 
 test('панел-бекъп: без ключ секцията се пропуска ВИДИМО, не пада', () => {
   const spec = backupAllSpec({ ...CFG, backups: {} });
-  assert.equal(spec.env.CSD_PANEL_KEY, undefined);
   assert.match(spec.shell, /пропуснато — няма ключ/);
   execFileSync('bash', ['-n', '-c', spec.shell]);
 });

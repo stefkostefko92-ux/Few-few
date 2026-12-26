@@ -30,7 +30,6 @@ before(async () => {
       passwordHash: hashPassword('smoke-парола'),
       sessionSecret: 's'.repeat(64),
       paths: { stateDir: path.join(dir, 'state'), archiveDir: dir, releasesDir: path.join(dir, 'rel'), currentLink: path.join(dir, 'cur') },
-      peers: [],
       healthChecks: [],
       alerts: { enabled: false },
     })
@@ -78,9 +77,8 @@ const GET_ROUTES = [
   '/api/databases', '/api/backups/dumps', '/api/processes', '/api/deploy/state',
   '/api/health/products', '/api/updates', '/api/security', '/api/firewall', '/api/webserver',
   '/api/backups', '/api/cron', '/api/files?path=/tmp', '/api/agents/fleet', '/api/agents/tools',
-  '/api/agents/memories', '/api/jobs', '/api/audit', '/api/audit/verify', '/api/audit/ship',
-  '/api/alerts', '/api/nodes', '/api/sessions', '/api/pty', '/api/probe/targets',
-  '/api/probe?url=http%3A%2F%2F127.0.0.1%3A7788%2Fapi%2Fping',
+  '/api/agents/memories', '/api/jobs', '/api/audit', '/api/audit/verify',
+  '/api/alerts', '/api/sessions', '/api/pty',
   '/api/slo', '/api/logs/analyze',
   '/api/env', '/api/cron/jobs', '/api/cron/timers', '/api/domains',
   '/api/sudo', '/api/security/posture', '/api/security/integrity',
@@ -90,9 +88,9 @@ const GET_ROUTES = [
   '/api/auth/info', '/api/limits?unit=cron.service', '/api/cron/history?unit=cron.service',
   '/api/compose/ps?project=demo', '/api/compose/logs?project=demo&lines=5', '/api/docker/logs?id=demo&lines=5',
   '/api/databases/sqlite/check?file=/tmp/csd-smoke-няма.db',
-  '/api/accesslog', '/api/accesslog/files', '/api/backups/health', '/api/redis', '/api/volumes',
+  '/api/accesslog', '/api/accesslog/files', '/api/backups/health', '/api/backups/products', '/api/redis', '/api/volumes',
   '/api/alerts/maintenance', '/api/alerts/digest', '/api/alerts/business', '/api/backups/schedule', '/api/backups/panel',
-  '/api/disk', '/api/reclaim', '/api/traffic', '/api/ports', '/api/desktop', '/api/updates/health',
+  '/api/disk', '/api/reclaim', '/api/traffic', '/api/ports', '/api/updates/health',
   '/api/volumes/archives', '/api/files?path=/tmp', '/api/services/status?unit=cron.service',
   '/api/webserver/coverage',
   '/api/jobs/няма-такава-задача', '/api/webserver/site?file=/etc/nginx/nginx.conf',
@@ -102,7 +100,7 @@ const GET_ROUTES = [
   '/api/machine', '/api/machine/packages?q=bash', '/api/machine/packages/search?q=htop', '/api/machine/packages/remove-plan?name=htop',
   '/api/machine/packages/install-plan?name=htop',
   '/api/machine/timezones',
-  '/api/selfcheck', '/api/settings/peer', '/api/agent/actions', '/api/agent/proposals', '/api/agent/proposals/0123456789abcdef', '/api/agent/key',
+  '/api/selfcheck', '/api/deploy/versions', '/api/power/check', '/api/agent/actions', '/api/agent/proposals', '/api/agent/proposals/0123456789abcdef', '/api/agent/key',
   // `/api/domains/preflight` съзнателно НЕ влиза: прави реален DNS + HTTP навън и
   // би направил теста зависим от мрежата в CI. Проверява се ръчно/в браузър.
 ];
@@ -120,7 +118,6 @@ const INTENTIONALLY_SKIPPED = new Set([
   '/api/stream/journal', // SSE
   '/api/domains/registration', // реален RDAP навън → зависимост от мрежата
   '/api/security/headers', // реална HTTP заявка към живия сайт → мрежа
-  '/api/nodes/:id/crossprobe', // federation към peer, който в тест не съществува
 ]);
 
 test('нито един GET маршрут не дава 5xx', async () => {
@@ -128,6 +125,8 @@ test('нито един GET маршрут не дава 5xx', async () => {
   for (const route of GET_ROUTES) {
     const res = await fetch(BASE + route, { headers: { cookie } });
     const body = await res.text();
+    // Списъкът е обещание: маршрут от него, който вече не съществува, е счупен екран.
+    if (body.includes('Няма такъв ресурс')) failures.push(`${route} → няма такъв маршрут`);
     if (res.status >= 500) failures.push(`${route} → ${res.status}: ${body.slice(0, 120)}`);
     // Отговорът трябва да е валиден JSON — счупен сериализатор също е дефект.
     if (res.status < 500 && res.headers.get('content-type')?.includes('json')) {

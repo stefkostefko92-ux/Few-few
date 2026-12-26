@@ -1,19 +1,19 @@
 // Carbon Stealth VPS Dashboard — клиент (vanilla ES modules, нула зависимости).
 import {
   el, fmtBytes, fmtBps, fmtUptime, fmtWhen, pill, toast, escapeHtml, pctHtml, memPctOf, plural,
-  registerCommand, clearCommands, openPalette, liveStream, confirmDanger, ansiAppender,
+  registerCommand, clearCommands, openPalette, liveStream, confirmDanger, chooseOne, ansiAppender,
 } from './ui.js';
 import { t, setLang, getLang, languages, translateDom } from './i18n.js';
 import { mountTerrain } from './terrain.js';
-import { HUBS, hubOf, hubById, hubStates } from './nav.js';
+import { MOVED, HUBS, hubOf, hubById, hubStates } from './nav.js';
 import { mountTopo } from './topo.js';
 import { LOOKS, resolveLook } from './looks.js';
 import { startScene, glInfo } from './scene.js';
 
-// ── Състояние + API слой (с federation рутинг към избрания възел) ──────────────
+// ── Състояние + API слой ──────────────────────────────────────────────────────
 // `alerts` = активните аларми от последното четене; null = НЕ ЗНАЕМ (значките
 // и докът тогава мълчат, вместо да показват „спокойно").
-const state = { node: savedNode(), me: null, section: 'overview', metricsEs: null, sectionEs: null, hist: [], alerts: null, topo: null, look: 'topo', scene: null };
+const state = { me: null, section: 'overview', metricsEs: null, sectionEs: null, hist: [], alerts: null, topo: null, look: 'topo', scene: null, part: null };
 
 // Затваря потока на текущата секция (логове/следене) при навигация.
 function closeSectionStream() {
@@ -21,10 +21,6 @@ function closeSectionStream() {
     state.sectionEs.close();
     state.sectionEs = null;
   }
-}
-
-function apiBase() {
-  return state.node && state.node !== 'local' ? `/api/nodes/${state.node}` : '/api';
 }
 
 async function api(pathname, { method = 'GET', body, _retry = false } = {}) {
@@ -36,12 +32,8 @@ async function api(pathname, { method = 'GET', body, _retry = false } = {}) {
       opts.body = JSON.stringify(body);
     }
   }
-  const res = await fetch(apiBase() + pathname, opts);
+  const res = await fetch('/api' + pathname, opts);
   if (res.status === 401) {
-    // Втори предпазител към този в nodes.js: 401 по пътя на СЪСЕД не е изтекла
-    // НАША сесия. Показването на входа тук е безкраен цикъл — входът минава,
-    // следващата заявка пак е към съседа.
-    if (state.node && state.node !== 'local') throw new Error('Съседът отказа достъп — провери peerToken на двата възела.');
     showLogin();
     throw new Error('Не си вписан');
   }
@@ -91,9 +83,6 @@ function askSudo() {
       btn.disabled = true;
       err.textContent = '';
       try {
-        // ВИНАГИ към ТОЗИ панел, и при избран съсед: паролата за действие на
-        // съседа се иска от нашето прокси (съседът няма браузърна сесия, която
-        // да отключи — вярва на жетона и на нашата проверка).
         const res = await fetch('/api/sudo', {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-csd': '1' },
@@ -178,7 +167,7 @@ function wireSudoLock() {
 }
 
 function sseUrl(pathname) {
-  return apiBase() + pathname;
+  return '/api' + pathname;
 }
 
 // ── Вход ───────────────────────────────────────────────────────────────────────
@@ -230,26 +219,37 @@ document.getElementById('btn-logout').addEventListener('click', async () => {
   location.reload();
 });
 
-// Избраният възел оцелява F5 — иначе всяко презареждане те връща на локалния и
-// следващото действие пада на ГРЕШНАТА машина. sessionStorage, не localStorage:
-// нов раздел започва от локалния (той е подразбирането, което човек очаква).
-// Достъпът може да хвърли (частен режим, блокирани данни) — тогава просто локален.
-function savedNode() {
-  try { return sessionStorage.getItem('csd.node') || 'local'; } catch { return 'local'; }
-}
-function saveNode(id) {
-  try { sessionStorage.setItem('csd.node', id); } catch { /* без памет — пак работи */ }
+// ── Навигация ──────────────────────────────────────────────────────────────────
+// Няколко по-стари секции на един екран: един въпрос, едно място. Всяка част
+// рисува в свой възел (`view` ѝ се подава), затова провалът на една не гаси
+// другите. Старите адреси (`#ports`) водят право до частта си (MOVED в nav.js).
+function stacked(parts) {
+  return async () => {
+    const view = document.getElementById('view');
+    const want = state.part;
+    state.part = null;
+    view.innerHTML = '';
+    const boxes = parts.map(([id, label, render]) => {
+      const body = el('div', { class: 'part-body' }, [el('div', { class: 'skeleton', 'aria-busy': 'true', 'aria-label': 'Зареждам' }, [el('div', { class: 'sk-row' })])]);
+      return { id, label, render, body, box: el('section', { class: 'part', id: `part-${id}` }, [el('h2', { class: 'part-title', text: label }), body]) };
+    });
+    view.appendChild(el('div', { class: 'toolbar part-nav' }, boxes.map((b) =>
+      el('button', { class: 'btn btn-sm', text: b.label, onclick: () => b.box.scrollIntoView({ block: 'start' }) }))));
+    for (const b of boxes) view.appendChild(b.box);
+    await Promise.all(boxes.map((b) => b.render(b.body).catch((e) => {
+      b.body.innerHTML = `<div class="empty">Грешка: ${escapeHtml(e.message)}</div>`;
+    })));
+    if (want && want !== parts[0][0] && view.isConnected) document.getElementById(`part-${want}`)?.scrollIntoView({ block: 'start' });
+  };
 }
 
-// ── Навигация ──────────────────────────────────────────────────────────────────
 const SECTIONS = [
   { id: 'overview', img: 'nav-overview', ico: '▤', label: 'Обзор', render: renderOverview },
   { id: 'products', img: 'nav-products', ico: '❤', label: 'Продукти', render: renderProducts },
   { id: 'slo', img: 'nav-slo', ico: '◑', label: 'Надеждност', render: renderSlo },
   { id: 'alerts', img: 'nav-alerts', ico: '🔔', label: 'Аларми', render: renderAlerts },
   { id: 'approvals', img: 'act-scales', ico: '⚖', label: 'Одобрения', render: renderApprovals },
-  { id: 'diagnostics', img: 'nav-diagnostics', ico: '⚕', label: 'Диагностика', render: renderDiagnostics },
-  { id: 'selfcheck', img: 'act-info', ico: '✓', label: 'Проверка на панела', render: renderSelfcheck },
+  { id: 'diagnostics', img: 'nav-diagnostics', ico: '⚕', label: 'Диагностика', render: stacked([['diagnostics', 'Машината', renderDiagnostics], ['selfcheck', 'Панелът срещу машината', renderSelfcheck]]) },
   { id: 'investigate', img: 'act-search', ico: '🔍', label: 'Разследване', render: renderInvestigate },
   { id: 'services', img: 'nav-services', ico: '⚙', label: 'Услуги', render: renderServices },
   { id: 'docker', img: 'nav-docker', ico: '⬢', label: 'Docker', render: renderDocker },
@@ -262,11 +262,9 @@ const SECTIONS = [
   { id: 'deploy', img: 'act-upload', ico: '⇧', label: 'Деплой', render: renderDeploy },
   { id: 'updates', img: 'act-restart', ico: '⟳', label: 'Ъпдейти', render: renderUpdates },
   { id: 'security', img: 'nav-security', ico: '⛨', label: 'Сигурност', render: renderSecurity },
-  { id: 'ports', img: 'nav-ports', ico: '🔌', label: 'Портове', render: renderPorts },
-  { id: 'firewall', img: 'nav-firewall', ico: '🛡', label: 'Firewall', render: renderFirewall },
+  { id: 'network', img: 'nav-firewall', ico: '🛡', label: 'Мрежа', render: stacked([['firewall', 'Защитна стена', renderFirewall], ['ports', 'Портове', renderPorts], ['access', 'Достъп до панела по IP', renderAccess]]) },
   { id: 'integrity', img: 'nav-integrity', ico: '⛨', label: 'Целост на /etc', render: renderIntegrity },
   { id: 'fail2ban', img: 'nav-fail2ban', ico: '⛔', label: 'fail2ban', render: renderFail2ban },
-  { id: 'access', img: 'act-key', ico: '🔑', label: 'Достъп по IP', render: renderAccess },
   { id: 'webserver', img: 'nav-webserver', ico: '🌐', label: 'Уеб сървър', render: renderWebserver },
   { id: 'backups', img: 'act-download', ico: '⇩', label: 'Бекъпи', render: renderBackups },
   { id: 'disk', img: 'act-save', ico: '▤', label: 'Диск', render: renderDisk },
@@ -274,19 +272,16 @@ const SECTIONS = [
   { id: 'domains', img: 'nav-domains', ico: '🔒', label: 'Домейни и TLS', render: renderDomains },
   { id: 'cron', img: 'nav-cron', ico: '◷', label: 'Крон/таймери', render: renderCron },
   { id: 'files', img: 'act-folder', ico: '🗀', label: 'Файлове', render: renderFiles },
-  { id: 'machine', img: 'act-tools', ico: '🖧', label: 'Машина', render: renderMachine },
-  { id: 'desktop', img: 'nav-desktop', ico: '🖥', label: 'Десктоп', render: renderDesktop },
+  { id: 'machine', img: 'act-tools', ico: '🖧', label: 'Машина', render: stacked([['machine', 'Ключове, пакети и часовник', renderMachine], ['power', 'Захранване', renderPower]]) },
   { id: 'terminal', img: 'nav-terminal', ico: '⌘', label: 'Терминал', render: renderPty },
-  { id: 'runonce', img: 'act-play', ico: '▷', label: 'Еднократна команда', render: renderTerminal },
   { id: 'agents', img: 'act-robot', ico: '✦', label: 'Агенти', render: renderAgents },
   { id: 'jobs', img: 'nav-jobs', ico: '⏻', label: 'Задачи', render: renderJobs },
   { id: 'audit', img: 'nav-audit', ico: '✎', label: 'Одит', render: renderAudit },
   { id: 'settings', img: 'act-tools', ico: '⚿', label: 'Настройки', render: renderSettings },
-  { id: 'power', img: 'nav-power', ico: '⏼', label: 'Захранване', render: renderPower },
 ];
 
 // ── Навигация „Топокарта" (v1.19): 7 хъба → секциите на хъба ────────────────
-// 40 реда в една лента бяха стена, в която човек търси с очи. Хъбът отговаря на
+// Десетки редове в една лента бяха стена, в която човек търси с очи. Хъбът отговаря на
 // ВЪПРОС (public/nav.js — там е и тестът, че всяка секция е в точно един хъб).
 // Рейлът (десктоп) и докът (телефон) избират хъба; лентата под горната лента
 // показва секциите му — тя е ЕДИНЪТ модел за табове в панела. Хъбът помни
@@ -419,7 +414,7 @@ function renderRecent(list) {
   }
 }
 
-// Листът с хъбовете (телефон): 7 плочки с живо число + търсене; отдолу възел,
+// Листът с хъбовете (телефон): 7 плочки с живо число + търсене; отдолу
 // език, изход. Рисува се при всяко отваряне — числата са от последното четене.
 function openHubSheet() {
   const dlg = document.getElementById('hub-sheet');
@@ -497,6 +492,10 @@ function isCurrentRender(gen) {
 }
 
 function go(id) {
+  if (MOVED[id]) {
+    state.part = id;
+    id = MOVED[id];
+  }
   if (!SECTION_BY_ID[id]) id = 'overview';
   const gen = ++navGen;
   state.section = id;
@@ -637,28 +636,23 @@ const SECTION_ALIASES = {
   deploy: 'деплой разгръщане release rollback архив zip',
   updates: 'ъпдейти обновявания apt upgrade',
   security: 'сигурност портове ssh tls сертификати',
-  ports: 'портове изложеност ufw смяна на порт listening ss',
   disk: 'диск място du journal vacuum docker кеш най-големи файлове папки',
-  firewall: 'файъруол защитна стена ufw правила',
+  network: 'мрежа файъруол firewall защитна стена ufw правила портове изложеност смяна на порт listening ss достъп ip allowlist разрешени адреси sudo режим',
+  diagnostics: 'диагностика натиск psi прогноза проверка на панела самопроверка преместване миграция нова машина конфиг пътища',
   integrity: 'целост отпечатък baseline промени etc конфигурация',
   fail2ban: 'фейлтубан банове блокирани ip jail забрана',
-  access: 'достъп ip allowlist разрешени адреси sudo режим',
-  selfcheck: 'проверка на панела самопроверка преместване миграция нова машина конфиг пътища',
-  machine: 'машина ssh ключове authorized_keys пакети apt install remove swap часовник ntp часова зона timezone',
-  desktop: 'десктоп графичен интерфейс gui xfce ubuntu браузър vnc',
+  machine: 'машина ssh ключове authorized_keys пакети apt install remove swap часовник ntp часова зона timezone захранване рестарт reboot изключване poweroff',
   webserver: 'уеб сървър нгинкс nginx caddy vhost certbot',
   backups: 'бекъпи архиви restic снимки',
   env: 'променливи env среда secrets тайни конфигурация ключове',
   domains: 'домейни dns tls сертификати certbot lets encrypt ssl',
   cron: 'крон таймери timers разписание пусни сега история',
   files: 'файлове файлов браузър',
-  terminal: 'терминал конзола shell bash ssh',
-  runonce: 'команда еднократна run',
+  terminal: 'терминал конзола команда shell bash ssh',
   agents: 'агенти флот fleet',
   jobs: 'задачи работи tasks',
   audit: 'одит дневник история',
   settings: 'настройки 2fa totp двуфакторна',
-  power: 'захранване рестарт reboot изключване poweroff',
 };
 
 const GOTO_KEYS = {
@@ -762,21 +756,11 @@ function langSwitch() {
     ));
 }
 document.querySelector('.rail-foot')?.prepend(langSwitch());
-// Подножието на листа: възел (само при съседи), език, изход, версия.
+// Подножието на листа: език, изход, версия.
 function buildSheetFoot() {
   const foot = document.getElementById('sheet-foot');
   if (!foot) return;
   foot.innerHTML = '';
-  const main = document.getElementById('node-select');
-  if (main && main.options.length > 1) {
-    const sel = el('select', { 'aria-label': 'Възел' }, [...main.options].map((o) => el('option', { value: o.value, raw: o.textContent })));
-    sel.value = main.value;
-    sel.onchange = () => {
-      main.value = sel.value;
-      main.dispatchEvent(new Event('change'));
-    };
-    foot.appendChild(sel);
-  }
   foot.append(
     langSwitch(),
     el('button', { class: 'btn btn-ghost btn-sm', text: 'Изход', onclick: () => document.getElementById('btn-logout').click() }),
@@ -785,57 +769,6 @@ function buildSheetFoot() {
 }
 
 document.getElementById('btn-refresh').addEventListener('click', () => go(state.section));
-
-// ── Node switcher ────────────────────────────────────────────────────────────
-async function loadNodes() {
-  const sel = document.getElementById('node-select');
-  const status = document.getElementById('node-status');
-  let data;
-  try {
-    data = await (await fetch('/api/nodes', { headers: {} })).json();
-  } catch {
-    // Без списък не можем да потвърдим запомнения съсед — по-безопасно е
-    // локалният (името му вече стои в горната лента от /api/me).
-    state.node = 'local';
-    delete document.body.dataset.remote;
-    return;
-  }
-  sel.innerHTML = '';
-  // Името на възела е ДАННИ от конфига (може да е на кирилица) — raw, преведен е само суфиксът.
-  sel.appendChild(el('option', { value: 'local', raw: `● ${data.local.name}` + t(' (локален)') }));
-  for (const p of data.peers || []) {
-    sel.appendChild(el('option', { value: p.id, raw: `${p.up ? '●' : '○'} ${p.name}` }));
-  }
-  const peers = data.peers || [];
-  // Запомненият съсед може вече да го няма в конфига → обратно на локалния.
-  if (state.node !== 'local' && !peers.some((p) => p.id === state.node)) state.node = 'local';
-  sel.value = state.node;
-  const names = { local: data.local.name, ...Object.fromEntries(peers.map((p) => [p.id, p.name])) };
-  markNode(names[state.node] || state.node);
-  status.textContent = t(peers.length
-    ? `${peers.filter((p) => p.up).length}/${peers.length} peer(s) на линия`
-    : 'Няма конфигурирани peer-и');
-  // Изборът на възел има смисъл само при съседи — един сървър не е избор.
-  sel.closest('.node-switch')?.classList.toggle('hidden', !peers.length);
-  sel.title = status.textContent;
-  buildSheetFoot();
-  sel.onchange = () => {
-    state.node = sel.value;
-    saveNode(state.node);
-    markNode(names[state.node] || state.node);
-    if (state.scene) applyLook(state.look);
-    go(state.section);
-    refreshBadge();
-  };
-}
-
-// Чужд възел се вижда от ВСЯКО място на екрана: името стои пред секцията, а
-// рамката на работния изглед става циан (виж body[data-remote] в style.css).
-function markNode(name) {
-  document.getElementById('host-badge').textContent = name;
-  if (state.node === 'local') delete document.body.dataset.remote;
-  else document.body.dataset.remote = '1';
-}
 
 // ── Обзор + живи графики ───────────────────────────────────────────────────────
 async function renderOverview() {
@@ -1153,9 +1086,9 @@ function markFresh() {
 // ── Продукти (health) ───────────────────────────────────────────────────────────
 async function renderProducts() {
   const view = document.getElementById('view');
-  const [data, targets] = await Promise.all([api('/health/products'), api('/probe/targets').catch(() => ({ peers: [] }))]);
+  const data = await api('/health/products');
   view.innerHTML = '';
-  view.appendChild(el('p', { class: 'section-desc', text: 'Живо здраве на всеки продукт (локални health URL-и). Локалната проба тръгва ОТВЪТРЕ — не хваща паднал Nginx, счупен DNS или мрежата на доставчика. За това служат кръстосаните проби долу.' }));
+  view.appendChild(el('p', { class: 'section-desc', text: 'Живо здраве на всеки продукт. Проба с публичен адрес минава през DNS, сертификата и уеб сървъра. Проба към 127.0.0.1 вижда само дали процесът е жив.' }));
   view.appendChild(
     el('div', { class: 'grid grid-metrics' }, data.map((p) =>
       el('div', { class: 'card' }, [
@@ -1171,36 +1104,6 @@ async function renderProducts() {
     ))
   );
 
-  // ── Кръстосани проби: другият VPS гледа НАШИТЕ публични адреси ─────────────
-  view.appendChild(el('h3', { class: 'muted', text: 'Външна гледна точка (кръстосани проби)', style: 'margin:24px 0 10px' }));
-  const peers = targets.peers || [];
-  if (!peers.length) {
-    view.appendChild(
-      el('div', { class: 'card' }, [
-        el('div', { class: 'metric-sub', text: 'Няма конфигурирани peer-и. Добавиш ли втория VPS с "probeTargets" в неговия запис, всеки сървър ще сондира публичните адреси на другия — истинска външна проверка без облачна услуга.' }),
-      ])
-    );
-  }
-  for (const peer of peers) {
-    const box = el('div', { class: 'card', style: 'margin-bottom:12px' }, [
-      el('div', { class: 'card-head' }, [
-        el('h3', { text: `Сондирам ${peer.name} (${peer.targets.length} адреса)` }),
-        el('button', {
-          class: 'btn btn-sm', text: '▶ Провери сега',
-          onclick: async (e) => {
-            e.target.disabled = true;
-            try {
-              const r = await api(`/nodes/${peer.id}/crossprobe`);
-              renderProbeResults(box, r.targets, r.note);
-            } catch (err) { toast(err.message, 'bad'); }
-            e.target.disabled = false;
-          },
-        }),
-      ]),
-      el('div', { class: 'metric-sub', text: peer.targets.map((tg) => tg.url).join(' · ') || 'няма зададени probeTargets' }),
-    ]);
-    view.appendChild(box);
-  }
 }
 
 // ── Надеждност: SLO, бюджет за грешки, скорост на изгаряне ────────────────────────
@@ -1282,37 +1185,6 @@ function pctText(rate, total) {
   const p = (Number(rate) || 0) * 100;
   return p === 0 ? '0%' : p < 0.1 ? '<0.1%' : `${p.toFixed(p < 10 ? 2 : 1)}%`;
 }
-
-// Показва пробата по ФАЗИ — „бавно" може да е DNS, TCP, TLS или приложението.
-function renderProbeResults(container, results, note) {
-  container.querySelectorAll('.probe-results').forEach((n) => n.remove());
-  const wrap = el('div', { class: 'probe-results', style: 'margin-top:10px' });
-  if (note) wrap.appendChild(el('div', { class: 'metric-sub', text: note }));
-  if (results?.length) {
-    wrap.appendChild(
-      el('div', { class: 'table-wrap' }, [
-        tableEl(['Адрес', 'Статус', 'DNS', 'TCP', 'TLS', 'Първи байт', 'Общо', 'Сертификат'], results.map((r) =>
-          el('tr', {}, [
-            el('td', { class: 'mono', text: r.name || r.url }),
-            el('td', {}, [pill(r.up ? 'ok' : 'bad', r.up ? r.status || 'OK' : r.error || r.contentError || 'DOWN')]),
-            el('td', { class: 'mono', text: ms(r.phases?.dnsMs) }),
-            el('td', { class: 'mono', text: ms(r.phases?.connectMs) }),
-            el('td', { class: 'mono', text: ms(r.phases?.tlsMs) }),
-            el('td', { class: 'mono', text: ms(r.phases?.ttfbMs) }),
-            el('td', { class: 'mono', text: ms(r.totalMs) }),
-            el('td', {}, [
-              r.tls
-                ? pill(r.tls.authorized === false ? 'bad' : r.tls.minDaysLeft <= 14 ? 'warn' : 'ok',
-                    r.tls.authorized === false ? 'невалиден' : `${plural(r.tls.minDaysLeft, 'ден', 'дни')}`)
-                : el('span', { class: 'muted', text: '—' }),
-            ]),
-          ])
-        )),
-      ])
-    );
-  }
-  container.appendChild(wrap);
-}
 function ms(v) {
   return v == null ? '—' : `${Math.round(v)} ms`;
 }
@@ -1320,8 +1192,7 @@ function ms(v) {
 // ── Диагностика: сигналите от ядрото + прогнозите ─────────────────────────────
 // Тук стои разликата между „таблото показва" и „таблото обяснява": натиск (PSI)
 // казва дали БОЛИ, steal — чия е вината, диск I/O и опашките — къде е тясното.
-async function renderDiagnostics() {
-  const view = document.getElementById('view');
+async function renderDiagnostics(view) {
   const [k, f] = await Promise.all([api('/kernel'), api('/forecast')]);
   view.innerHTML = '';
 
@@ -1643,10 +1514,10 @@ function businessCard(d) {
 
 // „Пусни пак" направо от алармата: паднала услуга се оправя оттам, където я
 // виждаш. Резултатът се КАЗВА — рестарт, след който тя пак пада, не е успех.
-function retryBtn(unit) {
+function retryBtn(unit, label = '⟳ Пусни пак') {
   return el('button', {
     class: 'btn btn-sm',
-    text: '⟳ Пусни пак',
+    text: label,
     title: 'Рестартира услугата и казва дали е тръгнала.',
     onclick: async (e) => {
       const btn = e.currentTarget;
@@ -2903,7 +2774,7 @@ async function renderDatabases() {
 // Възстановяването е най-опасното действие в панела: иска изрично изписване на
 // целта и обяснява какво точно ще стане.
 async function restoreDialog(dump, db) {
-  const isSqlite = dump.name.endsWith('.sqlite.gz');
+  const isSqlite = /\.sqlite\.gz(\.enc)?$/.test(dump.name);
   let target;
   let sqlitePath = null;
   if (isSqlite) {
@@ -2922,11 +2793,17 @@ async function restoreDialog(dump, db) {
     if (unit === null) return;
     target = { path: sqlitePath, unit: unit.trim() || undefined };
   } else {
-    const inst = (db.postgres?.instances || [])[0];
-    if (!inst) { toast('Няма Postgres контейнер за възстановяване', 'bad'); return; }
-    const dbName = prompt(`В коя база в контейнера ${inst.container} да възстановя ${dump.name}?`, inst.databases[0]?.name || '');
-    if (!dbName) return;
-    target = { container: inst.container, database: dbName };
+    const all = (db.postgres?.instances || []).flatMap((i) => (i.databases || []).map((d) => ({ container: i.container, database: d.name })));
+    if (!all.length) { toast('Няма Postgres контейнер за възстановяване', 'bad'); return; }
+    const name = (x) => `${x.container} / ${x.database}`;
+    const picked = await chooseOne({
+      title: 'Къде да възстановя?',
+      what: 'Избери базата, от която е тази снимка. Чужда цел се презаписва.',
+      label: 'Контейнер и база',
+      options: all.map(name),
+    });
+    if (!picked) return;
+    target = all.find((x) => name(x) === picked);
   }
   const label = isSqlite ? sqlitePath : `${target.container}/${target.database}`;
   const ok = await confirmDanger({
@@ -2942,7 +2819,7 @@ async function restoreDialog(dump, db) {
           : 'НЯМА да спирам услуга — увери се, че нищо не държи базата отворена.'
         : 'Възстановяването е в ЕДНА транзакция: при грешка нищо не се променя.',
     ],
-    expect: isSqlite ? String(sqlitePath).split('/').pop() : target.database,
+    expect: isSqlite ? String(sqlitePath).split('/').pop() : target.container,
     confirmLabel: 'Възстанови',
     delayMs: 2000,
   });
@@ -2951,115 +2828,6 @@ async function restoreDialog(dump, db) {
     const job = await api('/backups/restore/apply', { method: 'POST', body: { name: dump.name, target } });
     streamJob(job.id, job.title);
   } catch (e) { toast(e.message, 'bad'); }
-}
-
-// ── Десктоп (незадължителен) ──────────────────────────────────────────────────
-// Пълен Ubuntu + XFCE в контейнер, показан ВЪТРЕ в панела. Изключен по
-// подразбиране: жива графична сесия е втора среда за изпълнение на машината, а
-// не подробност от интерфейса.
-async function renderDesktop() {
-  const view = document.getElementById('view');
-  // Рамката сочи `/desktop/` на ТОЗИ произход — при избран съсед тя би показала
-  // НАШИЯ десктоп под неговото име. „Къде съм" не се жертва.
-  if (state.node !== 'local') {
-    view.innerHTML = '';
-    view.appendChild(el('div', { class: 'empty', text: 'Десктопът на съседа се отваря от неговия собствен панел — рамката тук винаги е на този възел.' }));
-    return;
-  }
-  const d = await api('/desktop');
-  view.innerHTML = '';
-
-  view.appendChild(
-    el('p', { class: 'section-desc', text:
-      'Графичен работен плот на самия сървър — браузър (виждаш сайта както го вижда светът от този IP), ' +
-      'графичен клиент за база, преглед на снимки и PDF. Върви в контейнер, слуша само на 127.0.0.1 и се ' +
-      'вижда единствено през този панел, тоест зад същия вход и 2FA.' })
-  );
-
-  if (!d.available) {
-    view.appendChild(el('div', { class: 'card' }, [
-      el('div', { class: 'empty', text: d.error || 'Няма compose файл за десктопа в текущия release.' }),
-    ]));
-    return;
-  }
-
-  const busy = (btn, fn) => async () => {
-    btn.disabled = true;
-    try { const job = await fn(); streamJob(job.id, job.title); }
-    catch (e) { toast(e.message, 'bad'); btn.disabled = false; }
-  };
-  const upBtn = el('button', { class: 'btn btn-primary btn-sm', text: '▶ Пусни десктопа' });
-  upBtn.onclick = busy(upBtn, () => api('/desktop/up', { method: 'POST' }));
-  const downBtn = el('button', { class: 'btn btn-sm btn-danger', text: '■ Спри' });
-  downBtn.onclick = busy(downBtn, () => api('/desktop/down', { method: 'POST' }));
-  const pullBtn = el('button', { class: 'btn btn-sm', text: '⟳ Обнови образа' });
-  pullBtn.onclick = busy(pullBtn, () => api('/desktop/pull', { method: 'POST' }));
-
-  view.appendChild(
-    el('div', { class: 'toolbar' }, [
-      pill(d.running ? 'ok' : 'dim', d.running ? 'върви' : d.state || 'спрян'),
-      d.health ? pill(d.health === 'healthy' ? 'ok' : 'warn', d.health) : '',
-      pill(d.envConfigured ? 'ok' : 'bad', d.envConfigured ? 'паролата е зададена' : 'липсва desktop.env'),
-      el('span', { class: 'grow' }),
-      d.running ? downBtn : upBtn,
-      pullBtn,
-    ])
-  );
-
-  if (!d.envConfigured) {
-    view.appendChild(el('div', { class: 'card' }, [
-      el('h3', { text: 'Първо задай парола за десктопа' }),
-      el('div', { class: 'metric-sub', text:
-        'Тя е ВТОРИ слой — контейнерът и без това не се вижда отвън. Живее до compose файла, mode 600, ' +
-        'никога в репото (същото правило като restic.env):' }),
-      el('pre', { class: 'term-out', style: 'max-height:140px', text:
-        `printf 'DESKTOP_USER=csd\nDESKTOP_PASSWORD=%s\n' "$(openssl rand -base64 18)" \\
-` +
-        `  > ${d.composeFile.replace(/docker-compose\.yml$/, 'desktop.env')}
-` +
-        `chmod 600 ${d.composeFile.replace(/docker-compose\.yml$/, 'desktop.env')}` }),
-    ]));
-    return;
-  }
-
-  if (!d.running) {
-    view.appendChild(el('div', { class: 'card' }, [
-      el('div', { class: 'empty', text:
-        'Десктопът е спрян. Първото пускане дърпа около 2 GB образ — виж живия изход на задачата.' }),
-      el('div', { class: 'metric-sub', text:
-        'Не стартира заедно с машината по подразбиране. Спри го, като свършиш: ~1 GB RAM и една ' +
-        'допълнителна среда за изпълнение по-малко.' }),
-    ]));
-    return;
-  }
-
-  // Рамката е от СЪЩИЯ произход (`/desktop/` минава през панела), затова CSP-то
-  // остава стегнато — нищо чуждо не се отваря.
-  // Диалогът за парола е на КОНТЕЙНЕРА, но браузърът показва домейна на ПАНЕЛА
-  // — тоест изглежда точно като фишинг върху собствения ти адрес, а човек няма
-  // откъде да знае какво име да въведе. Мълчанието тук струваше една вечер.
-  view.appendChild(
-    el('div', { class: 'muted', style: 'margin:8px 0;font-size:13px' }, [
-      el('span', { text: 'Десктопът иска СОБСТВЕНА парола — диалогът е негов, не на панела (това е вторият слой). Потребител:' }),
-      ' ',
-      el('b', { class: 'mono', raw: d.user || 'csd' }),
-      el('span', { text: ' · паролата е в desktop.env на сървъра.' }),
-    ])
-  );
-  const frame = el('iframe', {
-    src: '/desktop/',
-    style: 'width:100%;height:76vh;border:1px solid var(--line);border-radius:var(--radius);background:#000',
-    allow: 'clipboard-read; clipboard-write; fullscreen',
-    title: 'Десктоп на сървъра',
-  });
-  view.appendChild(frame);
-  view.appendChild(
-    el('div', { class: 'toolbar' }, [
-      el('button', { class: 'btn btn-sm', text: '⛶ На цял екран', onclick: () => frame.requestFullscreen?.() }),
-      el('button', { class: 'btn btn-sm', text: '↗ В нов раздел', onclick: () => window.open('/desktop/', '_blank', 'noopener') }),
-      el('span', { class: 'muted', text: `порт 127.0.0.1:${d.port} · контейнер csd-desktop` }),
-    ])
-  );
 }
 
 // ── Кой яде диска ────────────────────────────────────────────────────────────
@@ -3321,8 +3089,7 @@ function scanCard(d) {
 // достъпен ли е този порт от интернет. Отговорът е сечение на две неща (на какво
 // слуша сокетът × какво пуска ufw) и има ТРИ състояния, не две. Третото е „не
 // знам" и то е задължително.
-async function renderPorts() {
-  const view = document.getElementById('view');
+async function renderPorts(view) {
   const d = await api('/ports');
   view.innerHTML = '';
 
@@ -3391,7 +3158,7 @@ async function renderPorts() {
     ])
   );
   view.appendChild(el('div', { class: 'metric-sub', text:
-    'Затварянето става от секция „Firewall" — оттам минава предпазителят за SSH и одитът. Тази секция нарочно ' +
+    'Затварянето става от „Защитна стена" — оттам минава предпазителят за SSH и одитът. Тази секция нарочно ' +
     'само ПОКАЗВА: две места, които мутират стената, са едно място повече от нужното.' }));
 
   view.appendChild(portChangeCard(d));
@@ -3399,7 +3166,7 @@ async function renderPorts() {
 
 // Смяна на порта на продукт — план, после прилагане.
 function portChangeCard(d) {
-  const products = [...new Set(d.rows.map((r) => r.owner).filter((o) => o && o !== 'самият панел' && o !== 'десктоп'))];
+  const products = [...new Set(d.rows.map((r) => r.owner).filter((o) => o && o !== 'самият панел'))];
   const sel = el('select', { style: 'max-width:200px', 'aria-label': 'Избор' }, [
     el('option', { value: '', text: products.length ? '— избери продукт —' : '(няма познати продукти)' }),
     ...products.map((p) => el('option', { value: p, text: p })),
@@ -3458,8 +3225,7 @@ function portChangeCard(d) {
 }
 
 // ── Firewall ───────────────────────────────────────────────────────────────────
-async function renderFirewall() {
-  const view = document.getElementById('view');
+async function renderFirewall(view) {
   const fw = await api('/firewall');
   view.innerHTML = '';
   if (!fw.available) {
@@ -4171,6 +3937,47 @@ async function renderLogs() {
 // ── Деплой ────────────────────────────────────────────────────────────────────────
 // „Деплой от GitHub" — същият fetch-deploy.sh като по SSH, но с един бутон (и
 // от телефон). Ref по подразбиране е main; клон/таг/SHA — по избор на човека.
+// Кой комит е на живо за всеки продукт и има ли по-нов в `main`.
+function versionsCard() {
+  const body = el('div', {}, [el('div', { class: 'metric-sub', text: 'Зареждам…' })]);
+  const head = el('span');
+  const short = (s) => (s ? s.slice(0, 7) : '—');
+  const draw = (d) => {
+    const behind = d.rows.filter((r) => r.state === 'behind').length;
+    const unknown = d.rows.filter((r) => r.state === 'unknown').length;
+    head.replaceChildren(pill(behind ? 'warn' : unknown || !d.rows.length ? 'dim' : 'ok',
+      behind ? `${plural(behind, 'продукт изостава', 'продукта изостават')}` : unknown || !d.rows.length ? 'не всичко се знае' : 'всичко е последна версия'));
+    const PILL = { behind: ['warn', 'има по-нова'], current: ['ok', 'последна'], unknown: ['dim', 'не знам'] };
+    body.replaceChildren(
+      d.error ? el('div', { class: 'metric-sub', style: 'color:var(--warn)' }, [el('span', { text: '⚠ GitHub не отговори и състоянието може да е старо:' }), ' ', el('span', { raw: d.error })]) : '',
+      d.rows.length
+        ? el('div', { class: 'table-wrap' }, [tableEl(['Продукт', 'На живо', 'Качен', 'Състояние', 'Последна промяна в main'], d.rows.map((r) =>
+            el('tr', {}, [
+              el('td', {}, [el('strong', { raw: r.key })]),
+              el('td', { class: 'mono' }, [el('span', { raw: short(r.sha) }), r.ref === 'main' ? '' : el('div', { class: 'metric-sub', raw: r.ref })]),
+              el('td', { class: 'muted', text: fmtWhen(r.at) }),
+              el('td', {}, [pill(...PILL[r.state])]),
+              el('td', {}, r.latest && r.state !== 'current'
+                ? [el('div', { raw: r.latest.title }), el('div', { class: 'metric-sub' }, [el('span', { class: 'mono', raw: short(r.latest.sha) }), ' ', el('span', { text: r.latest.date ? fmtWhen(r.latest.date) : '' })])]
+                : [el('span', { class: 'muted', text: '—' })]),
+            ])
+          ))])
+        : el('div', { class: 'empty', text: 'Още няма запис. Появява се след първия деплой от GitHub.' }),
+      d.rows.some((r) => !r.sha) ? el('div', { class: 'metric-sub', text: '„Не знам“: продуктът е качен, преди версията да се записва. Оправя се при следващия му деплой.' }) : '',
+      el('div', { class: 'toolbar', style: 'margin-top:10px' }, [
+        el('button', { class: 'btn btn-sm', text: '⟳ Провери пак', onclick: async (e) => {
+          const b = e.currentTarget;
+          b.disabled = true;
+          try { draw(await api('/deploy/versions/refresh', { method: 'POST' })); } catch (err) { toast(err.message, 'bad'); b.disabled = false; }
+        } }),
+        d.checking ? el('span', { class: 'metric-sub', text: 'Питам GitHub, опресни след малко.' }) : d.at ? labelled('Проверено:', fmtWhen(new Date(d.at).toISOString())) : '',
+      ]),
+    );
+  };
+  api('/deploy/versions').then(draw).catch((e) => body.replaceChildren(el('div', { class: 'empty', text: e.message })));
+  return el('div', { class: 'card', style: 'margin-bottom:16px' }, [el('div', { class: 'card-head' }, [el('h3', { text: 'Коя версия върви' }), head]), body]);
+}
+
 function fetchDeployCard(st) {
   const card = el('div', { class: 'card', style: 'margin-bottom:16px' });
   card.appendChild(el('div', { class: 'card-head' }, [el('h3', { text: 'Деплой от GitHub' }), pill(st.fetchDeploy ? 'ok' : 'warn', st.fetchDeploy ? 'fetch-deploy.sh е налице' : 'няма fetch-deploy.sh')]));
@@ -4252,6 +4059,7 @@ async function renderDeploy() {
   const st = await api('/deploy/state');
   view.innerHTML = '';
   view.appendChild(el('p', { class: 'section-desc', text: 'Деплой по канона на репото: сървърът сам тегли архива за точен ref от GitHub (fetch-deploy.sh) и го предава на autodeploy.sh. Резервният път — качен ZIP — е по-долу.' }));
+  view.appendChild(versionsCard());
   view.appendChild(fetchDeployCard(st));
   const site = siteDeployCard(st);
   if (site) view.appendChild(site);
@@ -4375,7 +4183,7 @@ function uploadArchive(fileInput, bar, fill, info) {
   if (!/\.(zip|tar\.gz)$/i.test(file.name)) { toast('Само .zip или .tar.gz', 'bad'); return; }
   bar.style.display = 'block';
   const xhr = new XMLHttpRequest();
-  xhr.open('POST', apiBase() + '/deploy/upload?name=' + encodeURIComponent(file.name));
+  xhr.open('POST', '/api/deploy/upload?name=' + encodeURIComponent(file.name));
   xhr.setRequestHeader('x-csd', '1');
   xhr.upload.onprogress = (e) => {
     if (!e.lengthComputable) return;
@@ -4581,7 +4389,7 @@ async function renderSecurity() {
         // „0 слушащи сокета" при отворени портове. Грешното число е по-лошо от никое.
         el('div', { class: 'metric-sub', text:
           '„Адрес + процес" не отговаря на въпроса, който има значение — достъпен ли е портът отвън. ' +
-          'Това е сечение с правилата на стената и живее в секция „Портове".' }),
+          'Това е сечение с правилата на стената и живее в секция „Мрежа".' }),
         el('div', { class: 'toolbar' }, [
           el('button', { class: 'btn btn-sm', text: '→ Карта на изложеността', onclick: () => go('ports') }),
         ]),
@@ -4613,8 +4421,6 @@ function scheduleCard(sch) {
   enabled.checked = Boolean(sch.enabled);
   const atHour = el('input', { type: 'number', min: '0', max: '23', value: String(sch.atHour), style: 'width:80px' });
   const everyHours = el('input', { type: 'number', min: '1', max: '720', value: String(sch.everyHours), style: 'width:90px' });
-  const offsite = el('input', { type: 'checkbox' });
-  offsite.checked = Boolean(sch.offsite?.enabled);
 
   const last = sch.lastResult;
   const kind = !sch.enabled ? 'warn' : last && !last.ok ? 'bad' : sch.lastOkAt ? 'ok' : 'warn';
@@ -4629,7 +4435,6 @@ function scheduleCard(sch) {
           enabled: enabled.checked,
           atHour: Number(atHour.value),
           everyHours: Number(everyHours.value),
-          offsiteEnabled: offsite.checked,
         },
       });
       toast('Графикът е записан');
@@ -4640,12 +4445,9 @@ function scheduleCard(sch) {
     }
   };
 
-  const peers = sch.offsite?.peers || [];
-  const received = sch.offsite?.received || [];
-
   return el('div', { class: 'card', style: 'margin-bottom:16px' }, [
     el('div', { class: 'card-head' }, [
-      el('h3', { text: 'График и копие извън машината' }),
+      el('h3', { text: 'График' }),
       pill(kind, !sch.enabled ? 'само ръчно' : last && !last.ok ? 'последният се провали' : sch.lastOkAt ? 'работи' : 'още не е пускан'),
     ]),
     el('div', { class: 'metric-sub', text:
@@ -4673,58 +4475,6 @@ function scheduleCard(sch) {
           `${last.reason ? ` · ${t(last.reason)}` : ''}` })
       : el('div', { class: 'metric-sub', text: 'Още не е пускан през графика.' }),
 
-    el('h3', { text: 'Копие на другия VPS (3-2-1)', style: 'margin-top:16px' }),
-    el('div', { class: 'metric-sub', text:
-      'Бекъп на същия диск не е бекъп: мъртъв диск взема и него, а компрометиран root го трие заедно с одита. ' +
-      'Изнасянето иска https — дъмпът е ЦЯЛАТА база (за medqr медицински данни), по открит текст не пътува дори ' +
-      'през частната мрежа на хостера.' }),
-    el('div', { class: 'toolbar' }, [
-      el('label', { class: 'inline' }, [offsite, el('span', { text: ' изнасяй навън' })]),
-      el('span', { class: 'grow' }),
-      el('button', {
-        class: 'btn btn-sm', text: '⇪ Изнеси сега',
-        onclick: async () => {
-          try {
-            const r = await api('/backups/offsite/now', { method: 'POST' });
-            for (const x of r.results || []) {
-              if (!x.ok) toast(`${x.peer}: ${x.error}`, 'bad');
-              else toast(`${x.peer}: изнесени ${x.sent.length}${x.skipped?.length ? `, пропуснати ${x.skipped.length}` : ''}`);
-            }
-            go('backups');
-          } catch (e) { toast(e.message, 'bad'); }
-        },
-      }),
-    ]),
-    peers.length
-      ? el('div', { class: 'table-wrap' }, [
-          tableEl(['Възел', 'Транспорт', 'Изнесени', 'Последно'], peers.map((p) =>
-            el('tr', {}, [
-              el('td', { text: p.id }),
-              el('td', {}, [pill(p.tls ? 'ok' : 'bad', p.tls ? 'https' : 'открит текст — отказвам')]),
-              el('td', { text: String(p.shipped) }),
-              el('td', { class: 'muted', text: p.lastAt ? fmtWhen(p.lastAt) : '—' }),
-            ])
-          )),
-        ])
-      : el('div', { class: 'empty', text: 'Няма конфигурирани peer-и — няма къде да се изнесе.' }),
-    received.length
-      ? el('div', {}, [
-          el('h3', { text: 'Получени копия от други възли', style: 'margin-top:14px' }),
-          el('div', { class: 'metric-sub', text:
-            'Пазят се ОТДЕЛНО от собствените снимки: смесени в една папка, чуждият дъмп става „най-новият бекъп" ' +
-            'на тази машина и гаси алармата за остарял СОБСТВЕН бекъп.' }),
-          el('div', { class: 'table-wrap' }, [
-            tableEl(['Възел', 'Файлове', 'Общо', 'Най-нов'], received.map((n) =>
-              el('tr', {}, [
-                el('td', { text: n.node }),
-                el('td', { text: String(n.count) }),
-                el('td', { text: fmtBytes(n.totalBytes) }),
-                el('td', { class: 'muted', text: n.newest ? `${n.newest.name} · ${fmtWhen(n.newest.mtime)}` : '—' }),
-              ])
-            )),
-          ]),
-        ])
-      : '',
   ]);
 }
 
@@ -4799,6 +4549,76 @@ function volumeRestoreCard(archives, vols) {
 
 // Бекъпът на САМИЯ панел: конфигът (тайните) + паметта (одит, базови линии,
 // история). Иронията, която това затваря: панелът пазеше всичко освен себе си.
+// Етикет + данни. Часът идва вече преведен от fmtWhen, затова слепен низ никога не
+// е ключ в речника.
+const labelled = (label, value) => el('div', { class: 'metric-sub' }, [el('span', { text: label }), ' ', el('span', { raw: value })]);
+
+// „Ако дискът умре сега, какво имам?" — ред на продукт, проблемните отгоре.
+function productBackupsCard(p) {
+  const days = (at) => Math.floor((Date.now() - at) / 86400000);
+  const ago = (at) => (!at ? '—' : days(at) < 1 ? 'днес' : `преди ${plural(days(at), 'ден', 'дни')}`);
+  const dbState = (d) => (!d.at ? ['bad', 'няма снимка'] : !d.found ? ['bad', 'не е намерена'] : !d.ok ? ['bad', 'провалена'] : d.stale ? ['warn', ago(d.at)] : ['ok', ago(d.at)]);
+  const proof = (d) => (d.provenOk === false ? ['bad', 'не се отваря'] : d.provenAt ? ['ok', ago(d.provenAt)] : ['dim', 'предстои']);
+  const off = p.offsite || {};
+  const offCell = off.unknown ? ['dim', '—'] : !off.configured ? ['bad', 'няма'] : off.stale || off.failed ? ['warn', ago(off.lastOkAt)] : ['ok', ago(off.lastOkAt)];
+  const rows = p.rows.flatMap((r) => {
+    const out = r.dbs.map((d) => el('tr', {}, [
+      el('td', {}, [el('strong', { raw: r.product }), d.base === r.product ? '' : el('div', { class: 'metric-sub mono', raw: d.base })]),
+      el('td', {}, [pill(...dbState(d)), d.at && (!d.found || !d.ok) ? el('div', { class: 'metric-sub', text: `последна: ${ago(d.at)}` }) : '']),
+      el('td', { text: d.sizeBytes == null ? '—' : fmtBytes(d.sizeBytes) }),
+      el('td', {}, [pill(...offCell)]),
+      el('td', {}, [pill(...proof(d))]),
+      el('td', { class: 'muted', text: d.sealed === false ? '⚠ още не е шифрована' : '' }),
+    ]));
+    if (r.own) {
+      const o = r.own;
+      out.push(el('tr', {}, [
+        el('td', {}, [el('strong', { raw: r.product }), el('div', { class: 'metric-sub', text: 'собствен бекъп на продукта' })]),
+        el('td', {}, [pill(o.failed ? 'bad' : o.running ? 'ok' : o.stale || !o.lastOkAt ? 'warn' : 'ok', o.failed ? 'падна' : o.running ? 'върви сега' : o.lastOkAt ? ago(o.lastOkAt) : 'още не е минавал')]),
+        el('td', { text: '—' }),
+        el('td', {}, [pill(...offCell)]),
+        el('td', { class: 'muted', text: '—' }),
+        el('td', {}, [o.failed || o.stale ? retryBtn(o.unit) : null]),
+      ]));
+    }
+    return out;
+  });
+  const bad = p.rows.filter((r) => r.level === 'bad').length;
+  return el('div', { class: 'card', style: 'margin-bottom:16px' }, [
+    el('div', { class: 'card-head' }, [
+      el('h3', { text: 'Бекъпи по продукт' }),
+      pill(!p.rows.length ? 'warn' : bad ? 'bad' : 'ok', !p.rows.length ? 'още няма данни' : bad ? `${plural(bad, 'продукт', 'продукта')} с проблем` : 'всички имат бекъп'),
+    ]),
+    el('div', { class: 'metric-sub', text: `Снимките са шифровани и се пазят ${plural(p.keepDays, 'ден', 'дни')}. Последното копие на база остава до 45 дни, ако бекъпът ѝ е спрял.` }),
+    p.plain ? el('div', { class: 'metric-sub', style: 'color:var(--warn)', text: `⚠ ${plural(p.plain, 'стара снимка е', 'стари снимки са')} в чист вид. Шифроват се при следващия бекъп („Пусни сега“ по-долу).` }) : '',
+    p.unknownUnits ? el('div', { class: 'metric-sub', style: 'color:var(--warn)', text: '⚠ systemd не отговори: собствените бекъпи на продуктите не се виждат.' }) : '',
+    p.rows.length
+      ? el('div', { class: 'table-wrap' }, [tableEl(['Продукт', 'Последен бекъп', 'Размер', 'Извън сървъра', 'Отваря ли се', ''], rows)])
+      : el('div', { class: 'empty', text: 'Списъкът се пълни от нощната снимка. Пусни я сега от „Пусни сега“ по-долу.' }),
+  ]);
+}
+
+function offsiteCard(off) {
+  const o = off || { unknown: true };
+  const ok = o.configured && !o.stale && !o.failed;
+  return el('div', { class: 'card' }, [
+    el('div', { class: 'card-head' }, [
+      el('h3', { text: 'Копие извън сървъра' }),
+      pill(o.unknown ? 'dim' : ok ? 'ok' : 'bad', o.unknown ? 'не знам' : !o.configured ? 'няма' : o.failed ? 'последното падна' : o.stale ? 'старо' : 'работи'),
+    ]),
+    el('div', { class: 'metric-sub', text: o.unknown
+      ? 'systemd не отговори и не мога да проверя.'
+      : o.configured
+        ? 'Нощно копие на целия сървър през restic: базите, качените файлове и настройките. Шифровано е и е на друга машина.'
+        : 'Всички бекъпи са на същия диск. Умре ли той, отиват си с данните. Нужно е хранилище в ЕС (например Hetzner Storage Box); стъпките са в tools/vps/README.md.' }),
+    o.halfWay ? el('div', { class: 'metric-sub', style: 'color:var(--warn)', text: '⚠ Настроено е наполовина: има само файл с настройки или само услуга.' }) : '',
+    !o.configured ? '' : o.lastOkAt ? labelled('Последно успешно:', fmtWhen(new Date(o.lastOkAt).toISOString())) : el('div', { class: 'metric-sub', text: 'Още няма успешно копие.' }),
+    !o.configured ? '' : !o.verifyFailed && o.verifiedAt ? labelled('Пробно възстановено:', fmtWhen(new Date(o.verifiedAt).toISOString()))
+      : el('div', { class: 'metric-sub', style: o.verifyFailed ? 'color:var(--danger)' : '', text: o.verifyFailed ? '⚠ Последното пробно възстановяване от него се провали.' : 'Още не е пробвано възстановяване от него.' }),
+    o.configured ? el('div', { class: 'toolbar', style: 'margin-top:10px' }, [retryBtn(o.unit, '▶ Копирай сега')]) : '',
+  ]);
+}
+
 function panelBackupCard(panel) {
   const out = el('div', { style: 'margin-top:12px' });
   return el('div', { class: 'card', style: 'margin-bottom:16px' }, [
@@ -4807,13 +4627,11 @@ function panelBackupCard(panel) {
       pill(panel.backups.length ? 'ok' : 'warn', panel.backups.length ? `${plural(panel.backups.length, 'архив', 'архива')}` : 'още няма'),
     ]),
     el('div', { class: 'metric-sub', text:
-      'Конфигът (паролата, peer токенът, каналите — тайни, които не съществуват никъде другаде) и паметта на панела ' +
-      '(одит, базови линии, история) влизат в нощния бекъп като ШИФРИРАН архив и пътуват към другия VPS. ' +
-      'Ключът е в конфига — а конфигът е вътре в архива: при мъртъв диск ключът загива с него. ' +
-      'ЗАТОВА го препиши извън тази машина (мениджър на пароли) — без него offsite копието е нечетимо.' }),
+      'Конфигът (паролата, каналите, ключовете) и паметта на панела (одит, базови линии, история) влизат в нощния бекъп шифровани. ' +
+      'Със същия ключ се шифроват и всички снимки на бази. Ключът е само на този сървър: умре ли дискът, без него не се отваря нищо. ' +
+      'Запиши го в мениджър на пароли.' }),
     panel.backups.length
-      ? el('div', { class: 'metric-sub', text:
-          `Най-нов: ${panel.backups[0].name} · ${fmtBytes(panel.backups[0].sizeBytes)} · ${fmtWhen(panel.backups[0].mtime)}` })
+      ? labelled('Най-нов:', `${panel.backups[0].name} · ${fmtBytes(panel.backups[0].sizeBytes)} · ${fmtWhen(panel.backups[0].mtime)}`)
       : el('div', { class: 'metric-sub', text: 'Ще се появи при следващия нощен бекъп (или „Пусни сега" отгоре).' }),
     el('div', { class: 'toolbar' }, [
       el('button', {
@@ -4844,7 +4662,8 @@ function panelBackupCard(panel) {
 
 async function renderBackups() {
   const view = document.getElementById('view');
-  const [b, h, vols, sch, archives] = await Promise.all([
+  const [prod, b, h, vols, sch, archives] = await Promise.all([
+    api('/backups/products').catch(() => null),
     api('/backups'),
     api('/backups/health').catch(() => null),
     api('/volumes').catch(() => null),
@@ -4853,35 +4672,23 @@ async function renderBackups() {
   ]);
   view.innerHTML = '';
 
+  if (prod) view.appendChild(productBackupsCard(prod));
+
   // Двата тихи провала на бекъпите: спрял е (никой не забелязва липсата на файл)
   // и е боклук (файлът е там, но не се възстановява). Затова здравето е най-горе.
   if (h) {
-    const age = h.backup || {};
-    const ageKind = !age.hasBackup ? 'bad' : age.suspiciouslySmall ? 'bad' : age.ageDays > h.maxAgeDays ? 'warn' : 'ok';
     const drillKind = !h.lastOkAt ? 'warn' : h.lastResult && !h.lastResult.ok ? 'bad' : 'ok';
     view.appendChild(
       el('div', { class: 'grid grid-2', style: 'margin-bottom:16px' }, [
-        el('div', { class: 'card' }, [
-          el('div', { class: 'card-head' }, [
-            el('h3', { text: 'Възраст на бекъпа' }),
-            pill(ageKind, age.hasBackup ? `${plural(age.ageDays, 'ден', 'дни')}` : 'НЯМА'),
-          ]),
-          el('div', { class: 'metric-sub', text: age.hasBackup
-            ? `Най-нов: ${age.newest} · ${fmtBytes(age.sizeBytes)} · ${fmtWhen(age.at)}`
-            : 'В папката с дъмпове няма нищо. Спрял крон не вдига грешка сам — затова се следи възрастта.' }),
-          el('div', { class: 'metric-sub', text: `Праг за аларма: ${plural(h.maxAgeDays, 'ден', 'дни')}.` }),
-          age.suspiciouslySmall
-            ? el('div', { class: 'metric-sub', style: 'color:var(--danger)', text: '⚠ Файлът е практически празен — по-опасно от липсващ, защото изглежда като успех.' })
-            : '',
-        ]),
+        offsiteCard(prod?.offsite),
         el('div', { class: 'card' }, [
           el('div', { class: 'card-head' }, [
             el('h3', { text: 'Проба за възстановяване' }),
-            pill(drillKind, h.lastOkAt ? `преди ${plural(h.lastOkAgeDays, 'ден', 'дни')}` : 'никога'),
+            pill(drillKind, !h.lastOkAt ? 'никога' : h.lastOkAgeDays < 1 ? 'днес' : `преди ${plural(Math.floor(h.lastOkAgeDays), 'ден', 'дни')}`),
           ]),
           el('div', { class: 'metric-sub', text:
-            'Бекъп, който никога не си възстановявал, е обещание, не гаранция. Пробата разопакова най-новия дъмп в /tmp, ' +
-            'проверява целостта и брои таблиците — живото остава недокоснато.' }),
+            'Всяка нощ една база се разшифрова, разопакова и проверява, после копието се трие. Живото не се пипа. Това доказва, ' +
+            'че снимката е цяла и се отваря, а не че продуктът тръгва с нея.' }),
           el('div', { class: 'metric-sub', text: `Каданс: на ${plural(h.drillIntervalDays, 'ден', 'дни')}${h.due ? ' · дължи се сега' : ''}.` }),
           h.lastResult && !h.lastResult.ok
             ? el('div', { class: 'metric-sub', style: 'color:var(--danger)', text: `⚠ Последната проба се провали (${fmtWhen(h.lastResult.ts)}).` })
@@ -5768,8 +5575,7 @@ const SELFCHECK_AREAS = {
   security: 'Сигурност', machine: 'Машината',
 };
 // ── Машина: SSH ключове, пакети, swap, часовник ───────────────────────────────
-async function renderMachine() {
-  const view = document.getElementById('view');
+async function renderMachine(view) {
   const d = await api('/machine');
   view.innerHTML = '';
   view.appendChild(el('p', { class: 'section-desc', text:
@@ -5938,8 +5744,7 @@ function timeCard(tm) {
   return card;
 }
 
-async function renderSelfcheck() {
-  const view = document.getElementById('view');
+async function renderSelfcheck(view) {
   const d = await api('/selfcheck');
   view.innerHTML = '';
   view.appendChild(el('p', { class: 'section-desc', text:
@@ -5978,8 +5783,7 @@ async function renderSelfcheck() {
 }
 
 // ── Достъп по IP + режим „sudo" ───────────────────────────────────────────────────
-async function renderAccess() {
-  const view = document.getElementById('view');
+async function renderAccess(view) {
   const d = await api('/settings/access');
   view.innerHTML = '';
   view.appendChild(el('p', { class: 'section-desc', text:
@@ -6023,103 +5827,6 @@ async function renderAccess() {
     ])
   );
 
-  // Обхватът на доверието е решение на човека НА ТОЗИ възел — съседът не може
-  // да го пипне (сървърът го отказва), затова картата я няма при избран съсед.
-  if (state.node !== 'local') return;
-  const p = await api('/settings/peer');
-  const solo = !p.tokenSet && !p.peers.length;
-  const head = el('div', { class: 'card-head' }, [
-    el('h3', { text: 'Достъп на съседа' }),
-    solo ? pill('ok', 'един сървър') : p.scope === 'full' ? pill('warn', 'пълен контрол') : pill('ok', 'само четене'),
-  ]);
-  const card = el('div', { class: 'card' }, [head]);
-  view.appendChild(card);
-  if (solo) {
-    card.appendChild(el('div', { class: 'metric-sub', text: 'Един сървър — федерацията е изключена: няма съседи и няма входящ жетон, тоест никой не вика този панел с Bearer.' }));
-    return;
-  }
-
-  // Съседите, които ТОЗИ панел вика (превключвателя горе, бекъп и одит извън
-  // машината). Сървър, който вече го няма, се маха оттук — иначе стар DNS запис
-  // може да сочи към чужд или към нас самите.
-  if (p.peers.length) {
-    card.appendChild(el('h3', { class: 'muted', text: 'Съседи, които този панел вика', style: 'margin-top:8px' }));
-    card.appendChild(tableEl(['Възел', 'Адрес', ''], p.peers.map((x) => el('tr', {}, [
-      el('td', { raw: `${x.name || x.id} (${x.id})` }),
-      el('td', { class: 'mono', raw: x.host || '—' }),
-      el('td', {}, [el('button', {
-        class: 'btn btn-sm btn-danger', text: 'Махни',
-        onclick: async () => {
-          const ok = await confirmDanger({
-            title: 'Махни съседа',
-            what: ['Панелът спира да го вика: изчезва от превключвателя, бекъпът и одитът спират да се пращат натам.', 'Връща се само с ръчно добавяне в конфига.'],
-            expect: x.id,
-          });
-          if (!ok) return;
-          try {
-            await api('/settings/peer', { method: 'POST', body: { removePeer: x.id } });
-            toast('Съседът е махнат', 'ok');
-            go('access');
-          } catch (err) { toast(err.message, 'bad'); }
-        },
-      })]),
-    ]))));
-  }
-
-  // Входящият жетон: с него ДРУГ панел вика този.
-  if (p.tokenSet) {
-    const scopeSel = el('select', { 'aria-label': 'Достъп на съседа' }, [
-      el('option', { value: 'read', text: 'само четене' }),
-      el('option', { value: 'full', text: 'пълен контрол' }),
-    ]);
-    scopeSel.value = p.scope;
-    card.append(
-      el('div', { class: 'metric-sub', style: 'margin-top:10px', text: 'Колко може другият VPS, когато го управляваш ОТТАМ. „Само четене": вижда състоянието и не пипа нищо опасно. „Пълен контрол": терминал, деплой, файлове, firewall, одобрения — всичко като тук. Паролата и 2FA за опасните действия се искат от ДРУГИЯ панел, а в одита тук стои кой човек оттам е действал.' }),
-      el('div', { class: 'metric-sub', style: 'color:var(--warn)', text: 'Цената на „пълен контрол": който вземе другия панел, взема и този сървър. Включвай го само ако 2FA е включено и на двата възела.' }),
-      el('div', { class: 'toolbar', style: 'margin-top:12px' }, [
-        scopeSel,
-        el('button', {
-          class: 'btn btn-primary', text: 'Запази',
-          onclick: async (e) => {
-            if (scopeSel.value === p.scope) return;
-            if (scopeSel.value === 'full') {
-              const ok = await confirmDanger({
-                title: 'Пълен контрол за съседа',
-                what: ['Другият VPS ще може всичко тук: терминал, деплой, файлове, firewall.', 'Компрометиран съсед = root и на тази машина.'],
-                expect: 'пълен',
-              });
-              if (!ok) return;
-            }
-            e.target.disabled = true;
-            try {
-              const r = await api('/settings/peer', { method: 'POST', body: { scope: scopeSel.value } });
-              toast(r.scope === 'full' ? 'Съседът вече има пълен контрол' : 'Съседът вече само чете', 'ok');
-              go('access');
-            } catch (err) { toast(err.message, 'bad'); }
-            e.target.disabled = false;
-          },
-        }),
-        el('button', {
-          class: 'btn btn-sm btn-danger', text: 'Изключи входящия жетон',
-          onclick: async () => {
-            const ok = await confirmDanger({
-              title: 'Изключи входящия жетон',
-              what: ['Никой друг панел няма да може да вика този — нито за четене, нито за управление.', 'Обхватът се връща на „само четене".'],
-              expect: 'изключи',
-            });
-            if (!ok) return;
-            try {
-              await api('/settings/peer', { method: 'POST', body: { inbound: 'off' } });
-              toast('Входящият жетон е изключен', 'ok');
-              go('access');
-            } catch (err) { toast(err.message, 'bad'); }
-          },
-        }),
-      ])
-    );
-  } else {
-    card.appendChild(el('div', { class: 'metric-sub', style: 'margin-top:10px', text: 'Няма зададен peerToken — никой съсед не може да вика този панел.' }));
-  }
 }
 
 // ── Променливи на средата (.env) ──────────────────────────────────────────────────
@@ -6609,7 +6316,7 @@ async function uploadFiles(list, dir) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const res = await new Promise((resolve) => {
         const xhr = new XMLHttpRequest();
-        xhr.open('POST', `${apiBase()}/files/upload?dir=${encodeURIComponent(dir)}&name=${encodeURIComponent(file.name)}&overwrite=${overwrite ? 1 : 0}`);
+        xhr.open('POST', `/api/files/upload?dir=${encodeURIComponent(dir)}&name=${encodeURIComponent(file.name)}&overwrite=${overwrite ? 1 : 0}`);
         xhr.setRequestHeader('x-csd', '1');
         xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText });
         xhr.onerror = () => resolve({ status: 0, text: '' });
@@ -6645,7 +6352,7 @@ async function fileAction(kind, e, dir) {
       toast(t('Създадено'), 'ok');
     } else if (kind === 'download') {
       await api('/files/download?check=1&path=' + encodeURIComponent(full));
-      const a = el('a', { href: `${apiBase()}/files/download?path=${encodeURIComponent(full)}`, download: '' });
+      const a = el('a', { href: `/api/files/download?path=${encodeURIComponent(full)}`, download: '' });
       document.body.appendChild(a); a.click(); a.remove();
       return;
     } else if (kind === 'rename') {
@@ -6842,53 +6549,6 @@ function joinPath(base, name) {
   return base.endsWith('/') ? base + name : base + '/' + name;
 }
 
-// ── Терминал ──────────────────────────────────────────────────────────────────────
-async function renderTerminal() {
-  const view = document.getElementById('view');
-  view.innerHTML = '';
-  view.appendChild(el('p', { class: 'section-desc', text: 'Пълен shell достъп (bash -lc), одитиран. Всяка команда се записва в дневника.' }));
-  const cwd = el('input', { type: 'text', value: '/root', style: 'max-width:220px', 'aria-label': 'Работна папка (cwd)' });
-  const out = el('pre', { class: 'log-out', text: 'Готов.' });
-  const input = el('input', { type: 'text', placeholder: 'команда…', autocomplete: 'off' });
-  view.appendChild(el('div', { class: 'toolbar' }, [el('span', { class: 'muted', text: 'cwd:' }), cwd]));
-  view.appendChild(out);
-  view.appendChild(el('form', { class: 'term-in', onsubmit: submit }, [input, el('button', { class: 'btn btn-primary', text: 'Пусни', type: 'submit' })]));
-  const hist = [];
-  let hix = 0;
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowUp' && hix > 0) input.value = hist[--hix] || '';
-    if (e.key === 'ArrowDown' && hix < hist.length) input.value = hist[++hix] || '';
-  });
-  input.focus();
-
-  async function submit(e) {
-    e.preventDefault();
-    const cmd = input.value.trim();
-    if (!cmd) return;
-    hist.push(cmd);
-    hix = hist.length;
-    out.textContent += `\n$ ${cmd}\n`;
-    input.value = '';
-    try {
-      const job = await api('/terminal/run', { method: 'POST', body: { cmd, cwd: cwd.value || '/root' } });
-      const es = new EventSource(sseUrl(`/jobs/${job.id}/stream`));
-      es.addEventListener('data', (ev) => {
-        out.textContent += JSON.parse(ev.data);
-        out.scrollTop = out.scrollHeight;
-      });
-      es.addEventListener('end', (ev) => {
-        try {
-          out.textContent += `\n[изход ${JSON.parse(ev.data).code}]\n`;
-        } catch { /* игнор */ }
-        out.scrollTop = out.scrollHeight;
-        es.close();
-      });
-    } catch (err) {
-      out.textContent += 'Грешка: ' + err.message + '\n';
-    }
-  }
-}
-
 // ── Агенти ────────────────────────────────────────────────────────────────────────
 // ── Одобрения: агентът предлага, човекът натиска ─────────────────────────────
 // Агентският ключ може само да чете състоянието и да подава предложения. Нищо
@@ -6907,15 +6567,7 @@ const PROPOSAL_STATUS = {
 async function renderApprovals() {
   const view = document.getElementById('view');
   let keyInfo, list, catalog;
-  try {
-    [keyInfo, list, catalog] = await Promise.all([api('/agent/key'), api('/agent/proposals'), api('/agent/actions')]);
-  } catch (e) {
-    // При съсед в режим „само четене" това е очакван отказ, не счупена секция.
-    if (state.node === 'local') throw e;
-    view.innerHTML = '';
-    view.appendChild(el('div', { class: 'empty', text: e.message }));
-    return;
-  }
+  [keyInfo, list, catalog] = await Promise.all([api('/agent/key'), api('/agent/proposals'), api('/agent/actions')]);
   const titles = Object.fromEntries((catalog.actions || []).map((a) => [a.type, a]));
   view.innerHTML = '';
   view.appendChild(el('p', { class: 'section-desc', text: 'Агентите диагностицират сървъра и ПРЕДЛАГАТ поправка от затворен списък действия. Claude преглежда всяко предложение, преди да го подаде. Нищо не се изпълнява, преди ти да натиснеш „Одобри" — с парола. Всяко решение влиза в одита.' }));
@@ -7157,10 +6809,9 @@ async function renderJobs() {
 // ── Одит ──────────────────────────────────────────────────────────────────────────
 async function renderAudit() {
   const view = document.getElementById('view');
-  const [data, chain, ship] = await Promise.all([
+  const [data, chain] = await Promise.all([
     api('/audit?limit=300'),
     api('/audit/verify').catch(() => null),
-    api('/audit/ship').catch(() => null),
   ]);
   view.innerHTML = '';
   view.appendChild(el('p', { class: 'section-desc', text: 'Одиторски дневник — всяко мутиращо действие (append-only, без тайни).' }));
@@ -7170,7 +6821,7 @@ async function renderAudit() {
   if (chain) {
     const broken = chain.brokenAt != null;
     view.appendChild(
-      el('div', { class: 'grid grid-2', style: 'margin-bottom:16px' }, [
+      el('div', { style: 'margin-bottom:16px' }, [
         el('div', { class: 'card' }, [
           el('div', { class: 'card-head' }, [
             el('h3', { text: 'Цялост на дневника' }),
@@ -7188,7 +6839,7 @@ async function renderAudit() {
           chain.oldest
             ? el('div', { class: 'metric-sub', text:
                 `${t('Най-старият запис е от')} ${fmtWhen(chain.oldest)}${chain.rotated ? ` · ${chain.rotated} ${t('завъртени файла')}` : ''}. ` +
-                t('По-старото е изпаднало при ротацията — трайното копие е на другия VPS.') })
+                t('По-старото е изпаднало при ротацията. Нощното копие извън сървъра го пази по-дълго.') })
             : '',
           chain.writeFailures
             ? el('div', { class: 'metric-sub', style: 'color:var(--danger)', text:
@@ -7209,41 +6860,6 @@ async function renderAudit() {
               },
             }),
           ]),
-        ]),
-        el('div', { class: 'card' }, [
-          el('div', { class: 'card-head' }, [
-            el('h3', { text: 'Копие извън машината' }),
-            pill(ship?.enabled ? 'ok' : 'dim', ship?.enabled ? 'включено' : 'изключено'),
-          ]),
-          ship?.enabled
-            ? kv({
-                Каданс: `на ${ship.intervalSec} секунди`,
-                'Докъде е стигнало': Object.keys(ship.cursors || {}).length
-                  ? Object.entries(ship.cursors).map(([id, h]) => `${id}: …${String(h).slice(-8)}`).join(' · ')
-                  : 'още нищо не е изнесено',
-                'Огледала ТУК': (ship.mirrors || []).length
-                  ? ship.mirrors.map((m) => `${m.node} (${fmtBytes(m.sizeBytes)}, ${fmtWhen(m.mtime)})`).join(' · ')
-                  : 'няма — този възел не е получавал чужд одит',
-              })
-            : el('div', { class: 'metric-sub', text:
-                'Изключено. Хеш-веригата открива подправяне, но root може да пренапише файла целия. Копие на другия VPS („auditShip" в конфига) е единственото, което прави следите неунищожими от тази машина.' }),
-          ship?.enabled
-            ? el('div', { class: 'toolbar', style: 'margin-top:10px' }, [
-                el('button', {
-                  class: 'btn btn-sm', text: '⇪ Изнеси сега',
-                  onclick: async (e) => {
-                    e.target.disabled = true;
-                    try {
-                      const r = await api('/audit/ship/now', { method: 'POST' });
-                      const okN = (r.results || []).filter((x) => x.ok).length;
-                      const bad = (r.results || []).filter((x) => !x.ok);
-                      toast(bad.length ? `${okN} успешни, ${bad.length} провалени: ${bad[0].error || ''}` : `Изнесено към ${plural(okN, 'възел', 'възела')}`, bad.length ? 'warn' : 'ok');
-                      go('audit');
-                    } catch (err) { toast(err.message, 'bad'); e.target.disabled = false; }
-                  },
-                }),
-              ])
-            : '',
         ]),
       ])
     );
@@ -7279,10 +6895,19 @@ function auditDetail(e) {
 }
 
 // ── Захранване ────────────────────────────────────────────────────────────────────
-async function renderPower() {
-  const view = document.getElementById('view');
+async function renderPower(view) {
+  const p = await api('/power/check');
   view.innerHTML = '';
-  view.appendChild(el('p', { class: 'section-desc', text: 'Рестарт или изключване на сървъра. Отложено с 5s, за да стигне отговорът.' }));
+  view.appendChild(el('p', { class: 'section-desc', text: 'Преди рестарт провери списъка. След него панелът сам казва кое не се е вдигнало.' }));
+  const bad = p.checks.filter((c) => c.level === 'bad');
+  const LV = { ok: ['ok', 'наред'], warn: ['warn', 'внимание'], bad: ['bad', 'спри'] };
+  view.appendChild(el('div', { class: 'grid grid-2', style: 'margin-bottom:16px' }, [
+    el('div', { class: 'card' }, [
+      el('div', { class: 'card-head' }, [el('h3', { text: 'Преди рестарт' }), pill(bad.length ? 'bad' : 'ok', bad.length ? 'не рестартирай сега' : 'може')]),
+      ...p.checks.map((c) => el('div', { class: 'toolbar', style: 'margin:8px 0 0;flex-wrap:nowrap;align-items:flex-start' }, [pill(...LV[c.level]), el('span', { text: c.text })])),
+    ]),
+    afterRebootCard(p.after),
+  ]));
   const host = state.me?.nodeName || 'сървъра';
   view.appendChild(
     el('div', { class: 'toolbar' }, [
@@ -7293,6 +6918,7 @@ async function renderPower() {
           const ok = await confirmDanger({
             title: 'Рестарт на сървъра',
             what: [
+              ...bad.map((c) => `✘ ${t(c.text)}`),
               'Всички услуги спират и тръгват наново.',
               'Панелът прекъсва — ще се върне след ~1 минута.',
               'Вървящи задачи (деплой, бекъп) се прекъсват.',
@@ -7323,6 +6949,28 @@ async function renderPower() {
       }),
     ])
   );
+}
+function afterRebootCard(a) {
+  const kind = a.unknown ? 'dim' : a.settling ? 'warn' : a.missing.length ? 'bad' : a.bootAt ? 'ok' : 'dim';
+  return el('div', { class: 'card' }, [
+    el('div', { class: 'card-head' }, [
+      el('h3', { text: 'След последния рестарт' }),
+      pill(kind, a.unknown ? 'не знам' : a.settling ? 'още се вдига' : a.missing.length ? `${plural(a.missing.length, 'липсва', 'липсват')}` : a.bootAt ? 'всичко е тук' : 'още няма рестарт'),
+    ]),
+    !a.unknown && a.bootAt ? labelled('Последен рестарт:', fmtWhen(new Date(a.bootAt).toISOString())) : el('div', { class: 'metric-sub', text: a.unknown ? 'Docker или systemd не отговори.'
+        : `Наблюдавам ${plural(a.watching, 'услуга или контейнер', 'услуги и контейнери')}. След рестарт тук пише кое не се е върнало.` }),
+    ...a.missing.map((name) => el('div', { class: 'toolbar', style: 'margin:8px 0 0' }, [
+      el('span', { class: 'mono', raw: name }),
+      /\.service$/.test(name)
+        ? retryBtn(name)
+        : el('button', { class: 'btn btn-sm', text: '▶ Пусни', onclick: async (e) => {
+            const b = e.currentTarget;
+            b.disabled = true;
+            try { await api('/docker/action', { method: 'POST', body: { id: name, action: 'start' } }); toast('Контейнерът е пуснат.'); } catch (err) { toast(err.message, 'bad'); }
+            b.disabled = false;
+          } }),
+    ])),
+  ]);
 }
 async function power(action) {
   try {
@@ -7540,7 +7188,6 @@ async function boot() {
     for (const l of LOOKS) {
       registerCommand({ id: 'look:' + l.id, scope: 'nav', label: `Изглед: ${l.label}`, section: 'Изглед', run: () => applyLook(l.id, { persist: true, rerender: true }) });
     }
-    await loadNodes();
     buildSheetFoot();
     // `#services` в адреса (отметка, PWA) отваря точно тази секция; без адрес
     // в сцена се отваря самата сцена.

@@ -1,7 +1,7 @@
 // Проверка на панела СРЕЩУ машината, на която върви.
 //
 // Защо: панелът се мести. Конфигът (`/etc/vps-dashboard/config.json`) пътува с
-// него, а той помни СТАРАТА машина — портове на продукти, пътища до .env, съседи,
+// него, а той помни СТАРАТА машина — портове на продукти, пътища до .env,
 // папки за бекъп. Нищо от това не гърми при старт: панелът се вдига, табовете се
 // рисуват, а половината числа са за машина, която я няма. Тази секция отговаря на
 // един въпрос — „съвпада ли това, което панелът мисли, с това, което е тук?" — и
@@ -105,7 +105,7 @@ async function productChecks(cfg) {
   );
   const down = results.filter((r) => !r.up).length;
   if (down && down === results.length && results.length > 1) {
-    out.unshift(bad('products', 'Нито един продукт не отговаря на проверката', `${down}/${results.length}`, 'Почти сигурно healthChecks са от друга машина (други портове). Сравни с портовете в секция „Портове".'));
+    out.unshift(bad('products', 'Нито един продукт не отговаря на проверката', `${down}/${results.length}`, 'Почти сигурно healthChecks са от друга машина (други портове). Сравни с портовете в секция „Мрежа".'));
   }
   return out;
 }
@@ -174,7 +174,6 @@ export function vhostFindings(text) {
   if (!/client_max_body_size\s+\d+[gGmM]/.test(text)) out.push(['Качването на архиви над 1 MB ще бъде отказано от nginx (413)', 'client_max_body_size 3g;']);
   if (!/proxy_buffering\s+off/.test(text)) out.push(['Живите графики и логове (SSE) ще засичат', 'proxy_buffering off; proxy_read_timeout 24h;']);
   if (!/proxy_set_header\s+X-Real-IP/.test(text)) out.push(['Панелът не вижда истинския адрес на посетителя', 'proxy_set_header X-Real-IP $remote_addr;']);
-  if (!/proxy_set_header\s+Upgrade/.test(text)) out.push(['Десктопът (WebSocket) няма да се свърже', 'proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection $connection_upgrade;']);
   return out;
 }
 

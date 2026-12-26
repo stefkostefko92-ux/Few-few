@@ -83,7 +83,7 @@ function safe(p) {
 }
 
 // Тайните на САМИЯ панел не минават оттук — иначе редакторът дава sessionSecret
-// и peerToken на всеки, който открадне сесия (и достъп до другия VPS).
+// и ключа на агентите на всеки, който открадне сесия.
 function isPanelSecret(full) {
   return path.resolve(CONFIG_PATH) === full || /\/etc\/vps-dashboard\//.test(full);
 }

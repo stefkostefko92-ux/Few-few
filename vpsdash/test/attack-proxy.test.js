@@ -39,7 +39,6 @@ before(async () => {
       sessionSecret: 'P'.repeat(64),
       trustProxy: true,
       paths: { stateDir: path.join(dir, 'state'), archiveDir: dir, releasesDir: path.join(dir, 'rel'), currentLink: path.join(dir, 'cur') },
-      peers: [],
       healthChecks: [],
       alerts: { enabled: false },
     })

@@ -14,13 +14,9 @@ const maxBytes = () => Number(process.env.CSD_AUDIT_MAX_BYTES) || 5 * 1024 * 102
 // презаписваше предишния `.1`, тоест при всяка ротация най-старите следи
 // ИЗЧЕЗВАХА — без ред някъде, че се е случило. За дневник, чиято обявена цел е
 // „разследването след инцидента", тихата загуба на история е дефект, не таван.
-// Истинската трайност пак е копието на другия VPS (`audit-ship.js`); тук просто
+// Истинската трайност пак е копието извън сървъра (`offsite-backup`); тук просто
 // хоризонтът е три пъти по-дълъг и се КАЗВА докъде стига.
 const KEEP_ROTATED = 3;
-// Тавани за ЧУЖДИЯ одит (виж acceptMirror): съседът може да е компрометиран.
-const MIRROR_MAX_ENTRIES = 1000;
-const MIRROR_MAX_LINE = 8 * 1024;
-const MIRROR_MAX_BYTES = 20 * 1024 * 1024;
 
 export function hashLine(line) {
   return crypto.createHash('sha256').update(line).digest('base64url').slice(0, 22);
@@ -69,7 +65,7 @@ export class Audit {
   // Хеш-верига: всеки ред носи хеша на предишния. Изтрит или подменен ред къса
   // веригата и /api/audit/verify го посочва. Root пак може да пренапише целия
   // файл — затова веригата е за ОТКРИВАНЕ, а истинската защита е копие извън
-  // машината (federation към другия VPS).
+  // машината (`offsite-backup`).
   loadLastHash() {
     try {
       const lines = fs.readFileSync(this.file, 'utf8').trim().split('\n');
@@ -129,82 +125,6 @@ export class Audit {
       }
     }
     return entry;
-  }
-
-  // Записи след даден хеш — за изпращане към другия VPS (виж audit-ship.js).
-  since(afterHash, limit = 500) {
-    let lines = [];
-    try {
-      lines = fs.readFileSync(this.file, 'utf8').split('\n').filter(Boolean);
-    } catch {
-      return { entries: [], lastHash: 'GENESIS' };
-    }
-    let start = 0;
-    if (afterHash && afterHash !== 'GENESIS') {
-      const idx = lines.findIndex((l) => hashLine(l) === afterHash);
-      if (idx >= 0) start = idx + 1;
-    }
-    const slice = lines.slice(start, start + limit);
-    return {
-      entries: slice.map((l) => {
-        try {
-          return JSON.parse(l);
-        } catch {
-          return { corrupt: true };
-        }
-      }),
-      lastHash: slice.length ? hashLine(slice[slice.length - 1]) : afterHash || 'GENESIS',
-      remaining: Math.max(0, lines.length - start - slice.length),
-    };
-  }
-
-  // Приема копие от друг възел. Пази се ОТДЕЛНО — не се смесва с нашия дневник,
-  // за да не може чужд възел да замърси собствената ни верига.
-  // Огледалото приема данни от ДРУГА машина — тоест от нещо, което може да е
-  // компрометирано. Затова има тавани: без тях съсед с валиден токен пълни диска
-  // ни (което вдига нашата аларма „одитът не се записва") и залива копието с
-  // измислени редове, руширайки точно гаранцията, заради която огледалото
-  // съществува. Ротацията пази последното поколение, както при собствения одит.
-  acceptMirror(nodeId, entries) {
-    if (!/^[\w-]{1,40}$/.test(String(nodeId || ''))) {
-      throw Object.assign(new Error('Невалиден възел'), { status: 400 });
-    }
-    if (!Array.isArray(entries)) throw Object.assign(new Error('entries трябва да е списък'), { status: 400 });
-    if (entries.length > MIRROR_MAX_ENTRIES) {
-      throw Object.assign(new Error(`Най-много ${plural(MIRROR_MAX_ENTRIES, 'запис', 'записа')} на заявка`), { status: 400 });
-    }
-    const file = path.join(path.dirname(this.file), `audit-mirror-${nodeId}.jsonl`);
-    // Всеки запис е обект с таван по размер — низ от 400 KB не е одитен ред.
-    const kept = [];
-    for (const e of entries) {
-      if (!e || typeof e !== 'object' || Array.isArray(e)) continue;
-      const line = JSON.stringify(e);
-      if (line.length > MIRROR_MAX_LINE) continue;
-      kept.push(line);
-    }
-    if (!kept.length) return { accepted: 0, rejected: entries.length };
-    try {
-      if (fs.statSync(file).size > MIRROR_MAX_BYTES) fs.renameSync(file, `${file}.1`);
-    } catch {
-      /* още няма файл */
-    }
-    fs.appendFileSync(file, kept.join('\n') + '\n', { mode: 0o600 });
-    return { accepted: kept.length, rejected: entries.length - kept.length, file };
-  }
-
-  mirrors() {
-    const dir = path.dirname(this.file);
-    try {
-      return fs
-        .readdirSync(dir)
-        .filter((f) => f.startsWith('audit-mirror-'))
-        .map((f) => {
-          const st = fs.statSync(path.join(dir, f));
-          return { node: f.replace(/^audit-mirror-|\.jsonl$/g, ''), sizeBytes: st.size, mtime: st.mtime.toISOString() };
-        });
-    } catch {
-      return [];
-    }
   }
 
   // Файловете на дневника в хронологичен ред: най-старият завъртян → текущият.

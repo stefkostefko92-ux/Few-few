@@ -39,7 +39,10 @@ export class Jobs {
     // `detached: true` слага задачата в СОБСТВЕНА процесна група. Без това
     // „убий" стига само до прекия наследник (`bash`), а внуците — `docker
     // compose build`, `gzip` в конвейер, `apt` — продължават да работят.
-    const opts = { cwd: spec.cwd, env: { ...process.env, ...spec.env }, detached: true };
+    // Ключът за бекъпите стига само до задача, която го иска, и само през средата.
+    const key = spec.needsKey ? this.panelKey?.() : null;
+    const env = { ...process.env, ...spec.env, ...(key ? { CSD_PANEL_KEY: key } : {}) };
+    const opts = { cwd: spec.cwd, env, detached: true };
     const child = spec.shell ? spawn('bash', ['-lc', spec.shell], opts) : spawn(spec.cmd, spec.args || [], opts);
     job.pid = child.pid;
     job.child = child;
@@ -58,11 +61,15 @@ export class Jobs {
       }
     };
     job.signal = signal;
+    job.graceMs = spec.graceMs || 5000;
 
     const timeout = spec.timeoutMs
       ? setTimeout(() => {
           job.killed = true;
-          signal('SIGKILL');
+          // Задача с откат (`graceMs`) получава време да го довърши.
+          if (!spec.graceMs) return signal('SIGKILL');
+          signal('SIGTERM');
+          setTimeout(() => job.child && signal('SIGKILL'), spec.graceMs).unref?.();
         }, spec.timeoutMs)
       : null;
 
@@ -141,7 +148,7 @@ export class Jobs {
     job.signal?.('SIGTERM');
     setTimeout(() => {
       if (job.child) job.signal?.('SIGKILL');
-    }, 5000).unref?.();
+    }, job.graceMs).unref?.();
     this.audit?.log({ action: 'job.kill', jobId: id, user });
     return this.describe(job);
   }

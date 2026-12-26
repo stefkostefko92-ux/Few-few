@@ -131,9 +131,9 @@ const EMO = { critical: '🔴', warning: '🟠', ok: '🟢', info: '🔵' };
 const SECTION = {
   disk: 'disk', 'disk-eta': 'disk', inode: 'disk', ro: 'disk', product: 'products', slo: 'slo', 'slo-slow': 'slo',
   service: 'services', flap: 'services', oom: 'processes', psi: 'overview', backup: 'backups', ssh: 'security',
-  etc: 'integrity', ports: 'ports', 'brute-force': 'fail2ban', posture: 'security', cert: 'domains', domain: 'domains',
+  etc: 'integrity', ports: 'network', 'brute-force': 'fail2ban', posture: 'security', cert: 'domains', domain: 'domains',
   'domain-hold': 'domains', job: 'jobs', github: 'deploy', apt: 'updates', logmine: 'logs', redis: 'redis',
-  http5xx: 'traffic', traffic: 'traffic', anomaly: 'investigate', peer: 'settings', proposal: 'approvals',
+  http5xx: 'traffic', traffic: 'traffic', anomaly: 'investigate', proposal: 'approvals',
 };
 const prefixOf = (key) => String(key || '').split(':')[0];
 export const sectionOf = (alert) => SECTION[prefixOf(alert?.key)] || 'alerts';

@@ -79,7 +79,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'csd-corrupt-'));
   for (const p of [
     '/api/metrics', '/api/alerts', '/api/audit', '/api/sessions', '/api/history?hours=1',
     '/api/overview', '/api/security', '/api/slo', '/api/guardians', '/api/backups',
-    '/api/probe/targets', '/api/traffic', '/api/posture', '/api/domains', '/api/agents/fleet',
+    '/api/traffic', '/api/posture', '/api/domains', '/api/agents/fleet',
   ]) {
     await fetch(BASE + p, { headers: { cookie } }).catch(() => {});
   }

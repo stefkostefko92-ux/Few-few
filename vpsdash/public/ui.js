@@ -421,6 +421,28 @@ export function confirmDanger({ title, what, expect, confirmLabel = 'Потвъ�
   });
 }
 
+// Избор от списък. Нищо не е избрано предварително: предложена цел при възстановяване
+// е покана да се приеме чуждата.
+export function chooseOne({ title, what, label, options, confirmLabel = 'Напред' }) {
+  return new Promise((resolve) => {
+    const sel = el('select', { 'aria-label': label }, [el('option', { value: '', text: '— избери —' }), ...options.map((o) => el('option', { value: o, raw: o }))]);
+    const btn = el('button', { class: 'btn', text: confirmLabel, disabled: true });
+    const dlg = el('dialog', { class: 'confirm-dlg' }, [
+      el('h3', { text: title }),
+      el('div', { class: 'confirm-what', text: what }),
+      el('label', { class: 'muted' }, [t(label), sel]),
+      el('div', { class: 'toolbar' }, [btn, el('button', { class: 'btn btn-sm', text: 'Откажи', onclick: () => end(null) })]),
+    ]);
+    const end = (v) => { dlg.close(); dlg.remove(); resolve(v); };
+    sel.onchange = () => { btn.disabled = !sel.value; };
+    btn.onclick = () => end(sel.value);
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); end(null); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    sel.focus();
+  });
+}
+
 let toastTimer = null;
 export function toast(msg, kind = 'ok') {
   const t = document.getElementById('toast');

@@ -1,4 +1,4 @@
-// Регресии по находките на Разбивача (R1–R5). Всеки тест пада преди поправката.
+// Регресии по находките на Разбивача (R1–R4). Всеки тест пада преди поправката.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,7 +6,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { createSession, verifySession } from '../src/auth.js';
 import { Audit, hashLine } from '../src/audit.js';
-import { PEER_DENY } from '../src/routes.js';
 
 const SECRET = 'z'.repeat(64);
 
@@ -77,29 +76,6 @@ test('R4: провалът при запис е шумен, не мълчали�
   assert.equal(alerted, 1, 'трябва да вдигне аларма');
   assert.equal(a.writeFailures, 1);
   fs.rmSync(dir, { recursive: true, force: true });
-});
-
-test('R5: peer с обхват „read" не стига до опасните маршрути', () => {
-  const denied = [
-    '/api/terminal/run',
-    '/api/pty/open',
-    '/api/pty/abc/input',
-    '/api/power',
-    '/api/files/write',
-    '/api/files/read',
-    '/api/deploy/run',
-    '/api/deploy/rollback',
-    '/api/firewall/rule',
-    '/api/agents/tools/run',
-    '/api/totp/disable',
-  ];
-  for (const p of denied) {
-    assert.ok(PEER_DENY.some((rx) => rx.test(p)), `трябваше да е забранен за peer: ${p}`);
-  }
-  // Четенето на състояние остава разрешено — federation-ът трябва да е полезен.
-  for (const p of ['/api/overview', '/api/services', '/api/metrics/history', '/api/alerts', '/api/docker']) {
-    assert.ok(!PEER_DENY.some((rx) => rx.test(p)), `не биваше да е забранен: ${p}`);
-  }
 });
 
 test('hashLine е детерминистичен и къс', () => {

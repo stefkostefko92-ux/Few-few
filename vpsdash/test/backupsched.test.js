@@ -1,28 +1,17 @@
-// Бекъп по график + копие извън машината.
+// Бекъп по график.
 //
 // Тестват се решенията, които се чупят тихо: кога графикът СЕ ПУСКА (фиксиран час,
-// първо пускане, догонване на изпуснат час), че включен-но-неработещ график вдига
-// отделна аларма, и че приемащата страна отхвърля всичко, което не е точно това,
-// което подателят твърди — включително истински трансфер срещу истински сървър.
+// първо пускане, догонване на изпуснат час) и че включен-но-неработещ график вдига
+// отделна аларма.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import http from 'node:http';
-import net from 'node:net';
-import crypto from 'node:crypto';
 
 import {
   BackupSchedule,
   scheduleChecks,
-  assertShipName,
-  assertNodeId,
-  isTlsPeer,
-  sha256File,
-  receiveOffsite,
-  pruneOffsite,
-  offsiteDir,
 } from '../src/backupsched.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'csd-bsched-'));
@@ -122,170 +111,3 @@ test('график: скоро пускан и успешен → нула ал�
 });
 
 // ── Валидации на изнасянето ──────────────────────────────────────────────────
-test('изнасяне: името е затворен списък — нула изкачване по пътя', () => {
-  assert.equal(assertShipName('zabobovdol-20260730-030001.sql.gz'), 'zabobovdol-20260730-030001.sql.gz');
-  assert.equal(assertShipName('vol-uploads-20260730.tar.gz'), 'vol-uploads-20260730.tar.gz');
-  for (const bad of ['../etc/passwd', '/etc/shadow', 'a/b.sql.gz', 'x.sql.gz\0', 'x.sh', '..sql.gz', '', 'x.tar.gz.exe']) {
-    assert.throws(() => assertShipName(bad), /Невалидно име/, `${JSON.stringify(bad)} трябва да е отказано`);
-  }
-});
-
-test('изнасяне: идентификаторът на възел също е частица от път', () => {
-  assert.equal(assertNodeId('vps-2'), 'vps-2');
-  for (const bad of ['../x', 'a/b', '', 'a b', 'x'.repeat(65)]) {
-    assert.throws(() => assertNodeId(bad), /Невалиден идентификатор/);
-  }
-});
-
-test('изнасяне: http peer се ОТКАЗВА (дъмпът е цялата база)', () => {
-  assert.equal(isTlsPeer({ url: 'https://vps2.example' }), true);
-  assert.equal(isTlsPeer({ url: 'http://10.0.0.5:7700' }), false, 'частната мрежа не е шифроване');
-  assert.equal(isTlsPeer({ url: 'http://127.0.0.1:7700' }), true, 'loopback е за тест — там мрежа няма');
-  assert.equal(isTlsPeer({ url: 'не-url' }), false);
-});
-
-// ── Истински трансфер срещу истински приемник ────────────────────────────────
-function receiver(onDone, keep = 10) {
-  const srv = http.createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://x');
-    try {
-      const r = await receiveOffsite(req, {
-        node: url.searchParams.get('node'),
-        name: url.searchParams.get('name'),
-        sha256: req.headers['x-csd-sha256'],
-        keep,
-        dir: BASE,
-      });
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify(r));
-      onDone?.(null, r);
-    } catch (err) {
-      res.writeHead(err.status || 500, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ error: err.message }));
-      onDone?.(err);
-    }
-  });
-  return srv;
-}
-
-function send(port, { node, name, body, sha256, contentLength }) {
-  return new Promise((resolve) => {
-    const buf = Buffer.from(body);
-    const headers = { 'content-type': 'application/octet-stream', 'x-csd': '1' };
-    if (sha256 !== null) headers['x-csd-sha256'] = sha256 ?? crypto.createHash('sha256').update(buf).digest('hex');
-    if (contentLength !== null) headers['content-length'] = String(contentLength ?? buf.length);
-    const req = http.request(
-      { host: '127.0.0.1', port, method: 'POST', path: `/?node=${node}&name=${name}`, headers },
-      (res) => {
-        let out = '';
-        res.setEncoding('utf8');
-        res.on('data', (c) => (out += c));
-        res.on('end', () => resolve({ status: res.statusCode, body: out }));
-      }
-    );
-    req.on('error', () => resolve({ status: 0, body: '' }));
-    req.end(buf);
-  });
-}
-
-const NODE = 'test-node';
-// Своя папка: закованият път пишеше в живата /var/lib/vps-dashboard и тестовите
-// възли изникнаха в таблицата на панела.
-const BASE = offsiteDir(tmp());
-const nodeDir = () => path.join(BASE, NODE);
-
-test('изнасяне: цялото копие се приема, проверява по хеш и пише с mode 600', async (t) => {
-  const srv = receiver();
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  t.after(() => {
-    srv.close();
-    fs.rmSync(nodeDir(), { recursive: true, force: true });
-  });
-  const port = srv.address().port;
-  const body = 'СЪДЪРЖАНИЕ НА ДЪМП'.repeat(50);
-
-  const ok = await send(port, { node: NODE, name: 'db-1.sql.gz', body });
-  assert.equal(ok.status, 200, ok.body);
-  const full = path.join(nodeDir(), 'db-1.sql.gz');
-  assert.equal(fs.readFileSync(full, 'utf8'), body);
-  assert.equal(fs.statSync(full).mode & 0o777, 0o600);
-  assert.equal(await sha256File(full), JSON.parse(ok.body).sha256);
-
-  // Повторното пращане не прелива мрежата за нищо.
-  const dup = await send(port, { node: NODE, name: 'db-1.sql.gz', body });
-  assert.equal(JSON.parse(dup.body).duplicate, true);
-});
-
-test('изнасяне: несъвпадащ хеш се ОТХВЪРЛЯ и не оставя файл', async (t) => {
-  const srv = receiver();
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  t.after(() => {
-    srv.close();
-    fs.rmSync(nodeDir(), { recursive: true, force: true });
-  });
-  const port = srv.address().port;
-  const bad = await send(port, { node: NODE, name: 'db-2.sql.gz', body: 'данни', sha256: 'a'.repeat(64) });
-  assert.equal(bad.status, 400);
-  assert.match(JSON.parse(bad.body).error, /РАЗЛИЧЕН/);
-  assert.equal(fs.existsSync(path.join(nodeDir(), 'db-2.sql.gz')), false, 'копие със съмнителен хеш не бива да оцелява');
-  assert.equal(fs.existsSync(path.join(nodeDir(), 'db-2.sql.gz.part')), false, 'нито недовършеното');
-});
-
-test('изнасяне: без content-length се отказва (иначе не мога да проверя мястото)', async (t) => {
-  const srv = receiver();
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  t.after(() => {
-    srv.close();
-    fs.rmSync(nodeDir(), { recursive: true, force: true });
-  });
-  const port = srv.address().port;
-  // СУРОВ chunked заявка през сокет, а не през `http.request`: клиентът на Node
-  // сам слага content-length при `end(buffer)` (проверено), тоест през него този
-  // клон е недостижим — а истински подател може да прати именно chunked.
-  const sha = crypto.createHash('sha256').update('x').digest('hex');
-  const res = await rawChunked(port, `/?node=${NODE}&name=db-3.sql.gz`, sha, 'x');
-  assert.match(res, /^HTTP\/1\.1 411 /, res.split('\r\n')[0]);
-  assert.equal(fs.existsSync(path.join(nodeDir(), 'db-3.sql.gz')), false);
-});
-
-function rawChunked(port, pathname, sha, body) {
-  return new Promise((resolve) => {
-    const sock = net.connect(port, '127.0.0.1', () => {
-      sock.write(
-        `POST ${pathname} HTTP/1.1\r\nHost: 127.0.0.1\r\nx-csd: 1\r\nx-csd-sha256: ${sha}\r\n` +
-          `Transfer-Encoding: chunked\r\n\r\n${body.length.toString(16)}\r\n${body}\r\n0\r\n\r\n`
-      );
-    });
-    let out = '';
-    sock.setEncoding('utf8');
-    sock.on('data', (c) => (out += c));
-    sock.on('close', () => resolve(out));
-    sock.on('error', () => resolve(out));
-  });
-}
-
-test('изнасяне: невалидно име/възел се отказват от приемника, не само от подателя', async (t) => {
-  const srv = receiver();
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  t.after(() => srv.close());
-  const port = srv.address().port;
-  assert.equal((await send(port, { node: NODE, name: 'x.sh', body: 'x' })).status, 400);
-  assert.equal((await send(port, { node: '..', name: 'db.sql.gz', body: 'x' })).status, 400);
-  assert.equal((await send(port, { node: NODE, name: 'db.sql.gz', body: 'x', sha256: null })).status, 400);
-});
-
-test('изнасяне: приемникът подрязва до N най-нови (не се пълни безкрайно)', () => {
-  const dir = nodeDir();
-  // Чисто начало: тестът не бива да зависи от това какво е оставил предишният.
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  for (let i = 1; i <= 5; i++) {
-    const f = path.join(dir, `keep-${i}.sql.gz`);
-    fs.writeFileSync(f, 'x');
-    fs.utimesSync(f, new Date(2026, 0, i), new Date(2026, 0, i));
-  }
-  const dropped = pruneOffsite(BASE, NODE, 2);
-  assert.deepEqual(dropped.sort(), ['keep-1.sql.gz', 'keep-2.sql.gz', 'keep-3.sql.gz']);
-  assert.deepEqual(fs.readdirSync(dir).sort(), ['keep-4.sql.gz', 'keep-5.sql.gz']);
-  fs.rmSync(dir, { recursive: true, force: true });
-});

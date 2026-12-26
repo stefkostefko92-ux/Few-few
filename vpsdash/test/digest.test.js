@@ -15,15 +15,15 @@ test('дайджест: спокойната седмица звучи спок�
     nodeName: 'VPS-1',
     alertCounts: { critical: 0, warning: 0 },
     activeNow: [],
-    backup: { hasBackup: true, ageDays: 0.3, maxAgeDays: 2, lastDrillOkDays: 12, offsiteEnabled: true, offsiteShipped: 40 },
+    backup: { hasBackup: true, ageDays: 0.3, maxAgeDays: 2, lastDrillOkDays: 12, offsite: { configured: true, stale: false } },
     traffic: { quotaBytes: 1, used: 5e11, usedPct: 2.3, warmedUp: true, projected: 9e11, projectedPct: 4.1 },
     slo: [{ name: 'medqr', target: 0.999, availability: 0.9999 }, { name: 'vizitka', target: 0.999, availability: 1 }],
   });
   assert.match(text, /VPS-1/);
   assert.match(text, /нито една критична/);
   assert.match(text, /Активни аларми сега: няма/);
+  assert.match(text, /копие извън сървъра: работи/);
   assert.match(text, /най-новият е на 0.3 дни, последна успешна проба преди 12 дни/);
-  assert.match(text, /включено \(изнесени 40\)/);
   assert.match(text, /всички 2 продукта в целта/);
   assert.match(text, /седмичният пулс/);
 });
@@ -39,7 +39,7 @@ test('дайджест: лошата седмица изброява точно 
       { title: 'няма да се покаже', count: 1 },
     ],
     activeNow: [{ title: 'Дискът се пълни', severity: 'warning' }],
-    backup: { hasBackup: false, offsiteEnabled: false },
+    backup: { hasBackup: false, offsite: { configured: false } },
     slo: [
       { name: 'medqr', target: 0.999, availability: 0.95 },
       { name: 'vizitka', target: 0.999, availability: 1 },
@@ -53,7 +53,7 @@ test('дайджест: лошата седмица изброява точно 
   assert.equal(text.includes('няма да се покаже'), false, 'top 3, не всичко');
   assert.match(text, /Активни СЕГА: 1/);
   assert.match(text, /НЯМА нито един дъмп/);
-  assert.match(text, /ИЗКЛЮЧЕНО \(бекъп на същия диск не е бекъп\)/);
+  assert.match(text, /копие извън сървъра: НЯМА \(бекъп на същия диск не е бекъп\)/);
   assert.match(text, /medqr: наличност 95.00%/);
   assert.equal(text.includes('vizitka: наличност'), false, 'зелените продукти не се изброяват');
   assert.match(text, /Диск \/: 91%, пълен след ~4 дни/);
@@ -65,7 +65,7 @@ test('дайджест: без проба за възстановяване се
   const text = composeDigest({
     alertCounts: { critical: 0, warning: 0 },
     activeNow: [],
-    backup: { hasBackup: true, ageDays: 1, maxAgeDays: 2, lastDrillOkDays: null, offsiteEnabled: false },
+    backup: { hasBackup: true, ageDays: 1, maxAgeDays: 2, lastDrillOkDays: null, offsite: null },
   });
   assert.match(text, /проба за възстановяване няма/);
 });

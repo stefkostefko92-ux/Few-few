@@ -77,7 +77,7 @@ ref_guard_check() {
   for p in $names; do
     k="$(ref_key "$p")"; f="$REF_STATE_DIR/$k"
     [ -f "$f" ] || continue
-    read -r prev when < "$f" || true
+    read -r prev when _ < "$f" || true
     if [ -n "${prev:-}" ] && [ "$prev" != "$REF" ]; then
       clash="${clash}  ${k}: последно разгърнат от „${prev}“ (${when:-?})"$'\n'
     fi
@@ -100,6 +100,12 @@ ref_skipped() {
   return 1
 }
 
+# Кой комит носи архивът: GitHub го вписва в заглавката на tar-а. Таблото по него казва „изостава ли от main“.
+# Липсва ли (друг вид архив) → празно, деплоят не пада заради това.
+archive_commit() {
+  { gzip -dc -- "$1" 2>/dev/null | head -c 1024 | tr -d '\0' | grep -aoE 'comment=[0-9a-f]{40}' | head -n 1 | cut -d= -f2; } || true
+}
+
 ref_guard_record() {
   # $1 = autodeploy.sh от архива — оттам е списъкът по подразбиране, когато няма PROJECTS.
   local names p
@@ -108,7 +114,7 @@ ref_guard_record() {
   install -d -m 700 "$REF_STATE_DIR"
   for p in $names; do
     if ref_skipped "$p"; then continue; fi
-    printf '%s %s\n' "$REF" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$REF_STATE_DIR/$(ref_key "$p")"
+    printf '%s %s %s\n' "$REF" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${COMMIT:-}" > "$REF_STATE_DIR/$(ref_key "$p")"
   done
 }
 
@@ -209,6 +215,7 @@ log "Предавам на autodeploy.sh…"
 SKIPPED_FILE="$WORK/skipped.txt"; : > "$SKIPPED_FILE"
 SKIPPED_FILE="$SKIPPED_FILE" ARCHIVE="$ARCHIVE_PATH" bash "$WORK/deploy/autodeploy.sh"
 
+COMMIT="$(archive_commit "$ARCHIVE_PATH")"
 # Само след успешен autodeploy (set -e: провал спира по-горе) — от кой ref върви всеки продукт.
 ref_guard_record "$WORK/deploy/autodeploy.sh"
 ok "Запомнено: ${PROJECTS:-всички продукти} ← ${REF} (${REF_STATE_DIR})"

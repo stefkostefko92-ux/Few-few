@@ -9,7 +9,6 @@ import path from 'node:path';
 import { notify, notifyDiscordFeed, configuredChannels, heartbeat } from './notify.js';
 import { failedServicesSafe, tlsCertsSafe } from './system.js';
 import { productHealth } from './deploy.js';
-import { nodesStatus } from './nodes.js';
 import { forecastToLimit, fmtDuration, detectAnomaly } from './forecast.js';
 import { diskSeries, knownMounts, memPercent } from './history.js';
 import { bruteForceState } from './auth.js';
@@ -21,6 +20,7 @@ const BRUTE_ALERT_FAILS = 15;
 const BRUTE_ALERT_ADDRESSES = 5;
 import { evaluateBurn } from './slo.js';
 import { backupChecks } from './drill.js';
+import { restoreChecks } from './volumes.js';
 import { unitCause } from './cause.js';
 import { scheduleChecks } from './backupsched.js';
 import { trafficChecks } from './traffic.js';
@@ -42,17 +42,18 @@ import { plural } from './text.js';
 export const MAX_NOTIFY_RETRIES = 3;
 
 export class AlertEngine {
-  constructor({ cfg, metrics, audit, history, slo, logminer, drill, accesslog, portBaseline, backupSchedule, traffic, revoked, shipper }) {
+  constructor({ cfg, metrics, audit, history, slo, logminer, drill, accesslog, portBaseline, backupSchedule, traffic, revoked, inventory, bootwatch }) {
     this.guardians = new Guardians(cfg.paths.stateDir); // /etc дрейф + SSH входове
     this.digest = new DigestSchedule(cfg.paths.stateDir); // седмичният пулс към човека
     this.business = new DigestSchedule(cfg.paths.stateDir, BUSINESS_SCHEDULE); // петъчните числа на бизнеса
     this.portBaseline = portBaseline; // базова линия за „НОВО изложен порт"
+    this.bootwatch = bootwatch; // какво не се е вдигнало след рестарт (bootwatch.js)
+    this.inventory = inventory; // коя база има пресен бекъп (backupinv.js)
     this.drill = drill; // за алармите „липсващ/остарял бекъп" и „провалена проба"
     this.backupSchedule = backupSchedule; // за алармите на самия ГРАФИК
     this.traffic = traffic; // месечен трафик срещу квотата на хостера
-    // Двата контрола, чийто провал не личи по нищо друго (виж custodyChecks).
+    // Контрол, чийто провал не личи по нищо друго (виж custodyChecks).
     this.revoked = revoked; // отменените сесии стигат ли до диска
-    this.shipper = shipper; // копието на одита стига ли до другия VPS
     this.accesslog = accesslog; // за дела 5xx от РЕАЛНИЯ трафик
     this.cfg = cfg;
     this.metrics = metrics;
@@ -410,7 +411,11 @@ export class AlertEngine {
     for (const c of this.productChecks(probes)) out.push(c);
 
     for (const b of this.burnChecks()) out.push(b);
-    for (const b of backupChecks(this.cfg, this.drill)) out.push(b);
+    if (this.inventory) {
+      this.inventory.absorb();
+      await this.inventory.poll().catch(() => null);
+    }
+    for (const b of backupChecks(this.cfg, this.drill, Date.now(), this.inventory)) out.push(b);
     // Графикът на бекъпа е отделен сигнал от възрастта на бекъпа: включен график,
     // който не се пуска, изглежда като покритие, а не е.
     for (const b of scheduleChecks(this.cfg, this.backupSchedule)) out.push(b);
@@ -429,6 +434,8 @@ export class AlertEngine {
     // Без този сигнал машината мълчи месеци и после се оказва без нито един
     // ъпдейт за сигурност — най-тихата от всички повреди.
     for (const c of await this.aptChecks()) out.push(c);
+    for (const b of this.bootwatch?.checks?.() || []) out.push(b);
+    for (const b of restoreChecks()) out.push(b);
     for (const b of await this.flappingChecks()) out.push(b);
     for (const b of await this.domainChecks()) out.push(b);
     for (const b of await this.redisChecks()) out.push(b);
@@ -464,29 +471,6 @@ export class AlertEngine {
             // Хоризонт седмици → напомняне веднъж на ден. При плоския час това
             // бяха 336 критични съобщения за един изтичащ сертификат.
             repeatEvery: 24 * 3600000,
-          });
-        }
-      }
-    }
-
-    if ((this.cfg.peers || []).length) {
-      const st = await nodesStatus(this.cfg);
-      for (const p of st.peers) {
-        if (p.self) {
-          // Не „недостъпен" — той отговаря, просто е самият ние. Различна поправка:
-          // не мрежа и жетон, а махане на съседа и на стария DNS запис.
-          out.push({
-            key: `peer:${p.id}`,
-            severity: 'warning',
-            title: 'Съседът в конфига е самата тази машина',
-            body: `${p.name} (${p.id}): ${p.error}`,
-          });
-        } else if (!p.up) {
-          out.push({
-            key: `peer:${p.id}`,
-            severity: 'warning',
-            title: 'Другият сървър не отговаря',
-            body: `${p.name} (${p.id}) е недостъпен: ${p.error || 'няма отговор'}`,
           });
         }
       }
@@ -651,8 +635,6 @@ export class AlertEngine {
   //  · Отмяна на сесия, която не е стигнала до диска — „Изход от всички
   //    устройства" е свършил работа само привидно: списъкът е в паметта, а при
   //    първия рестарт откраднатият токен оживява.
-  //  · Спряло копие на одита към другия VPS — ако някой вземе root, локалният
-  //    дневник е негов; единственото останало доказателство е копието отвън.
   custodyChecks() {
     const out = [];
     const rev = this.revoked?.health?.();
@@ -670,38 +652,6 @@ export class AlertEngine {
       });
     }
 
-    const ship = this.shipper?.status?.();
-    if (ship?.enabled) {
-      const every = Math.max(60, Number(ship.intervalSec) || 300) * 1000;
-      const silentFor = ship.lastOkAt ? Date.now() - ship.lastOkAt : null;
-      // Търпим няколко пропуснати цикъла (мрежата мига), но не и час мълчание.
-      const tolerance = Math.max(6 * every, 3600 * 1000);
-      if (silentFor === null && ship.lastRunAt) {
-        out.push({
-          key: 'audit-ship-never',
-          severity: 'critical',
-          title: 'Одитът НИКОГА не е стигал до другия VPS',
-          body:
-            'Изнасянето е включено, но нито един пробег не е успял: ' +
-            ((ship.lastResults || []).find((r) => !r.ok)?.error || 'без подробности') +
-            '. Копието отвън е единственото доказателство, което оцелява, ако някой вземе root.',
-          sustain: false,
-          repeatEvery: 12 * 3600 * 1000,
-        });
-      } else if (silentFor !== null && silentFor > tolerance) {
-        out.push({
-          key: 'audit-ship-stale',
-          severity: 'warning',
-          title: 'Копието на одита изостава',
-          body:
-            `Последно успешно изнасяне преди ${fmtDuration(silentFor)}. ` +
-            ((ship.lastResults || []).find((r) => !r.ok)?.error || '') +
-            ' Мълчаливо спряло копие е по-лошо от липсващо — създава увереност.',
-          sustain: false,
-          repeatEvery: 12 * 3600 * 1000,
-        });
-      }
-    }
     return out;
   }
 
@@ -1360,7 +1310,6 @@ export class AlertEngine {
       byTitle.set(e.title, (byTitle.get(e.title) || 0) + 1);
     }
     const age = backupAge(now);
-    const sched = this.backupSchedule?.status?.(this.cfg);
     const drillOk = this.drill?.state?.lastOkAt ? Math.round((now - Date.parse(this.drill.state.lastOkAt)) / 86400000) : null;
     const text = composeDigest({
       nodeId: this.cfg.nodeId,
@@ -1374,9 +1323,7 @@ export class AlertEngine {
         ageDays: age.ageDays,
         maxAgeDays: Number(this.cfg.backups?.maxAgeDays ?? 2),
         lastDrillOkDays: drillOk,
-        offsiteEnabled: Boolean(this.cfg.backups?.offsite?.enabled),
-        offsitePending: null, // броят чакащи иска обход на диска — редът казва само включено/изключено
-        offsiteShipped: sched?.offsite?.peers?.reduce((a, p) => a + (p.shipped || 0), 0) ?? 0,
+        offsite: this.inventory?.offsite?.(now) || null,
       },
       traffic: this.traffic?.status?.(this.cfg, now) || null,
       slo: this.sloWeek(now),
@@ -1532,7 +1479,7 @@ export class AlertEngine {
     return [...this.active.entries()].map(([key, v]) => ({ key, ...v, silenced: this.silencedBy(key) || null }));
   }
 
-  // Здравето на САМИЯ мониторинг — за панела и за другия VPS. „Няма аларми"
+  // Здравето на САМИЯ мониторинг — за панела. „Няма аларми"
   // значи нещо съвсем различно според това дали проверката върви или е спряла.
   health() {
     const now = Date.now();

@@ -56,18 +56,13 @@ const add = (raw) => called.add('/api/' + raw.split('?')[0].replace(/\$\{[^}]*\}
 const SHAPES = [
   /(?:api|runJob|streamJob|loadPanel)\([^)]*?`?'?\/([\w/:${}.?=&-]+)/g, // api('/x') · loadPanel(box, '/x', …)
   /sseUrl\(\s*`?'?\/([\w/:${}.?=&-]+)/g, //                              EventSource(sseUrl('/x'))
-  /apiBase\(\)\s*\+\s*'\/([\w/:${}.?=&-]+)/g, //                        fetch(apiBase() + '/x')
   /['"`]\/api\/([\w/:${}.?=&-]+)/g, //                                   пълен път в низ
 ];
 for (const rx of SHAPES) for (const m of app.matchAll(rx)) add(m[1]);
 // Маршрути, които по замисъл НЕ се викат от браузъра.
 const NOT_FROM_UI = new Map([
-  ['/api/ping', 'здраве за съседа (машина-към-машина)'],
+  ['/api/ping', 'здраве за деплоя (машина-към-машина)'],
   ['/api/webhook/github', 'външна кука от GitHub'],
-  ['/api/audit/mirror', 'съседът ПРАЩА към нас'],
-  ['/api/backups/offsite/receive', 'съседът ПРАЩА към нас'],
-  ['/api/audit/since', 'съседът ЧЕТЕ от нас'],
-  ['/api/nodes/:id/*', 'прокси — пътят се сглобява динамично'],
 ]);
 const wild = (p) => p.replace(/:[\w]+/g, '*');
 for (const p of new Set(declared)) {
@@ -77,9 +72,22 @@ for (const p of new Set(declared)) {
   if (!used) soft.push(`маршрут „${p}" не се вика от интерфейса`);
 }
 
+// Обратната посока: екран, който вика НЕСЪЩЕСТВУВАЩ маршрут, е счупен бутон.
+{
+  const known = [...routes.matchAll(/r\.(?:get|post|put|delete|on)\(\s*(?:'\*',\s*)?'([^']+)'/g)].map((m) => m[1]);
+  const rx = known.map((k) => new RegExp('^' + k.replace(/[.]/g, '\\.').replace(/\/:\w+/g, '/[^/]+').replace(/\*/g, '.*') + '$'));
+  for (const c of called) {
+    if (rx.some((r) => r.test(c)) || known.some((k) => k.startsWith(c + '/'))) continue;
+    hard.push(`интерфейсът вика „${c}", а такъв маршрут няма`);
+  }
+}
+
 // ── 3. Секция без рендер / рендер без секция ─────────────────────────────────
 const sections = [...app.matchAll(/\{ id: '([\w-]+)',[^}]*render: (\w+)/g)];
+// Слетите секции: `render: stacked([['ports', 'Портове', renderPorts], …])`.
+for (const m of app.matchAll(/\['([\w-]+)', '[^']*', (render[A-Z]\w*)\]/g)) sections.push([m[0], m[1], m[2]]);
 for (const [, id, fn] of sections) {
+  if (fn === 'stacked') continue;
   if (!new RegExp(`(async )?function ${fn}\\b`).test(app)) hard.push(`секция „${id}" сочи към несъществуващ рендер „${fn}"`);
 }
 const renderFns = [...app.matchAll(/^(?:async )?function (render[A-Z]\w*)/gm)].map((m) => m[1]);
