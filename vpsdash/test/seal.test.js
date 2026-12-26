@@ -257,8 +257,8 @@ test('Б10: копието извън сървъра се разпознава �
   assert.equal(offsiteState({ units: boot, envFile: true, remembered: { 'offsite-backup.service': now - 7200000 }, now }).stale, false);
   const none = offsiteState({ units: parseShowBlocks('Id=offsite-backup.service\nLoadState=not-found\n'), envFile: false, remembered: {}, now });
   assert.equal(none.configured, false);
-  assert.deepEqual(offsiteFindings({}, { offsite: true }), []);
-  assert.equal(offsiteFindings({}, {}).length, 1);
+  assert.deepEqual(offsiteFindings({ offsite: true }), []);
+  assert.equal(offsiteFindings({}).length, 1);
 });
 
 test('Б11: том → шифрован архив → връщане; счупен архив не изпразва целта', () => {

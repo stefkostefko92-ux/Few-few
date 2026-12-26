@@ -32,7 +32,6 @@ before(async () => {
     diskusage: await import('../src/diskusage.js'),
     webserver: await import('../src/webserver.js'),
     domains: await import('../src/domains.js'),
-    desktop: await import('../src/desktop.js'),
   };
 });
 after(() => fs.rmSync(DIR, { recursive: true, force: true }));
@@ -132,14 +131,12 @@ const SHELL_COVERAGE = {
   'backups.js': 'shellspec + backupscripts.test.js',
   'databases.js': 'shellspec',
   'deploy.js': 'bash <файл> за autodeploy.sh; деплоят на сайта (низ) — sitedeploy.test.js: bash -n + истинско пускане',
-  'desktop.js': 'shellspec (actionSpec)',
   'fileops.js': 'fileops.test.js (TAR_SAFE_SH: bash -n + истински tar със setuid и FIFO)',
   'diskusage.js': 'shellspec + diskusage.test.js',
   'machine.js': 'machine.test.js (swap)',
   'portchange.js': 'ports.test.js',
   'reclaim.js': 'reclaim.test.js',
   'redis.js': 'shellspec (BGSAVE и INFO, двата вида)',
-  'routes.js': 'терминалът — командата е на човека, не наша',
   'selfcheck.js': '`command -v` с име от затворен списък',
   'volumes.js': 'volrestore.test.js',
   'panelbackup.js': 'panelbackup.test.js',
@@ -157,14 +154,3 @@ test('всеки модул, който сглобява shell, е покрит 
   assert.deepEqual(missing, [], 'модули с shell без проверка — добави спецификациите им в гейта и ред в SHELL_COVERAGE');
 });
 
-test('десктопът е валиден bash', () => {
-  for (const a of ['start', 'stop', 'pull']) {
-    let spec;
-    try {
-      spec = m.desktop.actionSpec({ desktop: {} }, a);
-    } catch {
-      continue; // действие, което тази версия не познава
-    }
-    bashOk(`десктоп ${a}`, spec);
-  }
-});

@@ -144,30 +144,6 @@ test('проба: фазите и проверката на съдържание
   assert.deepEqual(diffDns({ a: ['1.1.1.1'], aaaa: [] }, { a: ['9.9.9.9'], aaaa: [] }), { before: '1.1.1.1', after: '9.9.9.9' });
 });
 
-test('одит огледало: приема от възел, пази отделно, валидира името', async () => {
-  const { Audit } = await import('../src/audit.js');
-  const fsx = await import('node:fs');
-  const dir = fsx.mkdtempSync(path.join(os.tmpdir(), 'csd-mirror-'));
-  const a = new Audit(dir);
-  a.log({ action: 'login.ok', user: 'admin' });
-  a.log({ action: 'terminal.run', cmd: 'ls' });
-
-  // Изнасяне: „какво има след този хеш".
-  const batch = a.since('GENESIS', 10);
-  assert.equal(batch.entries.length, 2);
-  assert.ok(batch.lastHash && batch.lastHash !== 'GENESIS');
-  assert.equal(a.since(batch.lastHash).entries.length, 0, 'след курсора няма нови');
-
-  // Приемане от друг възел — в ОТДЕЛЕН файл, за да не мърси нашата верига.
-  const r = a.acceptMirror('vps2', batch.entries);
-  assert.equal(r.accepted, 2);
-  assert.equal(a.verify().ok, true, 'собствената верига остава цяла');
-  assert.equal(a.mirrors().length, 1);
-  assert.equal(a.mirrors()[0].node, 'vps2');
-  assert.throws(() => a.acceptMirror('../зло', []));
-  fsx.rmSync(dir, { recursive: true, force: true });
-});
-
 // ── Агентски слой: „липсва" трябва да е ДИАГНОЗА, не съобщение ────────────────
 test('инструментите връщат и КЪДЕ е гледал панелът', async () => {
   const { listAgentTools } = await import('../src/agents.js');

@@ -95,10 +95,10 @@ test('df -kP парсване', () => {
 test('Router: параметри и wildcard', () => {
   const r = new Router();
   r.get('/api/services/:action', () => {});
-  r.on('*', '/api/nodes/:id/*', () => {});
+  r.on('*', '/api/files/:id/*', () => {});
   const m1 = r.match('GET', '/api/services/restart');
   assert.equal(m1.params.action, 'restart');
-  const m2 = r.match('POST', '/api/nodes/vps2/services/action');
+  const m2 = r.match('POST', '/api/files/vps2/services/action');
   assert.equal(m2.params.id, 'vps2');
   assert.equal(m2.params.rest, 'services/action');
   assert.equal(r.match('GET', '/api/nope'), null);

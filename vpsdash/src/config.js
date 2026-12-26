@@ -18,17 +18,10 @@ export const DEFAULTS = {
   sessionTtlHours: 12, // абсолютен таван на сесията
   idleMinutes: 30, // без активност толкова → сесията пада
   sessionGen: 0, // вдигането му обезсилва ВСИЧКИ издадени сесии
-  // Обхват на другия VPS през federation: „read" (по подразбиране) или „full".
-  // При „read" компрометиран peer не може да пипне терминала/деплоя/захранването.
-  peerScope: 'read',
   // Зад reverse proxy с TLS → кукито става Secure и IP-то се чете от X-Forwarded-For.
   trustProxy: false,
-  // Входящ federation токен — с него другият VPS вика нашето API. Празно = изключено.
-  peerToken: '',
   // Ключът на агентите (предложения → одобрение в панела). Празен = изключено.
   agentKey: '',
-  // Другите VPS-и: [{ id, name, url, token }]
-  peers: [],
   paths: {
     stateDir: '/var/lib/vps-dashboard',
     releasesDir: '/opt/few-few/releases',
@@ -57,7 +50,7 @@ export const DEFAULTS = {
     // се" — а резолвът не минава през cooldown и всяка двойка е две известия.
     resolveSamples: 2,
     // Мъртвецът-ключ: URL, който се пинга след всяка УСПЕШНА оценка (напр.
-    // healthchecks.io, Uptime Kuma push, cron-monitor на другия VPS). Спре ли
+    // healthchecks.io, Uptime Kuma push, cron-monitor на друга машина). Спре ли
     // пингът, външният наблюдател вдига тревога ВМЕСТО панела. Това е
     // единствената защита срещу тихо умрял мониторинг — вътрешна проверка не
     // може да открие собствената си смърт. Празно = изключено.
@@ -94,11 +87,6 @@ export const DEFAULTS = {
   // Двуфакторна автентикация (TOTP). secret и хешовете на резервните кодове се
   // записват при включване от панела.
   totp: { enabled: false, secret: '', recoveryHashes: [] },
-  // Изнасяне на одита към другия VPS — единствената истинска защита срещу root,
-  // който чисти следите си (хеш-веригата само ОТКРИВА).
-  auditShip: { enabled: false, intervalSec: 300 },
-  // Публични адреси, които ДРУГИТЕ възли да сондират за нас (външна гледна точка).
-  probeTargets: [],
   // SLO: цел за наличност и burn-rate аларми (канонът на Google SRE).
   // 99.9% за 30 дни = 43 минути допустим престой. Вдигай целта съзнателно —
   // 99.99% значи 4 минути на месец, което е скъпо обещание.
@@ -133,9 +121,6 @@ export const DEFAULTS = {
     // последния път" — иначе бекъпът пълзи през деня и някой ден пада върху пиков
     // час или върху деплой. Първото пускане чака нощния час нарочно.
     schedule: { enabled: true, everyHours: 24, atHour: 3 },
-    // 3-2-1: копие на другия VPS през federation. Изключено по подразбиране, защото
-    // иска peer с TLS и място там — включването е решение, не подразбиране.
-    offsite: { enabled: false, intervalSec: 3600, perRun: 3, maxMB: 4096, keep: 10 },
   },
   // Тихите пазачи: дрейф на /etc отпечатъка (каданс, сек) + нови SSH входове.
   guardians: { enabled: true, etcCheck: { intervalSec: 1800 } },
@@ -170,11 +155,6 @@ export const DEFAULTS = {
   // за „443 е отворен". Базовата линия се приема от секция „Портове" и живее в
   // state, не тук.
   ports: { enabled: true },
-  // Незадължителен графичен десктоп (Ubuntu + XFCE в контейнер). ИЗКЛЮЧЕН по
-  // подразбиране и не стартира с машината — пуска се от панела при нужда.
-  // Слуша само на 127.0.0.1 и се вижда единствено през панела, тоест зад
-  // неговия вход и 2FA. `composeFile` празно = търси се в текущия release.
-  desktop: { port: 3010, composeFile: '' },
   // Качване на архиви от браузъра (за деплой) и на файлове (файловият мениджър).
   uploads: { maxBytes: 3 * 1024 * 1024 * 1024 },
   // Кошчето на файловия мениджър: колко дни стои изтритото, преди да се чисти само.
@@ -204,7 +184,7 @@ export const DEFAULTS = {
 // `JSON.parse('{"__proto__":{…}}')` прави `__proto__` СОБСТВЕНО свойство, тоест
 // `Object.entries` го връща и `out[k] = v` задейства сетъра: прототипът на
 // резултата става обектът на подателя. Измерено: сливане с
-// `{"__proto__":{"peerScope":"full"}}` дава `merged.peerScope === "full"`, при
+// `{"__proto__":{"adminUser":"x"}}` дава `merged.adminUser === "x"`, при
 // това БЕЗ да е собствено свойство — тоест не се записва на диска и не се вижда
 // при преглед на конфига.
 //
@@ -306,8 +286,18 @@ export function loadConfig({ configPath = CONFIG_PATH, allowDev = true } = {}) {
 
   const cfg = deepMerge(DEFAULTS, raw);
   cfg.healthChecks = deployedProbes(currentProbes(cfg.healthChecks));
+  dropRemoved(cfg);
   if (recovered) cfg.recovered = recovered; // панелът го показва, не мълчи
   return finalize(cfg);
+}
+
+// Махнатите функции (v2.0: втори сървър, десктоп) не бива да оставят ключове в
+// конфига — `peerToken` е тайна, която вече не пази нищо. Изчезват от паметта при
+// зареждане, а от диска — при следващия запис.
+export function dropRemoved(cfg) {
+  for (const k of ['peers', 'peerToken', 'peerScope', 'auditShip', 'probeTargets', 'desktop']) delete cfg[k];
+  if (cfg.backups) delete cfg.backups.offsite;
+  return cfg;
 }
 
 function finalize(cfg) {
@@ -329,7 +319,7 @@ export function saveConfig(cfg, patch, { configPath = CONFIG_PATH } = {}) {
   // Атомарният запис по-долу (tmp → rename) пази от ПРЕКЪСВАНЕ — спиране на тока
   // насред записа. Той обаче не пази от ЛОГИЧЕСКА грешка: код, който запише
   // валиден, но погрешен конфиг, унищожава `passwordHash`, `sessionSecret`,
-  // `peerToken`, токените за известия и ключа за бекъпа на панела — тайни, които
+  // токените за известия и ключа за бекъпа на панела — тайни, които
   // по конструкция не съществуват никъде другаде (нощният шифриран бекъп е до
   // 24 часа стар).
   //

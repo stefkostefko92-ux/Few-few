@@ -239,7 +239,6 @@ em { font-style: normal; color: var(--accent); }
 }
 .node-chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .node-chip::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
-.node-chip .remote-tag { display: none; }
 .hub-crumb::before { content: '›'; margin-right: 8px; opacity: 0.7; }
 .cmdbar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .cmd {
@@ -258,24 +257,6 @@ em { font-style: normal; color: var(--accent); }
 .recent button:hover { color: var(--txt); border-color: var(--field); }
 .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
 .topbar-right select { max-width: 200px; }
-/* Чужд възел: кехлибарена рамка на работния изглед — „внимание, действаш ДРУГАДЕ". */
-body[data-remote] .topbar { box-shadow: inset 0 3px 0 var(--warn); }
-body[data-remote] .view { box-shadow: inset 3px 0 0 var(--warn); }
-body[data-remote] .node-chip { background: var(--warn); color: var(--on-warn); font-weight: 700; padding: 1px 9px; border-radius: 999px; }
-body[data-remote] .node-chip::before { background: var(--on-warn); }
-body[data-remote] .node-chip .remote-tag { display: inline; font-weight: 600; opacity: 0.85; }
-
-/* Лентата със секциите на хъба — ЕДИНЪТ модел за табове в панела. Под активната
-   се плъзга светеща линия (индикатор); на телефон лентата се плъзга настрани и
-   активната секция се превърта в изглед. */
-.secbar {
-  position: relative; display: flex; align-items: center; gap: 6px; padding: 10px 20px 12px;
-  border-bottom: 1px solid var(--line-soft); background: var(--bg);
-  overflow-x: auto; scrollbar-width: none; flex: none;
-  /* БЕЗ scroll-snap: прилепването „към началото“ връщаше превъртането след
-     placeSecInd и активната секция оставаше наполовина извън екрана (лаборатория,
-     iPhone 13: „Домейни“, „Проверка на панела“, „Машина“). */
-}
 .secbar::-webkit-scrollbar { display: none; }
 .sec-btn {
   position: relative; flex: none; display: inline-flex; align-items: center; gap: 8px;
@@ -787,7 +768,6 @@ tr.row-before td { background: rgba(var(--warn-rgb), 0.07); }
   .where { flex: 1; max-width: none; overflow: hidden; }
   .where > * { max-width: 100%; }
   .topbar-right { flex: none; gap: 4px; }
-  .topbar-right .node-switch { display: none; }
   .secbar { padding: 8px 12px 10px; }
   /* Табовете са навигация с палеца — 44px (Apple HIG), не общите 38px. */
   .sec-btn { min-height: 44px; }
@@ -798,10 +778,6 @@ tr.row-before td { background: rgba(var(--warn-rgb), 0.07); }
   .sudo-word { display: none; }
   .sudo-lock { padding: 2px 7px; }
   .node-chip { font-size: 11.5px; }
-  body[data-remote] .node-chip { padding: 1px 7px; }
-  body[data-remote] .node-chip .remote-tag { display: none; }
-  /* Сигнализацията остава — тя е причината да отвориш панела — лампа + брой. */
-  .annun { padding: 4px 9px; }
   .annun[data-level='ok'] span:not(.annun-light) { display: none; }
   .annun span:not(.annun-light) ~ span { display: none; }
   .dock {
@@ -1042,3 +1018,8 @@ body[data-look]:not([data-look='topo'])[data-panel='open'] .scene-btn { display:
 .discord-row:first-of-type { border-top: 0; }
 .discord-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .discord-head .pill { font-size: 11px; }
+
+/* Слети секции (v2.0): части на един екран, с връзки към всяка най-горе. */
+.part + .part { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
+.part { scroll-margin-top: 120px; }
+.part-title { font-size: 17px; margin: 0 0 12px; }

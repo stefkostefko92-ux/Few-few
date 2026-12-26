@@ -10,7 +10,7 @@ const app = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'public', 'a
 const SECTIONS = [...app.slice(app.indexOf('const SECTIONS = ['), app.indexOf('];', app.indexOf('const SECTIONS = ['))).matchAll(/\{ id: '([\w-]+)'/g)].map((m) => m[1]);
 
 test('всяка секция от app.js е в точно един хъб — и няма хъб със секция, която не съществува', () => {
-  assert.ok(SECTIONS.length >= 40, `намерени ${SECTIONS.length} секции`);
+  assert.ok(SECTIONS.length === 34, `намерени ${SECTIONS.length} секции`);
   const placed = HUBS.flatMap((h) => h.sections);
   assert.deepEqual([...placed].sort(), [...new Set(placed)].sort(), 'секция в два хъба');
   assert.deepEqual(SECTIONS.filter((s) => !placed.includes(s)), [], 'секция без хъб — в менюто би отишла в „Управление" по резерва');

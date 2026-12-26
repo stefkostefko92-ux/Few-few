@@ -9,7 +9,6 @@ import { execFileSync } from 'node:child_process';
 
 import { PANEL_RX, ensurePanelKey, panelBackupLines, restoreInstructions } from '../src/panelbackup.js';
 import { backupAllSpec } from '../src/backups.js';
-import { assertShipName } from '../src/backupsched.js';
 
 const CFG = {
   nodeId: 'vps-1',
@@ -17,10 +16,9 @@ const CFG = {
   backups: { panelKey: 'тестов-ключ-няма-да-се-покаже' },
 };
 
-test('панел-бекъп: името се разпознава и ПЪТУВА offsite, но не е том/дъмп', () => {
+test('панел-бекъп: името се разпознава, но не е том/дъмп', () => {
   const name = 'panel-vps-1-20260730-030001.tar.gz.enc';
   assert.ok(PANEL_RX.test(name));
-  assert.equal(assertShipName(name), name, 'шифрираният архив минава по offsite пътя');
   assert.ok(!PANEL_RX.test('vol-x-20260730-030001.tar.gz'), 'том-архивът не е панелен');
   assert.ok(!PANEL_RX.test('panel-x.tar.gz'), 'без времеви печат не е валиден');
 });

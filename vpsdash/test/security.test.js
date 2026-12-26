@@ -39,7 +39,7 @@ test('изтеклото разрешение не важи', async () => {
 test('sudo се иска за необратимото, не за четенето', () => {
   const cfg = {};
   // Терминалът е контрол над машината дори „само за четене" (жив SSE поток).
-  for (const p of ['/api/terminal/run', '/api/pty', '/api/pty/abc/stream']) {
+  for (const p of ['/api/pty', '/api/pty/abc/stream']) {
     assert.equal(needsSudo(p, cfg), true, `${p} трябваше да иска sudo при ВСЯКА заявка`);
   }
   // Останалите — само при мутация. Ако и четенето питаше за парола, панелът
@@ -427,10 +427,10 @@ test('сливането на конфига не приема опасни кл
   const { saveConfig } = await import('../src/config.js');
   // `JSON.parse('{"__proto__":{…}}')` прави `__proto__` СОБСТВЕНО свойство —
   // тоест `Object.entries` го връща и присвояването задейства сетъра.
-  // Измерено преди поправката: сливане с `{"__proto__":{"peerScope":"full"}}`
-  // даваше `merged.peerScope === "full"`, при това БЕЗ да е собствено свойство.
-  const out = saveConfig({ dev: true, trustProxy: true }, JSON.parse('{"__proto__":{"peerScope":"full"},"idleMinutes":15}'));
-  assert.equal(out.peerScope, undefined, 'прототипът не бива да се пипа през patch');
+  // Измерено преди поправката: сливане с `{"__proto__":{"nodeRole":"full"}}`
+  // даваше `merged.nodeRole === "full"`, при това БЕЗ да е собствено свойство.
+  const out = saveConfig({ dev: true, trustProxy: true }, JSON.parse('{"__proto__":{"nodeRole":"full"},"idleMinutes":15}'));
+  assert.equal(out.nodeRole, undefined, 'прототипът не бива да се пипа през patch');
   assert.equal(out.idleMinutes, 15, 'нормалните ключове продължават да се сливат');
   const c2 = saveConfig({ dev: true }, JSON.parse('{"constructor":{"x":1},"prototype":{"y":2},"sessionTtlHours":8}'));
   assert.equal(c2.constructor, Object, 'constructor остава непокътнат');
@@ -448,8 +448,6 @@ test('оценката одитира и САМИЯ панел, не само м
     totp: { enabled: true, recoveryHashes: new Array(10) },
     sessionTtlHours: 12,
     idleMinutes: 30,
-    peerToken: 'p'.repeat(48),
-    peers: [],
   };
   assert.deepEqual(panelFindings(здрав), [], 'изрядна настройка не бива да вдига шум');
 
@@ -465,12 +463,6 @@ test('оценката одитира и САМИЯ панел, не само м
   assert.equal(sev({ ...здрав, totp: { enabled: true, recoveryHashes: [] } }, 'panel-no-recovery'), 'high');
   assert.equal(sev({ ...здрав, totp: { enabled: true, recoveryHashes: new Array(2) } }, 'panel-low-recovery'), 'low');
 
-  // Къс общ жетон дава пълен достъп „user: peer" — лимитерът само забавя.
-  assert.equal(sev({ ...здрав, peerToken: 'къс' }, 'panel-weak-peertoken'), 'high');
-  // Без съсед изобщо няма находка за изнасяне на одита.
-  assert.equal(ids(здрав).has('panel-no-auditship'), false);
-  assert.equal(ids({ ...здрав, peers: [{ id: 'b' }] }).has('panel-no-auditship'), true);
-
   // Дълга сесия/бездействие: открадната бисквитка важи толкова.
   assert.equal(ids({ ...здрав, sessionTtlHours: 720 }).has('panel-long-session'), true);
   assert.equal(ids({ ...здрав, idleMinutes: 1440 }).has('panel-long-idle'), true);
@@ -478,12 +470,10 @@ test('оценката одитира и САМИЯ панел, не само м
 });
 
 
-test('смяната на парола е под sudo, само при запис, и е забранена за съсед', async () => {
-  const { PEER_DENY } = await import('../src/routes.js');
+test('смяната на парола е под sudo, само при запис', () => {
   // Открадната сесия иначе сменя ключа на собственика и го заключва отвън.
   assert.equal(needsSudo('/api/auth/password', {}, { mutating: true }), true);
   assert.equal(needsSudo('/api/auth/password', {}), false, 'няма GET, но правилото е „при запис“');
-  assert.ok(PEER_DENY.some((rx) => rx.test('/api/auth/password')), 'съседът никога не сменя паролата на собственика');
 });
 
 test('SSH: „without-password“ е същото като „prohibit-password“', async () => {
@@ -498,15 +488,11 @@ test('SSH: „without-password“ е същото като „prohibit-password�
 
 test('posture: един сървър без restic = бекъпите са само на същия диск (и го КАЗВА)', async () => {
   const { offsiteFindings } = await import('../src/posture.js');
-  const ids = (c, o) => offsiteFindings(c, o).map((f) => f.id);
-  // Точно състоянието след смяната на двата VPS с един: съседа го няма, restic няма.
-  assert.deepEqual(ids({ peers: [] }), ['backup-no-offsite']);
-  assert.equal(offsiteFindings({ peers: [] })[0].severity, 'high');
-  // Съсед без включено изнасяне не е копие извън машината.
-  assert.deepEqual(ids({ peers: [{ id: 'b' }], backups: { offsite: { enabled: false } } }), ['backup-no-offsite']);
-  // Всяко от двете истински копия стига.
-  assert.deepEqual(ids({ peers: [{ id: 'b' }], backups: { offsite: { enabled: true } } }), []);
-  assert.deepEqual(ids({ peers: [] }, { restic: true }), []);
+  const ids = (o) => offsiteFindings(o).map((f) => f.id);
+  assert.deepEqual(ids({}), ['backup-no-offsite']);
+  assert.equal(offsiteFindings({})[0].severity, 'high');
+  assert.deepEqual(ids({ offsite: true }), []);
+  assert.deepEqual(ids({ restic: true }), []);
 });
 
 test('отпечатък: `*` е точно един сегмент — ключовете на всеки потребител, не повече', () => {

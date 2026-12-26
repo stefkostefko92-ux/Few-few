@@ -305,7 +305,6 @@ export async function exposureMap(cfg) {
     }
   }
   if (cfg?.port) owners.set(Number(cfg.port), 'самият панел');
-  if (cfg?.desktop?.port) owners.set(Number(cfg.desktop.port), 'десктоп');
 
   const rows = sock.sockets
     .map((s) => {
@@ -396,7 +395,7 @@ export function portChecks(map, baseline) {
         key: 'ports:baseline',
         severity: 'info',
         title: `${map.counts.изложени} изложени порта, без приета базова линия`,
-        body: 'Отвори „Портове" и приеми текущото състояние за нормално. След това всеки НОВО изложен порт вдига аларма — а „порт 443 е отворен" не е новина.',
+        body: 'Отвори „Мрежа" и приеми текущото състояние за нормално. След това всеки НОВО изложен порт вдига аларма — а „порт 443 е отворен" не е новина.',
         sustain: false,
         repeatEvery: 7 * 24 * 3600000,
       });
@@ -410,7 +409,7 @@ export function portChecks(map, baseline) {
       title: `Нов изложен порт: ${r.port}/${r.proto}`,
       body:
         `${r.why} Процес: ${r.process || '?'}${r.unit ? ` (${r.unit})` : ''}${r.owner ? ` · ${r.owner}` : ''}. ` +
-        'Ако е нарочно, приеми новата базова линия от секция „Портове".',
+        'Ако е нарочно, приеми новата базова линия от секция „Мрежа".',
     });
   }
   // Изчезнал изложен порт е ИНФОРМАЦИЯ, не проблем — но е информация, която
