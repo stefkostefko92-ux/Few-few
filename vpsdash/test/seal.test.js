@@ -24,6 +24,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 
@@ -48,7 +49,8 @@ fs.mkdirSync(BIN);
 const VOL = path.join(ROOT, 'vol');
 fs.writeFileSync(path.join(BIN, 'docker'), `#!/bin/bash
 case "$1" in
-  ps) [ -n "\${NO_DB:-}" ] || printf '%s\\n' 'chat-db|pgvector/pgvector:pg16|chatchat' 'chat-st-db|pgvector/pgvector:pg16|chatchat-staging' 'exp|prometheuscommunity/postgres-exporter|chatchat' ;;
+  ps) [ -n "\${NO_DB:-}" ] || printf '%s\\n' id1 id2 id3 ;;
+  inspect) printf '%s\\n' '/chat-db|pgvector/pgvector:pg16|chatchat' '/chat-st-db|pgvector/pgvector:pg16|chatchat-staging' '/exp|prometheuscommunity/postgres-exporter|chatchat' ;;
   exec) shift; [ "$1" = -i ] && shift; c=$1; shift
     case "$1" in
       printenv) echo app ;;
@@ -224,6 +226,29 @@ test('Б8: спрян docker не минава за „няма бази“', ()
   } finally {
     fs.renameSync(path.join(BIN, 'docker.ok'), path.join(BIN, 'docker'));
   }
+});
+
+test('Б8: сървър без нито един контейнер не гърми', () => {
+  wipe();
+  const r = sh(backups.backupAllSpec(cfg), { NO_DB: '1' });
+  assert.equal(r.code, 0, r.out);
+  assert.deepEqual(parseRun().rows, []);
+});
+
+test('Б11: голям архив минава цял през тръбите (без отрязване и без SIGPIPE)', () => {
+  wipe();
+  fs.rmSync(VOL, { recursive: true, force: true });
+  fs.mkdirSync(VOL);
+  const big = crypto.randomBytes(12e6);
+  fs.writeFileSync(path.join(VOL, 'golyam.bin'), big);
+  assert.equal(sh(volumes.volumeBackupSpec({ type: 'volume', name: 'uploads' })).code, 0);
+  const [name] = ls();
+  fs.writeFileSync(path.join(VOL, 'golyam.bin'), 'презаписан');
+  const r = sh(volumes.volumeRestoreApplySpec(name));
+  assert.equal(r.code, 0, r.out);
+  assert.ok(fs.readFileSync(path.join(VOL, 'golyam.bin')).equals(big));
+  const p = sh(volumes.volumeRestorePreviewSpec(name));
+  assert.equal(p.code, 0, p.out);
 });
 
 test('Б9: пробата обикаля базите и помни провала на всяка', () => {

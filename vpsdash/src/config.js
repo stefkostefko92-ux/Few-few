@@ -330,7 +330,9 @@ export function saveConfig(cfg, patch, { configPath = CONFIG_PATH } = {}) {
     const current = fs.readFileSync(configPath, 'utf8');
     const parsed = JSON.parse(current);
     if (parsed && parsed.passwordHash) {
-      fs.writeFileSync(`${configPath}.bak`, current, { mode: 0o600 });
+      // И копието е без ключовете на махнатото: жетон, преписан дословно, живееше до
+      // следващия запис.
+      fs.writeFileSync(`${configPath}.bak`, JSON.stringify(dropRemoved(parsed), null, 2), { mode: 0o600 });
     }
   } catch {
     /* няма конфиг (първи запис) или е нечетим — няма какво да пазим */

@@ -161,6 +161,10 @@ src/
                          aes-256, ключ през env); ключът се
                          преписва ИЗВЪН машината
   deploy.js              releases/архиви + autodeploy.sh + rollback + product health
+  versions.js            коя версия върви по продукт (deploy-refs) срещу последния комит в
+                         main за неговата папка; GitHub се пита веднъж на 6 часа
+  bootwatch.js           снимка на вървящото през 10 мин → след рестарт (нов boot_id) кое
+                         не се е вдигнало + проверката ПРЕДИ рестарт
   upload.js              качване на архив (стрийм + sha256 за autodeploy)
   agents.js              флот от agents.json + allowlist на агентските инструменти
   proposals.js           предложения от агентите: ЗАТВОРЕН каталог действия,
@@ -241,7 +245,7 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
                          forecast · slo · manage · security · investigate ·
                          observe · stack · ux · guard · deployfiles · ports · backupsched · diskusage · traffic · volrestore · i18n · panelbackup ·
                          maintenance · guardians · digest · apthealth · reclaim · coverage · fileops · selfcheck ·
-                         machine · removed · proposals · nav · topo · looks · overview-live · discord · sitedeploy · probes · cause · seal · smoke (645 теста)
+                         machine · removed · proposals · nav · topo · looks · overview-live · discord · sitedeploy · probes · cause · seal · versions · smoke (656 теста)
 ```
 
 ## Конвенции (важни)
@@ -254,6 +258,10 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
 - **Тайните живеят само на сървъра** (config.json mode 600). Никога в репото/архива.
   Одитът никога не записва пароли/токени. Панелът слуша само на `127.0.0.1` — публично
   само зад Nginx + TLS (+ по избор Basic-auth).
+- **„Изостава ли" се мери по ПАПКАТА на продукта, не по брой комити** (v2.1, `versions.js`). Комитът на
+  живо идва от заглавката на архива (`archive_commit` в fetch-deploy.sh → третото поле в
+  `shared/deploy-refs/<продукт>`; връщането назад го сменя от `.commit` в release-а). Пазачът на
+  ref-а чете само първите две полета. Без комит, при мълчащ GitHub и при лимит е „не знам“.
 - **Деплой = канонът на репото.** Панелът не преоткрива деплой: пуска `deploy/autodeploy.sh`
   като фонова задача с жив изход. Продуктовите health URL-и в config съвпадат с него.
 - **Български UI.** Всички низове на потребителя са на български („…“ кавички).
@@ -1292,7 +1300,7 @@ node -e "import('/opt/node22/lib/node_modules/playwright/index.mjs')…"
 отворен по дизайн. Ползвай `domcontentloaded`.
 
 ## Тестове
-645 теста, `node --test`, без мокове на системата — тестват се само детерминистични
+656 теста, `node --test`, без мокове на системата — тестват се само детерминистични
 чисти функции: пароли/сесии, TOTP (с контролните вектори на RFC 4226), парсване на
 `/proc`, рутера, allowlist-ите (unit имена, архиви, ufw правила, compose, dump),
 историята, сливането на конфига, файловия запис, SLO математиката (бюджет,

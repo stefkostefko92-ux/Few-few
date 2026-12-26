@@ -36,7 +36,6 @@ import { configuredChannels } from './notify.js';
 import { TOPICS as DISCORD_TOPICS, isDiscordUrl, isDiscordWebhook, webhookLabel } from './discord.js';
 import { RANGES, diskSeries, knownMounts, memPercent } from './history.js';
 import { forecastToLimit, detectAnomaly, changePoint, fmtDuration } from './forecast.js';
-import { probe, resolveHost } from './probe.js';
 import { evaluateBurn, budgetRemaining, windowStats } from './slo.js';
 import { LogMiner } from './logmine.js';
 import * as env from './env.js';
@@ -50,7 +49,7 @@ import * as fileops from './fileops.js';
 import * as machine from './machine.js';
 import * as investigate from './investigate.js';
 import { AccessLogReader, discoverLogs } from './accesslog.js';
-import { drillSpec, backupAge } from './drill.js';
+import { drillSpec } from './drill.js';
 import * as health from './health.js';
 import * as redis from './redis.js';
 import * as volumes from './volumes.js';
@@ -58,6 +57,7 @@ import * as ports from './ports.js';
 import * as portchange from './portchange.js';
 import * as diskusage from './diskusage.js';
 import * as panelbackup from './panelbackup.js';
+import * as bootwatch from './bootwatch.js';
 import {
   SudoGrants, needsSudo, confirmSudo, SUDO_TTL_MS,
   sudoAllowed, sudoFailed, sudoSucceeded, ipAllowed, validateAllowlist,
@@ -85,7 +85,7 @@ const cookieName = (c) => (c?.trustProxy ? COOKIE_HOST : COOKIE_BASE);
 // Версията се показва в подножието на панела и в `/api/ping`.
 // 1.0.0: всичките 37 секции работят, гейтът е 14 проверки, а шестте кръга одит
 // (числа · необратими действия · известия · обеми · документи) са затворени.
-export const VERSION = '2.0.0';
+export const VERSION = '2.1.0';
 
 // Агентският ключ (`Authorization: CSD-Agent <ключ>`) стига САМО дотук: четене
 // на състоянието и подаване на предложение. Изпълнение — никога; то е бутонът
@@ -863,6 +863,29 @@ export function buildRouter(ctx) {
   );
 
   // ── Деплой + продуктов health ──────────────────────────────────────────────
+  // ── Коя версия върви ───────────────────────────────────────────────────────
+  // Отварянето на секцията не чака GitHub: показва наученото, а обиколката
+  // (веднъж на 6 часа) върви отзад.
+  r.get(
+    '/api/deploy/versions',
+    guard(
+      J(() => {
+        ctx.versions.refreshIfOld().catch(() => {});
+        return { ...ctx.versions.view(), checking: Boolean(ctx.versions.running) };
+      })
+    )
+  );
+  r.post(
+    '/api/deploy/versions/refresh',
+    guard(
+      J(async (req) => {
+        audit.log({ action: 'deploy.versions.refresh', user: req.user });
+        await ctx.versions.refresh();
+        return ctx.versions.view();
+      }),
+      { mutating: true }
+    )
+  );
   r.get('/api/deploy/state', guard(J(() => deploy.deployState(cfg))));
   r.get('/api/health/products', guard(J(() => deploy.productHealth(cfg))));
   r.post(
@@ -1243,11 +1266,32 @@ export function buildRouter(ctx) {
       { mutating: true }
     )
   );
+  r.get(
+    '/api/power/check',
+    guard(
+      J(async () => {
+        await ctx.inventory.poll().catch(() => null);
+        const failed = await system.failedServicesSafe();
+        return {
+          checks: bootwatch.rebootChecks({
+            jobs: jobs.list(),
+            backup: ctx.backupSchedule.state,
+            missing: ctx.inventory.missing(Date.now(), Number(cfg.backups?.maxAgeDays ?? 2)),
+            failed: failed.ok ? failed.units : null,
+            offsite: ctx.inventory.offsite(),
+          }),
+          after: ctx.bootwatch.status(),
+        };
+      })
+    )
+  );
   r.post(
     '/api/power',
     guard(
       J(async (req) => {
         const b = await readJson(req);
+        // Прясна снимка на вървящото: по нея се вижда какво не се е върнало.
+        await ctx.bootwatch.tick().catch(() => {});
         return system.powerAction(b.action, audit, req.user);
       }),
       { mutating: true }

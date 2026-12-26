@@ -3931,6 +3931,47 @@ async function renderLogs() {
 // ── Деплой ────────────────────────────────────────────────────────────────────────
 // „Деплой от GitHub" — същият fetch-deploy.sh като по SSH, но с един бутон (и
 // от телефон). Ref по подразбиране е main; клон/таг/SHA — по избор на човека.
+// Кой комит е на живо за всеки продукт и има ли по-нов в `main`.
+function versionsCard() {
+  const body = el('div', {}, [el('div', { class: 'metric-sub', text: 'Зареждам…' })]);
+  const head = el('span');
+  const short = (s) => (s ? s.slice(0, 7) : '—');
+  const draw = (d) => {
+    const behind = d.rows.filter((r) => r.state === 'behind').length;
+    const unknown = d.rows.filter((r) => r.state === 'unknown').length;
+    head.replaceChildren(pill(behind ? 'warn' : unknown || !d.rows.length ? 'dim' : 'ok',
+      behind ? `${plural(behind, 'продукт изостава', 'продукта изостават')}` : unknown || !d.rows.length ? 'не всичко се знае' : 'всичко е последна версия'));
+    const PILL = { behind: ['warn', 'има по-нова'], current: ['ok', 'последна'], unknown: ['dim', 'не знам'] };
+    body.replaceChildren(
+      d.error ? el('div', { class: 'metric-sub', style: 'color:var(--warn)' }, [el('span', { text: '⚠ GitHub не отговори и състоянието може да е старо:' }), ' ', el('span', { raw: d.error })]) : '',
+      d.rows.length
+        ? el('div', { class: 'table-wrap' }, [tableEl(['Продукт', 'На живо', 'Качен', 'Състояние', 'Последна промяна в main'], d.rows.map((r) =>
+            el('tr', {}, [
+              el('td', {}, [el('strong', { raw: r.key })]),
+              el('td', { class: 'mono' }, [el('span', { raw: short(r.sha) }), r.ref === 'main' ? '' : el('div', { class: 'metric-sub', raw: r.ref })]),
+              el('td', { class: 'muted', text: fmtWhen(r.at) }),
+              el('td', {}, [pill(...PILL[r.state])]),
+              el('td', {}, r.latest && r.state !== 'current'
+                ? [el('div', { raw: r.latest.title }), el('div', { class: 'metric-sub' }, [el('span', { class: 'mono', raw: short(r.latest.sha) }), ' ', el('span', { text: r.latest.date ? fmtWhen(r.latest.date) : '' })])]
+                : [el('span', { class: 'muted', text: '—' })]),
+            ])
+          ))])
+        : el('div', { class: 'empty', text: 'Още няма запис. Появява се след първия деплой от GitHub.' }),
+      d.rows.some((r) => !r.sha) ? el('div', { class: 'metric-sub', text: '„Не знам“: продуктът е качен, преди версията да се записва. Оправя се при следващия му деплой.' }) : '',
+      el('div', { class: 'toolbar', style: 'margin-top:10px' }, [
+        el('button', { class: 'btn btn-sm', text: '⟳ Провери пак', onclick: async (e) => {
+          const b = e.currentTarget;
+          b.disabled = true;
+          try { draw(await api('/deploy/versions/refresh', { method: 'POST' })); } catch (err) { toast(err.message, 'bad'); b.disabled = false; }
+        } }),
+        d.checking ? el('span', { class: 'metric-sub', text: 'Питам GitHub, опресни след малко.' }) : d.at ? labelled('Проверено:', fmtWhen(new Date(d.at).toISOString())) : '',
+      ]),
+    );
+  };
+  api('/deploy/versions').then(draw).catch((e) => body.replaceChildren(el('div', { class: 'empty', text: e.message })));
+  return el('div', { class: 'card', style: 'margin-bottom:16px' }, [el('div', { class: 'card-head' }, [el('h3', { text: 'Коя версия върви' }), head]), body]);
+}
+
 function fetchDeployCard(st) {
   const card = el('div', { class: 'card', style: 'margin-bottom:16px' });
   card.appendChild(el('div', { class: 'card-head' }, [el('h3', { text: 'Деплой от GitHub' }), pill(st.fetchDeploy ? 'ok' : 'warn', st.fetchDeploy ? 'fetch-deploy.sh е налице' : 'няма fetch-deploy.sh')]));
@@ -4012,6 +4053,7 @@ async function renderDeploy() {
   const st = await api('/deploy/state');
   view.innerHTML = '';
   view.appendChild(el('p', { class: 'section-desc', text: 'Деплой по канона на репото: сървърът сам тегли архива за точен ref от GitHub (fetch-deploy.sh) и го предава на autodeploy.sh. Резервният път — качен ZIP — е по-долу.' }));
+  view.appendChild(versionsCard());
   view.appendChild(fetchDeployCard(st));
   const site = siteDeployCard(st);
   if (site) view.appendChild(site);
@@ -4501,6 +4543,10 @@ function volumeRestoreCard(archives, vols) {
 
 // Бекъпът на САМИЯ панел: конфигът (тайните) + паметта (одит, базови линии,
 // история). Иронията, която това затваря: панелът пазеше всичко освен себе си.
+// Етикет + данни. Часът идва вече преведен от fmtWhen, затова слепен низ никога не
+// е ключ в речника.
+const labelled = (label, value) => el('div', { class: 'metric-sub' }, [el('span', { text: label }), ' ', el('span', { raw: value })]);
+
 // „Ако дискът умре сега, какво имам?" — ред на продукт, проблемните отгоре.
 function productBackupsCard(p) {
   const days = (at) => Math.floor((Date.now() - at) / 86400000);
@@ -4560,8 +4606,9 @@ function offsiteCard(off) {
         ? 'Нощно копие на целия сървър през restic: базите, качените файлове и настройките. Шифровано е и е на друга машина.'
         : 'Всички бекъпи са на същия диск. Умре ли той, отиват си с данните. Нужно е хранилище в ЕС (например Hetzner Storage Box); стъпките са в tools/vps/README.md.' }),
     o.halfWay ? el('div', { class: 'metric-sub', style: 'color:var(--warn)', text: '⚠ Настроено е наполовина: има само файл с настройки или само услуга.' }) : '',
-    o.configured ? el('div', { class: 'metric-sub', text: o.lastOkAt ? `Последно успешно: ${fmtWhen(new Date(o.lastOkAt).toISOString())}` : 'Още няма успешно копие.' }) : '',
-    o.configured ? el('div', { class: 'metric-sub', style: o.verifyFailed ? 'color:var(--danger)' : '', text: o.verifyFailed ? '⚠ Последното пробно възстановяване от него се провали.' : o.verifiedAt ? `Пробно възстановено: ${fmtWhen(new Date(o.verifiedAt).toISOString())}` : 'Още не е пробвано възстановяване от него.' }) : '',
+    !o.configured ? '' : o.lastOkAt ? labelled('Последно успешно:', fmtWhen(new Date(o.lastOkAt).toISOString())) : el('div', { class: 'metric-sub', text: 'Още няма успешно копие.' }),
+    !o.configured ? '' : !o.verifyFailed && o.verifiedAt ? labelled('Пробно възстановено:', fmtWhen(new Date(o.verifiedAt).toISOString()))
+      : el('div', { class: 'metric-sub', style: o.verifyFailed ? 'color:var(--danger)' : '', text: o.verifyFailed ? '⚠ Последното пробно възстановяване от него се провали.' : 'Още не е пробвано възстановяване от него.' }),
     o.configured ? el('div', { class: 'toolbar', style: 'margin-top:10px' }, [retryBtn(o.unit, '▶ Копирай сега')]) : '',
   ]);
 }
@@ -4578,8 +4625,7 @@ function panelBackupCard(panel) {
       'Със същия ключ се шифроват и всички снимки на бази. Ключът е само на този сървър: умре ли дискът, без него не се отваря нищо. ' +
       'Запиши го в мениджър на пароли.' }),
     panel.backups.length
-      ? el('div', { class: 'metric-sub', text:
-          `Най-нов: ${panel.backups[0].name} · ${fmtBytes(panel.backups[0].sizeBytes)} · ${fmtWhen(panel.backups[0].mtime)}` })
+      ? labelled('Най-нов:', `${panel.backups[0].name} · ${fmtBytes(panel.backups[0].sizeBytes)} · ${fmtWhen(panel.backups[0].mtime)}`)
       : el('div', { class: 'metric-sub', text: 'Ще се появи при следващия нощен бекъп (или „Пусни сега" отгоре).' }),
     el('div', { class: 'toolbar' }, [
       el('button', {
@@ -6844,8 +6890,18 @@ function auditDetail(e) {
 
 // ── Захранване ────────────────────────────────────────────────────────────────────
 async function renderPower(view) {
+  const p = await api('/power/check');
   view.innerHTML = '';
-  view.appendChild(el('p', { class: 'section-desc', text: 'Рестарт или изключване на сървъра. Отложено с 5s, за да стигне отговорът.' }));
+  view.appendChild(el('p', { class: 'section-desc', text: 'Преди рестарт провери списъка. След него панелът сам казва кое не се е вдигнало.' }));
+  const bad = p.checks.filter((c) => c.level === 'bad');
+  const LV = { ok: ['ok', 'наред'], warn: ['warn', 'внимание'], bad: ['bad', 'спри'] };
+  view.appendChild(el('div', { class: 'grid grid-2', style: 'margin-bottom:16px' }, [
+    el('div', { class: 'card' }, [
+      el('div', { class: 'card-head' }, [el('h3', { text: 'Преди рестарт' }), pill(bad.length ? 'bad' : 'ok', bad.length ? 'не рестартирай сега' : 'може')]),
+      ...p.checks.map((c) => el('div', { class: 'toolbar', style: 'margin:8px 0 0;flex-wrap:nowrap;align-items:flex-start' }, [pill(...LV[c.level]), el('span', { text: c.text })])),
+    ]),
+    afterRebootCard(p.after),
+  ]));
   const host = state.me?.nodeName || 'сървъра';
   view.appendChild(
     el('div', { class: 'toolbar' }, [
@@ -6856,6 +6912,7 @@ async function renderPower(view) {
           const ok = await confirmDanger({
             title: 'Рестарт на сървъра',
             what: [
+              ...bad.map((c) => `✘ ${t(c.text)}`),
               'Всички услуги спират и тръгват наново.',
               'Панелът прекъсва — ще се върне след ~1 минута.',
               'Вървящи задачи (деплой, бекъп) се прекъсват.',
@@ -6886,6 +6943,28 @@ async function renderPower(view) {
       }),
     ])
   );
+}
+function afterRebootCard(a) {
+  const kind = a.unknown ? 'dim' : a.settling ? 'warn' : a.missing.length ? 'bad' : a.bootAt ? 'ok' : 'dim';
+  return el('div', { class: 'card' }, [
+    el('div', { class: 'card-head' }, [
+      el('h3', { text: 'След последния рестарт' }),
+      pill(kind, a.unknown ? 'не знам' : a.settling ? 'още се вдига' : a.missing.length ? `${plural(a.missing.length, 'липсва', 'липсват')}` : a.bootAt ? 'всичко е тук' : 'още няма рестарт'),
+    ]),
+    !a.unknown && a.bootAt ? labelled('Последен рестарт:', fmtWhen(new Date(a.bootAt).toISOString())) : el('div', { class: 'metric-sub', text: a.unknown ? 'Docker или systemd не отговори.'
+        : `Наблюдавам ${plural(a.watching, 'услуга или контейнер', 'услуги и контейнери')}. След рестарт тук пише кое не се е върнало.` }),
+    ...a.missing.map((name) => el('div', { class: 'toolbar', style: 'margin:8px 0 0' }, [
+      el('span', { class: 'mono', raw: name }),
+      /\.service$/.test(name)
+        ? retryBtn(name)
+        : el('button', { class: 'btn btn-sm', text: '▶ Пусни', onclick: async (e) => {
+            const b = e.currentTarget;
+            b.disabled = true;
+            try { await api('/docker/action', { method: 'POST', body: { id: name, action: 'start' } }); toast('Контейнерът е пуснат.'); } catch (err) { toast(err.message, 'bad'); }
+            b.disabled = false;
+          } }),
+    ])),
+  ]);
 }
 async function power(action) {
   try {

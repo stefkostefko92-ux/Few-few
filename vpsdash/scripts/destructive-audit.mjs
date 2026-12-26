@@ -131,6 +131,7 @@ const CLASS = new Map(Object.entries({
   '/api/webserver/coverage/watch': 'C · добавя проверка за домейн',
   '/api/traffic/quota': 'C · записва квотата на хостера',
   '/api/ports/accept': 'C · приема текущата карта за базова',
+  '/api/deploy/versions/refresh': 'C · пита GitHub за последните комити',
   '/api/updates/refresh': 'C · apt update — само опреснява списъка',
   '/api/deploy/upload': 'C · качва архив (проверява се sha256)',
   '/api/backups/run': 'C · прави бекъп',

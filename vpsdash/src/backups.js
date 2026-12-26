@@ -67,9 +67,13 @@ export function backupAllSpec(cfg = null) {
     'echo "▸ PostgreSQL в Docker…"',
     'if ! command -v docker >/dev/null; then echo "  (няма docker — пропускам)"',
     // Мълчащ docker не значи „нула бази": без тази проверка нощта минаваше зелена.
-    'elif ! CT=$(docker ps --format \'{{.Names}}|{{.Image}}|{{.Label "com.docker.compose.project"}}\'); then echo "  ✘ docker не отговори"; rc=1',
+    'elif ! IDS=$(docker ps -q); then echo "  ✘ docker не отговори"; rc=1',
+    // Образът се чете от СЪЗДАВАНЕТО на контейнера. `docker ps` показва голо ID, щом
+    // тагът е преместен (теглен по-нов pgvector:pg16), и базата тихо отпадаше.
+    'elif [ -n "$IDS" ] && ! CT=$(docker inspect -f \'{{.Name}}|{{.Config.Image}}|{{index .Config.Labels "com.docker.compose.project"}}\' $IDS); then echo "  ✘ docker не отговори"; rc=1',
     'else',
     "  while IFS='|' read -r c img proj; do",
+    '    c=${c#/}',
     '    case "$img" in *exporter*) continue ;; *postgres*|*pgvector*) ;; *) continue ;; esac',
     '    proj=${proj:-$c}',
     // Суперпотребителят се КАЗВА $POSTGRES_USER, не „postgres". Официалният образ
@@ -98,7 +102,7 @@ export function backupAllSpec(cfg = null) {
     '      if dump_pg "$c" "$PGU" "$d" "$D/$name-$TS.sql.gz.enc"; then echo "  ✔ $c/$d"; rec ok postgres "$proj" "$c" "$name"',
     '      else echo "  ✘ $c/$d"; rec fail postgres "$proj" "$c" "$name"; rc=1; fi',
     '    done',
-    '  done <<< "$CT"',
+    '  done <<< "${CT:-}"',
     'fi',
     'mv "$RUN.part" "$RUN"',
     // Панелът снима и себе си — със същия ключ.

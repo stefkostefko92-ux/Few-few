@@ -119,3 +119,44 @@ test("пропуснат от autodeploy продукт не се записва
 test("fetch-deploy подава SKIPPED_FILE на autodeploy.sh", () => {
   assert.match(script, /SKIPPED_FILE="\$SKIPPED_FILE" ARCHIVE="\$ARCHIVE_PATH" bash "\$WORK\/deploy\/autodeploy\.sh"/);
 });
+
+test("записът носи и комита от архива; без комит остава ref и час", (t) => {
+  const d = withDir(t);
+  const sha = "0123456789abcdef0123456789abcdef01234567";
+  const commitFn = script.match(/^archive_commit\(\) \{\n[\s\S]*?^\}\n/m)?.[0];
+  assert.ok(commitFn, "archive_commit() е в fetch-deploy.sh");
+  // Истински архив от `git archive` — същата заглавка, каквато праща codeload.
+  const g = (...a) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: d, encoding: "utf8" });
+  g("init", "-q", "repo");
+  writeFileSync(join(d, "repo", "a.txt"), "a");
+  spawnSync("bash", ["-c", "cd repo && git add . && git -c user.name=t -c user.email=t@t commit -qm x && git archive --format=tar.gz -o ../a.tgz HEAD && git rev-parse HEAD > ../head"], { cwd: d });
+  const head = readFileSync(join(d, "head"), "utf8").trim();
+  const read = (file) => spawnSync("bash", ["-c", `set -euo pipefail\n${commitFn}\narchive_commit "${file}"`], { encoding: "utf8" });
+  assert.equal(read(join(d, "a.tgz")).stdout.trim(), head);
+  assert.equal(read(join(d, "autodeploy.sh")).status, 0, "чужд файл не спира деплоя");
+  run({ REF: "main", PROJECTS: "rotta", COMMIT: sha }, `ref_guard_record "${join(d, "autodeploy.sh")}"`, d);
+  assert.match(readFileSync(join(d, "refs", "rotta"), "utf8"), new RegExp(`^main \\S+ ${sha}\\n$`));
+  assert.equal(run({ REF: "main", PROJECTS: "rotta" }, "ref_guard_check", d).status, 0, "пазачът чете новия вид");
+  const clash = run({ REF: "claude/x", PROJECTS: "rotta" }, "ref_guard_check", d);
+  assert.equal(clash.status, 1);
+  assert.ok(!clash.stderr.includes(sha));
+});
+
+test("връщане назад записва комита на върнатия release, а ref-а не пипа", (t) => {
+  const d = withDir(t);
+  const auto = readFileSync(join(root, "deploy", "autodeploy.sh"), "utf8");
+  const fnText = auto.match(/^record_rollback_commit\(\) \{\n[\s\S]*?^\}\n/m)?.[0];
+  assert.ok(fnText);
+  const old = "f".repeat(40), now = "a".repeat(40);
+  spawnSync("bash", ["-c", `mkdir -p refs rel && echo ${old} > rel/.commit && for p in rotta piuma medqr; do echo "main 2026-12-26T00:00:00Z ${now}" > refs/$p; done`], { cwd: d });
+  const go = (env) => spawnSync("bash", ["-c", `set -euo pipefail\nSKIPPED=("piuma — причина")\n${fnText}\nrecord_rollback_commit`], { cwd: d, encoding: "utf8", env: { PATH: process.env.PATH, REF_STATE_DIR: join(d, "refs"), SRC: join(d, "rel"), PROJECTS: "rotta piuma непознат", ...env } });
+  const sha = (p) => readFileSync(join(d, "refs", p), "utf8").trim().split(" ")[2];
+  assert.equal(go({}).status, 0, "обикновен деплой не пипа нищо");
+  assert.equal(sha("rotta"), now);
+  const r = go({ RELEASE_DIR: join(d, "rel") });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(sha("rotta"), old);
+  assert.equal(sha("piuma"), now, "пропуснатият върви на предишния си код");
+  assert.equal(sha("medqr"), now, "неизбраният не се пипа");
+  assert.match(readFileSync(join(d, "refs", "rotta"), "utf8"), /^main /);
+});

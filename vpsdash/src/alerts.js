@@ -41,11 +41,12 @@ import { plural } from './text.js';
 export const MAX_NOTIFY_RETRIES = 3;
 
 export class AlertEngine {
-  constructor({ cfg, metrics, audit, history, slo, logminer, drill, accesslog, portBaseline, backupSchedule, traffic, revoked, inventory }) {
+  constructor({ cfg, metrics, audit, history, slo, logminer, drill, accesslog, portBaseline, backupSchedule, traffic, revoked, inventory, bootwatch }) {
     this.guardians = new Guardians(cfg.paths.stateDir); // /etc дрейф + SSH входове
     this.digest = new DigestSchedule(cfg.paths.stateDir); // седмичният пулс към човека
     this.business = new DigestSchedule(cfg.paths.stateDir, BUSINESS_SCHEDULE); // петъчните числа на бизнеса
     this.portBaseline = portBaseline; // базова линия за „НОВО изложен порт"
+    this.bootwatch = bootwatch; // какво не се е вдигнало след рестарт (bootwatch.js)
     this.inventory = inventory; // коя база има пресен бекъп (backupinv.js)
     this.drill = drill; // за алармите „липсващ/остарял бекъп" и „провалена проба"
     this.backupSchedule = backupSchedule; // за алармите на самия ГРАФИК
@@ -432,6 +433,7 @@ export class AlertEngine {
     // Без този сигнал машината мълчи месеци и после се оказва без нито един
     // ъпдейт за сигурност — най-тихата от всички повреди.
     for (const c of await this.aptChecks()) out.push(c);
+    for (const b of this.bootwatch?.checks?.() || []) out.push(b);
     for (const b of await this.flappingChecks()) out.push(b);
     for (const b of await this.domainChecks()) out.push(b);
     for (const b of await this.redisChecks()) out.push(b);
@@ -1306,7 +1308,6 @@ export class AlertEngine {
       byTitle.set(e.title, (byTitle.get(e.title) || 0) + 1);
     }
     const age = backupAge(now);
-    const sched = this.backupSchedule?.status?.(this.cfg);
     const drillOk = this.drill?.state?.lastOkAt ? Math.round((now - Date.parse(this.drill.state.lastOkAt)) / 86400000) : null;
     const text = composeDigest({
       nodeId: this.cfg.nodeId,

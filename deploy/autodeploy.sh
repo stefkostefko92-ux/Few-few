@@ -383,6 +383,13 @@ if [ -z "${RELEASE_DIR:-}" ]; then
 fi
 [ -d "$SRC/zabobovdol" ] || [ -d "$SRC/medqr" ] || [ -d "$SRC/SupremeDiscordBot" ] || [ -d "$SRC/vizitka" ] || [ -d "$SRC/ospedalitrasparenti" ] || [ -d "$SRC/ospedali" ] || die "Източникът не прилича на това репо ($SRC)."
 ok "Източник за деплой: $SRC"
+# Кой комит е това: при връщане назад архива вече го няма, а таблото иначе би показвало новата версия.
+if [ -z "${RELEASE_DIR:-}" ] && [ ! -e "$SRC/.commit" ]; then
+  case "$ARCHIVE_PATH" in
+    *.tar.gz) { gzip -dc -- "$ARCHIVE_PATH" 2>/dev/null | head -c 1024 | tr -d '\0' | grep -aoE 'comment=[0-9a-f]{40}' | head -n 1 | cut -d= -f2 > "$SRC/.commit"; } || true ;;
+    *.zip) { unzip -z "$ARCHIVE_PATH" 2>/dev/null | grep -oE '^[0-9a-f]{40}$' | head -n 1 > "$SRC/.commit"; } || true ;;
+  esac
+fi
 
 deploy_failed=0
 # Продукти, пропуснати нарочно (условие за обновяване не е изпълнено — работи предишният код). Не
@@ -3598,7 +3605,25 @@ if [ "${#SKIPPED[@]}" -gt 0 ]; then
 fi
 SKIPPED_NOTE=""
 if [ "${#SKIPPED[@]}" -gt 0 ]; then SKIPPED_NOTE=" · пропуснати: ${#SKIPPED[@]} (виж по-горе)"; fi
+# Връщане назад → записът „коя версия върви“ получава комита на върнатия release (ref-ът остава: пазачът
+# в fetch-deploy.sh гледа него). Пропуснат продукт не се пипа — той върви на предишния си код.
+record_rollback_commit() {
+  local sha p k f ref s refs="${REF_STATE_DIR:-/opt/few-few/shared/deploy-refs}"
+  [ -n "${RELEASE_DIR:-}" ] || return 0
+  sha="$(head -n 1 "$SRC/.commit" 2>/dev/null || true)"
+  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || sha=""   # стар release без комит → „не знам“, не старата стойност
+  for p in $PROJECTS; do
+    for s in "${SKIPPED[@]}"; do [ "${s%% — *}" = "$p" ] && continue 2; done
+    k="$(printf '%s' "$p" | tr 'A-Z' 'a-z')"
+    case "$k" in aso) k=gaming ;; vps-dashboard|vpsdashboard) k=vpsdash ;; esac
+    f="$refs/$k"
+    [ -f "$f" ] || continue
+    read -r ref _ < "$f" || true
+    printf '%s %s %s\n' "$ref" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$sha" > "$f"
+  done
+}
 if [ "$deploy_failed" = "0" ]; then
+  record_rollback_commit
   ok "Деплой готов ($TS). Проекти: $PROJECTS${SKIPPED_NOTE}"
 else
   die "Деплой завърши с грешки — виж изхода по-горе (направен е опит за rollback)."

@@ -39,6 +39,10 @@ test('М2: стар конфиг се зарежда, а ключовете на
   saveConfig(cfg, { idleMinutes: 20 }, { configPath: p });
   const disk = fs.readFileSync(p, 'utf8');
   assert.ok(!/peer|tttt|pppp/.test(disk), 'жетонът не остава на диска');
+  const bak = fs.readFileSync(p + '.bak', 'utf8');
+  assert.ok(!/peer|tttt|pppp/.test(bak), 'и в копието — още от първия запис');
+  assert.equal(JSON.parse(bak).passwordHash, 'x', 'копието още може да вдигне панела');
+  assert.ok(!/peer/i.test(read('deploy/install.sh')), 'инсталаторът не го предлага');
   assert.ok(!('peers' in DEFAULTS) && !('desktop' in DEFAULTS));
 });
 

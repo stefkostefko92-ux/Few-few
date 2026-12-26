@@ -100,7 +100,7 @@ const GET_ROUTES = [
   '/api/machine', '/api/machine/packages?q=bash', '/api/machine/packages/search?q=htop', '/api/machine/packages/remove-plan?name=htop',
   '/api/machine/packages/install-plan?name=htop',
   '/api/machine/timezones',
-  '/api/selfcheck', '/api/agent/actions', '/api/agent/proposals', '/api/agent/proposals/0123456789abcdef', '/api/agent/key',
+  '/api/selfcheck', '/api/deploy/versions', '/api/power/check', '/api/agent/actions', '/api/agent/proposals', '/api/agent/proposals/0123456789abcdef', '/api/agent/key',
   // `/api/domains/preflight` съзнателно НЕ влиза: прави реален DNS + HTTP навън и
   // би направил теста зависим от мрежата в CI. Проверява се ръчно/в браузър.
 ];

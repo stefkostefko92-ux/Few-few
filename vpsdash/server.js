@@ -14,6 +14,8 @@ import { LogMiner } from './src/logmine.js';
 import { AccessLogReader } from './src/accesslog.js';
 import { DrillStore, drillSpec } from './src/drill.js';
 import { BackupInventory } from './src/backupinv.js';
+import { BootWatch } from './src/bootwatch.js';
+import { Versions } from './src/versions.js';
 import { buildRouter, ipGateAllows } from './src/routes.js';
 import { SudoGrants } from './src/sudo.js';
 import { RevokedSessions } from './src/revoked.js';
@@ -73,6 +75,8 @@ const logminer = new LogMiner(cfg.paths.stateDir);
 const accesslog = new AccessLogReader(cfg.paths.stateDir);
 const drill = new DrillStore(cfg.paths.stateDir);
 const inventory = new BackupInventory(cfg.paths.stateDir);
+const bootwatch = new BootWatch(cfg.paths.stateDir);
+const versions = new Versions(cfg.paths.stateDir);
 const portBaseline = new PortBaseline(cfg.paths.stateDir);
 const backupSchedule = new BackupSchedule(cfg.paths.stateDir);
 // Ключът за шифрирания бекъп на самия панел: генерира се веднъж и се записва в
@@ -88,6 +92,7 @@ const alerts = new AlertEngine({
   cfg, metrics, audit, history, slo, logminer, drill, accesslog, portBaseline, backupSchedule, traffic,
   revoked: revokedSessions,
   inventory,
+  bootwatch,
 });
 alerts.start();
 
@@ -168,6 +173,17 @@ function runScheduledBackup(reason) {
   setTimeout(check, 6 * 60000).unref?.();
   const t = setInterval(check, 3600 * 1000);
   t.unref?.();
+}
+
+// Какво върви на машината: снимка през десет минути, а след рестарт — сравнение
+// (bootwatch.js). Първата минута чака Docker да се отзове.
+{
+  const look = () => bootwatch.tick().catch(() => {});
+  setTimeout(look, 60000).unref?.();
+  setInterval(look, 10 * 60000).unref?.();
+  // Докато стековете се вдигат, проверката е по-честа: човекът чака отговора.
+  const early = setInterval(() => (bootwatch.settling ? look() : null), 60000);
+  early.unref?.();
 }
 
 // Разбивката на диска се записва при ПРИКЛЮЧВАНЕ и носи дали е ПЪЛНА. Прекъснато
@@ -322,6 +338,8 @@ const router = buildRouter({
   portBaseline,
   backupSchedule,
   inventory,
+  bootwatch,
+  versions,
   runScheduledBackup,
   diskScan,
   watchDiskScan,
