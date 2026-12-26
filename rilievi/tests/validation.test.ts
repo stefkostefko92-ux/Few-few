@@ -20,7 +20,8 @@ describe('the field list', () => {
     // last; every section with a supplier form ends with its notes. 24 October 2026: is the panel to
     // replace, the stop of the argano, the brake shoes gone, the operator after the suspensions, and
     // the push-button panels in a section of their own. 3 November 2026: the reduced headroom first, then
-    // the pit, each with its list of solutions (AMI 100 Mono RTBS among them).
+    // the pit, each with its list of solutions (AMI 100 Mono RTBS among them). 19 December 2026: the
+    // suspensions, the operator and their one order form at the start of their section.
     assert.deepEqual(
       SECTIONS.map((section) => section.key),
       [
@@ -107,6 +108,12 @@ describe('the field list', () => {
         'caviNumero',
         'caviConduttori',
         'caviLunghezzaM',
+        'sospensioni',
+        'sospensioniNumero',
+        'operatore',
+        'operatoreOrdine',
+        'operatoreModulo',
+        'operatoreModuloAltro',
         'serrature',
         'serratureNumero',
         'serratureTipo',
@@ -114,12 +121,6 @@ describe('the field list', () => {
         'pattinoRetrattileTipo',
         'contattiAntine',
         'bloccaPortineDaInstallare',
-        'sospensioni',
-        'sospensioniNumero',
-        'operatore',
-        'operatoreOrdine',
-        'operatoreModulo',
-        'operatoreModuloAltro',
         'serratureNote',
         'telesoccorsoInstallare',
         'perifericaInstallare',

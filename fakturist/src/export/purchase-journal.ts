@@ -1,7 +1,7 @@
 import { calculate } from '../einvoice/calculate.js';
 import type { InvoiceInput } from '../einvoice/model.js';
 import { toCents } from '../einvoice/decimal.js';
-import { encodeCp1251 } from './cp1251.js';
+import { encodeCp1251, fitsCp1251 } from './cp1251.js';
 import {
   amountCells,
   cents,
@@ -83,6 +83,8 @@ export interface PurchaseJournalResult {
   records: number;
   totals: Record<PurchaseField, bigint>;
   manual: Array<{ number: string; reason: PurchaseManualReason }>;
+  /** Записите със знак извън windows-1251 — във файла той е „?“. */
+  unreadable: string[];
 }
 
 type Split = { values: Partial<Record<PurchaseField, bigint>> } | { manual: PurchaseManualReason };
@@ -129,6 +131,7 @@ export function purchaseJournal(input: {
   const { vatNumber, period } = input;
   const lines: string[] = [];
   const manual: PurchaseJournalResult['manual'] = [];
+  const unreadable: string[] = [];
   const totals = Object.fromEntries(AMOUNT_FIELDS.map((f) => [f, 0n])) as Record<
     PurchaseField,
     bigint
@@ -185,6 +188,7 @@ export function purchaseJournal(input: {
     ].join('');
     const size = [...record].length;
     if (size !== PURCHASE_RECORD_LENGTH) throw new Error(`Запис с дължина ${size}`);
+    if (!fitsCp1251(record)) unreadable.push(entry.number);
     lines.push(record);
   }
   return {
@@ -192,5 +196,6 @@ export function purchaseJournal(input: {
     records: lines.length,
     totals,
     manual,
+    unreadable,
   };
 }

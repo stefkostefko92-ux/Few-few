@@ -61,6 +61,7 @@ async function lockDocument(tx: Prisma.TransactionClient, organizationId: string
       issueDate: true,
       payableCents: true,
       paidCents: true,
+      paymentState: true,
       number: true,
     },
   });
@@ -125,6 +126,8 @@ export interface RecordPaymentInput {
   source: 'MANUAL' | 'BANK';
   note?: string | undefined;
   actorId: string | null;
+  /** Еднократният ключ на формата: повторена заявка не записва второ плащане. */
+  token?: string | null;
 }
 
 /** Записва плащане в подадената транзакция (сверката с банката я държи отворена). */
@@ -134,6 +137,14 @@ export async function recordPaymentInTx(
   today = sofiaToday(),
 ): Promise<{ paymentId: string; state: State }> {
   const doc = await lockDocument(tx, input.organizationId, input.documentId);
+  // Под заключването на документа — втората едновременна заявка вижда плащането на първата.
+  const earlier = input.token
+    ? await tx.documentPayment.findFirst({
+        where: { documentId: doc.id, submissionToken: input.token },
+        select: { id: true },
+      })
+    : null;
+  if (earlier) return { paymentId: earlier.id, state: doc.paymentState };
   if (
     doc.status !== 'ISSUED' ||
     !(PAYABLE_TYPES as readonly string[]).includes(doc.typeCode) ||
@@ -158,6 +169,7 @@ export async function recordPaymentInTx(
       source: input.source,
       note: input.note ?? null,
       createdById: input.actorId,
+      submissionToken: input.token ?? null,
     },
     select: { id: true },
   });

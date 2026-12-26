@@ -19,6 +19,8 @@ import { prisma } from "../lib/prisma.js";
 import { ensureUserStub } from "../lib/ensureUser.js";
 import { getServerTier, sanitizeFormForTier } from "../lib/premium.js";
 import { fireApplicationSubmitted } from "../lib/webhookEvents.js";
+import { sealAnswers } from "../lib/textAtRest.js";
+import { snapshotQuestions } from "../lib/appTranscript.js";
 
 function formatDuration(seconds) {
   if (seconds < 60) return `${seconds}s`;
@@ -46,6 +48,7 @@ export async function submitApplication({
       id: true, serverId: true,
       closedAt: true, cooldownSeconds: true, maxSubmissions: true,
       pingRoleIds: true,
+      questions: { select: { id: true, label: true }, orderBy: { order: "asc" } },
     },
   });
   // Скоупът по serverId е и cross-tenant гард: чужд formId не минава.
@@ -139,14 +142,19 @@ export async function submitApplication({
     // има външен ключ към `users` с RESTRICT — без този stub вмъкването гърми.
     await ensureUserStub(prisma, userId);
 
-    const application = await prisma.application.create({
+    // К2.2: отговорите се пазят запечатани (`enc1:` низ в Json колоната).
+    const row = await prisma.application.create({
       data: {
-        serverId, formId, userId, answers,
+        serverId, formId, userId, answers: sealAnswers(answers),
+        // v70: отговорите остават под въпросите, на които са дадени, и след редакция на формата.
+        questionSnapshot: snapshotQuestions(form.questions),
         reviewMessageId: reviewMessageId || null,
         reviewChannelId: reviewChannelId || null,
         status: "PENDING",
       },
     });
+    // К2.4: навън (бот, уебкука, отговор) излиза подаденият обект, не шифротекстът.
+    const application = { ...row, answers };
 
     // Webhook APPLICATION_SUBMITTED (А2) — не се чака: страничен ефект, не част от подаването.
     fireApplicationSubmitted(application);

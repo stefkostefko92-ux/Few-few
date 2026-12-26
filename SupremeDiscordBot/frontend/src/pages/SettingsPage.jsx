@@ -1,17 +1,18 @@
 // frontend/src/pages/SettingsPage.jsx
 // Настройки на сървъра — само това, което е за целия сървър: каналите за
-// тикетите, езикът на бота, разпределянето на тикети и собственият бот.
+// тикетите, езикът на бота, разпределянето на тикети, срокът на транскриптите
+// и собственият бот.
 // До 12.11.2026 тук живееха седем несвързани карти в една дълга форма;
-// посрещането, ролите, дневникът и AI отговорите вече са при функцията си.
+// посрещането, ролите и дневникът вече са при функцията си.
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight } from "../components/icons";
 import PageHeader from "../components/PageHeader";
 import { SaveBar, SettingsSkeleton } from "../components/settings/SettingsCard";
-import { TicketChannelsCard, BotLanguageCard, RoundRobinCard, WhiteLabelCard } from "../components/settings/ServerCards";
+import { TicketChannelsCard, BotLanguageCard, RoundRobinCard, TranscriptRetentionCard, WhiteLabelCard } from "../components/settings/ServerCards";
 import { useServerSettings } from "../hooks/useServerSettings";
 import { useT } from "../contexts/I18nContext";
 
-const KEYS = ["general", "language", "roundRobin", "whiteLabel"];
+const KEYS = ["general", "language", "roundRobin", "retention", "whiteLabel"];
 
 export default function SettingsPage() {
   const { t } = useT();
@@ -28,6 +29,7 @@ export default function SettingsPage() {
           <TicketChannelsCard form={form} set={set} />
           <BotLanguageCard form={form} set={set} />
           <RoundRobinCard form={form} set={set} isPremium={!!server.isPremium} />
+          <TranscriptRetentionCard form={form} set={set} isPremium={!!server.isPremium} />
           <WhiteLabelCard form={form} set={set} hasWhiteLabel={!!server.hasWhiteLabel} />
           <SaveBar mutation={mutation} dirty={dirty} />
         </form>
@@ -46,7 +48,6 @@ function MovedSettings() {
   const links = [
     { to: `${base}/welcome`, label: t("nav.welcomeRoles"), hint: t("settings.elsewhere.welcome") },
     { to: `${base}/activity-log`, label: t("nav.activityLog"), hint: t("settings.elsewhere.log") },
-    { to: `${base}/kb?tab=ai`, label: t("settings.ai.title"), hint: t("settings.elsewhere.ai") },
     { to: `${base}/bait`, label: t("nav.bait"), hint: t("settings.elsewhere.bait") },
   ];
   return (

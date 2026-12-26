@@ -1,5 +1,5 @@
 // backend/src/middleware/auth.js
-import axios from "axios";
+import { discordAxios } from "../lib/discordHttp.js";
 import { isBlacklistActive } from "../lib/blacklist.js";
 import { timingSafeEqual } from "crypto";
 import { prisma } from "../lib/prisma.js";
@@ -144,7 +144,7 @@ export async function requireServerAdmin(req, res, next) {
     if (new Date() > new Date(session.expiresAt)) {
       if (session.refreshToken) {
         try {
-          const tokenRes = await axios.post(
+          const tokenRes = await discordAxios.post(
             "https://discord.com/api/v10/oauth2/token",
             new URLSearchParams({
               client_id: process.env.DISCORD_CLIENT_ID,

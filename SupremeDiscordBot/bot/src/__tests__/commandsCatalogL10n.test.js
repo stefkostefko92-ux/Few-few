@@ -97,3 +97,27 @@ describe("/help отговаря на езика на човека", () => {
     expect(r.embeds[0].toJSON().title).toBe("📖 Command Reference");
   });
 });
+
+describe("/help над 6000 знака (3.17.0, fr/Game)", () => {
+  const cmd = (i, len) => ({ name: `/c${i}`, signature: `/c${i}`, description: "x".repeat(len), permission: "Everyone", dashboard: "Game page · Overview (counting channel)" });
+  const cat = (n, len) => ({ key: "Game", category: "Game", icon: "🎮", description: "d", commands: Array.from({ length: n }, (_, i) => cmd(i, len)), dashboardOnly: [] });
+
+  it("под лимита — редът „Табло“ стои", () => {
+    const e = buildCategoryEmbed(cat(3, 100), "en").toJSON();
+    expect(e.fields.every((f) => f.value.includes("🖥️"))).toBe(true);
+  });
+
+  it("над лимита — редът „Табло“ отпада и embed-ът е ≤ 6000", () => {
+    const e = buildCategoryEmbed(cat(20, 250), "en").toJSON();
+    expect(embedChars(e)).toBeLessThanOrEqual(6000);
+    expect(e.fields.some((f) => f.value.includes("🖥️"))).toBe(false);
+    expect(e.fields[0].value).toContain("x".repeat(250));
+  });
+
+  it("крайна мярка — полетата се съкращават по равно, пак ≤ 6000", () => {
+    const e = buildCategoryEmbed(cat(25, 900), "en").toJSON();
+    expect(embedChars(e)).toBeLessThanOrEqual(6000);
+    expect(e.fields).toHaveLength(25);
+    expect(e.fields[0].value.endsWith("…")).toBe(true);
+  });
+});

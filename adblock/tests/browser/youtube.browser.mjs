@@ -13,31 +13,11 @@
 // (SSAP) → скок до края ѝ през API-то на плейъра; колбекът „abnormality detected“ не тича; рекламна
 // кутия скрита от youtube_ads.css без нито един наш атрибут/inline стил; фалшивият googlevideo
 // (expire от 2020) е блокиран от динамичното правило, истинският минава.
-// 6.1.1: формите на uBO от 2026-11 (отказ → YAHI, после isInlinePlaybackNoAd); засядане, за което
+// 6.1.1: формите на uBO от 2026-11 (6.2.3: 2026-12-04 — отказ → oAEBogYBLg, после eAFgAQ); засядане, за което
 // плейърът сам казва (onSnackbarMessage) → нов опит веднага, не след 10 s; вграденият
 // ytInitialPlayerResponse е чист и на ниво Основна (там правилата на uBO не тичат).
-// Иска Playwright (PW_ROOT) и openssl; CI с PW_REQUIRED=1 пада, ако липсват.
-import { createRequire } from "node:module";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { execFileSync } from "node:child_process";
-import https from "node:https";
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const require = createRequire(join(process.env.PW_ROOT || join(ROOT, "node_modules"), "/"));
-let chromium;
-try { ({ chromium } = require("playwright")); } catch {
-  console.log("SKIP: playwright not available (PW_ROOT)"); process.exit(process.env.PW_REQUIRED ? 1 : 0);
-}
-const tmp = mkdtempSync(join(tmpdir(), "yt-cert-"));
-try {
-  execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", join(tmp, "k.pem"), "-out", join(tmp, "c.pem"),
-    "-days", "1", "-subj", "/CN=www.youtube.com", "-addext", "subjectAltName=DNS:www.youtube.com"], { stdio: "ignore" });
-} catch {
-  console.log("SKIP: openssl not available"); process.exit(process.env.PW_REQUIRED ? 1 : 0);
-}
+// Сървърът и браузърът: _youtube_server.mjs. Рекламата преди клипа и аварийният режим за един клип: yt_preroll.browser.mjs.
+import { startYouTube } from "./_youtube_server.mjs";
 
 let pass = 0, fail = 0;
 const ok = (name, cond) => { if (cond) { pass++; console.log("  PASS " + name); } else { fail++; console.log("  FAIL " + name); } };
@@ -121,7 +101,7 @@ var ytInitialPlayerResponse = { playabilityStatus: { status: "OK" }, streamingDa
 })();
 </script></body></html>`;
 const playerBodies = [];
-const srv = https.createServer({ key: readFileSync(join(tmp, "k.pem")), cert: readFileSync(join(tmp, "c.pem")) }, (q, r) => {
+const { ctx, sw, close } = await startYouTube((q, r) => {
   if (q.url.startsWith("/videoplayback")) { r.statusCode = 204; return r.end(); }
   if (q.url.startsWith("/youtubei/v1/player")) {
     let b = ""; q.on("data", (c) => { b += c; });
@@ -129,16 +109,8 @@ const srv = https.createServer({ key: readFileSync(join(tmp, "k.pem")), cert: re
     return;
   }
   r.setHeader("content-type", "text/html"); r.end(PAGE);
-});
-await new Promise((r) => srv.listen(0, "127.0.0.1", r));
-const profile = mkdtempSync(join(tmpdir(), "yt-browser-"));
-const ctx = await chromium.launchPersistentContext(profile, { channel: "chromium", headless: true, args: [
-  "--no-sandbox", `--disable-extensions-except=${ROOT}`, `--load-extension=${ROOT}`,
-  `--host-resolver-rules=MAP www.youtube.com 127.0.0.1:${srv.address().port}, MAP rr3---sn-aigl6nsd.googlevideo.com 127.0.0.1:${srv.address().port}`, "--ignore-certificate-errors", "--no-proxy-server",
-] });
+}, ["rr3---sn-aigl6nsd.googlevideo.com"]);
 try {
-  const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent("serviceworker");
-  await new Promise((r) => setTimeout(r, 3000));
   const ids = async () => (await sw.evaluate(() => chrome.scripting.getRegisteredContentScripts())).map((c) => c.id);
   ok("youtube_main registered by the service worker (MAIN world, document_start)", (await ids()).includes("sa-youtube"));
   const p = await ctx.newPage();
@@ -177,8 +149,8 @@ try {
   const mp = await p.evaluate(() => window.__mp);
   const shaped = playerBodies.map((b) => { try { return JSON.parse(b); } catch { return {}; } }).find((b) => b.attestationRequest);
   ok(`refusal → the clip is reloaded in place, once (${JSON.stringify(mp.loads)})`, mp.loads.length === 1 && mp.loads[0][0] === "vid1");
-  ok(`…and that /player request reached the server shaped: params YAHI + #reloadxhr referer, lactMilliseconds as built (${shaped && shaped.params}, ${shaped && shaped.playbackContext.contentPlaybackContext.referer})`,
-    !!shaped && shaped.params === "YAHI" && /#reloadxhr$/.test(shaped.playbackContext.contentPlaybackContext.referer) && shaped.playbackContext.contentPlaybackContext.lactMilliseconds === "-1");
+  ok(`…and that /player request reached the server shaped: params oAEBogYBLg + #reloadxhr referer, lactMilliseconds as built (${shaped && shaped.params}, ${shaped && shaped.playbackContext.contentPlaybackContext.referer})`,
+    !!shaped && shaped.params === "oAEBogYBLg" && /#reloadxhr$/.test(shaped.playbackContext.contentPlaybackContext.referer) && shaped.playbackContext.contentPlaybackContext.lactMilliseconds === "-1");
   await p.evaluate(() => window.__ssap());
   await p.waitForFunction(() => window.__mp.seeks.length > 0, null, { timeout: 4000 }).catch(() => {});
   ok(`an ad stitched into the stream (SSAP) is jumped to its end through the player API (${JSON.stringify(await p.evaluate(() => window.__mp.seeks))})`,
@@ -190,15 +162,15 @@ try {
   const waited = Date.now() - t0;
   await p.waitForTimeout(500);
   const inline = playerBodies.map((b) => { try { return JSON.parse(b); } catch { return {}; } }).filter((b) => b.attestationRequest).pop();
-  ok(`stuck + the player's word → retried within ${waited} ms (not 10 s), with the next shape: isInlinePlaybackNoAd (${!!(inline && inline.playbackContext.contentPlaybackContext.isInlinePlaybackNoAd)})`,
-    (await p.evaluate(() => window.__mp.loads.length)) === 2 && waited < 2500 && !!inline && inline.playbackContext.contentPlaybackContext.isInlinePlaybackNoAd === true);
+  ok(`stuck + the player's word → retried within ${waited} ms (not 10 s), with the next shape: params eAFgAQ (${inline && inline.params})`,
+    (await p.evaluate(() => window.__mp.loads.length)) === 2 && waited < 2500 && !!inline && inline.params === "eAFgAQ" && !inline.playbackContext.contentPlaybackContext.isInlinePlaybackNoAd);
   ok("youtube_ads.css registered with youtube_main (sa-youtube-css), and the fake-googlevideo rule accepted by Chrome",
     (await ids()).includes("sa-youtube-css") && (await sw.evaluate(async () => (await chrome.declarativeNetRequest.getDynamicRules()).some((r) => r.id === 69998))));
   // 6.1.1: the Basic level — no uBO rules on the page, YouTube keeps its own protection, a full load is clean too
   await sw.evaluate(async () => { await chrome.storage.local.set({ mode: "basic" }); await syncPageScripts(); await syncScriptlets(); });
   const basicIds = await ids();
   ok("Basic: no uBO chunk registered, youtube_main and youtube_ads.css still are",
-    !basicIds.some((id) => id.startsWith("sa-ubo-")) && basicIds.includes("sa-youtube") && basicIds.includes("sa-youtube-css"));
+    !basicIds.some((id) => id === "sa-ubo" || id.startsWith("sa-ubo-")) && basicIds.includes("sa-youtube") && basicIds.includes("sa-youtube-css"));
   const pb = await ctx.newPage();
   await pb.goto("https://www.youtube.com/watch?v=test");
   await pb.waitForFunction(() => window.__out, null, { timeout: 15000 });
@@ -216,8 +188,7 @@ try {
   await sw.evaluate(async () => { await chrome.storage.local.remove("ytBypassUntil"); await syncScriptlets(); });
   ok("bypass over: registered again", (await ids()).includes("sa-youtube"));
 } finally {
-  await ctx.close(); srv.close();
-  rmSync(profile, { recursive: true, force: true }); rmSync(tmp, { recursive: true, force: true });
+  await close();
 }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

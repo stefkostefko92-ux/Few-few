@@ -1,7 +1,7 @@
-// "Verbale di chiusura cantiere" in a real browser (the owner, 5 November 2026): the button on the scheda
-// opens the form with only the address, the N° buono and today's date filled in; people write the rows,
-// choose "Certificato" SÌ/NO where the sheet has it and "Verbale positivo"; "Firma e conferma" shows the
-// final report read-only with its fingerprint and two pads under it (the technician and the supervisor);
+// "Verbale di chiusura cantiere" in a real browser (the owner, 5 November 2026; redone on 30 November 2026): the
+// button on the scheda opens the form with only the address, the work order number and today's date filled in;
+// people choose the state of each part, the documents handed over and the outcome; "Firma e conferma" shows the
+// final report read-only with its fingerprint and two pads under it (for the company and for the client);
 // once signed: no "Modifica", the seal verified, two PDFs — the company copy and the installer copy. axe
 // on every page of it.
 import { join } from 'node:path';
@@ -42,24 +42,24 @@ export async function checkVerbali(page, { base, shots, scheme, sheetUrl }) {
   const oggi = await page.inputValue('#f-data');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(oggi)) fail(`${name}: no date of today (${oggi})`);
   if (!(await page.inputValue('#f-indirizzo'))) fail(`${name}: the address is not filled in`);
-  for (const key of ['t-quadro', 't-cavi', 't-imbotti'])
+  for (const key of ['p-quadro-nota', 'p-porte-nota', 'p-quadro-stato', 'esito'])
     if (await page.inputValue(`#f-${key}`)) fail(`${name}: ${key} filled from the scheda`);
   if (await page.locator('input[type=radio]:checked').count())
     fail(`${name}: a choice already made for people`);
   await page.fill('#f-buono', 'BL E2E 118');
-  await page.fill('#f-t-quadro', 'Quadro di manovra nuovo installato');
-  await tick(page, 'c-quadro', 'si');
-  await tick(page, 'c-funi', 'no');
-  await page.fill('#f-t-serrature', 'Serrature regolate ai piani 0–5');
-  await tick(page, 'c-serrature', 'si');
-  await page.fill('#f-t-varieLocale', 'Pulizia del locale.\nSmaltimento del vecchio quadro.');
-  await page.fill('#f-t-imbotti', 'Verniciati al piano terra');
-  await tick(page, 'positivo', 'si');
-  // A second touch on a chosen SÌ/NO clears it (data-clearable) — chosen again after.
-  await page.locator('label:has(input[name="c-funi"][value="no"])').click();
-  if (await page.locator('input[name="c-funi"]:checked').count())
-    fail(`${name}: the "Certificato" choice does not clear`);
-  await tick(page, 'c-funi', 'no');
+  await page.selectOption('#f-p-quadro-stato', 'completo');
+  await page.fill('#f-p-quadro-nota', 'Quadro di manovra nuovo installato');
+  await page.selectOption('#f-p-porte-stato', 'riserva');
+  await page.fill('#f-p-porte-nota', 'Serratura al piano 2 da registrare');
+  await tick(page, 'd-schemi', 'si');
+  await tick(page, 'd-chiavi', 'na');
+  await page.selectOption('#f-esito', 'conRiserve');
+  await page.fill('#f-riserve', 'Registrare la serratura al piano 2.');
+  // A second touch on a chosen answer clears it (data-clearable) — chosen again after.
+  await page.locator('label:has(input[name="d-chiavi"][value="na"])').click();
+  if (await page.locator('input[name="d-chiavi"]:checked').count())
+    fail(`${name}: the document answer does not clear`);
+  await tick(page, 'd-chiavi', 'na');
   if (await page.locator('[data-firma-canvas]').count())
     fail(`${name}: the draft form offers a signature pad`);
   await audit(page, `${name} form`);
@@ -67,8 +67,8 @@ export async function checkVerbali(page, { base, shots, scheme, sheetUrl }) {
   await page.click('.actions button[type=submit]');
   await page.waitForURL(/\/verbali\/[a-z0-9]+$/);
   const url = page.url();
-  if ((await page.locator('.verbale-foglio__tab').count()) !== 4)
-    fail(`${name}: the report does not show its four sections`);
+  if ((await page.locator('.verbale-foglio__parti tbody tr').count()) !== 10)
+    fail(`${name}: the report does not show its ten parts`);
   if (!(await page.getByText('Quadro di manovra nuovo installato').count()))
     fail(`${name}: the written row is not on the report`);
   await audit(page, `${name} draft`);
@@ -86,9 +86,9 @@ export async function checkVerbali(page, { base, shots, scheme, sheetUrl }) {
   await page.screenshot({ path: join(shots, `${scheme}-verbale-firma.png`), fullPage: true });
   await page.click('.intervento-firma .actions button[type=submit]');
   await page.waitForURL(url);
-  if ((await page.locator('.foglio__firma path').count()) !== 2)
+  if ((await page.locator('.rapporto__firma path').count()) !== 2)
     fail(`${name}: the report does not show both signatures`);
-  const stampata = (await page.locator('.foglio__impronta .impronta').textContent())?.trim();
+  const stampata = (await page.locator('.rapporto__impronta .impronta').textContent())?.trim();
   if (stampata !== impronta) fail(`${name}: the report shows another fingerprint (${stampata})`);
   if (await page.locator('a[href$="/modifica"]').count())
     fail(`${name}: "Modifica" still offered after the confirmation`);

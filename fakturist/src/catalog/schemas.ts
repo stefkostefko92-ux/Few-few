@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { isValidRange, MAX_NUMBER } from '../documents/numbering.js';
 import { BG_VAT, EU_VAT, isValidBgVat, isValidEik, normalizeVat } from '../einvoice/bg-ids.js';
 import { COMMON_UNITS, VAT_CATEGORIES } from '../einvoice/codes.js';
+import { isIssuableCountry } from '../einvoice/countries.js';
 
 /**
  * Каталогът на фирмата (SPEC 42–44): контрагенти, артикули, серии. Формите минават оттук — празно поле
@@ -30,7 +32,7 @@ export const PartyForm = z
       .string()
       .trim()
       .toUpperCase()
-      .regex(/^[A-Z]{2}$/, 'invalidCountry')
+      .refine(isIssuableCountry, 'invalidCountry')
       .default('BG'),
     addressStreet: z.string().trim().min(2, 'tooShort').max(200),
     addressCity: z.string().trim().min(2, 'tooShort').max(100),
@@ -80,15 +82,12 @@ export const ItemForm = z
   );
 export type ItemInput = z.infer<typeof ItemForm>;
 
-/** Номерът на документ по ЗДДС е 10 цифри — диапазонът на серия е в [1, 9 999 999 999]. */
-export const MAX_DOCUMENT_NUMBER = 9_999_999_999n;
-
 const number10 = z
   .string()
   .trim()
   .regex(/^\d{1,10}$/, 'invalidNumber')
   .transform((value) => BigInt(value))
-  .refine((value) => value >= 1n && value <= MAX_DOCUMENT_NUMBER, 'invalidNumber');
+  .refine((value) => value >= 1n && value <= MAX_NUMBER, 'invalidNumber');
 
 export const SeriesForm = z
   .object({
@@ -96,7 +95,7 @@ export const SeriesForm = z
     rangeStart: number10,
     rangeEnd: number10,
   })
-  .refine((data) => data.rangeStart <= data.rangeEnd, {
+  .refine(isValidRange, {
     message: 'invalidRange',
     path: ['rangeEnd'],
   });

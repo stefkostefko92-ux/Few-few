@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
 import { audit } from '../audit.js';
+import { errorMessage, logger } from '../logger.js';
 
 /**
  * Изтекъл платен период (SPEC 49): абонаментът става PAST_DUE и фирмата се връща на началния план
@@ -23,6 +24,8 @@ export function farEnd(now: Date): Date {
 export async function expireSubscriptions(now = new Date()): Promise<number> {
   const expired = await prisma.subscription.findMany({
     where: { status: 'ACTIVE', currentPeriodEnd: { lte: now } },
+    // Най-отдавна изтеклите — първи: редът е един и същ на всяка обиколка.
+    orderBy: { currentPeriodEnd: 'asc' },
     select: { id: true, organizationId: true, planCode: true },
     take: 200,
   });
@@ -33,7 +36,12 @@ export async function expireSubscriptions(now = new Date()): Promise<number> {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         return false;
       }
-      throw error;
+      // Счупен запис не задържа останалите (одит 2, №14) — следващата обиколка го опитва пак.
+      logger.error(
+        { subscriptionId: subscription.id, err: errorMessage(error) },
+        'изтичането на абонамент не мина',
+      );
+      return false;
     });
     if (done) count += 1;
   }

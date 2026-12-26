@@ -15,16 +15,18 @@ import { GuideList } from "@/app/kak-da/_components/GuideList";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "Транспорт в Бобов дол — автобус, влак, такси и споделено пътуване",
+  title: "Автобус Бобов дол – Дупница: разписание, такси, влак",
   description:
-    "Разписанието на автобуса Бобов дол ⇄ Дупница, влаковете на БДЖ, телефоните на такситата и автогарата и обяви за споделено пътуване — на едно място.",
+    "Часовете на автобуса Бобов дол – Дупница в двете посоки, телефони на такситата и автогарата, влаковете на БДЖ и споделено пътуване. С вариант за печат.",
   path: "/transport",
   keywords: [
     "автобус Бобов дол Дупница",
+    "автобус Дупница Бобов дол",
     "разписание автобус Бобов дол",
+    "автогара Бобов дол телефон",
     "такси Бобов дол",
-    "влак БДЖ Бобов дол",
-    "споделено пътуване Бобов дол",
+    "Даци-Р разписание",
+    "автобус кв. Христо Ботев Бобов дол",
     "Carbon Stealth",
   ],
 });
@@ -67,7 +69,7 @@ export default async function TransportPage() {
     <>
       <PageHero
         eyebrow={SECTION.daily}
-        title="Транспорт"
+        title="Автобус и транспорт в Бобов дол"
         intro="Всичко за пътуването от и до Бобов дол на едно място — разписания, телефони, спирки и споделено пътуване."
         crumbs={[{ name: "Транспорт", path: "/transport" }]}
       >
@@ -88,7 +90,14 @@ export default async function TransportPage() {
         {/* Разписание автобус Бобов дол ⇄ Дупница — най-търсеното, затова първо. */}
         <section id="avtobus" aria-labelledby="avtobus-zaglavie">
           <SectionHeader id="avtobus-zaglavie" title="Автобус Бобов дол ⇄ Дупница" className="mb-2" />
-          <p className="mb-5 text-base text-slate-600">Превозвач: „{BUS.carrier}“</p>
+          <p className="mb-5 text-base text-slate-600">
+            Превозвач: „{BUS.carrier}“. Часовете понякога се сменят — преди път ги сверете на{" "}
+            <a href={BUS.source} target="_blank" rel="noopener noreferrer" className="link">
+              сайта на превозвача
+              <span className="sr-only"> (отваря се в нов прозорец)</span>
+            </a>{" "}
+            или на автогарата.
+          </p>
           <div className="grid gap-4 md:grid-cols-2">
             {boards.map(({ dir, board }) => (
               <div key={dir.title} className="panel">

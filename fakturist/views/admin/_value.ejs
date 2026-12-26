@@ -1,9 +1,24 @@
 <%
-  const show = (value) => {
-    if (value === null || value === undefined) return '—';
-    if (value instanceof Date) return value.toISOString().replace('T', ' ').slice(0, 19);
+  // Стойност от регистъра, за хора: дата по София, сума в пари, да/не, състоянието с думи и тон.
+  const field = locals.field || '';
+  const tones = { ACTIVE: 'active', APPROVED: 'active', COMPLETED: 'active', SENT: 'active', ISSUED: 'active', PENDING: 'pending', SUBMITTED: 'pending', REQUIRED: 'pending', NEEDS_MORE: 'pending', FAILED: 'revoked', REJECTED: 'revoked', REVOKED: 'revoked', ANNULLED: 'revoked' };
+  const state = typeof value === 'string' && /^(status|verificationStatus|kind|role|platformRole)$/.test(field) ? tOr('admin.panel.values.' + value, '') : '';
+  // Действието в одита с думи; кодът остава до него — по него се търси.
+  const event = field === 'action' && typeof value === 'string' ? tOr('audit.actions.' + value, '') : '';
+  const show = () => {
+    if (field === 'typeCode' && value) return tOr('app.types.' + value, value);
+    if (field === 'targetType' && value) return tOr('audit.targets.' + value, value);
+    if (value === null || value === undefined || value === '') return '—';
+    if (value instanceof Date) return value.getTime() % 86400000 === 0 ? bgDate(value) : bgDateTime(value);
+    if (typeof value === 'boolean') return value ? t('admin.panel.yes') : t('admin.panel.no');
+    if (/Cents$/.test(field) && (typeof value === 'number' || typeof value === 'bigint')) {
+      // Плащането по фактура е във валутата на документа, а редът ѝ не я знае — числото е без знак за валута.
+      if (locals.currency === null) return money(value, 'EUR').replace(/\s?€\s?/, '');
+      return money(value, /EurCents$/.test(field) ? 'EUR' : locals.currency || 'EUR');
+    }
     if (typeof value === 'bigint') return value.toString();
     if (typeof value === 'object') return JSON.stringify(value, (k, x) => (typeof x === 'bigint' ? x.toString() : x));
     return String(value);
   };
-%><%= show(value) %>
+-%>
+<% if (state) { %><span class="tag<%= tones[value] ? ' tag-' + tones[value] : '' %>"><%= state %></span><% } else if (event) { %><%= event %> <span class="mono muted"><%= value %></span><% } else { %><%= show() %><% } %>

@@ -44,22 +44,6 @@ describe("flushXp", () => {
   });
 });
 
-describe("revokeShopRole", () => {
-  const client = (guild) => ({ guilds: { cache: { get: () => guild }, fetch: vi.fn().mockResolvedValue(guild) } });
-  const guildWith = (removeErr) => ({
-    members: { fetch: vi.fn().mockResolvedValue({ roles: { cache: { has: () => true }, remove: removeErr ? vi.fn().mockRejectedValue(removeErr) : vi.fn().mockResolvedValue(true) } }) },
-  });
-  it("ботът не е в сървъра → свършено (true), не „опитай пак“", async () => {
-    expect(await game.revokeShopRole(client(null), { serverId: "g", userId: "u", roleId: "r" })).toBe(true);
-  });
-  it("липсващи права / изтрита роля → true; временна грешка → false", async () => {
-    expect(await game.revokeShopRole(client(guildWith({ code: 50013 })), { serverId: "g", userId: "u", roleId: "r" })).toBe(true);
-    expect(await game.revokeShopRole(client(guildWith({ code: 10011 })), { serverId: "g", userId: "u", roleId: "r" })).toBe(true);
-    expect(await game.revokeShopRole(client(guildWith({ code: 500 })), { serverId: "g", userId: "u", roleId: "r" })).toBe(false);
-    expect(await game.revokeShopRole(client(guildWith(null)), { serverId: "g", userId: "u", roleId: "r" })).toBe(true);
-  });
-});
-
 describe("t()", () => {
   it("стойности с $$ / $& / $` остават буквални", () => {
     expect(t("game.companion.fedBody", "en", { sparks: "VIP $$", fed: "$&", left: "$`" })).toBe("You fed **✨ VIP $$** · total fed $& · balance ✨ $`");

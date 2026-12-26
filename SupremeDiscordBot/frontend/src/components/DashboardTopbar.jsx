@@ -3,7 +3,7 @@
 // на сървъра, търсене и профилът вдясно. Търсенето прескача до страница от
 // навигацията (същите групи като страничната лента — dashboardNav.js), не търси
 // в данните: казва точно какво прави.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, ChevronDown, LogOut, Search, Shield, KeyRound } from "./icons";
 import { useT } from "../contexts/I18nContext";
@@ -88,8 +88,12 @@ export function ServerSwitcher({ servers, serverId, serverName, serverIcon, clas
 
 // Комбобокс (WAI-ARIA 1.2): стрелките местят избора, Enter отваря страницата,
 // Esc затваря списъка. Резултатите са страниците от навигацията.
-function PageSearch({ items }) {
+// Рендира се и в горната лента (от lg), и в чекмеджето (под lg) — затова id-тата са
+// от useId, а onNavigate затваря чекмеджето след избор (там изборът не е <a>).
+export function PageSearch({ items, onNavigate }) {
   const { t } = useT();
+  const uid = useId();
+  const listId = `page-search-list${uid}`;
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -106,6 +110,7 @@ function PageSearch({ items }) {
     setOpen(false);
     if (item.external) window.open(item.href, "_blank", "noopener,noreferrer");
     else navigate(item.to);
+    onNavigate?.();
   };
   const onKeyDown = (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, Math.max(results.length - 1, 0))); }
@@ -122,9 +127,9 @@ function PageSearch({ items }) {
         role="combobox"
         aria-label={t("nav.searchLabel")}
         aria-expanded={shown && results.length > 0}
-        aria-controls="page-search-list"
+        aria-controls={listId}
         aria-autocomplete="list"
-        aria-activedescendant={shown && results[active] ? `page-search-${active}` : undefined}
+        aria-activedescendant={shown && results[active] ? `${listId}-${active}` : undefined}
         placeholder={t("nav.search")}
         value={q}
         onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(0); }}
@@ -135,13 +140,13 @@ function PageSearch({ items }) {
       />
       {shown && (
         results.length ? (
-          <ul id="page-search-list" role="listbox" aria-label={t("nav.searchLabel")} className="absolute left-0 right-0 top-full mt-2 cs-dropdown z-50">
+          <ul id={listId} role="listbox" aria-label={t("nav.searchLabel")} className="absolute left-0 right-0 top-full mt-2 cs-dropdown z-50">
             {results.map((r, i) => {
               const Icon = r.icon;
               return (
                 <li
                   key={`${r.to || r.href}|${r.label}`}
-                  id={`page-search-${i}`}
+                  id={`${listId}-${i}`}
                   role="option"
                   aria-selected={i === active}
                   onMouseDown={(e) => { e.preventDefault(); go(r); }}
@@ -222,8 +227,8 @@ function UserMenu({ user, onLogout }) {
 
 export default function DashboardTopbar({ servers, serverId, serverName, serverIcon, searchItems, user, onLogout }) {
   return (
-    <header className="hidden md:flex items-center gap-3 lg:gap-4 h-16 px-4 lg:px-6 border-b cs-bar sticky top-0 z-30">
-      <ServerSwitcher servers={servers} serverId={serverId} serverName={serverName} serverIcon={serverIcon} className="w-56 lg:w-64 flex-none" />
+    <header className="hidden lg:flex items-center gap-4 h-16 px-6 border-b cs-bar sticky top-0 z-30">
+      <ServerSwitcher servers={servers} serverId={serverId} serverName={serverName} serverIcon={serverIcon} className="w-64 flex-none" />
       <PageSearch items={searchItems} />
       <div className="ml-auto flex items-center gap-1">
         <LanguageSwitcher compact direction="down" />

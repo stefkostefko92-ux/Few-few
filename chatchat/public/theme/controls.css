@@ -1,0 +1,181 @@
+/* Base e controlli — condivisi da workspace e console. Densi (3-4 px), filetti, un solo colore forte. */
+html {
+  font-size: 15px;
+}
+body {
+  font-family: var(--font);
+  font-size: 1rem;
+  font-feature-settings: 'tnum' 1;
+  background: var(--bg);
+  color: var(--ink);
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.mono,
+code,
+kbd {
+  font-family: var(--mono);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---- marchio ---- */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 650;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+}
+.brand::before {
+  content: '';
+  width: 1.5rem;
+  height: 1.5rem;
+  background: var(--accent);
+  -webkit-mask: url('/theme/mark.png') center / contain no-repeat;
+  mask: url('/theme/mark.png') center / contain no-repeat;
+}
+.brand.has-logo::before {
+  display: none;
+}
+.brand-logo {
+  display: block;
+  max-height: 1.75rem;
+  max-width: 7.5rem;
+  width: auto;
+  height: auto;
+}
+
+/* ---- bottoni ---- */
+.btn {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-weight: 500;
+  gap: 0.5rem;
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.btn-secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.btn-quiet {
+  color: inherit;
+  text-decoration: none;
+}
+.btn-quiet:hover {
+  background: var(--surface-2);
+}
+.btn-sm {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.9rem;
+}
+.btn-danger {
+  background: var(--stop-solid);
+  color: var(--stop-solid-ink);
+  border-color: var(--stop-solid);
+}
+.btn[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.btn:disabled {
+  opacity: 1;
+  color: var(--ink-2);
+  background: transparent;
+  border: 1px dashed var(--line-strong);
+}
+.btn-primary:disabled {
+  background: var(--surface-2);
+}
+@media (hover: hover) {
+  .btn-secondary:hover {
+    background: var(--surface-2);
+  }
+  .btn-primary:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--ink));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn,
+  .nav-item,
+  .case-item,
+  .conv-item,
+  .nav-link {
+    transition:
+      background-color 0.12s,
+      border-color 0.12s;
+  }
+}
+
+/* ---- campi ---- */
+input,
+select,
+textarea {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.65rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+input[type='checkbox'],
+input[type='radio'] {
+  min-height: 0;
+}
+.field label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.lang-select {
+  min-height: 2.25rem;
+}
+.form-error {
+  font-weight: 600;
+}
+.hint {
+  font-size: 0.8125rem;
+}
+
+/* ---- badge e segni ---- */
+.badge {
+  display: inline-flex;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.35rem;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 0.75rem var(--mono);
+  border-radius: 2px;
+}
+.conn {
+  font-size: 0.8125rem;
+}
+.muted-tag,
+.chip {
+  border-radius: 2px;
+}

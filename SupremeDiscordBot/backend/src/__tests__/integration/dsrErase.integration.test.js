@@ -36,6 +36,7 @@ async function seed() {
   });
   await prisma.giveawayEntry.create({ data: { giveawayId: giveaway.id, userId: UID } });
   await prisma.memberRoleSnapshot.create({ data: { serverId, userId: UID, roleIds: ["900000000000000003"] } });
+  await prisma.server.update({ where: { id: serverId }, data: { roundRobinStaffIds: [OTHER, UID] } });
   return { ticket, giveaway };
 }
 
@@ -64,6 +65,8 @@ describe("eraseDiscordUser по истинската схема", () => {
     expect(await prisma.giveawayEntry.count({ where: { userId: UID } })).toBe(0);
     expect(await prisma.memberRoleSnapshot.count({ where: { userId: UID } })).toBe(0);
     expect((await prisma.giveaway.findUnique({ where: { id: giveaway.id } })).winnerIds).toEqual([OTHER]);
+    // PR1 (финално ревю): и от списъка за round-robin, чуждите ID-та остават.
+    expect((await prisma.server.findUnique({ where: { id: serverId } })).roundRobinStaffIds).toEqual([OTHER]);
     const msg = await prisma.ticketMessage.findFirst({ where: { authorId: UID } });
     expect(msg.authorTag).not.toBe("stefan");
     expect(msg.content, "обхват identity пази текста — той е запис на оператора").toBe("личен текст");
@@ -87,5 +90,43 @@ describe("eraseDiscordUser по истинската схема", () => {
     const o = await prisma.user.findUnique({ where: { id: OTHER } });
     expect(o.username).toBe("друг");
     expect(o.email).toBe("o@example.com");
+  });
+});
+
+// 3.18.1 (С1, С3) срещу ЖИВА база: заявките са валиден SQL по истинската схема (express_sessions е
+// `json`, не `jsonb`; `sess->>'userId'` трябва да работи и там), а стъпките са вътре в транзакцията.
+describe("3.18.1 — входът в таблото и името в одита", () => {
+  async function sessionsOf(uid) {
+    const [{ n }] = await prisma.$queryRaw`SELECT count(*)::int AS n FROM express_sessions WHERE sess->>'userId' = ${uid}`;
+    return n;
+  }
+  async function addSession(sid, uid) {
+    await prisma.$executeRaw`INSERT INTO express_sessions (sid, sess, expire) VALUES (${sid}, ${JSON.stringify({ cookie: {}, userId: uid })}::json, now() + interval '1 day')`;
+  }
+
+  it("identity: бисквитните сесии на човека изчезват, чуждите остават", async () => {
+    await seed();
+    await addSession("sid_a", UID);
+    await addSession("sid_b", UID);
+    await addSession("sid_other", OTHER);
+    const r = await eraseDiscordUser(UID, { scope: "identity", via: "dashboard", requestedBy: UID });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    expect(await sessionsOf(UID)).toBe(0);
+    expect(await sessionsOf(OTHER)).toBe(1);
+    expect(r.counts.webSessions).toBe(2);
+  });
+
+  it("одитът: името на човека като актьор отпада, ID-то и чуждите редове остават", async () => {
+    await seed();
+    await prisma.auditLog.create({ data: { id: "al_mine", actorId: UID, actorTag: "stefan", action: "APPLICATION_APPROVED", serverId } });
+    await prisma.auditLog.create({ data: { id: "al_sys", actorId: UID, actorTag: "BOT", action: "APPLICATION_DENIED", serverId } });
+    await prisma.auditLog.create({ data: { id: "al_other", actorId: OTHER, actorTag: "друг", action: "APPLICATION_APPROVED", serverId } });
+    const r = await eraseDiscordUser(UID, { scope: "identity", via: "dashboard", requestedBy: UID });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    const row = (id) => prisma.auditLog.findUnique({ where: { id } });
+    expect(await row("al_mine")).toMatchObject({ actorId: UID, actorTag: null });
+    // и системен етикет на ред на човека се чисти — стъпката маха всеки етикет до известното ID
+    expect((await row("al_sys")).actorId).toBe(UID);
+    expect(await row("al_other")).toMatchObject({ actorId: OTHER, actorTag: "друг" });
   });
 });

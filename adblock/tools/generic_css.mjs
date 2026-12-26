@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Carbon Stealth VCC
 // generic_css.mjs — единственият генератор на cosmetic_generic.css (ползва го
 // build_filters.mjs; тестовете го викат директно, без да пускат целия билд).
 //

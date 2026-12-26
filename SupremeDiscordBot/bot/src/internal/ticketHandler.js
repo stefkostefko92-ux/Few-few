@@ -2,6 +2,7 @@
 import { buildStatusEmbed } from "../utils/embed.js";
 import { INFO } from "../utils/colors.js";
 import { closeTicket, finalizeClosedTicketById } from "../utils/ticketLifecycle.js";
+import { channelFor } from "../services/guildScope.js";
 import { t, resolveLangForGuild } from "../i18n/index.js";
 
 /**
@@ -33,22 +34,15 @@ export async function handleTicketAutoClose(client, { ticketId, serverId, hours,
 }
 
 export async function handleTicketClaim(client, { ticketId, serverId, channelId, claimerId }) {
-  // Fallback към REST fetch — кешът може да е студен след рестарт/sharding.
-  const channel = client.channels.cache.get(channelId)
-    || await client.channels.fetch(channelId).catch(() => null);
+  const channel = await channelFor(serverId, channelId, client);
   if (!channel) return;
-
-  let claimer;
-  try {
-    claimer = await client.users.fetch(claimerId);
-  } catch {}
 
   await channel.send({
     embeds: [buildStatusEmbed(
       "🛡️ Ticket Claimed",
-      claimer ? `This ticket is now being handled by <@${claimer.id}>` : "This ticket has been claimed.",
+      claimerId ? `This ticket is now being handled by <@${claimerId}>` : "This ticket has been claimed.",
       INFO,
-      { client }
+      { client: channel.client || client }
     )],
   });
 }

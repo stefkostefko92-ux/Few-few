@@ -1,5 +1,6 @@
 import { Router, type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { tooMany } from '../http/too-many.js';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { audit } from '../audit.js';
@@ -10,7 +11,15 @@ import { HOUR } from '../time.js';
 import { BillingError, createOrder } from '../billing/orders.js';
 import { CHECKOUT_TTL_MS, startCardCheckout } from '../billing/card.js';
 import { RevolutError } from '../billing/revolut-client.js';
-import { addressLine, paymentMethods, planPage, planSupplier } from '../billing/plan-view.js';
+import {
+  addressLine,
+  paymentMethods,
+  planPage,
+  planSupplier,
+  takenAmounts,
+} from '../billing/plan-view.js';
+import { REFUND_DUE_MS } from '../billing/refund-notice.js';
+import { planUsage } from '../billing/plan-usage.js';
 import { proformaPdf } from '../billing/proforma-pdf.js';
 import { param } from './app-shared.js';
 
@@ -37,6 +46,7 @@ const orderLimiter = rateLimit({
   limit: 10,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  handler: tooMany,
   keyGenerator: (req) => req.principal?.user.id ?? 'anonymous',
 });
 
@@ -66,6 +76,7 @@ export function appPlanRouter(): Router {
     const access = await owner(req);
     res.render('app/plan', {
       ...(await planPage(access.organizationId)),
+      usage: await planUsage(access.organizationId),
       err: code(req.query['err']),
     });
   });
@@ -132,6 +143,17 @@ export function appPlanRouter(): Router {
           })
         : null,
     ]);
+    // Взето от картата, но без активиран план: колко и до кога го връщаме (общите условия, т. 6).
+    const refunding =
+      payment.status === 'FAILED' && payment.paidAt
+        ? {
+            taken: (await takenAmounts([payment.id])).get(payment.id) ?? {
+              cents: payment.amountCents,
+              currency: payment.currency,
+            },
+            dueBy: new Date(payment.paidAt.getTime() + REFUND_DUE_MS),
+          }
+        : null;
     const returning = req.query['vrashtane'] === '1';
     res.render('app/plan-order', {
       orgId: access.organizationId,
@@ -140,6 +162,7 @@ export function appPlanRouter(): Router {
       supplier,
       inboxEntryId: entry?.id ?? null,
       returning,
+      refunding,
       err: code(req.query['err']),
       // Страницата при Revolut е изтекла — само нова поръчка.
       expired:

@@ -33,7 +33,6 @@ beforeEach(async () => {
   await subjectRightsLimiter.resetKey(USER.id);
   prismaMock.user.findUnique.mockResolvedValue({ ...USER });
   prismaMock.server.count.mockResolvedValue(0);
-  prismaMock.agency.count.mockResolvedValue(0);
   prismaMock.ticketMessage.findMany.mockResolvedValue([]);
   prismaMock.ticket.findMany.mockResolvedValue([]);
   prismaMock.shopPurchase.findMany.mockResolvedValue([]);
@@ -62,6 +61,21 @@ describe("А7 — изтриването на лични данни е едно 
       where: { id: "gw1" },
       data: { winnerIds: ["111111", "222222"] },
     });
+  });
+
+  // PR1 (финално ревю, Правния): Discord ID в списъка за round-robin на всеки сървър.
+  it("PR1: маха човека от списъците за round-robin, без да пипа останалите от екипа", async () => {
+    prismaMock.server.findMany.mockResolvedValue([{ id: "s1", roundRobinStaffIds: ["111111", USER.id, "222222"] }]);
+    const r = await eraseDiscordUser(USER.id, { via: "bot", requestedBy: USER.id });
+    expect(r.ok).toBe(true);
+    expect(prismaMock.server.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { roundRobinStaffIds: { has: USER.id } } }),
+    );
+    expect(prismaMock.server.update).toHaveBeenCalledWith({
+      where: { id: "s1" },
+      data: { roundRobinStaffIds: ["111111", "222222"] },
+    });
+    expect(r.counts.roundRobinStaff).toBe(1);
   });
 
   it("А7: изтриването от таблото минава през eraseDiscordUser — покрива опити за верификация, членство и втори фактор", async () => {

@@ -9,6 +9,9 @@
 Близост = общи значещи думи в заглавието, подзаглавията и текста (думите, които са в почти
 всяка статия на езика — „сайт“, „бизнес“ — не се броят).
 
+Втората част (`guides`) прави обратната връзка: страниците с услуги и решения водят към ръководствата по
+същата тема (GUIDES) — списъкът е ръчен, заглавията се вземат от самите статии.
+
 Стъпка от веригата след генераторите (виж CLAUDE.md). Пуска се от cs-revolution/:
   python3 scripts/related-posts.py
 """
@@ -83,10 +86,56 @@ def run(lang, folder, prefix):
     return len(posts), changed
 
 
+# страница (it, en, bg) → ръководства; „/confronti/…“ са сравнения, останалите са статии от блога
+GUIDES = [
+    (("servizi/sviluppo-siti-web", "en/services/web-development", "bg/uslugi/web-razrabotka"),
+     ["quanto-costa-sito-web", "quanto-tempo-per-un-sito", "come-scegliere-agenzia-web"]),
+    (("servizi/ecommerce", "en/services/ecommerce", "bg/uslugi/ecommerce"),
+     ["quanto-costa-ecommerce", "woocommerce-vs-shopify", "sito-vetrina-o-ecommerce"]),
+    (("servizi/sviluppo-software", "en/services/software-development", "bg/uslugi/softuer"),
+     ["cmp:saas-vs-software-su-misura", "erp-vs-gestionale", "react-seo-2026"]),
+    (("servizi/erp", "en/services/erp", "bg/uslugi/erp"), ["erp-per-pmi", "cos-e-un-erp", "erp-vs-gestionale"]),
+    (("servizi/app-mobile", "en/services/mobile-apps", "bg/uslugi/mobilni-prilozheniya"),
+     ["quanto-costa-app-mobile", "app-nativa-vs-pwa", "cmp:app-nativa-vs-flutter"]),
+    (("servizi/seo", "en/services/seo", "bg/uslugi/seo"),
+     ["aeo-guida-completa", "seo-per-piccole-imprese", "migrazione-sito-senza-perdere-seo"]),
+    (("servizi/hosting", "en/services/hosting", "bg/uslugi/hosting"),
+     ["manutenzione-sito-web", "cmp:hosting-condiviso-vs-vps", "sicurezza-sito-web-checklist"]),
+    (("soluzioni/software-aziendale", "en/solutions/business-software", "bg/resheniya/biznes-softuer"),
+     ["erp-per-pmi", "erp-vs-gestionale", "cmp:saas-vs-software-su-misura"]),
+    (("soluzioni/tecnologia-industriale", "en/solutions/industrial-technology", "bg/resheniya/industrialni-tehnologii"),
+     ["reverse-engineering-stampa-3d", "threejs-corporate-websites"]),
+    (("soluzioni/game-interattivo", "en/solutions/games-interactive", "bg/resheniya/igri-i-interaktiv"),
+     ["fivem-anticheat-guide", "threejs-corporate-websites"]),
+]
+CMP = {"it": "/confronti/", "en": "/en/comparisons/", "bg": "/bg/sravneniya/"}
+GUIDE_HEAD = {"it": "Guide utili", "en": "Useful guides", "bg": "Полезни ръководства"}
+
+
+def guides():
+    changed = 0
+    for pages, slugs in GUIDES:
+        for lang, page in zip(("it", "en", "bg"), pages):
+            f = f"public/{page}/index.html"
+            s = open(f, encoding="utf-8").read()
+            assert FOOTER in s, f
+            items = []
+            for slug in slugs:
+                url = CMP[lang] + slug[4:] + "/" if slug.startswith("cmp:") else BLOGS[lang][1] + slug + "/"
+                items.append((url, title_of(open("public" + url + "index.html", encoding="utf-8").read())))
+            new = MARK.sub("", s)
+            new = new.replace(FOOTER, block(lang, items).replace(HEAD[lang], GUIDE_HEAD[lang], 1) + FOOTER, 1)
+            if new != s:
+                open(f, "w", encoding="utf-8").write(new)
+                changed += 1
+    return changed
+
+
 def main():
     for lang, (folder, prefix) in BLOGS.items():
         n, c = run(lang, folder, prefix)
         print(f"related-posts [{lang}]: {n} статии, променени {c}")
+    print(f"ръководства под услуги и решения: променени {guides()} страници")
 
 
 if __name__ == "__main__":

@@ -18,3 +18,9 @@ export async function issueSettings(): Promise<IssueSettings> {
   ]);
   return { deadlineDays, requireBankAccount, profile, signature };
 }
+
+/**
+ * Срокът на транзакцията за издаване — ръчно, през API и по график. Сметката на авансите обхожда документите
+ * на фирмата; при 50 000 документа и няколко аванса в една фактура 5-те секунди по подразбиране не стигат.
+ */
+export const ISSUE_TIMEOUT_MS = 30_000;

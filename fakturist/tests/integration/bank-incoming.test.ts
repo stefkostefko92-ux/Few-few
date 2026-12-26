@@ -281,8 +281,10 @@ test('сверка: частично, над остатъка — отказ, п
     'IGNORED',
   );
   // Без номер в основанието — по сумата, ако фактурата с такъв остатък е една.
-  const { suggest } = await import('../../src/bank/reconcile.js');
-  const s = await suggest(orgId, { remittance: 'наем', amountCents: 20000n, currency: 'EUR' });
+  const { suggestMany } = await import('../../src/bank/suggest.js');
+  const [s] = await suggestMany(orgId, [
+    { remittance: 'наем', amountCents: 20000n, currency: 'EUR' },
+  ]);
   assert.equal(s?.number, '0000000002');
   assert.equal(s?.reason, 'amount');
   // Зрителят вижда, но не свързва.
@@ -332,6 +334,47 @@ test('ревю: два еднакви превода в един файл са �
     'application/xml',
   );
   assert.match(xml.headers.get('location') ?? '', /err=encoding/);
+});
+
+test('одит №13: постъпление отпреди 12 месеца се брои отделно, не като „неразчетена сума“', async () => {
+  const old = `Дата;Основание;Кредит\r\n${addDays(today, -800)};стар превод;10,00\r\n`;
+  const res = await upload(owner, `/app/o/${orgId}/banka`, 'old.csv', old, 'text/csv');
+  const location = res.headers.get('location') ?? '';
+  assert.match(location, /ok=imported&total=0&created=0&skipped=0&old=1$/);
+  const page = await (await http.get(owner, location)).text();
+  assert.match(page, /по-стари от 12 месеца, не се внасят: 1/);
+  assert.doesNotMatch(page, /Нечетими редове/);
+});
+
+test('одит №22: ред, внесен с „NOTPROVIDED“, не се внася втори път след поправката', async () => {
+  const { createHash } = await import('node:crypto');
+  const entry =
+    '<Ntry><Amt Ccy="EUR">33.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-12-01</Dt></BookgDt><AcctSvcrRef>BR-77</AcctSvcrRef><NtryDtls><TxDtls><Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs></TxDtls></NtryDtls></Ntry>';
+  const file = `<Document><BkToCstmrStmt><Stmt>${entry}</Stmt></BkToCstmrStmt></Document>`;
+  // Ключът, който старият код е записал: референцията е „NOTPROVIDED“.
+  const uniqueKey = createHash('sha256')
+    .update(
+      [orgId, '2026-12-01', '3300', 'EUR', 'NOTPROVIDED', '', '', '0'].join(String.fromCharCode(1)),
+    )
+    .digest('hex');
+  const statement = await prisma.bankStatement.findFirstOrThrow({
+    where: { organizationId: orgId },
+  });
+  await prisma.bankLine.create({
+    data: {
+      organizationId: orgId,
+      statementId: statement.id,
+      bookingDate: new Date('2026-12-01T00:00:00Z'),
+      amountCents: 3300n,
+      currency: 'EUR',
+      remittance: '',
+      bankRef: 'NOTPROVIDED',
+      uniqueKey,
+    },
+  });
+  const res = await upload(owner, `/app/o/${orgId}/banka`, 'np.xml', file, 'application/xml');
+  assert.match(res.headers.get('location') ?? '', /total=1&created=0/);
+  await prisma.bankLine.deleteMany({ where: { uniqueKey } });
 });
 
 test('ревю: без план „Бизнес“ свързването на вече внесен ред е отказано', async () => {
@@ -431,5 +474,5 @@ test('правен преглед: срокът — наредителят се 
   // Постъпление по-старо от 12 месеца не се внася наново.
   const old = 'Дата;Основание;Кредит\r\n01.01.2025;стар;5,00\r\n';
   const up = await upload(owner, `/app/o/${orgId}/banka`, 'old.csv', old, 'text/csv');
-  assert.match(up.headers.get('location') ?? '', /created=0&skipped=1/);
+  assert.match(up.headers.get('location') ?? '', /created=0&skipped=0&old=1/);
 });

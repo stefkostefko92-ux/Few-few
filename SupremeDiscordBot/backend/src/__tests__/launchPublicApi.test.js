@@ -7,7 +7,6 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createPrismaMock } from "./testUtils/prismaMock.js";
-import { parsePaging, parseEnum, parseDate, parseExpiresInDays } from "../lib/publicApiQuery.js";
 
 const prismaMock = createPrismaMock();
 vi.mock("../lib/prisma.js", () => ({ prisma: prismaMock }));
@@ -18,6 +17,7 @@ vi.mock("../middleware/auth.js", () => ({
 }));
 vi.mock("../lib/premium.js", async (orig) => ({ ...(await orig()), requirePremium: () => (_q, _s, n) => n() }));
 
+const { parsePaging, parseEnum, parseDate, parseExpiresInDays } = await import("../lib/publicApiQuery.js");
 const { apiKeyManagementRouter } = await import("../routes/publicApi.js");
 const SID = "222222222222222222";
 const app = () => { const a = express(); a.use(express.json()); a.use("/api/servers", apiKeyManagementRouter); a.use((e, _q, r, _n) => r.status(500).json({ error: e.message })); return a; };
@@ -68,5 +68,61 @@ describe("А8 — валидация на заявки към публичния
     expect((src.match(/parsePaging\(/g) || []).length).toBe(2);
     expect((src.match(/parseEnum\(/g) || []).length).toBe(2);
     expect(src).toMatch(/parseDate\(req\.query\.from/);
+  });
+});
+
+// Защита в дълбочина (ревю на 3.18.0): тикетът към публичния API се отваря ВЪТРЕ в publicTicket(),
+// не зависи от това дали извикващият е сложил openTicket() отпред. Иначе нов маршрут, който забрави
+// отварянето, връща шифротекст `enc1:…` навън (или — ако някой реши „оправи“ — суровия ред).
+describe("publicTicket — отваря текста при покой сам", () => {
+  const KEY = "0123456789abcdef".repeat(4);
+  let prevKey;
+  beforeEach(() => { prevKey = process.env.ENCRYPTION_KEY; process.env.ENCRYPTION_KEY = KEY; });
+  const restore = () => { if (prevKey === undefined) delete process.env.ENCRYPTION_KEY; else process.env.ENCRYPTION_KEY = prevKey; };
+
+  it("запечатани feedbackComment/closeReason и съобщения излизат открити; archiveHtml/archiveToken не излизат", async () => {
+    try {
+      const { sealText } = await import("../lib/textAtRest.js");
+      const { publicTicket } = await import("../lib/publicApiQuery.js");
+      const row = {
+        id: "t1", serverId: SID, status: "CLOSED",
+        feedbackComment: sealText("Благодаря!"), closeReason: sealText("Решено"),
+        messages: [{ id: "m1", content: sealText("здравей"), originalContent: null, attachments: [] }],
+        archiveHtml: "enc1:транскрипт", archiveToken: "тайна-връзка", archiveUrl: "https://x/a",
+        archiveTokenExpiresAt: new Date(Date.now() + 60_000),
+      };
+      const out = publicTicket(row);
+      expect(out).toMatchObject({ id: "t1", feedbackComment: "Благодаря!", closeReason: "Решено", archiveUrl: "https://x/a" });
+      expect(out.messages[0].content).toBe("здравей");
+      expect(out).not.toHaveProperty("archiveHtml");
+      expect(out).not.toHaveProperty("archiveToken");
+      expect(JSON.stringify(out)).not.toContain("enc1:");
+    } finally { restore(); }
+  });
+
+  it("Д17.5: изтекла връзка към архива → null, не мъртъв линк; ключът остава", async () => {
+    try {
+      const { publicTicket } = await import("../lib/publicApiQuery.js");
+      const row = { id: "t1", archiveToken: "x", archiveUrl: "/archive/ticket/t1?t=x" };
+      expect(publicTicket({ ...row, archiveTokenExpiresAt: new Date(Date.now() - 1000) }).archiveUrl).toBeNull();
+      expect(publicTicket({ ...row, archiveTokenExpiresAt: null }).archiveUrl).toBeNull();
+      expect(publicTicket({ ...row, archiveTokenExpiresAt: new Date(Date.now() + 60_000) }).archiveUrl).toBe(row.archiveUrl);
+    } finally { restore(); }
+  });
+
+  it("открит (заварен) текст минава непроменен; null/undefined вход → същото", async () => {
+    try {
+      const { publicTicket } = await import("../lib/publicApiQuery.js");
+      expect(publicTicket({ id: "t2", closeReason: "открито", feedbackComment: null })).toEqual({ id: "t2", closeReason: "открито", feedbackComment: null });
+      expect(publicTicket(null)).toBeNull();
+      expect(publicTicket(undefined)).toBeUndefined();
+    } finally { restore(); }
+  });
+
+  it("GET /public/v1/tickets/:id минава само през publicTicket (без двойно отваряне в маршрута)", () => {
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "routes", "publicApi.js"), "utf8");
+    const handler = src.slice(src.indexOf('api.get("/tickets/:id"'), src.indexOf('api.get("/tickets/:id"') + 800);
+    expect(handler).toMatch(/publicTicket\(\s*ticket\s*\)/);
+    expect(handler).not.toMatch(/publicTicket\(\s*openTicket\(/);
   });
 });

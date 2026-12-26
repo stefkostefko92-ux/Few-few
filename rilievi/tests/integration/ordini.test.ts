@@ -31,13 +31,16 @@ const ORDERS = {
   'pa-motoreInverter': 'si',
   sospensioni: 'si',
   sospensioniNumero: '5',
-  'sg-_': '1',
-  'sg-ordNo': '77',
-  'sg-automatico': 'si',
+  // The one order form of the operator and the suspensions (19 December 2026).
+  operatoreOrdine: 'si',
+  operatoreModulo: 'MODULO_2SG',
+  'so-_': '1',
+  'so-ordNo': '77',
+  'so-automatico': 'si',
 };
 
 /** The PDFs of the forms: the Pelazza order, the argano sheet, the 2SG sheet. */
-const PDFS = ['ordine-quadro', 'dati-argano', 'sospensioni-2sg'];
+const PDFS = ['ordine-quadro', 'dati-argano', 'ordine-2sg'];
 
 async function create(browser: Browser, form: Record<string, string | string[]>): Promise<string> {
   const reply = await browser.submit('/schede/nuova', '/schede', form);
@@ -80,11 +83,11 @@ describe('supplier forms', () => {
     const print = await browser.get(`/schede/${id}/dati-argano?inline=1`);
     assert.equal(print.status, 200);
     assert.match(print.headers.get('content-disposition') ?? '', /^inline;/);
-    const sg = await browser.get(`/schede/${id}/sospensioni-2sg`);
+    const sg = await browser.get(`/schede/${id}/ordine-2sg`);
     assert.equal(sg.status, 200);
     assert.equal(
       sg.headers.get('content-disposition'),
-      'attachment; filename="sospensioni-2sg-880011-2026-10-12.pdf"',
+      'attachment; filename="ordine-2sg-880011-2026-10-12.pdf"',
     );
     const page = await browser.get(`/schede/${id}`);
     for (const path of PDFS) assert.match(page.body, new RegExp(`href="/schede/${id}/${path}"`));
@@ -145,33 +148,30 @@ describe('supplier forms', () => {
     assert.match(form.body, /name="pa-portata"[^>]*value="480"/);
     assert.match(form.body, /name="pa-indirizzo"[^>]*value="Via Roma 1, Torino"/);
     assert.match(form.body, /name="pa-piani"[^>]*value="5"/);
-    assert.match(form.body, /name="sg-mittente"[^>]*>Ascensori Prova<\/textarea>/);
-    assert.match(form.body, /name="sg-data"[^>]*value="12\/10\/2026"/);
-    assert.match(form.body, /name="sg-automatico" value="si" checked/);
+    assert.match(form.body, /name="so-mittente"[^>]*>Ascensori Prova<\/textarea>/);
+    assert.match(form.body, /name="so-data"[^>]*value="12\/10\/2026"/);
+    assert.match(form.body, /name="so-automatico" value="si" checked/);
   });
 
   it('give a semi-automatic lift the 2SG sheet from the operator, prefilled, with its own PDF', async () => {
     const { browser } = await signedIn('TECNICO');
     const semi = { ...SURVEY, tipoPorte: ['SEMIAUTOMATICHE'] };
     const id = await create(browser, semi);
-    // The question after the locks, the cam and the suspensions (hidden here), its sheet right after it;
-    // the sheet yields to the suspensions' one when that is open (automatic doors).
+    // The suspensions (hidden here) and the operator at the start of the section, the one order form,
+    // its sheet right after it, then the locks and the cam (19 December 2026).
     const form = await browser.get(`/schede/${id}/modifica`);
     const at = (pattern: string) => form.body.indexOf(pattern);
-    assert.ok(at('name="pattinoRetrattile"') < at('name="sospensioni"'));
     assert.ok(at('name="sospensioni"') < at('name="operatore"'));
-    // "Vuoi cambiare operatore?" → "Vuoi compilare modulo d'ordine?" → 2SG o altro (10 November 2026).
+    // "Vuoi cambiare operatore?" → "Vuoi compilare il modulo d'ordine?" → 2SG o altro.
     assert.ok(at('name="operatore"') < at('name="operatoreOrdine"'));
     assert.ok(at('name="operatoreOrdine"') < at('name="operatoreModulo"'));
     assert.ok(at('name="operatoreModuloAltro"') < at('id="f-so"'));
+    assert.ok(at('id="f-so"') < at('name="pattinoRetrattile"'));
     assert.match(
       form.body,
-      /id="f-so" data-when="operatoreModulo" data-when-values="MODULO_2SG" data-off/,
+      /id="f-so" data-when="operatoreModulo" data-when-values="MODULO_2SG" data-off data-modulo>/,
     );
-    assert.match(
-      form.body,
-      /<div class="field--wide" data-when="sospensioni" data-when-values="si" data-when-not><div class="field--wide">\s*<div class="modulo" id="f-so"/,
-    );
+    assert.match(form.body, /<div class="field--wide">\s*<div class="modulo" id="f-so"/);
     assert.match(form.body, /name="so-semiautomatico" value="si" checked/);
     assert.doesNotMatch(form.body, /name="so-automatico" value="si" checked/);
     assert.match(form.body, /name="so-data"[^>]*value="12\/10\/2026"/);
@@ -185,7 +185,7 @@ describe('supplier forms', () => {
       'so-_': '1',
       'so-ordNo': '78',
       'so-semiautomatico': 'si',
-      // Not asked with semi-automatic doors: what the suspensions' sheet sends is not read.
+      // Not asked with semi-automatic doors; the old suspensions' sheet of a page left open is not read.
       sospensioni: 'si',
       'sg-_': '1',
       'sg-ordNo': '77',
@@ -202,17 +202,18 @@ describe('supplier forms', () => {
       modulo: '2sg-ordine-porte',
       valori: { ordNo: '78', semiautomatico: true },
     });
-    const pdf = await browser.get(`/schede/${id}/operatore-2sg`);
+    const pdf = await browser.get(`/schede/${id}/ordine-2sg`);
     assert.equal(pdf.status, 200);
     assert.equal(
       pdf.headers.get('content-disposition'),
-      'attachment; filename="operatore-2sg-880011-2026-10-12.pdf"',
+      'attachment; filename="ordine-2sg-880011-2026-10-12.pdf"',
     );
-    assert.equal((await browser.get(`/schede/${id}/sospensioni-2sg`)).status, 404);
+    for (const old of ['sospensioni-2sg', 'operatore-2sg'])
+      assert.equal((await browser.get(`/schede/${id}/${old}`)).status, 404, old);
     const page = await browser.get(`/schede/${id}`);
     assert.match(page.body, /Operatore da cambiare/);
-    assert.match(page.body, new RegExp(`href="/schede/${id}/operatore-2sg"`));
-    assert.doesNotMatch(page.body, /sospensioni-2sg/);
+    assert.match(page.body, new RegExp(`href="/schede/${id}/ordine-2sg"`));
+    assert.doesNotMatch(page.body, /sospensioni-2sg|operatore-2sg/);
     // In the print: the sheet once, with what was filled in.
     const print = await browser.get(`/schede/${id}/stampa`);
     assert.equal((print.body.match(/ORD No: <strong>78<\/strong>/g) ?? []).length, 1);
@@ -233,7 +234,7 @@ describe('supplier forms', () => {
     assert.equal(changed.status, 303);
     const reverted = await prisma.scheda.findUniqueOrThrow({ where: { id } });
     assert.deepEqual([reverted.operatore, reverted.ordineSospensioni], [null, null]);
-    assert.equal((await browser.get(`/schede/${id}/operatore-2sg`)).status, 404);
+    assert.equal((await browser.get(`/schede/${id}/ordine-2sg`)).status, 404);
   });
 
   it('stay inside the company: another company gets 404 for every PDF', async () => {

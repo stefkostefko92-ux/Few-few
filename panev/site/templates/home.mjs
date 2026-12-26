@@ -172,7 +172,7 @@ function viewerSection(t) {
     </div>
     <div class="viewer-frame" data-viewer data-src="${pagePath(t, 'viewer3dEmbed')}?${view}" data-title="${esc(v.frameTitle)}">
       <a class="viewer-poster" href="${href}?${view}">
-        ${render3d('su-220-160_sg-80-150', v.posterAlt, { sizes: '(max-width: 1200px) 100vw, 1160px', large: true })}
+        ${render3d('su-220-160_sg-80-150-poster', v.posterAlt, { sizes: '(max-width: 860px) 133vw, (max-width: 1200px) 100vw, 1160px', large: true, h: 540 })}
         <span class="viewer-start">${esc(v.start)}</span>
       </a>
     </div>

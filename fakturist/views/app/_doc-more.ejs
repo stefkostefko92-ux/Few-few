@@ -1,0 +1,72 @@
+<%# Рядко ползваните полета: прибрани, отворени при стойност или грешка в тях. %>
+  <details class="more"<%- val('currency', 'EUR') !== 'EUR' || val('pdfLanguage') === 'bg-en' || opened(['eurExchangeRate'], ['taxPointDate', 'currency', 'eurExchangeRate', 'pdfLanguage']) ? ' open' : '' %>>
+    <summary><%= t('app.doc.more.dates') %></summary>
+    <div class="more-body">
+      <div class="grid-2">
+    <div class="tf"><label><%= t('app.doc.taxPointDate') %><input type="date" name="taxPointDate"<%- fa('taxPointDate') %> value="<%= val('taxPointDate', today) %>"><%- include('_doc-field', { name: 'taxPointDate', bad }) %></label><%- tip('app.doc.taxPointDate') %></div>
+    <div class="tf"><label><%= t('app.doc.currency') %><input name="currency"<%- fa('currency') %> maxlength="3" class="mono" value="<%= val('currency', 'EUR') %>"><%- include('_doc-field', { name: 'currency', bad }) %></label><%- tip('app.doc.currency') %></div>
+    <div class="tf"><label><%= t('app.doc.rate') %><input name="eurExchangeRate"<%- fa('eurExchangeRate') %> inputmode="decimal" class="mono" value="<%= val('eurExchangeRate') %>"><span class="hint"><%= t('app.doc.rateHelp') %></span><%- include('_doc-field', { name: 'eurExchangeRate', bad }) %></label><%- tip('app.doc.rate') %></div>
+    <div class="tf"><label><%= t('app.doc.pdfLanguage') %><select name="pdfLanguage"<%- fa('pdfLanguage') %> data-pdf-language>
+      <option value="bg"<%= sel('pdfLanguage', 'bg', 'bg') %>><%= t('app.doc.pdfLanguages.bg') %></option>
+      <option value="bg-en"<%= sel('pdfLanguage', 'bg-en', 'bg') %>><%= t('app.doc.pdfLanguages.bg-en') %></option>
+    </select><span class="hint"><%= t('app.doc.pdfLanguageHint') %></span><%- include('_doc-field', { name: 'pdfLanguage', bad }) %></label><%- tip('app.doc.pdfLanguage') %></div>
+      </div>
+    </div>
+  </details>
+  <details class="more"<%- val('sendPeppol') === 'on' || opened(['buyer.eScheme', 'buyer.eValue'], ['buyer[eScheme', 'buyer[eValue', 'buyer[electronicAddress', 'sendPeppol']) ? ' open' : '' %>>
+    <summary><%= t('app.doc.more.peppol') %></summary>
+    <div class="more-body">
+      <div class="grid-2">
+    <div class="tf"><label><%= t('app.peppol.eScheme') %><input name="buyer[eScheme]"<%- fa('buyer[eScheme]') %> maxlength="4" inputmode="numeric" class="mono" value="<%= val('buyer.eScheme') %>" placeholder="9926"><%- include('_doc-field', { name: 'buyer[eScheme]', bad }) %></label><%- tip('app.peppol.eScheme') %></div>
+    <div class="tf span-2"><label><%= t('app.peppol.eValue') %><input name="buyer[eValue]"<%- fa('buyer[eValue]') %> maxlength="100" class="mono" autocomplete="off" value="<%= val('buyer.eValue') %>" placeholder="BG123456789"><span class="hint"><%= t('app.peppol.eHint') %></span><%- include('_doc-field', { name: 'buyer[eValue]', bad }) %></label><%- tip('app.peppol.eValue') %></div>
+      </div>
+  <% if (locals.peppolReady) { %>
+  <div class="tf tf-check"><label class="check"><input type="checkbox" name="sendPeppol"<%= val('sendPeppol') === 'on' ? ' checked' : '' %>> <%= t('app.peppol.sendOnIssue') %></label><%- tip('app.peppol.sendOnIssue') %></div>
+  <p class="hint"><%= t('app.peppol.sendOnIssueHint') %></p>
+  <% } %>
+    </div>
+  </details>
+  <details class="more" data-open-on="zero"<%- Object.keys(values.lines || {}).some((k) => values.lines[k] && values.lines[k].category && values.lines[k].category !== 'S') || opened(['exemption.category', 'exemption.reason', 'exemption.code'], ['exemption', 'vatExemptions']) ? ' open' : '' %>>
+    <summary><%= t('app.doc.exemption') %></summary>
+    <div class="more-body">
+    <div class="tf"><label><%= t('app.doc.exemptionCategory') %><select name="exemption[category]"<%- fa('exemption[category]') %>>
+        <option value="">—</option>
+        <% ['Z','E','AE','K','G','O'].forEach((c) => { %><option<%= sel('exemption.category', c) %>><%= c %></option><% }) %>
+      </select><%- include('_doc-field', { name: 'exemption[category]', bad }) %></label><%- tip('app.doc.exemptionCategory') %></div>
+    <div class="tf"><label><%= t('app.doc.exemptionReason') %><input name="exemption[reason]" maxlength="500"<%- fa('exemption[reason]') %> list="exemption-presets" value="<%= val('exemption.reason') %>" aria-describedby="exemption-hint"><span class="hint" id="exemption-hint"><%= t('app.doc.exemptionHint') %></span><%- include('_doc-field', { name: 'exemption[reason]', bad }) %></label><%- tip('app.doc.exemptionReason') %></div>
+    <div class="tf"><label><%= t('app.doc.exemptionCode') %><input name="exemption[code]" maxlength="30"<%- fa('exemption[code]') %> class="mono" value="<%= val('exemption.code') %>"><%- include('_doc-field', { name: 'exemption[code]', bad }) %></label><%- tip('app.doc.exemptionCode') %></div>
+      <datalist id="exemption-presets"><% exemptionPresets.forEach((p) => { %><option value="<%= p.text %>"><%= p.category %></option><% }) %></datalist>
+    </div>
+  </details>
+  <details class="more" data-open-on="K"<%- Object.keys(values.lines || {}).some((k) => values.lines[k] && values.lines[k].category === 'K') || opened(['delivery.date', 'delivery.countryCode', 'delivery.street', 'delivery.city', 'delivery.postalCode'], ['delivery']) ? ' open' : '' %>>
+    <summary><%= t('app.doc.delivery.title') %></summary>
+    <div class="more-body">
+      <p class="hint"><%= t('app.doc.delivery.hint') %></p>
+      <div class="grid-2">
+        <div class="tf"><label><%= t('app.doc.delivery.date') %><input name="delivery[date]"<%- fa('delivery[date]') %> type="date" value="<%= val('delivery.date') %>"><%- include('_doc-field', { name: 'delivery[date]', bad }) %></label><%- tip('app.doc.delivery.date') %></div>
+        <div class="tf"><label><%= t('app.doc.delivery.countryCode') %><input name="delivery[countryCode]"<%- fa('delivery[countryCode]') %> maxlength="2" class="mono" value="<%= val('delivery.countryCode') %>"><%- include('_doc-field', { name: 'delivery[countryCode]', bad }) %></label><%- tip('app.doc.delivery.countryCode') %></div>
+        <div class="tf"><label><%= t('app.doc.delivery.street') %><input name="delivery[street]" maxlength="200"<%- fa('delivery[street]') %> value="<%= val('delivery.street') %>"><%- include('_doc-field', { name: 'delivery[street]', bad }) %></label><%- tip('app.doc.delivery.street') %></div>
+        <div class="tf"><label><%= t('app.doc.delivery.city') %><input name="delivery[city]" maxlength="100"<%- fa('delivery[city]') %> value="<%= val('delivery.city') %>"><%- include('_doc-field', { name: 'delivery[city]', bad }) %></label><%- tip('app.doc.delivery.city') %></div>
+        <div class="tf"><label><%= t('app.doc.delivery.postalCode') %><input name="delivery[postalCode]" maxlength="20"<%- fa('delivery[postalCode]') %> class="mono" value="<%= val('delivery.postalCode') %>"><%- include('_doc-field', { name: 'delivery[postalCode]', bad }) %></label><%- tip('app.doc.delivery.postalCode') %></div>
+      </div>
+    </div>
+  </details>
+  <details class="more" data-open-on="note"<%- ['381', '383'].includes(val('typeCode')) || opened(['preceding.number', 'preceding.issueDate', 'preceding.reason', 'advance.number'], ['preceding', 'precedingInvoices', 'advance']) ? ' open' : '' %>>
+    <summary><%= t('app.doc.more.preceding') %></summary>
+    <div class="more-body">
+      <div class="grid-2">
+    <div class="tf"><label><%= t('app.doc.precedingNumber') %><input name="preceding[number]" maxlength="30"<%- fa('preceding[number]') %> class="mono" value="<%= val('preceding.number') %>"><%- include('_doc-field', { name: 'preceding[number]', bad }) %></label><%- tip('app.doc.precedingNumber') %></div>
+    <div class="tf"><label><%= t('app.doc.precedingDate') %><input type="date" name="preceding[issueDate]"<%- fa('preceding[issueDate]') %> value="<%= val('preceding.issueDate') %>"><%- include('_doc-field', { name: 'preceding[issueDate]', bad }) %></label><%- tip('app.doc.precedingDate') %></div>
+    <div class="tf"><label><%= t('app.doc.noteReason') %><input name="preceding[reason]"<%- fa('preceding[reason]') %> maxlength="300" value="<%= val('preceding.reason') %>"><span class="hint"><%= t('app.doc.noteReasonHint') %></span><%- include('_doc-field', { name: 'preceding[reason]', bad }) %></label><%- tip('app.doc.noteReason') %></div>
+    <div class="tf"><label><%= t('app.doc.advanceNumber') %><input name="advance[number]"<%- fa('advance[number]') %> class="mono" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" value="<%= val('advance.number') %>"><span class="hint"><%= t('app.doc.advanceHint') %></span><%- include('_doc-field', { name: 'advance[number]', bad }) %></label><%- tip('app.doc.advanceNumber') %></div>
+      </div>
+    </div>
+  </details>
+  <details class="more"<%- opened(['buyerReference', 'orderReference', 'note'], ['buyerReference', 'orderReference', 'note']) ? ' open' : '' %>>
+    <summary><%= t('app.doc.more.references') %></summary>
+    <div class="more-body">
+    <div class="tf"><label><%= t('app.doc.buyerReference') %><input name="buyerReference" maxlength="200"<%- fa('buyerReference') %> value="<%= val('buyerReference') %>"><%- include('_doc-field', { name: 'buyerReference', bad }) %></label><%- tip('app.doc.buyerReference') %></div>
+    <div class="tf"><label><%= t('app.doc.orderReference') %><input name="orderReference" maxlength="200"<%- fa('orderReference') %> value="<%= val('orderReference') %>"><%- include('_doc-field', { name: 'orderReference', bad }) %></label><%- tip('app.doc.orderReference') %></div>
+    <div class="tf"><label><%= t('app.doc.note') %><textarea name="note" maxlength="1000"<%- fa('note') %> rows="2"><%= val('note') %></textarea><%- include('_doc-field', { name: 'note', bad }) %></label><%- tip('app.doc.note') %></div>
+    </div>
+  </details>

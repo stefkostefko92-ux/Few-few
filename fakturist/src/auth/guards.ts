@@ -59,11 +59,28 @@ export function csrf() {
   };
 }
 
+/**
+ * Къде след входа: страницата, която е отворена. Изтекла сесия при изпращане на форма — страницата, от
+ * която е изпратена (адресът на самата форма често е само за POST и след входа би бил 404).
+ */
+function returnPath(req: Request): string {
+  if (req.method === 'GET' || req.method === 'HEAD') return req.originalUrl;
+  const home = req.originalUrl.startsWith('/admin') ? '/admin' : '/app';
+  try {
+    const from = new URL(req.get('referer') ?? '');
+    return from.origin === new URL(config().PUBLIC_BASE_URL).origin
+      ? `${from.pathname}${from.search}`
+      : home;
+  } catch {
+    return home;
+  }
+}
+
 /** Вписан и минал втория фактор; мастър акаунт без 2FA или със смяна на паролата отива да ги направи. */
 export function requireUser() {
   return (req: Request, res: Response, next: NextFunction): void => {
     const principal = req.principal;
-    if (!principal) return res.redirect(303, `/vhod?next=${encodeURIComponent(req.originalUrl)}`);
+    if (!principal) return res.redirect(303, `/vhod?next=${encodeURIComponent(returnPath(req))}`);
     if (!principal.verified) return res.redirect(303, '/vhod/kod');
     const setup = principal.user.platformRole !== 'NONE' && !principal.user.totpEnabled;
     if ((principal.user.mustChangePassword || setup) && !req.path.startsWith('/sigurnost')) {

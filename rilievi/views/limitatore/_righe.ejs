@@ -1,0 +1,4 @@
+<%
+  // Редовете на резултата („надпис — стойност“) — данните, скоростта, ограничителят и въжето (limitatore/righe.ts).
+  // OK/NO е и с думи, не само с вида на текста.
+%><dl class="limitatore__dati"><% for (const r of righe) { %><div><dt><%= r.etichetta %></dt><dd data-esito="<%= r.chiave %>"<% if (r.esito) { %> class="limitatore__esito limitatore__esito--<%= r.esito %>"<% } %>><%= unite(r.valore) %></dd></div><% } %></dl>

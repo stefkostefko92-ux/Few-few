@@ -13,7 +13,7 @@
   <div class="wrap ah-grid">
     <div class="ah-side">
       <h1 id="h1"><%= t('site.accountants.title') %></h1>
-      <p class="lead"><%= t('site.accountants.lead') %></p>
+      <p class="lead" data-speakable><%= t('site.accountants.lead') %></p>
       <div class="actions">
 <% if (registrationOpen) { -%>
         <a class="btn" href="<%= app.register %>"><%= t('site.cta.registerFree') %></a>
@@ -50,12 +50,13 @@
     <div class="split-head">
       <h2 id="mandate-h"><%= t('site.accountants.mandate.title') %></h2>
       <p><%= t('site.accountants.mandate.text') %></p>
+      <%- include('../partials/site-terms', { terms: ['mandate', 'xml', 'chain', 'kep'] }) %>
     </div>
     <div class="sheet-box">
       <h3 class="h-quiet"><%= t('site.accountants.roles.title') %></h3>
       <dl class="roles">
 <% for (const r of ['owner', 'admin', 'accountant', 'issuer', 'viewer']) { -%>
-        <div><dt><%= t('site.accountants.roles.' + r + '.name') %></dt><dd><%= t('site.accountants.roles.' + r + '.text') %></dd></div>
+        <div><dt><%= t('site.accountants.roles.' + r + '.name') %><%- tip('site.accountants.roles.' + r + '.name') %></dt><dd><%= t('site.accountants.roles.' + r + '.text') %></dd></div>
 <% } -%>
       </dl>
     </div>
@@ -87,9 +88,9 @@
         <caption class="sr"><%= t('site.accountants.price.caption') %></caption>
         <thead>
           <tr>
-            <th scope="col"><%= t('site.accountants.price.clients') %></th>
-            <th scope="col" class="num"><%= t('site.accountants.price.net') %></th>
-            <th scope="col" class="num"><%= t('site.accountants.price.gross') %></th>
+            <th scope="col" aria-label="<%= t('site.accountants.price.clients') %>"><%= t('site.accountants.price.clients') %><%- tip('site.accountants.price.clients') %></th>
+            <th scope="col" class="num" aria-label="<%= t('site.accountants.price.net') %>"><%= t('site.accountants.price.net') %><%- tip('site.accountants.price.net') %></th>
+            <th scope="col" class="num" aria-label="<%= t('site.accountants.price.gross') %>"><%= t('site.accountants.price.gross') %><%- tip('site.accountants.price.gross') %></th>
           </tr>
         </thead>
         <tbody>
@@ -119,7 +120,7 @@
     <ul class="feat">
 <% for (const f of features) { if (!firm.features.includes(f.code)) continue; -%>
       <li>
-        <span class="f-name"><%= t('features.' + f.code + '.name') %></span>
+        <span class="f-head"><span class="f-name"><%= t('features.' + f.code + '.name') %></span><%- tip('features.' + f.code, { name: t('features.' + f.code + '.name') }) %></span>
 <% if (f.status === 'planned') { -%>
         <span class="tag-planned"><%= t('features.planned', { target: f.target }) %></span>
 <% } else if (f.status === 'review') { -%>

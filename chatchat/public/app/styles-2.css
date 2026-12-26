@@ -1,0 +1,290 @@
+/* styles.css, част 2 от 5 — зарежда се веднага след част 1; редът на зареждане е част от каскадата. */
+.topbar-sub {
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+.topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.user-name {
+  font-weight: 600;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pane {
+  min-width: 0;
+}
+.pane-side {
+  padding: 0.75rem;
+}
+.pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.foot {
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  text-align: center;
+}
+.privacy-link {
+  margin-right: 1rem;
+}
+
+.only-narrow {
+  display: inline-flex;
+}
+
+/* Stretto: una colonna, due viste (barra / contenuto); il contenuto è caso, conversazione o elenco */
+.pane-conv,
+.pane-list {
+  display: none;
+}
+.app[data-main='conv'] .pane-conv,
+.app[data-main='list'] .pane-list {
+  display: block;
+}
+.app[data-main='conv'] .pane-chat,
+.app[data-main='list'] .pane-chat {
+  display: none;
+}
+.app[data-view='cases'] .pane-chat,
+.app[data-view='cases'] .pane-conv,
+.app[data-view='cases'] .pane-list {
+  display: none;
+}
+.app[data-view='chat'] .pane-side {
+  display: none;
+}
+.only-wide,
+.dock {
+  display: none;
+}
+
+/* ---------- Elenco casi ---------- */
+
+.cases-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.case-item {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.65rem 0.8rem;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-left-width: 6px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.case-item.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.case-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.case-number {
+  font-weight: 700;
+}
+.case-status {
+  font-weight: 600;
+}
+.case-model {
+  font-weight: 600;
+}
+.case-error {
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+.case-meta {
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+/* ---------- Contesto tecnico ---------- */
+
+.ctx {
+  background: var(--surface);
+  border-bottom: 2px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.ctx-toggle {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'title chev' 'sum chev';
+  gap: 0 0.5rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ctx-toggle:disabled {
+  color: var(--ink);
+}
+.ctx-title {
+  grid-area: title;
+  font-weight: 700;
+}
+.ctx-summary {
+  grid-area: sum;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.9rem;
+  font-size: 0.95rem;
+}
+.sum-k {
+  color: var(--ink-2);
+}
+.ctx-chevron {
+  grid-area: chev;
+  align-self: center;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-right: 3px solid currentColor;
+  border-bottom: 3px solid currentColor;
+  transform: rotate(45deg);
+}
+.ctx[data-open='true'] .ctx-chevron {
+  transform: rotate(-135deg);
+}
+.ctx-body {
+  display: none;
+  padding: 0.25rem 0.75rem 1rem;
+  max-height: 70dvh;
+  overflow: auto;
+}
+.ctx[data-open='true'] .ctx-body {
+  display: block;
+}
+
+.actions {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--line);
+  display: grid;
+  gap: 0.6rem;
+}
+.outcome-line {
+  font-weight: 600;
+}
+.btn-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+/* ---------- Conversazione ---------- */
+
+.pane-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pane-chat:focus {
+  outline: none;
+}
+.chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.chat:focus {
+  outline: none; /* програмно място за фокус (пропускане/вход), не контрол */
+}
+
+.disclaimer {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.6rem 0.75rem;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+.disclaimer-mark {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
+.chat-empty {
+  padding: 2rem 1rem;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+.chat-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.messages {
+  flex: 1;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.chat-hint {
+  padding: 1rem 0;
+}
+
+.msg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+}
+.who {
+  font-weight: 700;
+}
+.when {
+  color: var(--ink-2);
+}

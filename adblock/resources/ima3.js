@@ -1,4 +1,4 @@
-// Supreme AdBlock surrogate for the Google IMA SDK (ima3.js) — clean-room, MIT.
+// Supreme AdBlock surrogate for the Google IMA SDK (ima3.js) — clean-room; proprietary, see LICENSE.
 // Video players that load the IMA SDK wait for an AdsLoader → adsManagerLoaded →
 // AdsManager → LOADED / CONTENT_RESUME_REQUESTED / ALL_ADS_COMPLETED sequence.
 // This stub plays that sequence with zero ads so the content simply starts,

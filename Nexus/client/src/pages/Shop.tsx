@@ -16,6 +16,7 @@ export default function Shop(): React.ReactElement {
   // Дневни оферти: item_id → промо цена (сървърът е авторитетен за отстъпката).
   const [deals, setDeals] = useState<Record<number, number>>({});
   const [dealsExpireAt, setDealsExpireAt] = useState(0);
+  const [busy, setBusy] = useState(false);
 
   async function load() {
     try {
@@ -38,12 +39,17 @@ export default function Shop(): React.ReactElement {
   const hoursLeft = Math.max(0, Math.ceil((dealsExpireAt - Date.now()) / 3_600_000));
 
   async function buy(id: number) {
+    // busy: двоен клик = двойна покупка (и двойно теглене на злато).
+    if (busy) return;
+    setBusy(true);
     try {
       await api.post('/shop/buy', { itemId: id, quantity: 1 });
       await refresh();
       toast(t('shop.purchaseComplete'), 'success');
     } catch (e: any) {
       toast(e.message, 'error');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -58,7 +64,7 @@ export default function Shop(): React.ReactElement {
           <div className="tag gold" style={{ fontSize: 14 }}>{t('shop.goldAmount', { n: char?.gold.toLocaleString() || 0 })}</div>
         </div>
         {dealItems.length > 0 && (
-          <div className="card" style={{ marginBottom: 18, borderColor: 'var(--gold-3)', background: 'rgba(214,161,61,.06)' }}>
+          <div className="card" style={{ marginBottom: 18, borderColor: 'var(--gold-3)', background: 'rgba(103,230,239,.06)' }}>
             <div className="flex between" style={{ marginBottom: 10 }}>
               <strong style={{ color: 'var(--gold-1)' }}>⚡ {t('shop.dailyDeals', { defaultValue: 'Daily deals — 30% off' })}</strong>
               <span className="muted text-sm">{t('shop.dealsExpire', { hours: hoursLeft, defaultValue: 'Rotates in {{hours}}h' })}</span>
@@ -78,7 +84,7 @@ export default function Shop(): React.ReactElement {
                       <span className="muted" style={{ textDecoration: 'line-through', fontSize: 12, marginRight: 6 }}>{it.buy_price.toLocaleString()}g</span>
                       <span className="gold" style={{ fontWeight: 700 }}>{deals[it.id].toLocaleString()}g</span>
                     </span>
-                    <button className="btn btn-primary btn-sm" disabled={!char || char.gold < deals[it.id] || it.level_req > (char?.level ?? 0)} onClick={() => buy(it.id)}>
+                    <button className="btn btn-primary btn-sm" disabled={busy || !char || char.gold < deals[it.id] || it.level_req > (char?.level ?? 0)} onClick={() => buy(it.id)}>
                       {t('shop.buy')}
                     </button>
                   </div>
@@ -119,7 +125,7 @@ export default function Shop(): React.ReactElement {
                 ) : (
                   <span className="gold">{t('shop.goldAmount', { n: it.buy_price })}</span>
                 )}
-                <button className="btn btn-primary btn-sm" disabled={!char || char.gold < priceOf(it)} onClick={() => buy(it.id)}>
+                <button className="btn btn-primary btn-sm" disabled={busy || !char || char.gold < priceOf(it)} onClick={() => buy(it.id)}>
                   {t('shop.buy')}
                 </button>
               </div>

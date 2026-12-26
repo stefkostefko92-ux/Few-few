@@ -60,7 +60,7 @@ before(async () => {
   supplierId = supplier.id;
   await prisma.setting.create({ data: { key: 'billing.supplierOrgId', value: supplierId } });
   const fresh = await org('Нова Фирма ЕООД', '175074752', ago(2));
-  await org('Стара Фирма АД', '121234567', ago(30));
+  const old = await org('Стара Фирма АД', '121234567', ago(30));
   const gone = await org('Изтрита ЕООД', '000000019', ago(3));
   await prisma.organization.update({ where: { id: gone.id }, data: { deletedAt: ago(1) } });
 
@@ -84,7 +84,9 @@ before(async () => {
         ...extra,
       },
     });
-  await sub(fresh.id, { createdAt: ago(1) });
+  const bought = await sub(fresh.id, { createdAt: ago(1) });
+  // Регистрация с безплатния план: ACTIVE, без нито едно плащане — не е продажба.
+  await sub(old.id, { createdAt: ago(1) });
   await sub(supplierId, { granted: true, createdAt: ago(100) });
   await sub(supplierId, { status: 'PAST_DUE', createdAt: ago(60) });
 
@@ -93,10 +95,12 @@ before(async () => {
     amountCents: number,
     paidAt: Date | null,
     provider: 'REVOLUT' | 'MANUAL',
+    subscriptionId: string | null = null,
   ) =>
     prisma.payment.create({
       data: {
         organizationId: fresh.id,
+        subscriptionId,
         amountCents,
         status,
         paidAt,
@@ -105,7 +109,7 @@ before(async () => {
         vatCents: 0,
       },
     });
-  await pay('COMPLETED', 1800, ago(1), 'REVOLUT');
+  await pay('COMPLETED', 1800, ago(1), 'REVOLUT', bought.id);
   await pay('COMPLETED', 21600, ago(6.9), 'MANUAL');
   await pay('COMPLETED', 9999, ago(8), 'REVOLUT'); // извън седмицата
   await pay('PENDING', 1800, null, 'MANUAL'); // чакащ превод

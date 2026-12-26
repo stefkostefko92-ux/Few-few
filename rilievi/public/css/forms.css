@@ -329,3 +329,17 @@
 .field--azienda .notice {
   margin-top: 4px;
 }
+
+/* „Solo lettere maiuscole“ (public/js/maiuscole.js): най-горе във формата на картата; докато е отметната, текстовете се
+   показват с главни букви веднага — и попълненото от самата страница; записът ги пази така (src/schede/maiuscole.ts). */
+.field--maiuscole {
+  max-width: 420px;
+}
+
+.form--maiuscole :is(input[type='text'], textarea):not([name*='mail' i]) {
+  text-transform: uppercase;
+}
+
+.form--maiuscole :is(input[type='text'], textarea)::placeholder {
+  text-transform: none;
+}

@@ -69,7 +69,11 @@ ref_guard_check() {
   [ "${ALLOW_REF_SWITCH:-0}" = "1" ] && return 0
   local names p k f prev when clash=""
   if [ -n "${PROJECTS:-}" ]; then names="$PROJECTS"
-  else names="$(ls -1 "$REF_STATE_DIR" 2>/dev/null || true)"; fi
+  else
+    # пълен пробег: staging продуктите се пускат само изрично — техният запис не спира деплоя на
+    # продукцията (прегледът на #556)
+    names="$(ls -1 "$REF_STATE_DIR" 2>/dev/null | grep -v -- '-staging$' || true)"
+  fi
   for p in $names; do
     k="$(ref_key "$p")"; f="$REF_STATE_DIR/$k"
     [ -f "$f" ] || continue

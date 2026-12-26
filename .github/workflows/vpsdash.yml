@@ -5,10 +5,16 @@ on:
     paths:
       - 'vpsdash/**'
       - '.github/workflows/vpsdash.yml'
+      # Списъкът с проекти в панела се сверява с autodeploy.sh (test/deployfiles.test.js):
+      # без този път нов продукт там не пуска гейта и панелът тихо го скрива.
+      - 'deploy/autodeploy.sh'
   pull_request:
     paths:
       - 'vpsdash/**'
       - '.github/workflows/vpsdash.yml'
+      # Списъкът с проекти в панела се сверява с autodeploy.sh (test/deployfiles.test.js):
+      # без този път нов продукт там не пуска гейта и панелът тихо го скрива.
+      - 'deploy/autodeploy.sh'
 
 permissions:
   contents: read

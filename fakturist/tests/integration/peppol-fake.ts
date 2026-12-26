@@ -22,6 +22,10 @@ export interface FakeState {
   onSend: ((documentId: string) => Promise<void>) | null;
   /** Отговор на изпращането вместо 200 (напр. 503 — временна грешка). */
   sendStatus: number | null;
+  /** Сървърът за токени връща 200 с HTML (поддръжка). */
+  tokenBroken: boolean;
+  /** Проверката на получателя: има го · няма го (404 по документацията) · сървърът не отговаря. */
+  recipient: 'found' | 'missing' | 'fails';
 }
 
 export interface FakeEConnect {
@@ -46,6 +50,8 @@ export function installFakeEConnect(): FakeEConnect {
       enrollDelayMs: 0,
       onSend: null,
       sendStatus: null,
+      tokenBroken: false,
+      recipient: 'found',
     },
     realFetch,
     restore: () => {
@@ -55,6 +61,7 @@ export function installFakeEConnect(): FakeEConnect {
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     if (url === `${IDENTITY}/connect/token`) {
+      if (fake.state.tokenBroken) return new Response('<html>maintenance</html>');
       return Response.json({ access_token: 'tok', expires_in: 3600 });
     }
     if (!url.startsWith(API)) return realFetch(input, init);
@@ -74,6 +81,13 @@ export function installFakeEConnect(): FakeEConnect {
       }
       fake.enrolled.push(call);
       return new Response(null, { status: 200 });
+    }
+    if (/^\/api\/v1\/[^/]+\/salesInvoice\/queryRecipientParty$/.test(path)) {
+      if (fake.state.recipient === 'fails') return new Response(null, { status: 503 });
+      if (fake.state.recipient === 'missing') {
+        return Response.json({ code: 'API404', message: 'not found in Peppol' }, { status: 404 });
+      }
+      return Response.json({ id: 'found', channel: 'peppol' });
     }
     const send = /^\/api\/v1\/([^/]+)\/salesInvoice\/send$/.exec(path);
     if (send) {

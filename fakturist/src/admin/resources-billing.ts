@@ -29,6 +29,7 @@ export const BILLING_RESOURCES: AdminResource[] = [
     group: 'billing',
     label: { bg: 'Плащания', en: 'Payments' },
     columns: [
+      'reference',
       'organizationId',
       'amountCents',
       'currency',
@@ -37,7 +38,7 @@ export const BILLING_RESOURCES: AdminResource[] = [
       'paidAt',
       'createdAt',
     ],
-    search: ['organizationId', 'providerOrderId'],
+    search: ['reference', 'organizationId', 'providerOrderId'],
     hidden: [],
     orderBy: { createdAt: 'desc' },
   },

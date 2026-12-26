@@ -32,7 +32,7 @@ const stripeInstance = {
   charges: { retrieve: vi.fn() },
   paymentIntents: { retrieve: vi.fn() },
 };
-vi.mock("stripe", () => ({ default: vi.fn(() => stripeInstance) }));
+vi.mock("stripe", () => ({ default: vi.fn(function () { return stripeInstance; }) })); // function, не arrow: vitest ≥4 строи мока с `new`
 
 const dmUser = vi.fn();
 vi.mock("../services/botNotifier.js", () => ({
@@ -55,7 +55,6 @@ const liveSub = { id: "sub_1", status: "active", items: { data: [{ price: { id: 
 beforeEach(() => {
   vi.clearAllMocks();
   stripeInstance.webhooks.constructEvent.mockImplementation((raw) => raw);
-  prismaMock.agency.findFirst.mockResolvedValue(null);
 });
 
 const disputeClosed = (status, over = {}) => ({
@@ -77,6 +76,8 @@ describe("спор, решен в НАША полза, връща достъпа
     expect(res.status).toBe(200);
     const data = prismaMock.server.update.mock.calls.at(-1)?.[0]?.data;
     expect(data).toMatchObject({ isPremium: true, plan: "premium", planSource: "stripe" });
+    // K2 (3.17.0, Изпитателят): възстановяването не пипа избрания срок за транскриптите.
+    expect(data).not.toHaveProperty("archiveRetentionDays");
   });
 
   it("оставя одитна следа — възстановяване без следа е невъзможно за разследване", async () => {

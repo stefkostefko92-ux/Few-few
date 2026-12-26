@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
+import { translator } from '../i18n.js';
 import { wrap } from './document-mail.js';
 import type { MailMessage } from './mailer.js';
 import { mailLongDate, mailSignature, recipientLocale } from './locale.js';
@@ -22,6 +23,7 @@ export const ORG_MAIL_KINDS = [
   'org.notice',
   'org.ownershipRevoked',
   'org.eikChanged',
+  'org.recurringPaused',
 ] as const;
 
 const EikChanged = z.object({
@@ -29,6 +31,10 @@ const EikChanged = z.object({
   eik: z.string().regex(/^\d{9}(\d{4})?$/),
 });
 
+const RecurringPaused = z.object({
+  recurringId: z.string().min(1).max(40),
+  reason: z.string().regex(/^[a-zA-Z]{2,30}$/),
+});
 const Notice = z.object({ announcementId: z.string().min(1).max(40) });
 const Revoked = z.object({
   legalName: z.string().min(1).max(300),
@@ -137,6 +143,33 @@ export async function composeOrgMail(
       : [
           `The EIK of “${legalName}” in Fakturist is changed to ${eik} after checking the documents. New documents are issued with it; the issued ones do not change.`,
           `If you did not ask for this, write to us at once at ${contact}.`,
+        ];
+  } else if (kind === 'org.recurringPaused') {
+    const { recurringId, reason } = RecurringPaused.parse(payload);
+    const template = await prisma.recurringInvoice.findUniqueOrThrow({
+      where: { id: recurringId },
+      select: {
+        name: true,
+        organizationId: true,
+        organization: { select: { legalName: true } },
+      },
+    });
+    const { legalName } = template.organization;
+    const why = translator(locale)(`app.recurring.errors.${reason}`);
+    const link = `${base}/app/o/${template.organizationId}/povtaryashti`;
+    subject = bg
+      ? `Фактурист — повтарящата се фактура „${template.name}“ спря`
+      : `Fakturist — the recurring invoice “${template.name}” has stopped`;
+    paragraphs = bg
+      ? [
+          `Повтарящата се фактура „${template.name}“ на „${legalName}“ е на пауза и не издава нови документи. Причина: ${why}.`,
+          `Поправете причината и натиснете „Продължи“ в „Повтарящи се“: ${link}`,
+          'Периодите, които минат през това време, не се издават сами — издайте ги ръчно.',
+        ]
+      : [
+          `The recurring invoice “${template.name}” of “${legalName}” is paused and does not issue new documents. Reason: ${why}.`,
+          `Fix the cause and press “Resume” under “Recurring”: ${link}`,
+          'Periods that pass in the meantime are not issued automatically — issue them by hand.',
         ];
   } else if (kind === 'org.notice') {
     // Съобщението от мастъра (src/admin/announcements.ts): текстът е в записа, не в опашката.

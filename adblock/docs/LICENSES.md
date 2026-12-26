@@ -13,7 +13,16 @@ covers only the lists that are on for everyone.
 |------|--------|---------|----------|
 | EasyList | <https://easylist.to/easylist/easylist.txt> | GPLv3 / CC BY-SA 3.0 | ad network + cosmetic rules |
 | EasyPrivacy | <https://easylist.to/easylist/easyprivacy.txt> | GPLv3 / CC BY-SA 3.0 | tracker rules |
+| AdGuard Base filter (the variant without EasyList) | <https://filters.adtidy.org/extension/ublock/filters/2_without_easylist.txt> | GPL-3.0 (<https://github.com/AdguardTeam/AdguardFilters>) | ad rules + cosmetics + scriptlets (6.2.3; on by default) |
+| AdGuard Social Media filter | <https://filters.adtidy.org/extension/ublock/filters/4.txt> | GPL-3.0 (<https://github.com/AdguardTeam/AdguardFilters>) | share/follow widgets (6.2.3; on by default) |
 | URLhaus hostfile | `urlhaus-api.abuse.ch/v2/files/exports/<Auth-Key>/hostfile.txt` | условията на abuse.ch (не CC0) — виж по-долу | malware protection (on by default for new installs; warning page) |
+
+This extension includes AdGuard lists (GPL-3.0, no further terms): Base — in the variant WITHOUT EasyList, so no
+EasyList rule is carried twice — and Social Media. Their notice blocks (Source, Retrieved, SHA-256, Exact copy in
+`server/sources/<sha256>.txt.gz`, Authors: AdGuard) are written by `tools/build_filters.mjs` like the regional ones.
+Wording (legal review 2026-12-06, not legal advice): the description above, in the notices and in docs only — never an
+AdGuard logo, never "from AdGuard", "by AdGuard" or "approved by AdGuard", and not in the store listing or on the site.
+The list names in Settings are catalog data (`tools/lists.json`), not translated messages.
 
 EasyList and EasyPrivacy are © The EasyList authors, dual-licensed under the
 GNU General Public License v3 and Creative Commons Attribution-ShareAlike 3.0.
@@ -57,6 +66,13 @@ THIRD_PARTY_NOTICES.txt записва условията (`licenses/abuse.ch-UR
 текущите. `tests/rules.test.mjs` проверява, че всеки посочен файл съществува и разархивиран дава същия
 SHA-256; `tools/package.sh` — че всеки лиценз от бележките е в пакета. URLhaus не се архивира (горе).
 
+## Ежедневните домейни във filters.json (сървърът)
+
+`tools/live_filters.mjs` подбира домейни от EasyList, EasyPrivacy (GPL-3.0 / CC BY-SA 3.0) и филтрите на uBlock
+Origin (GPL-3.0) и ги публикува като данни. Самият файл носи посочването на авторите, връзките, лиценза (GPL-3.0) и
+SHA-256 на точния текст, от който е взето (`attribution`, `sources`). Друга листа не влиза: URLhaus и листите без
+лиценз за разпространение — никога. Обща информация, не е правен съвет.
+
 ## Листи без стандартен лиценз
 
 - **Peter Lowe's list** — авторът не публикува лиценз; записаното му разрешение („Feel free to combine
@@ -72,4 +88,14 @@ SHA-256; `tools/package.sh` — че всеки лиценз от бележки
 apstag.js, noop.js, 1x1.gif) са **наши собствени clean-room минимални реализации**
 на публично документираните API-та (Google Publisher Tag, AdSense, Analytics,
 Amazon apstag). НЕ са копие на uBlock Origin's GPL redirect ресурси — написани са
-от нулата, за да са съвместими с MIT лиценза на разширението.
+от нулата, за да не носят чужд копилефт лиценз в собственическия код на разширението (от 2026-12-01 разширението не е open source).
+
+## Инструментите за преобразуване — MIT (решение на собственика, 2026-12-06)
+
+Само `lib/abp2dnr.js`, `tools/build_filters.mjs` и `tools/generic_css.mjs` са под MIT
+(`licenses/MIT-conversion-tools.txt`, SPDX заглавка във всеки файл, изключение в `LICENSE`, изречение в
+`THIRD_PARTY_NOTICES.txt`). Причината е GPL-3.0 §6: вградените GPL листи (EasyList, uBO…) се
+разпространяват в преобразуван вид, а Corresponding Source на преобразуването са точно тези три скрипта —
+те трябва да са достъпни под съвместим лиценз. Разширението остава собственическо и **не е open source**;
+това не се рекламира никъде (`tests/licence.test.mjs` пази MIT само на тези места). Правна проверка от
+2026-12-06; обща информация, не е правен съвет.

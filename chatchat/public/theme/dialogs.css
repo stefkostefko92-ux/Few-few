@@ -1,0 +1,134 @@
+/* Dialoghi, visualizzatore degli schemi e ricerca documenti. Un solo elemento forte nel
+   visualizzatore: il riquadro sul componente citato (invariato). */
+
+.dlg {
+  padding: 1.1rem 1.25rem 1.1rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.28);
+}
+.dlg::backdrop {
+  background: var(--backdrop, rgb(8 16 22 / 0.62));
+}
+.dlg h2 {
+  margin-bottom: 0.9rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.dlg-head {
+  margin: -0.1rem 0 0.75rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.dlg-actions {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.doc-code {
+  font-family: var(--mono);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.doc-title {
+  font-weight: 600;
+}
+.doc-text {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+/* ---- visualizzatore degli schemi ---- */
+.dlg-viewer {
+  padding: 0.8rem 1rem 1rem;
+}
+.notice {
+  border-radius: 0 var(--radius) var(--radius) 0;
+  border-left: 5px solid var(--warn-line);
+}
+.vw-toolbar {
+  padding: 0.35rem 0.5rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.vw-tool {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  font-size: 1.05rem;
+}
+.vw-zoom,
+.vw-status {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+.vw-viewport {
+  background-color: #c9d1d8;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+.vw-side {
+  gap: 0.9rem;
+}
+.vw-ev,
+.vw-trail {
+  border-radius: var(--radius);
+}
+
+/* ---- ricerca documenti e codici ---- */
+.ds-tabs {
+  gap: 0;
+  border-bottom: 1px solid var(--line);
+}
+.ds-tab {
+  min-height: 2.5rem;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  font-weight: 500;
+}
+.ds-tab[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+.ds-hit {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.ds-hit-title {
+  font-weight: 600;
+}
+.ds-meta,
+.ds-snippet {
+  font-size: 0.8125rem;
+}
+.ds-tag {
+  border-radius: 2px;
+  font-weight: 600;
+}
+
+/* ---- messaggi e canali ---- */
+.cmsg {
+  border-radius: var(--radius);
+}
+.cmsg.is-mine {
+  background: var(--accent-soft);
+}
+.cmsg.is-ai {
+  border-left: 4px solid var(--accent);
+}
+.react-chip {
+  border-radius: 2px;
+}
+.thread-bar,
+.join-banner {
+  border-radius: var(--radius);
+}
+.toasts .toast {
+  border-radius: var(--radius);
+}

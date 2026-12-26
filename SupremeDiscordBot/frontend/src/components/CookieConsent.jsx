@@ -84,9 +84,12 @@ export default function CookieConsent() {
       role="dialog"
       aria-label={L.dialog}
       aria-describedby="cookie-consent-description"
-      className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md z-[100] cs-card !p-5 border-cs-cyan/40 shadow-2xl shadow-cs-cyan/20 bg-cs-bg/95 backdrop-blur-md"
+      // Нисък екран (телефон легнал — 844×390): банерът е компактен (по-малко въздух, трите
+      // бутона в един ред) и никога по-висок от екрана — с отворени настройки се превърта, вместо
+      // бутоните да остават под ръба (одит на устройствата, 16.12.2026).
+      className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md z-[100] cs-card !p-5 [@media(max-height:560px)]:!p-3 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain border-cs-cyan/40 shadow-2xl shadow-cs-cyan/20 bg-cs-bg/95 backdrop-blur-md"
     >
-      <div className="flex items-start gap-3 mb-3">
+      <div className="flex items-start gap-3 mb-3 [@media(max-height:560px)]:mb-2">
         <Cookie className="w-5 h-5 text-cs-cyan flex-shrink-0 mt-0.5" aria-hidden="true" />
         <div className="flex-1">
           <h3 className="font-display font-bold text-sm text-cs-text mb-1">{L.title}</h3>
@@ -125,7 +128,7 @@ export default function CookieConsent() {
 
       {/* На телефон един под друг: преведените надписи („Отказвам незадължителните“)
           не се събират в половин ред. Двата избора остават еднакво видими. */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 [@media(max-height:560px)]:grid-cols-3 gap-2">
         <button
           onClick={acceptAll}
           className="cs-btn-primary text-xs whitespace-normal text-center"
@@ -141,14 +144,14 @@ export default function CookieConsent() {
         {showPrefs ? (
           <button
             onClick={saveCustom}
-            className="cs-btn-ghost text-xs w-full sm:col-span-2"
+            className="cs-btn-ghost text-xs w-full sm:col-span-2 [@media(max-height:560px)]:col-span-1"
           >
             {L.save}
           </button>
         ) : (
           <button
             onClick={() => setShowPrefs(true)}
-            className="cs-btn-ghost text-xs w-full sm:col-span-2"
+            className="cs-btn-ghost text-xs w-full sm:col-span-2 [@media(max-height:560px)]:col-span-1"
           >
             {L.customize}
           </button>

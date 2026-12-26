@@ -34,6 +34,7 @@ UTM-ите са само в линковете **към** магазина; ст
 | `reddit` | Reddit |
 | `lemmy` | Lemmy |
 | `mastodon` | Mastodon |
+| `youtube` | YouTube: описанието и закаченият коментар под нашите клипове |
 | `alternativeto` | AlternativeTo |
 | `slant` | Slant |
 | `press` | прессъобщение, fact sheet, статия |
@@ -68,6 +69,7 @@ UTM-ите са само в линковете **към** магазина; ст
 | `readme` | README.md |
 | `llms` | llms.txt |
 | `post` · `comment` · `profile` · `listing` | външните места: пост, коментар, профил, запис в каталог (напр. `utm_source=hn&utm_medium=post`) |
+| `video` | описание или закачен коментар под видео (напр. `utm_source=youtube&utm_medium=video`) |
 
 `utm_campaign` не ползваме: при тези числа всяка кампания е един ред шум.
 

@@ -1,3 +1,5 @@
+import { addDays } from '../recurring/schedule.js';
+import { sofiaToday } from '../time.js';
 import { InvoiceInputSchema, type InvoiceInput } from '../einvoice/model.js';
 
 /**
@@ -13,8 +15,8 @@ export function sampleInvoice(org: {
   postalCode: string;
   iban: string | null;
 }): InvoiceInput {
-  const today = new Date().toISOString().slice(0, 10);
-  const due = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+  const today = sofiaToday();
+  const due = addDays(today, 14);
   return InvoiceInputSchema.parse({
     number: '0000000000',
     typeCode: '380',

@@ -1,6 +1,5 @@
 <%- include('../partials/app-head', { title: t('admin.chain') }) %>
-<p><a href="/admin/r/organizations/<%= org.id %>">← <%= org.legalName %></a></p>
-<h1><%= t('admin.chain') %></h1>
+<%- include('../partials/page-head', { back: { href: '/admin/r/organizations/' + org.id, label: org.legalName }, key: 'admin.chain', title: t('admin.chain'), lead: t('admin.panel.chainLead') }) %>
 <%- include('_nav') %>
 <% if (problem) { %>
   <p class="error" role="alert"><%= t('admin.chainBroken', { at: String(problem.at), kind: problem.kind }) %></p>

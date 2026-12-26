@@ -91,6 +91,7 @@ p { margin: 0 0 1em; text-wrap: pretty; }
 .center { text-align: center; }
 .mt { margin-top: 2.2rem; }
 .lead { font-size: 1.08rem; max-width: 46rem; }
+.center .lead { margin-left: auto; margin-right: auto; }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; margin: -1px;
   clip-path: inset(50%); overflow: hidden; white-space: nowrap;
@@ -156,6 +157,7 @@ p { margin: 0 0 1em; text-wrap: pretty; }
   border-bottom: 1px solid var(--line);
 }
 .header-inner { display: flex; align-items: center; gap: 1.4rem; min-height: 68px; }
+.brand { padding-block: 10px; }  /* целта за пръст е поне 44 px висока, колкото и да се свие логото */
 .brand img { width: 148px; height: auto; }
 .site-nav { display: flex; gap: 1.35rem; margin-left: auto; }
 .site-nav a {
@@ -186,6 +188,13 @@ p { margin: 0 0 1em; text-wrap: pretty; }
   display: inline-flex; align-items: center; justify-content: center; padding: 0 .3rem;
 }
 .nav-toggle { display: none; }
+/* Най-тесните телефони: езиците и бутоните се сбиват, за да остане място за логото
+   (на 360 px то падаше до 70 px и „ASCENSORI“ не се четеше). */
+@media (max-width: 420px) {
+  .header-inner { gap: .75rem; }
+  .header-tools { gap: .4rem; }
+  .lang-switch a, .lang-switch span { min-width: 30px; padding: 0 .35rem; }
+}
 
 /* ── Hero / тъмни секции (каталожните корици) ── */
 .hero, .sec-cover, .page-head, .section-navy {

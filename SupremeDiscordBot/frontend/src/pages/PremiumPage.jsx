@@ -14,16 +14,14 @@
 // се показва само когато сървърът е обезпечен от Stripe.
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Star, Zap, Check, ExternalLink, CreditCard, Download, Crown, Building2, Server as ServerIcon, Trash2 } from "../components/icons";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Star, Zap, Check, ExternalLink, CreditCard, Download, Crown, AlertTriangle } from "../components/icons";
 import {
   getBillingStatus, getBillingConfig, openPortal, exportTicketsCSV, exportApplicationsCSV,
-  getServers, getMyAgency, attachAgencyServer, detachAgencyServer, openAgencyPortal,
 } from "../api";
 import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
-import ConfirmDialog from "../components/ConfirmDialog";
 
 const BASE_FEATURE_KEYS = [
   "premium.feat.base1",
@@ -40,7 +38,6 @@ const PREMIUM_FEATURE_KEYS = [
   "premium.feat.prem3",
   "premium.feat.prem4",
   "premium.feat.prem5",
-  "premium.feat.prem6",
   "premium.feat.prem7",
   "premium.feat.prem8",
 ];
@@ -53,15 +50,25 @@ const WHITELABEL_FEATURE_KEYS = [
 
 // Само етикети. ЦЕНИТЕ идват от /api/billing/config (едно определение —
 // lib/billing.js) и са информативни „от …“: крайната сума с ДДС я показва
-// Discord в своя checkout. Agency етикетите остават за ЗАВАРЕНИ агенции.
+// Discord в своя checkout.
 const PLAN_LABEL = {
   premium: "Premium",
   whitelabel: "White-label",
-  agency5: "Agency 5",
-  agency10: "Agency 10",
 };
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : "");
+
+// KB (3.18.0): при 503 PORTAL_UNAVAILABLE (routes/stripe.js — конфигурацията „само за
+// управление“ не може да се провери) backend-ът връща английски текст. Показваме го на езика
+// на човека, с имейла за отказ като параметър. Другите грешки — както досега.
+export const BILLING_EMAIL = "info@carbonstealth.eu";
+export function portalErrorText(err, t) {
+  const res = err?.response;
+  if (res?.status === 503 && res?.data?.code === "PORTAL_UNAVAILABLE") {
+    return t("premium.portalUnavailable", { email: BILLING_EMAIL });
+  }
+  return res?.data?.error || t("auto.actionFailed");
+}
 
 export default function PremiumPage() {
   const { t } = useT();
@@ -77,11 +84,6 @@ export default function PremiumPage() {
     staleTime: 1000 * 60 * 60,
   });
 
-  // Account-ниво Agency план (ЗАВАРЕН — вече не се продава). Управляващата
-  // карта живее тук, защото Premium страницата е билинг домът.
-  const { data: mineData } = useQuery({ queryKey: ["my-agency"], queryFn: getMyAgency });
-  const myAgency = mineData?.agency || null;
-
   // Избор на план само за витрината (premium | whitelabel) — месечно, друго няма.
   const [plan, setPlan] = useState("premium");
 
@@ -91,7 +93,7 @@ export default function PremiumPage() {
   const portalMut = useMutation({
     mutationFn: () => openPortal(serverId),
     onSuccess: (data) => { window.location.href = data.url; },
-    onError: (err) => toast.error(err?.response?.data?.error || t("auto.actionFailed")),
+    onError: (err) => toast.error(portalErrorText(err, t)),
   });
 
   const [exportError, setExportError] = useState(null);
@@ -149,6 +151,7 @@ export default function PremiumPage() {
 
   const isPremium = status?.isPremium;
   const source = status?.source;
+  const grant = status?.grant || null;
   const discord = status?.discord || {};
   const stripeLegacy = !!status?.stripe?.legacy;
   const portalAvailable = !!status?.stripe?.portalAvailable;
@@ -162,17 +165,26 @@ export default function PremiumPage() {
   // Едно изречение за състоянието — по ИЗТОЧНИКА на правата, не по комбинация
   // от колони (класът „едно правило, N определения“).
   let statusLine = t("premium.activeSubscription");
-  if (source === "agency") statusLine = t("agency.covered");
-  else if (source === "grace" && status?.accessUntil) statusLine = t("premium.cancelsOn", { date: fmtDate(status.accessUntil) });
+  if (source === "grace" && status?.accessUntil) statusLine = t("premium.cancelsOn", { date: fmtDate(status.accessUntil) });
   else if (source === "discord") {
     if (discord.statusLabel === "ending" && discord.currentPeriodEnd) statusLine = t("premium.discord.ending", { date: fmtDate(discord.currentPeriodEnd) });
     else if (discord.currentPeriodEnd) statusLine = t("premium.discord.renews", { date: fmtDate(discord.currentPeriodEnd) });
     else statusLine = t("premium.discord.billedBy");
   } else if (source === "stripe") statusLine = t("premium.legacy.card");
+  else if (source === "grant" && grant) statusLine = t("premium.grantFreeUntil", { date: fmtDate(grant.until) });
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <PageHeader title={t("premium.badge")} subtitle={t("premium.subtitle")} />
+
+      {/* К15.3: Discord покупка върху жив стар Stripe абонамент — правото не се сменя,
+          а собственикът трябва да отмени Stripe, за да не плаща два пъти. */}
+      {status?.conflict && (
+        <div role="alert" className="bg-warning/10 border border-warning/30 rounded-xl p-4 mb-6 flex items-start gap-3 min-w-0">
+          <AlertTriangle className="w-5 h-5 text-warning flex-none mt-0.5" aria-hidden="true" />
+          <p className="text-sm text-cs-text [overflow-wrap:anywhere] min-w-0">{t("premium.conflictStripe")}</p>
+        </div>
+      )}
 
       {/* Current Status Banner */}
       {isPremium && (
@@ -182,9 +194,6 @@ export default function PremiumPage() {
             <div>
               <p className="font-semibold text-cs-text">{t("premium.activeStatus")}</p>
               <p className="text-sm text-cs-gold/70">{statusLine}</p>
-              {source === "agency" && !status?.agencyOwnedByMe && (
-                <p className="text-xs text-cs-dim mt-0.5">{t("agency.coveredNotOwner")}</p>
-              )}
               {source === "discord" && (
                 <p className="text-xs text-cs-dim mt-0.5">{t("premium.discord.manageHint")}</p>
               )}
@@ -344,9 +353,6 @@ export default function PremiumPage() {
         </div>
       </div>
 
-      {/* Agency управление — само за ЗАВАРЕНИ агенции (вече не се продават). */}
-      {myAgency && <AgencyManageCard agency={myAgency} serverId={serverId} t={t} />}
-
       {/* Експорт — с Premium и 30 дни след края му (`exportUntil` от бекенда).
           Преди блокът се показваше само при isPremium: клиент, чийто план е
           свършил, нямаше откъде да свали данните си, макар Условията да му
@@ -407,194 +413,6 @@ export default function PremiumPage() {
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-/* ─── Agency управляваща карта (ЗАВАРЕНИ агенции) ─────────────────────────────
-   Вижда я само собственикът на агенция (getMyAgency връща null иначе).
-   Seats се закачат/махат тук; лимитът и authz живеят в backend-а
-   (advisory lock срещу надвишаване при race). */
-function AgencyManageCard({ agency, serverId, t }) {
-  const qc = useQueryClient();
-  const [confirmDetach, setConfirmDetach] = useState(null); // {id, name} | null
-  const [pickedServer, setPickedServer] = useState("");
-  const [actionError, setActionError] = useState(null);
-
-  // Сървърите, които администрирам — кандидати за закачане (без вече закачените).
-  const { data: myServers = [] } = useQuery({ queryKey: ["servers"], queryFn: getServers });
-  const attachedIds = new Set((agency.servers || []).map((s) => s.id));
-  const candidates = myServers.filter((s) => !attachedIds.has(s.id));
-  const seatsFree = agency.seatLimit - agency.seatsUsed;
-  const currentAttached = attachedIds.has(serverId);
-
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ["my-agency"] });
-    qc.invalidateQueries({ queryKey: ["billing", serverId] });
-    qc.invalidateQueries({ queryKey: ["server", serverId] });
-    qc.invalidateQueries({ queryKey: ["servers"] });
-  };
-
-  const attachMut = useMutation({
-    mutationFn: (sid) => attachAgencyServer(agency.id, sid),
-    onSuccess: () => { setActionError(null); setPickedServer(""); invalidate(); },
-    onError: (err) => {
-      const code = err?.response?.data?.code;
-      setActionError(code === "SEAT_LIMIT"
-        ? t("agency.seatLimitReached")
-        : t("agency.attachFailed", { error: err?.response?.data?.error || err.message }));
-    },
-  });
-  const detachMut = useMutation({
-    mutationFn: (sid) => detachAgencyServer(agency.id, sid),
-    onSuccess: () => { setActionError(null); setConfirmDetach(null); invalidate(); },
-    onError: (err) => {
-      setConfirmDetach(null);
-      setActionError(t("agency.detachFailed", { error: err?.response?.data?.error || err.message }));
-    },
-  });
-  const portalMut = useMutation({
-    mutationFn: openAgencyPortal,
-    onSuccess: (data) => { window.location.href = data.url; },
-    // Тих провал = бутонът „изщраква" и нищо (клас „лъжеща грешка").
-    onError: (err) => {
-      setActionError(err?.response?.data?.error || t("auto.actionFailed"));
-    },
-  });
-
-  return (
-    <div className="mt-10 max-w-3xl">
-      <div className="flex items-center gap-2 mb-4">
-        <Building2 className="w-5 h-5 text-cs-cyan" />
-        <h2 className="text-lg font-semibold text-cs-text">{t("agency.manageTitle")}</h2>
-      </div>
-      <div className="cs-card space-y-5">
-        {/* План + статус + billing */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="cs-badge-premium"><Crown className="w-3 h-3" aria-hidden="true" /> {PLAN_LABEL[agency.plan] || agency.plan}</span>
-            {agency.active
-              ? <span className="cs-badge text-success">{t("agency.statusActive")}</span>
-              : <span className="cs-badge text-warning">{t("agency.statusPending")}</span>}
-          </div>
-          <button
-            onClick={() => portalMut.mutate()}
-            disabled={portalMut.isPending}
-            className="cs-btn-ghost flex items-center gap-2 text-sm border border-cs-border"
-          >
-            <CreditCard className="w-4 h-4" aria-hidden="true" />
-            {portalMut.isPending ? t("premium.loading") : t("premium.manageBilling")}
-          </button>
-        </div>
-
-        {!agency.active && (
-          <p className="text-xs text-warning">{t("agency.pendingNote")}</p>
-        )}
-
-        {/* Seats — директен етикет + лента */}
-        <div>
-          <div className="flex items-baseline justify-between mb-1">
-            <span className="text-xs text-cs-muted">{t("agency.seats")}</span>
-            <span className="text-sm text-cs-text font-semibold tabular-nums">
-              {t("agency.seatsUsed", { used: agency.seatsUsed, limit: agency.seatLimit })}
-            </span>
-          </div>
-          <div className="h-2 bg-cs-surface rounded overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-cs-cyan to-cs-gold transition-all"
-              style={{ width: `${Math.min(100, (agency.seatsUsed / Math.max(1, agency.seatLimit)) * 100)}%` }}
-            />
-          </div>
-          <p className="text-[11px] text-cs-dim mt-1">{t("agency.upgradeHint")}</p>
-        </div>
-
-        {/* Закачени сървъри */}
-        <div>
-          <h3 className="text-sm font-semibold text-cs-text mb-2">{t("agency.attachedServers")}</h3>
-          {agency.servers?.length ? (
-            <ul className="space-y-2">
-              {agency.servers.map((s) => (
-                <li key={s.id} className="flex items-center justify-between gap-3 py-1.5 border-b border-cs-border last:border-b-0">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {s.icon
-                      ? <img src={s.icon} alt="" className="w-6 h-6 rounded" />
-                      : <ServerIcon className="w-4 h-4 text-cs-dim" aria-hidden="true" />}
-                    <span className="text-sm text-cs-text truncate">{s.name}</span>
-                    {s.id === serverId && <span className="cs-badge text-cs-cyan flex-shrink-0">{t("agency.thisServer")}</span>}
-                  </div>
-                  <button
-                    onClick={() => setConfirmDetach({ id: s.id, name: s.name })}
-                    disabled={detachMut.isPending}
-                    aria-label={t("agency.detachAria", { name: s.name })}
-                    className="text-danger hover:text-red-300 p-1.5 flex items-center gap-1.5 text-xs"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> {t("agency.detach")}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-cs-dim">{t("agency.noServers")}</p>
-          )}
-        </div>
-
-        {/* Закачане — текущият сървър с един клик; другите през избор */}
-        {agency.active && seatsFree > 0 && (
-          <div className="flex flex-wrap items-center gap-3">
-            {!currentAttached && (
-              <button
-                onClick={() => attachMut.mutate(serverId)}
-                disabled={attachMut.isPending}
-                className="cs-btn-primary flex items-center gap-2 text-sm"
-              >
-                <Star className="w-4 h-4" aria-hidden="true" />
-                {attachMut.isPending ? t("agency.attaching") : t("agency.attachThis")}
-              </button>
-            )}
-            {candidates.length > 0 && (
-              <div className="flex items-center gap-2">
-                <label htmlFor="agency-attach-picker" className="sr-only">{t("agency.attachOtherLabel")}</label>
-                <select
-                  id="agency-attach-picker"
-                  className="cs-input !w-56 text-sm"
-                  value={pickedServer}
-                  onChange={(e) => setPickedServer(e.target.value)}
-                >
-                  <option value="">{t("agency.selectPh")}</option>
-                  {candidates.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
-                </select>
-                <button
-                  onClick={() => pickedServer && attachMut.mutate(pickedServer)}
-                  disabled={!pickedServer || attachMut.isPending}
-                  className="cs-btn-secondary text-sm disabled:opacity-50"
-                >
-                  {attachMut.isPending ? t("agency.attaching") : t("agency.attach")}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-        {agency.active && seatsFree <= 0 && (
-          <p className="text-xs text-warning">{t("agency.seatLimitReached")}</p>
-        )}
-
-        {actionError && (
-          <p role="alert" className="text-danger text-sm">{actionError}</p>
-        )}
-      </div>
-
-      <ConfirmDialog
-        open={!!confirmDetach}
-        title={t("agency.detachTitle")}
-        message={confirmDetach ? t("agency.detachMsg", { name: confirmDetach.name }) : ""}
-        confirmLabel={t("agency.detach")}
-        destructive
-        loading={detachMut.isPending}
-        onConfirm={() => confirmDetach && detachMut.mutate(confirmDetach.id)}
-        onCancel={() => setConfirmDetach(null)}
-      />
     </div>
   );
 }

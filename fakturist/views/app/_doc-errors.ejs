@@ -1,0 +1,9 @@
+<%#
+  Какво спира издаването: „Ред 3 · Количество: …“ с връзка към полето. Пътят и кодът INPUT не се показват;
+  кодът на правило (BR-…, BG-…) — дребно накрая. `labelKey`, `row`, `field` идват от сървъра (по избор).
+-%>
+<div class="error-box" role="alert" id="doc-problems">
+  <p><strong><%= t('app.doc.problems') %></strong></p>
+  <ul><% issues.forEach((issue) => { const where = [issue.row ? t('app.doc.issueRow', { row: issue.row }) : '', issue.labelKey ? t(issue.labelKey) : ''].filter(Boolean).join(' · '); const text = (where ? where + ': ' : '') + issue.message[lang]; %>
+    <li><% if (issue.field) { %><a href="#f-<%= issue.field %>"><%= text %></a><% } else { %><%= text %><% } %><% if (issue.rule !== 'INPUT') { %> <span class="rule mono"><%= issue.rule %></span><% } %></li><% }) %></ul>
+</div>

@@ -74,6 +74,23 @@ export const CREDIT_TRANSFER_MEANS = ['30', '58'];
 
 /** EAS — схемите на електронния адрес (BT-34, BT-49): 9926 = ДДС номер в България. */
 export const EAS = /^[0-9A-Z]{2,4}$/;
+/** Схемите, които Peppol BIS 3 приема (PEPPOL-EN16931-CL008, правила 2026.5 — виж scripts/conformance). */
+export const EAS_PEPPOL: ReadonlySet<string> = new Set(
+  (
+    '0002 0007 0009 0060 0088 0096 0097 0106 0130 0135 0142 0151 0183 0184 0188 0190 0191 0192 0195 ' +
+    '0196 0198 0199 0200 0201 0204 0208 0209 0210 0211 0216 0218 0221 0225 0230 0235 0240 0242 0244 ' +
+    '0245 0246 0248 9910 9913 9914 9915 9918 9919 9920 9922 9923 9924 9925 9926 9927 9928 9929 9930 ' +
+    '9931 9932 9933 9934 9935 9936 9937 9938 9939 9940 9941 9942 9943 9944 9945 9946 9947 9948 9949 ' +
+    '9950 9951 9952 9953 9957 9959'
+  ).split(' '),
+);
+/** Останалите от списъка EAS на EN 16931 (BR-CL-25): извън мрежата на Peppol, напр. `EM` — имейл. */
+const EAS_OTHER: ReadonlySet<string> = new Set(
+  '0037 0147 0154 0158 0170 0177 0193 0194 0202 0203 0205 0212 0213 0215 0217 0219 0220 AN AQ AS AU EM'.split(
+    ' ',
+  ),
+);
+export const isEas = (scheme: string): boolean => EAS_PEPPOL.has(scheme) || EAS_OTHER.has(scheme);
 export const EAS_BG_VAT = '9926';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));

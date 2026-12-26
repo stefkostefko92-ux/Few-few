@@ -1,0 +1,221 @@
+{
+  "title": "Where you run the whole of Fakturist: settings, plans, company checks and customer data. Only accounts with the master role can open it.",
+  "dashboard": "The panel’s start page: this month’s payments and issued documents, record counts per table, items waiting for you and the latest actions.",
+  "settings": "Fakturist’s global rules and the keys for external services (email, Revolut, Peppol). Changes apply without redeploying the software.",
+  "features": "A global switch for all customers. Turning one off stops recurring invoices, reminders, API, bank matching, series, SAF-T, VAT ledgers and Peppol; for the others nothing stops yet.",
+  "plans": "The subscription plans: names, prices excluding VAT, limits and included features. This is also where you choose what the pricing page shows.",
+  "recent": "The last 15 entries of who did what in the system, including your own views of customer data. Use them for a quick check.",
+  "chain": "Recalculates the fingerprints and seals of all the company’s documents to show whether any was changed after issue. It only reads and fixes nothing.",
+  "announcements": {
+    "title": "Emails from you to the owners and administrators of all companies: a change of terms, a security incident or service news.",
+    "new": "A form for an email to all customers. Once sent it cannot be recalled; a two-factor code is required, with at most 5 sends per hour.",
+    "kind": "What the email is about: a change of terms (needs a date at least 30 days ahead), a security incident or a service announcement.",
+    "subject": "The headline the customer sees in their mailbox. 3 to 150 characters.",
+    "body": "The email itself, 10 to 5000 characters; separate paragraphs with a blank line. Do not include personal data or secret links.",
+    "effectiveOn": "The day the new terms start to apply. Required for a change of terms and no earlier than 30 days from today.",
+    "confirm": "A tick that you have read the email and know how many addresses will get it. Nothing is sent without it, and sending cannot be undone.",
+    "history": "The emails already sent. It serves as proof of when each one went out and to how many addresses.",
+    "date": "The day the email was queued for sending.",
+    "recipients": "How many distinct email addresses the message went to; one person counts once. The addresses themselves are not kept here."
+  },
+  "grant": {
+    "title": "Shows the plan the company is on now and lets you give or end a plan by hand, without payment.",
+    "plan": "Which plan the company gets. Its current subscription ends and the chosen one starts, with no invoice.",
+    "months": "How long the given plan lasts: 1 month to 10 years, or indefinitely. After that the company returns to its starting plan.",
+    "note": "A short explanation of why you give the plan, e.g. “partner”. Visible here and in the audit log; 3 to 200 characters, no personal data.",
+    "replacePaid": "The company has a paid period still running. Ticking this stops it at once; the remainder is not restored automatically, either as a plan or as money."
+  },
+  "handover": {
+    "title": "Changes the company’s owner at once, e.g. in a dispute or after lost access, once you have checked a document. There is no undo, only another handover.",
+    "to": "Choose whether the new party in charge is an individual or an accounting firm.",
+    "toPerson": "The person with that email becomes owner. If they have no account, one is created and they get a link to set a password.",
+    "toFirm": "The firm starts running the company under an authorisation, and the owner and all members lose access. Only for companies, not firms.",
+    "email": "Fill in only when handing over to a person: the email and the access go to this address.",
+    "name": "Used only if there is no account for the email yet. If left empty, the part before “@” is used.",
+    "keepOldOwner": "If ticked, the previous owner stays on the team as administrator. If not, they lose access and their API keys are revoked.",
+    "eik": "The number of the accounting firm taking over. It must already be registered in Fakturist.",
+    "firmDeclared": "You confirm you hold the firm’s written declaration. Without it you cannot entrust the client’s data to the firm.",
+    "reason": "The document or ground for the action, 3 to 200 characters. It is logged in the audit; for an ownership handover it also goes into the email to those affected.",
+    "code": "The six digits from the app on your phone. They confirm that it is really you; each code works only once."
+  },
+  "hold": {
+    "title": "Stops the automatic 5-year deletion of the company’s verifications, audit log and accepted terms while a dispute or inquiry runs. You can lift it.",
+    "note": "Why the data is held or released, for example the case number; 10 to 500 characters. The client does not see it."
+  },
+  "integration": {
+    "title": "Connections to external services: the mail server, Revolut for card payments and eConnect for Peppol. Keys are stored encrypted.",
+    "clearSecret": "On save this removes the secret key, and the service may stop working. It cannot be restored; you would have to enter the key again.",
+    "fields": {
+      "smtp": {
+        "host": "The server that sends Fakturist’s emails, e.g. smtp-relay.brevo.com. You find it in your Brevo settings.",
+        "port": "The “door number” of the mail server. Usually 2525, which gets through where other ports are blocked.",
+        "secure": "Tick only for port 465. On 2525 and 587 the connection is encrypted right after connecting, so leave it unticked.",
+        "user": "The user name for the mail server, from Brevo → SMTP & API → SMTP. It is not the sender’s email address.",
+        "pass": "The mail server password (starts with xsmtpsib-), not an API key. Only the last 4 characters are shown; empty keeps the old one.",
+        "from": "The name and address customers see on your emails. The address must be verified in Brevo, or the emails will be rejected."
+      },
+      "revolut": {
+        "environment": "Sandbox is for tests without real money; production takes real payments. The two use different keys.",
+        "secretKey": "The secret key from Revolut Business that lets the system create and check card payments. Do not share it.",
+        "webhookSecret": "A secret used to check that a “paid” notification really comes from Revolut. You get it when setting up the webhook (starts with wsk_)."
+      },
+      "peppol": {
+        "environment": "Acceptance is eConnect’s test network; production sends real documents to recipients.",
+        "clientId": "The identifier of your access, issued by eConnect under the contract. Without it Peppol is off.",
+        "clientSecret": "The password that goes with the eConnect identifier. Stored encrypted; without it Peppol sending and receiving do not work."
+      }
+    }
+  },
+  "masterRole": {
+    "title": "The people with full access to this panel. Add or remove that access here; the last master cannot be removed.",
+    "grantTitle": "Gives full access to the panel. A new email gets an account and a password link (valid 1 hour); existing sessions are closed. It can be revoked.",
+    "email": "The address the person signs in with. When granting the role it may belong to an existing account or a new one.",
+    "name": "The person’s name. When granting the role, fill it in only if the account does not exist yet.",
+    "lastLogin": "When the master last signed in. An old date suggests an account you may no longer need.",
+    "twoFactor": "Whether the account asks for a phone code as well as the password. For a master this protection is mandatory.",
+    "code": "The six-digit code from your own two-factor app. Without it the action is not carried out."
+  },
+  "nav": {
+    "announcements": "Send emails to all customers and see the history.",
+    "chain": "Opens the list of companies; on a company’s page you press the button that checks its documents.",
+    "masters": "Who has full access to the panel and how it is granted or removed.",
+    "sources": "Where new sign-ups come from and which ads bring paying customers."
+  },
+  "ownership": {
+    "title": "Removes the owner’s and all members’ access in a dispute. Authorisations become pending, keys and invitations are cancelled; only a new invitation restores it.",
+    "reviewTitle": "Companies whose owner was invited by an accounting firm and you have not checked yet. Verify that this person really represents the company.",
+    "firm": "The accounting firm that sent the invitation.",
+    "acceptedAt": "When the invited person became owner, in universal time (UTC).",
+    "reason": "Why you are revoking ownership. The chosen reason goes into the email to those affected and into the audit log.",
+    "understood": "Without this tick nothing happens: all current people lose access at once, while issued documents remain."
+  },
+  "paidOn": "The day the money reached your account. It sets the tax event date on the plan invoice.",
+  "planFields": {
+    "features": "Which features customers on this plan get. A change applies immediately, including to existing subscribers.",
+    "highlighted": "Makes the plan stand out on the pricing page, like a recommended option. It does not change price or features.",
+    "includedClientCompanies": "How many client companies the firm gets in the base price. Extra ones are charged per company; without a paid plan this is the cap.",
+    "isActive": "If off, the plan cannot be ordered or granted and is not shown on the site. Existing subscribers keep it.",
+    "isPublic": "Whether the plan appears on the pricing page and customers can order it. A hidden one can only be granted by hand.",
+    "maxCompanies": "The number of companies the site advertises for the plan. For now it is display only and blocks nobody.",
+    "maxUsers": "How many people one company can have, counting open invitations. Above this, new invitations are refused.",
+    "monthlyDocumentSoftLimit": "Documents per month above which the customer sees a warning. Issuing is not blocked.",
+    "nameBg": "The plan name customers see in Bulgarian. Up to 60 characters.",
+    "nameEn": "The plan name for the English version of the site and app. Up to 60 characters.",
+    "perClientCompany": "Monthly fee excluding VAT for each client company above those included. On a yearly plan it is multiplied by 12.",
+    "priceMonthly": "What the plan costs when paid monthly, excluding VAT. Empty means “by agreement”; a new price applies to later orders.",
+    "priceYearly": "What the plan costs when paid for a whole year, excluding VAT. Empty means “by agreement”; a new price applies to later orders.",
+    "sortOrder": "A number that orders the plans: smaller comes first. From 0 to 1000."
+  },
+  "profile": {
+    "title": "Change the company’s name, VAT number, address, bank account and contacts on its behalf.",
+    "eikTitle": "Only to correct a wrong EIK of the same company, with a reason and 2FA code. The VAT number follows it; the owner gets an email.",
+    "newEik": "The correct number, 9 or 13 digits. Its check digit must be valid and no other company may already use it."
+  },
+  "sources": {
+    "title": "A report of which campaigns and sites bring sign-ups and which of them pay. Only companies that signed up themselves are counted.",
+    "howTitle": "Instructions on what to add to the ad’s link so it is recognised in the report. No cookies.",
+    "source": "Where the ad was or which site sent the visitor (utm_source). Direct means there was no label.",
+    "medium": "The type of channel, such as paid ads, social media or email (utm_medium).",
+    "campaign": "The name you gave a particular ad campaign (utm_campaign).",
+    "companies": "How many ordinary companies signed up from this source in the chosen period.",
+    "firms": "How many accounting firms signed up from this source in the chosen period.",
+    "paid": "How many of those signed up have at least one completed plan payment, at any time."
+  },
+  "termination": {
+    "title": "Closes the company: read-only, then its data is deleted after 30 days. You can cancel until then with a code; revoked keys and invitations do not return.",
+    "code": "Six digits from your phone app, needed both to terminate and to cancel the termination.",
+    "understood": "Without this tick nothing is terminated. The audit log, accepted terms, payments and verifications are kept under their own periods."
+  },
+  "transfer": {
+    "title": "Invites the real representative to become owner of a company that has none. Check proof of representation first.",
+    "checked": "You confirm you have seen a document proving this person represents the company. No invitation is sent without it.",
+    "email": "The invitation goes to this address and can only be accepted with it. A new invitation cancels the previous one.",
+    "sentTitle": "The invitation is saved and the email is queued. It is valid for 7 days; accepting it makes the person owner.",
+    "link": "A personal acceptance link, shown only this once. Send it only to the representative, if email is not working."
+  },
+  "verification": {
+    "nav": "Requests from companies waiting to be checked before they can issue invoices.",
+    "title": "The documents submitted to verify companies. We promise a decision within 1 working day.",
+    "company": "The company being verified, with its registration details.",
+    "eik": "The company’s registration number. Compare it with the Trade Register using the link next to it.",
+    "vat": "The VAT number, if registered. The system checks it against the EU VIES database.",
+    "address": "The registered office entered at sign-up. Compare it with the register.",
+    "kind": "Whether an ordinary company or an accounting firm is being checked.",
+    "registered": "When the company was created in Fakturist, not in the Trade Register.",
+    "code": "A unique code that must appear in the signed document and links it to this sign-up.",
+    "status": "Whether the company may issue: documents awaited, submitted, approved, rejected or exempt from checks.",
+    "state": "How far the request has got: awaiting a decision, approved, more documents requested, rejected or closed without one.",
+    "applicant": "Who is applying: the representative, an authorised person or an accounting firm for its client.",
+    "who": "The account that sent the request. You also see whether its email is confirmed.",
+    "role": "The capacity in which they apply: representative per the register, proxy or accounting firm.",
+    "representative": "The representative’s name as written in the request. Compare it with the register and the signature.",
+    "submitted": "When the request was sent. It is marked overdue once the promised 1 working day has passed.",
+    "signing": "Whether the document is signed with a qualified electronic signature or by hand and scanned; the list also shows the file count.",
+    "signature": "One electronic signature found in the PDF file. If it cannot be read, that is shown here.",
+    "signer": "The person’s name according to the signature certificate. It is not checked against a trusted list.",
+    "signerOrg": "The company recorded in the certificate, and whether its number matches the applicant’s.",
+    "issuer": "Who issued the signature certificate. Self-signed means the signature is not a qualified one.",
+    "signedAt": "The signing date as recorded in the file itself.",
+    "math": "Whether the signature is mathematically valid and covers the whole file. Check qualified status in Adobe Acrobat Reader.",
+    "files": "The documents uploaded by the applicant. Downloading them is recorded in the audit log.",
+    "fileN": "One of the uploaded files, in upload order. You can download or delete it.",
+    "deleteReason": "Why you remove the file: an identity card or a visible national ID number. Its content is erased at once and cannot be recovered.",
+    "signals": "Automatic hints: a VIES lookup and earlier refusals for the same number. They help you but do not decide.",
+    "decision": "Approve, request more documents or reject here. On rejection the company is terminated and deleted after 30 days.",
+    "rejectReason": "The category of refusal: forged document, not a representative, wrong company or other. Kept in the history by number for 5 years.",
+    "note": "An explanation of 10 to 500 characters. The client sees it in the email and on the verification page.",
+    "orgTitle": "This company’s verification status and actions to withdraw it or free its registration number.",
+    "cardTitle": "The company’s request with its documents. Review them, then approve, ask for more or refuse."
+  },
+  "groups": {
+    "accounts": "Tables about people and companies: users, sessions, memberships, authorisations, invitations, verifications and API keys.",
+    "documents": "Tables about issued and received documents and what goes with them: counterparties, series, payments, bank, Peppol and the revenue agency.",
+    "billing": "Money customers pay you for plans: subscriptions, payments and notifications from Revolut.",
+    "platform": "The system’s internals: outgoing emails, audit log, settings, feature switches, integrations and news."
+  },
+  "panel": {
+    "waiting": "The queues where something awaits a decision or has stopped. Only queues with at least one record are shown.",
+    "numbers": "Payments and documents since the start of the month (UTC), and the number of companies and firms that are not deleted.",
+    "qVerifications": "Submitted verification requests without a decision. The deadline is one working day; open a request to decide.",
+    "qTransfers": "Plan orders by bank transfer not yet confirmed. Match the bank statement by payment reference and confirm the payment.",
+    "qOwners": "Owners invited by an accounting firm, waiting for you to check that they really represent the company.",
+    "qMandates": "Accounting firm authorisations that are still pending. Open a record to confirm or revoke it.",
+    "qReviews": "Payments where money arrived but activation failed. Check them and refund if needed.",
+    "qMails": "Emails in the queue marked as failed. The error is shown in the record.",
+    "qIntegrations": "Outside services whose last check failed. Open the settings and check the keys.",
+    "companies": "All companies and accounting firms. Search for a company here and open its card.",
+    "payments": "All plan payments. You can also search by the bank transfer reference.",
+    "morePages": "Less used pages: features, masters and where registrations come from.",
+    "card": "Everything about one company in one place, arranged in sections.",
+    "summary": "The essentials of the company: name, EIK, state, plan and owner.",
+    "verify": "Whether the company is verified and what else you can do about it.",
+    "plan": "The current plan, granting a plan by hand and links to the payments.",
+    "people": "Members, authorisations and the invitation to an owner when the company has none.",
+    "data": "The company details used in new documents, and changing the EIK.",
+    "danger": "Revoking and handing over ownership, legal hold and termination.",
+    "tech": "All fields of the record as stored, without encrypted secrets.",
+    "state": "Whether the company is active or terminated, and where its verification stands.",
+    "currentPlan": "The plan the company is on now and how long it lasts.",
+    "owner": "The person or people with the owner role in this company.",
+    "deadline": "The last day by which we promise a decision on the request.",
+    "planPage": "The settings of one plan: what it costs, what it allows and whether it is shown on the site.",
+    "groups": {
+      "access": "Whether registration is open and how many invitations a firm may send.",
+      "issue": "Rules for issuing: deadline, required details and the XML profile.",
+      "money": "Which company issues plan invoices and which companies try things before launch.",
+      "texts": "The signature on documents and the notice shown in the app."
+    },
+    "planBlocks": {
+      "name": "The plan name in Bulgarian and English.",
+      "price": "Prices without VAT. An empty price means “by agreement”.",
+      "limits": "How many users, companies and documents the plan includes. Empty means no limit.",
+      "shown": "Whether the plan is visible and active, highlighted, and where it is placed."
+    }
+  },
+  "kpi": {
+    "revenue": "The total of payments marked as paid since the start of the month, including VAT.",
+    "issued": "The number of documents issued by all companies since the start of the month.",
+    "companies": "How many companies there are now, not counting deleted ones.",
+    "firms": "How many accounting firms there are now, not counting deleted ones."
+  }
+}

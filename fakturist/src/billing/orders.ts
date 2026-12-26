@@ -4,8 +4,10 @@ import { canIssue, verificationEnforced } from '../verification/status.js';
 import { audit } from '../audit.js';
 import { setting } from '../admin/settings.js';
 import { issueSettings } from '../documents/issue.js';
-import { addPeriod, issuePlanInvoice } from './plan-invoice.js';
-import { CREDIT_GRACE_MS, currentCredit, subscriptionCredit } from './proration.js';
+import { issuePlanInvoice } from './plan-invoice.js';
+import { CREDIT_GRACE_MS, subscriptionCredit } from './proration.js';
+import { nextPeriod } from './period.js';
+import { quotePlan, type Quote } from './quote.js';
 import {
   BillingError,
   VAT_RATE_PERCENT,
@@ -23,70 +25,7 @@ import {
  */
 export { BillingError, VAT_RATE_PERCENT, vatCents, type Interval, type OrderMethod };
 
-export interface Quote {
-  planCode: string;
-  planName: { bg: string; en: string };
-  interval: Interval;
-  /** Цената на плана (основа) преди прихващането. */
-  listNetCents: number;
-  /** Прихванатата неизползвана част от сегашния платен план (proration.ts); 0 — няма. */
-  creditCents: number;
-  /** Абонаментът, от който е прихващането; null — няма. */
-  creditSubscriptionId: string | null;
-  /** Основата за плащане — след прихващането. */
-  netCents: number;
-  vatCents: number;
-  totalCents: number;
-  clientCompanies: number | null;
-}
-
-export async function quotePlan(
-  organizationId: string,
-  planCode: string,
-  interval: Interval,
-): Promise<Quote> {
-  const [org, plan] = await Promise.all([
-    prisma.organization.findUnique({ where: { id: organizationId }, select: { kind: true } }),
-    prisma.plan.findUnique({ where: { code: planCode } }),
-  ]);
-  if (!org || !plan || !plan.isActive || !plan.isPublic) throw new BillingError('notFound');
-  // Доставчикът не си продава план сам на себе си (и заключванията биха се заплели).
-  if (organizationId === (await setting('billing.supplierOrgId')))
-    throw new BillingError('notFound');
-  const audience = org.kind === 'ACCOUNTING_FIRM' ? 'ACCOUNTANT' : 'COMPANY';
-  if (plan.audience !== audience) throw new BillingError('audience');
-  const base = interval === 'YEAR' ? plan.priceYearlyCents : plan.priceMonthlyCents;
-  if (base === null) throw new BillingError('noPrice');
-  let clients: number | null = null;
-  let net = base;
-  if (plan.perClientCompanyCents !== null) {
-    clients = await prisma.clientMandate.count({
-      where: { firmId: organizationId, status: 'ACTIVE' },
-    });
-    const extra = Math.max(0, clients - (plan.includedClientCompanies ?? 0));
-    net += extra * plan.perClientCompanyCents * (interval === 'YEAR' ? 12 : 1);
-  }
-  if (net <= 0) throw new BillingError('free');
-  // Смяна на платен план: неизползваната част от платеното се приспада (решение на собственика).
-  const credit = await currentCredit(organizationId, plan.code, interval);
-  const creditCents = credit?.cents ?? 0;
-  // Кредитът покрива целия нов период (по-евтин план) — смяната е след края на платения период.
-  if (creditCents >= net) throw new BillingError('downgrade');
-  const payable = net - creditCents;
-  const vat = vatCents(payable);
-  return {
-    planCode: plan.code,
-    planName: { bg: plan.nameBg, en: plan.nameEn },
-    interval,
-    listNetCents: net,
-    creditCents,
-    creditSubscriptionId: credit?.subscriptionId ?? null,
-    netCents: payable,
-    vatCents: vat,
-    totalCents: payable + vat,
-    clientCompanies: clients,
-  };
-}
+export { quotePlan, type Quote } from './quote.js';
 
 /** Основанието за превода: „FKT-“ + 8 знака без лесни за бъркане (0/O, 1/I). */
 export function newReference(): string {
@@ -171,14 +110,22 @@ export async function activatePayment(input: {
   paidAt: Date;
   confirmedById?: string | null;
   expectedAmountCents?: number;
+  now?: Date;
 }): Promise<{ activated: boolean; invoiceId: string | null }> {
   const supplierOrgId = await setting('billing.supplierOrgId');
   if (!supplierOrgId) throw new BillingError('noSupplier');
   const settings = await issueSettings();
   return prisma.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<Array<{ id: string }>>`
-      SELECT "id" FROM "Payment" WHERE "id" = ${input.paymentId} FOR UPDATE`;
-    if (rows.length !== 1) throw new BillingError('notFound');
+    // Първо фирмата, после плащането (редът на createOrder): две нейни поръчки, платени едновременно, минават
+    // една след друга, вместо втората да падне на „един активен абонамент“.
+    const target = await tx.payment.findUnique({
+      where: { id: input.paymentId },
+      select: { organizationId: true },
+    });
+    if (!target) throw new BillingError('notFound');
+    await tx.$queryRaw`
+      SELECT "id" FROM "Organization" WHERE "id" = ${target.organizationId} FOR NO KEY UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${input.paymentId} FOR UPDATE`;
     const payment = await tx.payment.findUniqueOrThrow({ where: { id: input.paymentId } });
     if (payment.status !== 'PENDING' && payment.status !== 'CANCELLED') {
       return { activated: false, invoiceId: null };
@@ -203,16 +150,20 @@ export async function activatePayment(input: {
     const currentPaid =
       current !== null &&
       (await tx.payment.count({ where: { subscriptionId: current.id, status: 'COMPLETED' } })) > 0;
-    // Заменена поръчка, платена след като по-нова е активирала ДРУГ платен план: не се пипа платеното
-    // време — мастърът решава (връщане на парите или ръчно), card.ts я отбелязва за преглед.
+    // Действащ ДРУГ платен план: заменена поръчка, или последната, но без приспадане от него (одит 2, №4) —
+    // платеното време не се пипа. Мастърът решава (връщане или ръчно); card.ts я отбелязва за преглед.
     if (
-      payment.status === 'CANCELLED' &&
       current &&
       currentPaid &&
       current.currentPeriodEnd > input.paidAt &&
-      (current.planCode !== plan.code || current.interval !== interval)
+      (current.planCode !== plan.code || current.interval !== interval) &&
+      (payment.status === 'CANCELLED' || payment.creditSubscriptionId !== current.id) &&
+      // Под цент остатък (минути преди края) — няма какво да се загуби.
+      (await subscriptionCredit(tx, current, input.paidAt)) > 0
     ) {
-      throw new BillingError('needsReview');
+      throw new BillingError(
+        payment.status === 'PENDING' && payment.creditCents > 0 ? 'creditStale' : 'needsReview',
+      );
     }
     // Прихванатото е от абонамент, който вече не е действащият (друга поръчка го смени или периодът
     // изтече преди плащането) — второ прихващане на същото време не се дава; мастърът решава.
@@ -233,16 +184,13 @@ export async function activatePayment(input: {
       );
       if (payment.creditCents > allowed) throw new BillingError('creditStale');
     }
-    // Удължава се само платен период; безплатният (и 100-годишният на кантората) не се удължава.
-    const start =
-      current &&
-      currentPaid &&
-      current.planCode === plan.code &&
-      current.interval === interval &&
-      current.currentPeriodEnd > input.paidAt
-        ? current.currentPeriodEnd
-        : input.paidAt;
-    const end = addPeriod(start, interval);
+    const { start, end } = await nextPeriod(tx, {
+      organizationId: customer.id,
+      planCode: plan.code,
+      interval,
+      paidAt: input.paidAt,
+      now: input.now ?? new Date(),
+    });
     await tx.subscription.updateMany({
       where: { organizationId: customer.id, status: 'ACTIVE' },
       data: { status: 'CANCELLED' },

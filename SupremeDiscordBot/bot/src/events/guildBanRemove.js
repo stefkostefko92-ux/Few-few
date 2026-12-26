@@ -4,6 +4,7 @@
 // Актьор best-effort от audit log (MemberBanRemove). Закача се и на white-label.
 
 import { logServerEvent, fetchAuditActor, isEventCategoryEnabled, AuditLogEvent } from "../utils/serverEventLog.js";
+import { forgetRoles } from "../utils/stickyRoles.js";
 
 function tagOf(user) {
   if (!user) return null;
@@ -19,6 +20,10 @@ export default {
     try {
       const guild = ban.guild;
       if (!guild?.id) return;
+
+      // Банът може да е станал, докато ботът е бил спрян: тогава записите още ги има и ролите щяха да се върнат
+      // при влизането му (ВР8.5). Преди гейта за логване — както в guildBanAdd.
+      if (ban.user?.id) await forgetRoles(guild.id, ban.user.id);
 
       // Гейт ПРЕДИ audit-log fetch (rate limit) — виж messageDelete.
       if (!(await isEventCategoryEnabled(guild.id, "moderation"))) return;

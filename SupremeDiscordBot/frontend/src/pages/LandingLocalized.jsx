@@ -152,7 +152,10 @@ export default function LandingLocalized({ locale }) {
                 <span className="text-cs-cyan text-xl leading-none group-open:rotate-45 transition-transform" aria-hidden="true">+</span>
               </summary>
               <div className="overflow-x-auto border-t border-cs-line">
-                <table className="cs-table w-full">
+                {/* Минимална ширина: на 320px без нея клетките се свиваха по дума на ред
+                    („Поемане / ескалация / …“, одит на устройствата 16.12.2026) — по-добре
+                    хоризонтален скрол в рамката, отколкото нечетима таблица. */}
+                <table className="cs-table w-full min-w-[36rem]">
                   <thead>
                     <tr>
                       <th>{t.compare.colCap}</th>

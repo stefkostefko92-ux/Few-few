@@ -1,0 +1,60 @@
+<%
+  // Ред с работа (`lav-<i>-…`): частта на уредбата, какво се прави, състоянието, денят и подпис по избор.
+  // Подписаният ред се чете само (стойностите пътуват скрити) — за промяна подписът се маха първо. В <template>
+  // за „Aggiungi un lavoro“ — `i` и `n` са „__i__“ и „__n__“ (public/js/buoni.js ги сменя).
+  const p = 'lav-' + i + '-';
+  const v = (k) => typeof values[p + k] === 'string' ? values[p + k] : '';
+  const id = v('id');
+  const err = (k) => errors[p + k] ? messageOf(p + k) : '';
+  const aria = (k) => errors[p + k] ? ' aria-invalid="true" aria-describedby="err-' + p + k + '"' : '';
+  const nome = (gruppo, valore) => valore ? t(gruppo + valore) : '—';
+%><li class="buono-riga<%= firmata ? ' buono-riga--firmata' : '' %>" id="<%= id ? 'lavoro-' + id : 'lav-' + i %>" data-buono-riga>
+  <fieldset>
+  <legend class="buono-riga__titolo"><%= t('buoni.lavoro.titolo', { n }) %></legend>
+  <% if (id) { %><input type="hidden" name="<%= p %>id" value="<%= id %>"><% } %>
+  <% if (firmata) { %>
+  <% for (const k of ['parte', 'descrizione', 'stato', 'data']) { %><input type="hidden" name="<%= p + k %>" value="<%= v(k) %>">
+  <% } %>
+  <dl class="buono-letta">
+    <div><dt><%= t('buoni.lavoro.parte') %></dt><dd><%= nome('interventi.parte.', v('parte')) %></dd></div>
+    <div><dt><%= t('buoni.lavoro.stato') %></dt><dd><%= nome('buoni.stato.', v('stato')) %></dd></div>
+    <div><dt><%= t('buoni.lavoro.data') %></dt><dd><%= v('data') ? fmt.day(new Date(v('data') + 'T00:00:00Z')) : '—' %></dd></div>
+    <div class="buono-letta__wide"><dt><%= t('buoni.lavoro.descrizione') %></dt><dd><%= v('descrizione') || '—' %></dd></div>
+  </dl>
+  <p class="field__hint"><%= t('buoni.firma.bloccata') %></p>
+  <%- include('_firma-fatta', { stato: firmata, name: p + 'firma', posto: 'l-' + id, label: t('buoni.lavoro.firma'), puoTogliere: true, errore: err('firma') }) %>
+  <% } else { %>
+  <div class="grid grid--righe">
+    <div class="field field--doppia field--riga-telefono">
+      <label class="field__label" for="f-<%= p %>parte"><%= t('buoni.lavoro.parte') %></label>
+      <select class="select" id="f-<%= p %>parte" name="<%= p %>parte"<%- aria('parte') %>>
+        <option value="">—</option>
+        <% for (const parte of parti) { %><option value="<%= parte %>"<% if (v('parte') === parte) { %> selected<% } %>><%= t('interventi.parte.' + parte) %></option>
+        <% } %>
+      </select>
+      <div class="field__piede"><% if (err('parte')) { %><p class="field__error" id="err-<%= p %>parte"><%= err('parte') %></p><% } %></div>
+    </div>
+    <div class="field">
+      <label class="field__label" for="f-<%= p %>stato"><%= t('buoni.lavoro.stato') %></label>
+      <select class="select" id="f-<%= p %>stato" name="<%= p %>stato"<%- aria('stato') %>>
+        <option value="">—</option>
+        <% for (const s of stati) { %><option value="<%= s %>"<% if (v('stato') === s) { %> selected<% } %>><%= t('buoni.stato.' + s) %></option>
+        <% } %>
+      </select>
+      <div class="field__piede"><% if (err('stato')) { %><p class="field__error" id="err-<%= p %>stato"><%= err('stato') %></p><% } %></div>
+    </div>
+    <div class="field">
+      <label class="field__label" for="f-<%= p %>data"><%= t('buoni.lavoro.data') %></label>
+      <input class="input" id="f-<%= p %>data" name="<%= p %>data" type="date" min="1950-01-01" max="2099-12-31" value="<%= v('data') %>"<%- aria('data') %>>
+      <div class="field__piede"><% if (err('data')) { %><p class="field__error" id="err-<%= p %>data"><%= err('data') %></p><% } %></div>
+    </div>
+    <div class="field field--wide">
+      <label class="field__label" for="f-<%= p %>descrizione"><%= t('buoni.lavoro.descrizione') %></label>
+      <textarea class="textarea" id="f-<%= p %>descrizione" name="<%= p %>descrizione" rows="2" maxlength="<%= max.descrizione %>"<%- aria('descrizione') %>><%= v('descrizione') %></textarea>
+      <div class="field__piede"><% if (err('descrizione')) { %><p class="field__error" id="err-<%= p %>descrizione"><%= err('descrizione') %></p><% } %></div>
+    </div>
+  </div>
+  <%- include('_firma-pad', { name: p + 'firma', label: t('buoni.lavoro.titolo', { n }) + ' — ' + t('buoni.lavoro.firma'), value: v('firma'), errore: err('firma') }) %>
+  <% } %>
+  </fieldset>
+</li>

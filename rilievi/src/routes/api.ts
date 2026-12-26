@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
-import { aziendaDellaChiave } from '../api/chiavi.js';
+import { aziendaDellaChiave, type Ambito } from '../api/chiavi.js';
+import { elencoPreventiviApi, offerteAttive, preventivoApi } from '../api/preventivi.js';
 import { apiLimiter, apiReteLimiter } from '../http/limits.js';
 import { prisma } from '../db.js';
 import { FIELDS } from '../schede/fields.js';
@@ -30,8 +31,21 @@ async function conChiave(req: Request, res: Response, next: NextFunction): Promi
   }
   res.locals.apiAzienda = chiave.aziendaId;
   res.locals.apiChiave = chiave.chiaveId;
+  res.locals.apiAmbiti = chiave.ambiti;
   next();
 }
+
+/**
+ * Правото на ключа (ERP Ascensori, етап 2): картите и офертите са отделни права — ключ само за офертите не чете
+ * картите и обратно. Без правото — 403 с причината (ключът е верен, само не стига).
+ */
+const ambito =
+  (a: Ambito) =>
+  (_req: Request, res: Response, next: NextFunction): void => {
+    const ambiti: unknown = res.locals.apiAmbiti;
+    if (Array.isArray(ambiti) && ambiti.includes(a)) return next();
+    res.status(403).json({ errore: 'ambito_mancante' });
+  };
 
 const scopeDi = (res: Response) => ({ all: false, aziendaIds: [aziendaDi(res)] });
 const giorno = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
@@ -46,7 +60,7 @@ function valore(v: unknown): unknown {
 
 apiRouter.use('/api/v1', apiReteLimiter, conChiave, apiLimiter);
 
-apiRouter.get('/api/v1/schede', async (req, res) => {
+apiRouter.get('/api/v1/schede', ambito('schede'), async (req, res) => {
   const query =
     typeof req.query.q === 'string' ? req.query.q.trim().slice(0, MAX_QUERY_LENGTH) : '';
   const page = await listSchede({ scope: scopeDi(res), query, page: req.query.p, pageSize: 100 });
@@ -70,7 +84,7 @@ apiRouter.get('/api/v1/schede', async (req, res) => {
   });
 });
 
-apiRouter.get('/api/v1/schede/:id', async (req, res) => {
+apiRouter.get('/api/v1/schede/:id', ambito('schede'), async (req, res) => {
   const id = String(req.params.id);
   const row = /^[a-z0-9]{20,40}$/.test(id)
     ? await prisma.scheda.findFirst({
@@ -91,6 +105,31 @@ apiRouter.get('/api/v1/schede/:id', async (req, res) => {
     aggiornataIl: row.updatedAt.toISOString(),
     campi,
   });
+});
+
+// Офертите (src/api/preventivi.ts): без черновите, само при фирма с оферти (включени или архив) — иначе 404.
+apiRouter.get('/api/v1/preventivi', ambito('preventivi'), async (req, res) => {
+  const aziendaId = aziendaDi(res);
+  if (!(await offerteAttive(aziendaId))) {
+    res.status(404).json({ errore: 'non_trovato' });
+    return;
+  }
+  res.json(
+    await elencoPreventiviApi(aziendaId, {
+      query: req.query.q,
+      page: req.query.p,
+      scheda: req.query.scheda,
+    }),
+  );
+});
+
+apiRouter.get('/api/v1/preventivi/:id', ambito('preventivi'), async (req, res) => {
+  const p = await preventivoApi(aziendaDi(res), String(req.params.id));
+  if (!p) {
+    res.status(404).json({ errore: 'non_trovata' });
+    return;
+  }
+  res.json(p);
 });
 
 apiRouter.use('/api/v1', (_req, res) => {

@@ -7,7 +7,7 @@ import { requireBotSecret } from "../middleware/auth.js";
 import { fireGiveawayEnded } from "../lib/webhookEvents.js";
 import { drawWinners } from "../lib/giveawayDraw.js";
 import { anchorDayOf } from "../lib/recurrence.js";
-import { notifyBot } from "../services/botNotifier.js";
+import { announceGiveaway } from "../lib/announce.js";
 import { findBestMatch } from "../lib/kbMatch.js";
 import { getServerTier, planHasFeature } from "../lib/premium.js";
 import { createWithinLimit } from "../lib/withinLimit.js";
@@ -273,7 +273,9 @@ async function pickGiveawayWinners(giveawayId, serverId, reroll = false) {
   // по два пъти. При end пазим endedAt: null; count 0 -> някой вече приключи.
   const written = await prisma.giveaway.updateMany({
     where: { id: giveawayId, serverId, endedAt: reroll ? { not: null } : null },
-    data: { endedAt: g.endedAt || new Date(), winnerIds: winners },
+    // announcedAt: null — новото теглене (и reroll-ът) се води за обявено едва след
+    // потвърждение от бота; иначе минутната задача го преобявява (lib/announce.js).
+    data: { endedAt: g.endedAt || new Date(), winnerIds: winners, announcedAt: null },
   });
   if (written.count === 0) return { status: "conflict" };
 
@@ -284,10 +286,7 @@ async function pickGiveawayWinners(giveawayId, serverId, reroll = false) {
   // Previously missing on the /giveaway end + reroll command path, so manual
   // ends never announced publicly (unlike the scheduler auto-end and dashboard).
   // serverId е ЗАДЪЛЖИТЕЛЕН: ботът резолвира канала през guildChannel(serverId, …).
-  notifyBot("GIVEAWAY_ENDED", {
-    serverId: g.serverId, giveawayId, channelId: g.channelId, messageId: g.messageId,
-    prize: g.prize, winners, reroll,
-  }).catch(() => {});
+  announceGiveaway({ ...g, id: giveawayId }, winners, { reroll }).catch(() => {});
 
   return { status: "ok", winners };
 }
@@ -332,8 +331,12 @@ router.post("/sticky", async (req, res, next) => {
 });
 
 router.delete("/sticky/:channelId", async (req, res, next) => {
+  // Само в рамките на сървъра (одит за готовност 14.12.2026): преди триеше по channelId
+  // без serverId. Ботът праща guildId на командата.
+  const serverId = req.body?.serverId || req.query?.serverId;
+  if (!serverId) return res.status(400).json({ error: "serverId is required" });
   try {
-    await prisma.stickyMessage.deleteMany({ where: { channelId: req.params.channelId } });
+    await prisma.stickyMessage.deleteMany({ where: { channelId: req.params.channelId, serverId: String(serverId) } });
     res.json({ ok: true });
   } catch (err) { next(err); }
 });

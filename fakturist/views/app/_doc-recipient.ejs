@@ -1,0 +1,15 @@
+<%# Стъпка 1: кой получава документа. %>
+  <fieldset class="step" aria-label="<%= t('app.doc.buyer') %>">
+    <legend><%= t('app.doc.buyer') %><%- tip('app.doc.buyer') %></legend>
+    <div class="grid-3">
+      <div class="tf span-2"><label><%= t('app.doc.buyerName') %><input name="buyer[name]" maxlength="200"<%- fa('buyer[name]') %> required value="<%= val('buyer.name') %>"><%- include('_doc-field', { name: 'buyer[name]', bad }) %></label><%- tip('app.doc.buyerName') %></div>
+      <div class="tf"><label><%= t('app.doc.buyerEik') %><input name="buyer[legalId]" maxlength="50"<%- fa('buyer[legalId]') %> class="mono" value="<%= val('buyer.legalId') %>"><%- include('_doc-field', { name: 'buyer[legalId]', bad }) %></label><%- tip('app.doc.buyerEik') %></div>
+      <div class="tf"><label><%= t('app.doc.buyerVat') %><input name="buyer[vatId]" maxlength="30"<%- fa('buyer[vatId]') %> class="mono" value="<%= val('buyer.vatId') %>"><%- include('_doc-field', { name: 'buyer[vatId]', bad }) %></label><%- tip('app.doc.buyerVat') %></div>
+      <div class="tf span-2"><label><%= t('app.doc.street') %><input name="buyer[street]" maxlength="200"<%- fa('buyer[street]') %> required value="<%= val('buyer.street') %>"><%- include('_doc-field', { name: 'buyer[street]', bad }) %></label><%- tip('app.doc.street') %></div>
+      <div class="tf"><label><%= t('app.doc.city') %><input name="buyer[city]" maxlength="100"<%- fa('buyer[city]') %> required value="<%= val('buyer.city') %>"><%- include('_doc-field', { name: 'buyer[city]', bad }) %></label><%- tip('app.doc.city') %></div>
+      <div class="tf"><label><%= t('app.doc.postalCode') %><input name="buyer[postalCode]" maxlength="20"<%- fa('buyer[postalCode]') %> class="mono" value="<%= val('buyer.postalCode') %>"><%- include('_doc-field', { name: 'buyer[postalCode]', bad }) %></label><%- tip('app.doc.postalCode') %></div>
+      <div class="tf"><label><%= t('app.doc.country') %><input name="buyer[countryCode]"<%- fa('buyer[countryCode]') %> maxlength="2" class="mono" value="<%= val('buyer.countryCode', 'BG') %>"><%- include('_doc-field', { name: 'buyer[countryCode]', bad }) %></label><%- tip('app.doc.country') %></div>
+      <div class="tf span-2"><label><%= t('app.doc.buyerEmail') %><input type="email" name="buyer[email]"<%- fa('buyer[email]') %> maxlength="200" autocomplete="off" value="<%= val('buyer.email') %>"><span class="hint"><%= t('app.doc.buyerEmailHint') %></span><%- include('_doc-field', { name: 'buyer[email]', bad }) %></label><%- tip('app.doc.buyerEmail') %></div>
+      <div class="tf tf-check span-2"><label class="check"><input type="checkbox" name="saveBuyer"<%= val('saveBuyer') === 'on' ? ' checked' : '' %>> <%= t('app.catalog.saveBuyer') %></label><%- tip('app.catalog.saveBuyer') %></div>
+    </div>
+  </fieldset>

@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const price = eurText((await getAdSettings()).priceEur);
   return buildMetadata({
-    title: `Рекламирайте в „За Бобов дол“ — банер на началната страница за ${price} на месец`,
+    title: `Реклама в Бобов дол: банер за ${price} на месец`,
     description: `Достигнете до жителите на Бобов дол с банер на началната страница. Символична цена от ${price} на месец. Подкрепете местния проект и вашия бизнес.`,
     path: "/reklama",
     keywords: [

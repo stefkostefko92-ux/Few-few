@@ -17,7 +17,7 @@
 //
 // Нищо не маха само. Махането е решение с доказателство (evals/README.md, „Аблация на доктрината“).
 // Пазачите не са кандидати: пазач без удари работи, не е мъртъв.
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isMain } from "../lib/is-main.mjs";
@@ -33,10 +33,12 @@ export function familyOf(model) {
   return m ? m[1] : null;
 }
 
-/** Най-новият реално обслужен модел по семейство (по `ts` на записа). */
-export function currentModels(records) {
+/** Най-новият реално обслужен модел по семейство (по `ts` на записа). С `ours` броят само нашите агенти —
+ *  общите и вградените (напр. claude-code-guide на Haiku, 24.09.2026) не са флотът (09.12.2026). */
+export function currentModels(records, ours = null) {
   const best = {};
   for (const r of records || []) {
+    if (ours && !ours.has(r.agent)) continue;
     const fam = familyOf(r.model);
     if (!fam || !r.ts) continue;
     if (!best[fam] || r.ts > best[fam].ts) best[fam] = { model: r.model, ts: r.ts };
@@ -77,7 +79,11 @@ function main(argv) {
   let records = [];
   if (process.env.ABLATION_RECORDS) records = JSON.parse(readFileSync(process.env.ABLATION_RECORDS, "utf8"));
   else { try { records = loadRecords(ROOT); } catch { records = []; } }
-  const current = currentModels(records);
+  let ours = null;
+  try {
+    ours = new Set(readdirSync(join(ROOT, ".claude", "agents")).filter((f) => f.endsWith(".md") && !f.startsWith("_") && f !== "README.md").map((f) => f.slice(0, -3)));
+  } catch { ours = null; }
+  const current = currentModels(records, ours && ours.size ? ours : null);
 
   if (argv.includes("--stamp")) {
     const ref = val("--ref"), result = val("--result");

@@ -8,7 +8,7 @@
 // и чл. 16(а) там. Нашето табло НЕ поръчва нищо: то само отваря витрината.
 // Затова гейтът вече пази ОБРАТНОТО правило — в таблото да няма нито един
 // бутон, който създава задължение за плащане, без да мине през Discord:
-//   • нула checkout повиквания към Stripe/Agency от Premium страницата;
+//   • нула checkout повиквания към Stripe от Premium страницата;
 //   • нула отметка за отказ от правото на отказ (тя е в Discord);
 //   • CTA към магазина е ЛИНК (href към application-directory), не бутон-поръчка;
 //   • преводите казват изрично, че продавачът е Discord (преддоговорна
@@ -26,15 +26,13 @@ const api = readFileSync(join(__dirname, "..", "api", "index.js"), "utf8");
 const code = page.split("\n").filter((l) => !l.trim().startsWith("//") && !l.trim().startsWith("*") && !l.trim().startsWith("{/*")).join("\n");
 
 describe("таблото не сключва платена поръчка — това е работа на Discord checkout-а", () => {
-  it("Premium страницата не вика Stripe/Agency checkout", () => {
+  it("Premium страницата не вика Stripe checkout", () => {
     expect(code).not.toMatch(/create-checkout/);
-    expect(code).not.toMatch(/createAgencyCheckout/);
     expect(code).not.toMatch(/checkoutMut/);
   });
 
   it("няма отметка за чл. 16(а) — съгласието се взема от продавача (Discord)", () => {
     expect(code).not.toMatch(/withdrawalConsent/);
-    expect(code).not.toMatch(/agencyConsent/);
   });
 
   it("CTA към магазина е линк към Discord, отваря се в нов таб и е защитен", () => {
@@ -51,8 +49,7 @@ describe("таблото не сключва платена поръчка — �
 
   it("порталът на Stripe се показва САМО за заварен абонат", () => {
     // Всяко portalMut.mutate() в страницата е зад stripeLegacy && portalAvailable
-    // (или в AgencyManageCard — заварени агенции).
-    const main = code.slice(0, code.indexOf("function AgencyManageCard"));
+    const main = code;
     const uses = main.split("portalMut.mutate()").length - 1;
     expect(uses).toBeGreaterThan(0);
     const guarded = main.split("stripeLegacy && portalAvailable").length - 1;

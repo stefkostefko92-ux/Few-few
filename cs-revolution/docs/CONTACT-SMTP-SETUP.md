@@ -1,4 +1,4 @@
-# Contact form → register.it SMTP (Hetzner-safe)
+# Contact form → register.it SMTP (без порт 25)
 
 Формата (`api/contact.php`) вече е готова: пробва **PHPMailer SMTP → mail() → лог**.
 За да тръгнат реални имейли трябват само 3 неща на сървъра: (1) PHPMailer,
@@ -6,8 +6,8 @@
 
 ## Защо не тръгваше досега
 - PHPMailer не беше инсталиран (няма `vendor/`) → SMTP се прескачаше.
-- `mail()` на Hetzner ползва изходящ **порт 25**, който **Hetzner блокира по подразбиране** (анти-спам) → имейлът не тръгва → пада на лог.
-- **Решение:** authenticated SMTP към register.it на **порт 465 (SSL)** или **587 (STARTTLS)** — тези портове **не са блокирани** от Hetzner.
+- `mail()` ползва изходящ **порт 25**, който много VPS доставчици (и старият Hetzner сървър) **блокират по подразбиране** (анти-спам) → имейлът не тръгва → пада на лог.
+- **Решение:** authenticated SMTP към register.it на **порт 465 (SSL)** или **587 (STARTTLS)** — тези портове **не са блокирани**.
 
 ## register.it SMTP параметри
 Потвърди ги в панела на register.it (Impostazioni casella → *Server posta in uscita*).
@@ -26,7 +26,7 @@
 auth грешка — активирай го от панела. Ако панелът сочи друг хост, просто го
 подай през `CS_SMTP_HOST` (виж долу) — нищо в кода не е заковано.
 
-## Стъпки на сървъра (Hetzner)
+## Стъпки на сървъра (netcup)
 
 **1. Инсталирай PHPMailer** (в корена на сайта, където е `composer.json`):
 ```bash
@@ -57,7 +57,7 @@ sudo systemctl reload php8.5-fpm
 cd /var/www/carbonstealth
 CS_SMTP_PASS='ТВОЯТА_ПАРОЛА' php scripts/smtp-test.php твоя-личен@имейл.com
 ```
-Търсиш `✅ SENT OK`. Ако гръмне — съобщението от register.it/Hetzner ще е в изхода
+Търсиш `✅ SENT OK`. Ако гръмне — съобщението от register.it/доставчика ще е в изхода
 (напр. `SMTP connect() failed` = грешен хост/порт; `authentication failed` = парола/активиране).
 
 ## Deliverability (да не влиза в spam) — DNS при регистратора

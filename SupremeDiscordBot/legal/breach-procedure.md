@@ -2,8 +2,8 @@
 
 **GDPR Articles 33 & 34 compliance document**  
 **Controller:** Carbon Stealth VCC (EIK 208725180, VAT BG208725180)  
-**Last updated:** 2026-08-12  
-**Version:** 1.1  
+**Last updated:** 2026-12-17  
+**Version:** 1.2 — 3.18.0: the notice to Discord applies at every tier when API Data is affected  
 **Owner:** Managing Director (Stefan Lyubomirov Kostadinov, acting as interim DPO)
 
 ---
@@ -41,7 +41,7 @@ Three categories:
 - Session token compromise
 - API key leakage
 - Breach affecting 100-1000 subjects
-- Third-party sub-processor incident (Stripe, Discord, netcup, Google)
+- Third-party sub-processor incident (Stripe, Discord, netcup, Sentry)
 
 ### Tier 3 — Medium (document, assess case-by-case)
 - Temporary DB unavailability (<4 hours)
@@ -107,7 +107,7 @@ Three categories:
 
 3. **Assemble response team**
    - Tier 1/2: Managing Director + technical lead (self if solo) + external legal counsel on standby
-   - Tier 3/4: Managing Director documents, no external involvement
+   - Tier 3/4: Managing Director documents; no external involvement, except the notice to Discord (Phase 3, step 4) whenever API Data is affected
 
 ### Phase 2 — Investigation (4-48 hours)
 
@@ -133,16 +133,17 @@ Three categories:
    - **If deadline missed:** Include justification for delay in the notification
 
 2. **Affected data subjects notification (Article 34) — Required if HIGH RISK to rights and freedoms**
-   - Via email (primary admin contact on file)
+   - Email — manually from info@carbonstealth.eu to known addresses; once the email key is set (Brevo in use), also POST /api/admin/notices (owners only)
    - Via in-app banner in dashboard
    - Via status page post at https://supremebot.carbonstealth.eu/status
-   - Via Discord DM if only Discord ID is known (with opt-out respected)
+   - Discord DM — not available since 3.18.0 (K11); use the dashboard banner, status page and Support Server
 
 3. **Customer DPA notification — Required for all breaches affecting Customer data**
-   - Email to Customer's designated DPA contact within 48 hours
+   - Email to the registered admin e-mail of the Customer (DPA 7.3) within 48 hours; service notices only, no marketing
    - Per DPA Section 7 obligations
 
-4. **Discord notification — Required for any incident involving API Data (Discord Developer Terms §5(c), verified 2026-09-13)**
+4. **Discord notification — Required for any incident involving API Data, at every tier (Discord Developer Terms §5(c), verified 2026-09-13)**
+   - Applies at every tier, including Tier 3/4: severity does not decide it; the only question is whether API Data (user IDs, message content, guild data) was affected
    - Discord requires developers to "promptly notify us and provide us with requested information about any incidents of unauthorized access or use of any API Data or any incidents that are reasonably likely to compromise the security, confidentiality, or integrity of your systems"
    - Channel: Discord Developer Support (https://dis.gd/contact → Developer Support), from the Team owner account; reference the Application ID
    - Content: what API Data was affected (user IDs, message content, guild data), when, remediation started, contact person

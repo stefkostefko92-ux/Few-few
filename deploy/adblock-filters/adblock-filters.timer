@@ -1,0 +1,11 @@
+[Unit]
+Description=Ежедневните филтри на Supreme AdBlock — два пъти на ден
+
+[Timer]
+OnCalendar=*-*-* 05,17:23:00
+RandomizedDelaySec=30min
+# Пропуснат пуск (сървърът е бил спрян) се наваксва при следващото включване.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

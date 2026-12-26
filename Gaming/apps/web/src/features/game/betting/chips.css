@@ -15,9 +15,29 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-  background-image: repeating-conic-gradient(rgba(255, 255, 255, 0.35) 0 12deg, transparent 12deg 30deg);
-  background-blend-mode: overlay;
+  /* Глинен казино чип отгоре: отблясък от лампата, печатен център (инлей) и матова глина;
+     ръбът (дебелината) се вижда отдолу като плътен кант в по-тъмния тон на чипа, затова
+     купчината с отместване 4 px изглежда като истински стек. */
+  background-image:
+    radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.38), transparent 46%),
+    radial-gradient(circle, #f4ecd8 0 34%, rgba(0, 0, 0, 0.28) 35.5%, transparent 38%),
+    radial-gradient(circle at 40% 34%, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.28) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 1px 0 var(--chip-edge, #6a5020),
+    0 3px 0 var(--chip-edge, #6a5020),
+    0 3.5px 0 rgba(0, 0, 0, 0.35),
+    0 5px 6px rgba(0, 0, 0, 0.5);
+}
+/* Вложките по ръба (като на истинските чипове): шест бели петна в пръстена. */
+.chip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(250, 246, 236, 0.92) 0 14deg, transparent 14deg 60deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 62%, #000 64%);
+  mask: radial-gradient(circle, transparent 0 62%, #000 64%);
 }
 .chipstack--sm .chip {
   width: 24px;
@@ -28,20 +48,22 @@
   position: absolute;
   inset: 6px;
   border-radius: 50%;
-  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border: 1px dashed rgba(120, 90, 40, 0.55);
 }
 .chipstack--sm .chip::after {
   inset: 4px;
 }
 .chip--brass {
-  background-color: var(--brass-400);
+  background-color: #c79a3e;
+  --chip-edge: #7a5818;
 }
 .chip--red {
-  background-color: var(--suit-red);
+  background-color: #b3161e;
+  --chip-edge: #5e080d;
 }
 .chip--felt {
-  background-color: var(--felt-700);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(217, 178, 95, 0.4);
+  background-color: #1f5a3e;
+  --chip-edge: #0c2c1f;
 }
 
 .pot {

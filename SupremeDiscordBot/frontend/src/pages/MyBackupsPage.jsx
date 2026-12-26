@@ -11,6 +11,7 @@ import { useT } from "../contexts/I18nContext";
 import { botInviteUrl } from "../lib/invite";
 import RestoreDialog from "../components/backups/RestoreDialog";
 import { fmtDate } from "../components/backups/backupText";
+import HelpTip from "../components/HelpTip";
 
 export default function MyBackupsPage() {
   const { t, lang } = useT();
@@ -53,7 +54,7 @@ export default function MyBackupsPage() {
               </div>
               {g.botPresent && (
                 <p className="text-sm mb-3">
-                  <Link className="text-cs-cyan underline" to={`/dashboard/${g.serverId}/backups`}>{t("mine.openServer")}</Link>
+                  <Link className="text-cs-cyan underline inline-flex items-center min-h-[24px]" to={`/dashboard/${g.serverId}/backups`}>{t("mine.openServer")}</Link>
                 </p>
               )}
               <ul className="divide-y divide-cs-border">
@@ -69,7 +70,7 @@ export default function MyBackupsPage() {
                     ) : (
                       <div className="flex flex-wrap items-end gap-2">
                         <div>
-                          <label className="cs-label" htmlFor={`target-${b.id}`}>{t("mine.target")}</label>
+                          <label className="cs-label" htmlFor={`target-${b.id}`}>{t("mine.target")}<HelpTip k="help.backups.target" /></label>
                           <select id={`target-${b.id}`} className="cs-input" value={target[b.id] || ""} onChange={(e) => setTarget({ ...target, [b.id]: e.target.value })}>
                             <option value="">{t("mine.pickTarget")}</option>
                             {targets.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

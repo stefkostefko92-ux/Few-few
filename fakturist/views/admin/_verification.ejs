@@ -1,23 +1,29 @@
 <%# Проверката на фирмата в картата ѝ (SPEC 105, 107): статусът, последната заявка, „Отнеми проверката“ и „Освободи ЕИК“ — с 2FA кода и основание. -%>
-<section class="panel stack narrow-form" aria-labelledby="h-verification">
-  <h2 id="h-verification"><%= t('admin.verification.orgTitle') %></h2>
-  <p><span class="tag"><%= t('app.verification.status.' + org.verificationStatus) %></span>
+<div class="panel stack narrow-form">
+  <div class="ht"><h3><%= t('admin.verification.orgTitle') %></h3><%- tip('admin.verification.orgTitle') %></div>
+  <p><span class="tag<%= org.verificationStatus === 'APPROVED' ? ' tag-active' : org.verificationStatus === 'REJECTED' ? ' tag-revoked' : ' tag-pending' %>"><%= t('app.verification.status.' + org.verificationStatus) %></span>
   <% if (verification) { %> · <a href="/admin/proverki/<%= verification.id %>"><%= t('admin.verification.lastRequest', { date: bgDate(verification.createdAt) }) %></a><% } %></p>
   <% if (org.verificationStatus === 'APPROVED' || org.verificationStatus === 'EXEMPT') { %>
+  <details class="dz"<%- error && error.startsWith('verification.') ? ' open' : '' %>>
+  <summary><%= t('admin.verification.revoke') %>…</summary>
   <form method="post" action="/admin/firmi/<%= org.id %>/proverka/otnemi" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <p class="hint"><%= t('admin.verification.revokeHint') %></p>
-    <label><%= t('admin.verification.note') %><textarea name="note" rows="2" minlength="10" maxlength="500" required></textarea></label>
-    <label><%= t('admin.handover.code') %><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+    <div class="tf"><label><%= t('admin.verification.note') %><textarea name="note" rows="2" minlength="10" maxlength="500" required></textarea></label><%- tip('admin.verification.note') %></div>
+    <div class="tf"><label><%= t('admin.handover.code') %><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><%- tip('admin.handover.code') %></div>
     <div><button type="submit" class="button-danger"><%= t('admin.verification.revoke') %></button></div>
   </form>
+  </details>
   <% } else { %>
+  <details class="dz"<%- error && error.startsWith('verification.') ? ' open' : '' %>>
+  <summary><%= t('admin.verification.release') %>…</summary>
   <form method="post" action="/admin/firmi/<%= org.id %>/proverka/osvobodi" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <p class="hint"><%= t('admin.verification.releaseHint') %></p>
-    <label><%= t('admin.verification.note') %><textarea name="note" rows="2" minlength="10" maxlength="500" required></textarea></label>
-    <label><%= t('admin.handover.code') %><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+    <div class="tf"><label><%= t('admin.verification.note') %><textarea name="note" rows="2" minlength="10" maxlength="500" required></textarea></label><%- tip('admin.verification.note') %></div>
+    <div class="tf"><label><%= t('admin.handover.code') %><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><%- tip('admin.handover.code') %></div>
     <div><button type="submit" class="button-danger"><%= t('admin.verification.release') %></button></div>
   </form>
+  </details>
   <% } %>
-</section>
+</div>

@@ -80,14 +80,16 @@ describe("двете страни ползват ЕДИН източник", () 
     // Поведението вече се проверява с ИЗПЪЛНЕНИЕ на задачата —
     // `archiveCleanupBehaviour.test.js`. Тук остава само едното, което сорсът
     // наистина доказва: че метлата изобщо е вързана за общия прозорец, а не си
-    // има собствено разбиране за срока.
-    const code = read("services/scheduler.js").split("\n")
+    // има собствено разбиране за срока. 3.17.0: метлата живее в lib/archiveCleanup.js,
+    // scheduler.js само я вика.
+    const strip = (f) => read(f).split("\n")
       .filter((l) => !l.trim().startsWith("//") && !l.trim().startsWith("*")).join("\n");
-    expect(code, "метлата вече не ползва общия прозорец").toContain("inExportWindow(");
+    expect(strip("services/scheduler.js"), "scheduler.js вече не вика метлата").toContain("runArchiveCleanup(");
+    expect(strip("lib/archiveCleanup.js"), "метлата вече не ползва общия прозорец").toContain("inExportWindow(");
   });
 
   it("нито един от двата не си дефинира СВОЯ срок", () => {
-    for (const f of ["routes/export.js", "services/scheduler.js"]) {
+    for (const f of ["routes/export.js", "services/scheduler.js", "lib/archiveCleanup.js"]) {
       const code = read(f).split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
       expect(code, `${f} си пише собствени 30 дни вместо да ползва общия срок`)
         .not.toMatch(/EXPORT_GRACE_DAYS\s*=/);

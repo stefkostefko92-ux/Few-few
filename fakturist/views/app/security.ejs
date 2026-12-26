@@ -1,19 +1,30 @@
 <%- include('../partials/app-head', { title: t('app.security.title') }) %>
-<h1><%= t('app.security.title') %></h1>
+<%- include('../partials/page-head', { key: 'app.security.title', lead: t('app.security.lead') }) %>
 <% if (ok === 'password' || ok === '2fa') { %><p class="ok" role="status"><%= t('app.security.ok.' + ok) %></p><% } %>
 <% if (err) { %><p class="error" role="alert"><%= err === 'code' ? t('app.security.err.code') : err.startsWith('close') || err === 'closeConfirm' ? tOr('app.export.err.' + err.replace('close.', ''), t('auth.errors.invalid')) : tOr('auth.errors.password.' + err, t('auth.errors.invalid')) %></p><% } %>
 <% if (currentUser.mustChangePassword) { %><p class="callout"><%= t('app.security.mustChange') %></p><% } %>
-<section class="panel">
-  <h2><%= t('app.security.password') %></h2>
+<div class="rows">
+<section id="parola">
+  <header>
+    <div class="ht"><h2><%= t('app.security.password') %></h2><%- tip('app.security.password') %></div>
+  </header>
+  <div class="rows-body">
+  <div class="panel stack">
   <form method="post" action="/app/sigurnost/parola" class="stack narrow-form">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <label><%= t('app.security.current') %><input type="password" name="current" autocomplete="current-password" required></label>
-    <label><%= t('app.security.next') %><input type="password" name="next" autocomplete="new-password" minlength="12" required><span class="hint"><%= t('auth.passwordHelp') %></span></label>
+    <div class="tf"><label><%= t('app.security.current') %><input type="password" name="current" autocomplete="current-password" required></label><%- tip('app.security.current') %></div>
+    <div class="tf"><label><%= t('app.security.next') %><input type="password" name="next" autocomplete="new-password" minlength="12" required><span class="hint"><%= t('auth.passwordHelp') %></span></label><%- tip('app.security.next') %></div>
     <button type="submit"><%= t('app.security.change') %></button>
   </form>
+  </div>
+  </div>
 </section>
-<section class="panel">
-  <h2><%= t('app.security.twoFactor') %></h2>
+<section id="dvufaktoren">
+  <header>
+    <div class="ht"><h2><%= t('app.security.twoFactor') %></h2><%- tip('app.security.twoFactor') %></div>
+  </header>
+  <div class="rows-body">
+  <div class="panel stack">
   <% if (currentUser.totpEnabled) { %>
     <p class="ok"><%= t('app.security.enabled') %></p>
   <% } else { %>
@@ -24,27 +35,45 @@
     <form method="post" action="/app/sigurnost/2fa" class="stack narrow-form">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <input type="hidden" name="draft" value="<%= draft %>">
-      <label><%= t('auth.code') %><input name="code" inputmode="numeric" autocomplete="one-time-code" required class="mono"></label>
-      <label><%= t('app.security.current') %><input type="password" name="password" autocomplete="current-password" required></label>
+      <div class="tf"><label><%= t('auth.code') %><input name="code" inputmode="numeric" autocomplete="one-time-code" required class="mono"></label><%- tip('auth.code') %></div>
+      <div class="tf"><label><%= t('app.security.current') %><input type="password" name="password" autocomplete="current-password" required></label><%- tip('app.security.current') %></div>
       <button type="submit"><%= t('app.security.enable') %></button>
     </form>
   <% } %>
+  </div>
+  </div>
 </section>
-<section class="panel">
-  <h2><%= t('app.export.myData') %></h2>
-  <p class="muted"><%= t('app.export.myDataHelp') %></p>
+<section id="danni">
+  <header>
+    <div class="ht"><h2><%= t('app.export.myData') %></h2><%- tip('app.export.myData') %></div>
+    <p><%= t('app.export.myDataHelp') %></p>
+  </header>
+  <div class="rows-body">
+  <div class="panel stack">
   <p><a class="button-secondary" href="/app/sigurnost/moite-danni.json" download><%= t('app.export.myDataButton') %></a></p>
+  </div>
+  </div>
 </section>
 <% if (currentUser.platformRole === 'NONE') { %>
-<section class="panel danger-zone">
-  <h2><%= t('app.export.close') %></h2>
+<section id="zakrivane">
+  <header>
+    <div class="ht"><h2><%= t('app.export.close') %></h2><%- tip('app.export.close') %></div>
+  </header>
+  <div class="rows-body">
+  <div class="panel stack danger-zone">
   <p><%= t('app.export.closeHelp') %></p>
-  <form method="post" action="/app/sigurnost/zakrii" class="stack narrow-form">
+  <details class="confirm">
+  <summary><%= t('app.export.closeButton') %></summary>
+  <form method="post" action="/app/sigurnost/zakrii" class="confirm-box stack">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <label><%= t('app.security.current') %><input type="password" name="password" autocomplete="current-password" required></label>
-    <label class="check"><input type="checkbox" name="confirm" required> <span><%= t('app.export.closeConfirm') %></span></label>
+    <div class="tf"><label><%= t('app.security.current') %><input type="password" name="password" autocomplete="current-password" required></label><%- tip('app.security.current') %></div>
+    <div class="tf tf-check"><label class="check"><input type="checkbox" name="confirm" required> <span><%= t('app.export.closeConfirm') %></span></label><%- tip('app.export.closeConfirm') %></div>
     <button type="submit" class="button-danger"><%= t('app.export.closeButton') %></button>
   </form>
+  </details>
+  </div>
+  </div>
 </section>
 <% } %>
+</div>
 <%- include('../partials/app-foot') %>

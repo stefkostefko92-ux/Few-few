@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 import { isoDateTime } from "@/lib/format-date";
 import { isDialablePhone, splitPhones } from "@/lib/phone";
+import { localityOf, openingHoursLd } from "@/lib/seo-directory";
 
 /**
  * Картинката при споделяне (Viber, Facebook) по подразбиране: името на
@@ -13,6 +14,7 @@ import { isDialablePhone, splitPhones } from "@/lib/phone";
  */
 export const OG_IMAGE = `${SITE.url}/og.png?v=3`;
 export const OG_IMAGE_ALT = `${SITE.name} — независим граждански портал, не е сайтът на Община Бобов дол`;
+import { plainText } from "@/lib/markdown";
 
 export function canonical(path = "/"): string {
   return `${SITE.url}${path === "/" ? "" : path}`;
@@ -31,6 +33,79 @@ export function withBrandKeyword(keywords: string[]): string[] {
     out.push(t);
   }
   return out;
+}
+
+// Кратко описание (meta description) от свободен/Markdown текст: цели изречения
+// до `max` знака; ако първото изречение е твърде дълго — отрязва по дума с „…“.
+// Google показва около 150–160 знака, затова по подразбиране е 155.
+export function summarize(src: string, max = 155): string {
+  const t = plainText(src, Infinity);
+  if (t.length <= max) return t;
+  let end = -1;
+  for (const m of t.slice(0, max + 1).matchAll(/[.!?](?=\s|$)/g)) {
+    const i = m.index ?? -1;
+    if (i < max) end = i;
+  }
+  if (end >= max * 0.5) return t.slice(0, end + 1);
+  const cut = t.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return (space > 0 ? cut.slice(0, space) : cut).replace(/[\s,;:—–-]+$/, "") + "…";
+}
+
+// Описание на ръководство: краткият отговор; ако е под ~110 знака, се допълва със
+// стъпките („… 3 стъпки: Отворете …“) — иначе в резултатите стои един ред, а
+// търсещият не вижда, че вътре има обяснение стъпка по стъпка.
+export function guideDescription(lead: string, steps: string[], max = 155): string {
+  const text = plainText(lead, max);
+  if (text.length >= 110 || steps.length === 0) return text;
+  const intro = /[.!?…]$/.test(text) ? text : `${text}.`;
+  const word = steps.length === 1 ? "1 стъпка" : `${steps.length} стъпки`;
+  return plainText(`${intro} ${word}: ${steps.map((s) => (/[.!?…]$/.test(s) ? s : `${s}.`)).join(" ")}`, max);
+}
+
+// Името на сайта се долепя към заглавието („… · За Бобов дол“) само ако цялото се
+// побира в резултатите (~60 знака). Иначе Google реже въпроса, а името така или
+// иначе се показва отделно над резултата.
+const TITLE_FIT = 60;
+export function fitTitle(title: string): Metadata["title"] {
+  return `${title} · ${SITE.name}`.length > TITLE_FIT ? { absolute: title } : title;
+}
+
+type PostForSeo = {
+  title: string;
+  content: string;
+  excerpt: string;
+  seoDescription?: string | null;
+  source?: string;
+  sourceUrl?: string;
+};
+
+// Има ли новината собствен текст за показване (тяло или резюме)? Внесените от
+// сайта на общината публикации понякога са само заглавие + връзка — такава
+// страница е празна за читателя и не трябва да се индексира / да е в sitemap-а.
+export function postHasBody(p: Pick<PostForSeo, "content" | "excerpt">): boolean {
+  return plainText(p.content, Infinity).length > 0 || p.excerpt.trim().length > 0;
+}
+
+// Meta description на новина — никога празно. Ред: ръчно SEO описание →
+// резюме → първите изречения от текста → фактическо описание по заглавие и
+// източник (без измислено съдържание).
+export function postDescription(p: PostForSeo, max = 155): string {
+  const manual = p.seoDescription?.trim();
+  if (manual) return manual;
+  const excerpt = p.excerpt.trim();
+  if (excerpt) return excerpt;
+  const fromBody = summarize(p.content, max);
+  if (fromBody) return fromBody;
+
+  const title = p.title.trim();
+  const source = p.source?.trim();
+  const fallback = source
+    ? p.sourceUrl?.trim()
+      ? `${title} — информация от ${source} с връзка към пълния текст в оригиналния източник.`
+      : `${title} — информация от ${source}.`
+    : `${title} — публикация в раздел „Новини“ на „${SITE.name}“.`;
+  return summarize(fallback, max);
 }
 
 // Базови метаданни, наследявани и допълвани от всяка страница.
@@ -60,7 +135,7 @@ export function buildMetadata(opts: {
   }));
 
   return {
-    title,
+    title: title ? fitTitle(title) : title,
     description,
     ...(opts.keywords?.length ? { keywords: withBrandKeyword(opts.keywords) } : {}),
     alternates: { canonical: url },
@@ -257,6 +332,8 @@ export function webPageLd(opts: {
   path: string;
   type?: "WebPage" | "AboutPage" | "ContactPage" | "CollectionPage" | "FAQPage";
   lastReviewed?: string;
+  /** ISO дата на последната редакция — същата, която страницата показва. */
+  dateModified?: string;
 }) {
   return {
     "@context": "https://schema.org",
@@ -269,6 +346,7 @@ export function webPageLd(opts: {
     isPartOf: { "@id": WEBSITE_ID },
     publisher: { "@id": ORG_ID },
     ...(opts.lastReviewed ? { lastReviewed: opts.lastReviewed } : {}),
+    ...(opts.dateModified ? { dateModified: opts.dateModified } : {}),
     speakable: {
       "@type": "SpeakableSpecification",
       cssSelector: ["h1", ".prose-content"],
@@ -326,24 +404,37 @@ export function localBusinessLd(b: {
   // Правилен schema.org тип (напр. GovernmentOffice за администрация,
   // MedicalClinic за здраве, School за образование) — по подразбиране LocalBusiness.
   schemaType?: string;
+  /** Пътят на нашата страница за мястото — за @id и mainEntityOfPage. */
+  path?: string;
+  sameAs?: string[];
 }) {
+  const loc = localityOf(b);
+  const hours = openingHoursLd(b.hours);
+  const sameAs = (b.sameAs ?? []).filter(Boolean);
   return {
     "@context": "https://schema.org",
     "@type": b.schemaType || "LocalBusiness",
+    ...(b.path ? { "@id": `${canonical(b.path)}#place`, mainEntityOfPage: canonical(b.path) } : {}),
     name: b.name,
-    ...(b.description ? { description: b.description } : {}),
+    ...(b.description ? { description: plainText(b.description, 300) } : {}),
     ...(b.website ? { url: b.website } : b.url ? { url: b.url } : {}),
     // Номер с грешна дължина („0702 2016“) не отива в търсачките; от няколко
     // номера в едно поле — първият верен (telephone е един номер).
     ...((t) => (t ? { telephone: t } : {}))(b.phone ? splitPhones(b.phone).find(isDialablePhone) : undefined),
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: b.address || undefined,
-      addressLocality: SITE.geo.city,
-      addressRegion: SITE.geo.region,
-      postalCode: SITE.geo.postalCode,
-      addressCountry: SITE.geo.countryCode,
-    },
+    // Населеното място идва от адреса: НОИ Кюстендил не е в Бобов дол, а
+    // националните линии (112, БДЖ) нямат местен адрес.
+    ...(loc
+      ? {
+          address: {
+            "@type": "PostalAddress",
+            ...(b.address ? { streetAddress: b.address } : {}),
+            addressLocality: loc.city,
+            ...(loc.home || ["Кюстендил", "Дупница"].includes(loc.city) ? { addressRegion: SITE.geo.region } : {}),
+            ...(loc.home ? { postalCode: SITE.geo.postalCode } : {}),
+            addressCountry: SITE.geo.countryCode,
+          },
+        }
+      : {}),
     ...(b.lat && b.lng
       ? {
           geo: {
@@ -353,7 +444,8 @@ export function localBusinessLd(b: {
           },
         }
       : {}),
-    ...(b.hours ? { openingHours: b.hours } : {}),
+    ...(hours ? { openingHoursSpecification: hours } : {}),
+    ...(sameAs.length ? { sameAs } : {}),
   };
 }
 
@@ -414,6 +506,8 @@ export function howToLd(h: {
   url: string;
   /** ISO дата на последната реална проверка (Faq.reviewedAt). */
   reviewedAt?: string;
+  /** Пълните адреси на илюстрациите „Как изглежда на телефона“. */
+  images?: string[];
 }) {
   return {
     "@context": "https://schema.org",
@@ -423,6 +517,7 @@ export function howToLd(h: {
     inLanguage: "bg",
     ...(h.description ? { description: h.description } : {}),
     ...(h.reviewedAt ? { dateModified: h.reviewedAt, author: { "@id": ORG_ID } } : {}),
+    ...(h.images?.length ? { image: h.images } : {}),
     step: h.steps.map((s, i) => ({
       "@type": "HowToStep",
       position: i + 1,

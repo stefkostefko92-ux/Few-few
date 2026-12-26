@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (iluna) edo argia"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Mantendu ezarpenak, baimendutako webguneak eta iragazkiak sinkronizatuta saioa hasita duzun Chrome guztietan"
+    "message": "Mantendu ezarpenak, baimendutako webguneak eta iragazkiak sinkronizatuta saioa hasita duzun $1 guztietan"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "YouTubeko bideo-iragarkiak kentzen ditu. Desaktibatu bideoak erreproduzitzen ez badira."
@@ -532,7 +532,7 @@
     "message": "$1 helbidetik deskargatzen da aktibatzen duzunean"
   },
   "opt_lists_error": {
-    "message": "Chromek zerrenden konbinazio hau baztertu du ($1). Desaktibatu batzuk."
+    "message": "$2k zerrenden konbinazio hau baztertu du ($1). Desaktibatu batzuk."
   },
   "opt_badge_recommended": {
     "message": "zure hizkuntzarako gomendatua"
@@ -885,7 +885,7 @@
     "message": "Gomendatua: babes osoa orrian bertan."
   },
   "modeStrictDesc": {
-    "message": "Txertatutako markoen barruan ere bai: gehien ezkutatzen du, memoria gehien erabiltzen du."
+    "message": "Txertatutako markoen barruan ere bai, eta Google-ren iragarki- eta analitika-scriptak zuzenean blokeatzen dira, ordezkatu beharrean: gehien blokeatzen du, webgune batzuk hautsi ditzake."
   },
   "opt_who": {
     "message": "Nor gelditu dugu"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google, Bing eta DuckDuckGo-ko emaitza bakoitzaren ondoan erakusten du webgune horrek batez beste zenbat jarraipen-elementu kargatzen dituen orri bakoitzean (WhoTracks.me-ren datuak). Gailu honetan funtzionatzen du; ez da ezer bidaltzen."
+  },
+  "ytBypassTitle": {
+    "message": "Iragarkiak baimenduta YouTube-n $1 arte"
+  },
+  "ytBypassText": {
+    "message": "Bideo bat ez zen erreproduzitzen blokeoa aktibatuta zegoela, eta horregatik iragarkiak erakusten dira YouTube-n denbora batez. Blokeoa berez itzultzen da."
+  },
+  "ytBypassClipTitle": {
+    "message": "Iragarkiak baimenduta bideo honetan $1 arte"
+  },
+  "ytBypassClipText": {
+    "message": "Ez zen erreproduzitzen blokeoa aktibatuta zegoela. Blokeoa aktibatuta dago beste bideo guztietan."
+  },
+  "ytBypassRetry": {
+    "message": "Saiatu berriro orain"
+  },
+  "opt_ytlog": {
+    "message": "YouTube gertaerak"
+  },
+  "opt_ytlog_desc": {
+    "message": "Azkenaldian YouTube-ko erreprodukzioarekin gertatutakoa (azken 50 gertaerak), gailu honetan bakarrik gordeta: helbiderik eta bideo-izenbururik gabe. Bideoak kargatzeari uzten badiote, kopiatu itzazu guri bidaltzen diguzun mezuan."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopiatu"
+  },
+  "opt_ytlog_empty": {
+    "message": "Ezer ez oraindik."
   }
 }

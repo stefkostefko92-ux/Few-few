@@ -1,3 +1,4 @@
+import { MAX_INPUT_SCALE } from '../einvoice/decimal.js';
 import type { XmlNode } from '../xml/parse.js';
 import { child, children, textAt } from '../xml/parse.js';
 
@@ -46,12 +47,35 @@ export function numAt(node: XmlNode | undefined, path: string): string | undefin
   return num(textAt(node, path));
 }
 
-/** „20261113“ (CII 102) или „2026-11-13“ → „2026-11-13“. */
+/** „20261113“ (CII 102), „2026-11-13“ или с часова зона „2026-11-13+02:00“ (xs:date) → „2026-11-13“. */
 export function isoDate(value: string | undefined): string | undefined {
   const v = value?.trim();
   if (!v) return undefined;
   if (/^\d{8}$/.test(v)) return `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`;
   return v.slice(0, 10);
+}
+
+export function isoDateAt(node: XmlNode | undefined, path: string): string | undefined {
+  return isoDate(textAt(node, path));
+}
+
+/** Десетичната запетая с `places` надясно: „1.12345678“, 2 → „112.345678“. */
+function shift(value: string, places: number): string {
+  const [whole = '', fraction = ''] = value.split('.');
+  const digits = fraction.padEnd(places, '0');
+  return num(`${whole}${digits.slice(0, places)}.${digits.slice(places)}0`)!;
+}
+
+/**
+ * Единичната цена и базовото количество. EN 16931 не ограничава знаците на цената, а моделът приема до 6:
+ * по-дълга се записва като цена за 10, 100… пъти по-голямо количество — същата цена, без закръгляне.
+ */
+export function unitPrice(price: string | undefined, base: string | undefined) {
+  const extra = (/^-?\d+\.(\d+)$/.exec(price ?? '')?.[1]?.length ?? 0) - MAX_INPUT_SCALE;
+  if (!price || extra <= 0 || !/^\d+(\.\d+)?$/.test(base ?? '1')) {
+    return { netPrice: price, priceBaseQuantity: base };
+  }
+  return { netPrice: shift(price, extra), priceBaseQuantity: shift(base ?? '1', extra) };
 }
 
 export function texts(node: XmlNode | undefined, name: string): string[] {

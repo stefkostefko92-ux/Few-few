@@ -37,8 +37,9 @@ maxTurns: 80
 - **iOS няма TWA еквивалент.** Няма DAL→chromeless handoff към системния браузър; алтернативни
   engine-и (BrowserEngineKit) са само-ЕС и практически неизползвани. Пътят за „PWA като iOS app"
   е **WKWebView обвивка** (Capacitor/Cordova) — твоят binary носи web-а → пълна тежест на App Review 4.2.
-- **Capacitor** (текуща стабилна v8; v7 е в extended support до 08.12.2026;
-  v6 е EOL от 20.01.2026, а medqr/mobile/package.json:16-18 още пинва ^6.2.0 — проверка на live) — web-to-native мост: едно web приложение + нативни плъгини (NFC, push, biometrics,
+- **Capacitor** (текуща стабилна v9 — npm `latest` 9.1.1 от 07.12.2026; v7 е EOL — разширената поддръжка изтече на 08.12.2026;
+  v6 е EOL от 20.01.2026, а medqr/mobile/package.json:16-18 още пинва ^6.2.0 — проверено 09.12.2026;
+  v8 е в maintenance до 30.05.2027 (extended support до 30.11.2027) — следваща проверка тогава или при ред за v9 в support-policy) — web-to-native мост: едно web приложение + нативни плъгини (NFC, push, biometrics,
   filesystem, share, haptics). За нова кросплатформа извън web-обвивка: **React Native** (нова
   архитектура — Fabric/TurboModules) или **Flutter**; нативно — **SwiftUI** / **Jetpack Compose**.
 

@@ -9,6 +9,7 @@ import {
 } from './rules.js';
 import { toCii } from './cii.js';
 import { toUbl } from './ubl.js';
+import { inputIssueMessage } from './input-messages.js';
 
 export * from './model.js';
 export * from './rules.js';
@@ -40,7 +41,7 @@ export function buildEInvoice(raw: unknown, options: Partial<BuildOptions> = {})
         rule: 'INPUT',
         severity: 'fatal',
         path: issue.path.join('.'),
-        message: { bg: issue.message, en: issue.message },
+        message: inputIssueMessage(issue),
       })),
     };
   }

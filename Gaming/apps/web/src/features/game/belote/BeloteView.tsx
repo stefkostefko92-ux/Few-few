@@ -5,7 +5,7 @@ import { useAuthStore } from "../../../lib/store";
 import { playCue } from "../../../lib/sound";
 import { PlayingCard } from "../cards/PlayingCard";
 import { sortBelote } from "../cards/sortHand";
-import { type SuitChar } from "../cards/suits";
+import { SuitGlyph, type SuitChar } from "../cards/suits";
 import { TrumpIndicator } from "../cards/TrumpIndicator";
 import { FeltTable, Seat } from "../table/FeltTable";
 import { beloteSeatPos as relativePos } from "./seats";
@@ -443,7 +443,7 @@ export function BeloteView({ title }: { title: string }) {
                 title={c === "NT" ? t("belote.noTrumpFull") : c === "AT" ? t("belote.allTrumpFull") : undefined}
                 aria-label={c === "NT" ? t("belote.noTrumpFull") : c === "AT" ? t("belote.allTrumpFull") : contractGlyph(c, t)}
               >
-                {contractGlyph(c, t)}
+                {c === "NT" || c === "AT" ? contractGlyph(c, t) : <SuitGlyph suit={c} size={30} />}
               </button>
             );
           })}

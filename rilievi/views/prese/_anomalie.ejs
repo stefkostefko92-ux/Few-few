@@ -1,0 +1,36 @@
+<%
+  // Регистърът на аномалиите във формата: ред за аномалия (`a-<n>-<поле>`), празният не се пази. Без JavaScript:
+  // видими са попълнените и още два (поне шест), останалите до тавана — под „Altre righe“.
+  let ultima = 0;
+  for (let i = 1; i <= maxAnomalie; i++) if (['zona', 'anomalia', 'priorita', 'azione', 'termine'].some((k) => str('a-' + i + '-' + k)) || errors['a-' + i + '-anomalia']) ultima = i;
+  const visibili = Math.min(maxAnomalie, Math.max(6, ultima + 2));
+  const riga = (i) => {
+    const id = (k) => 'a-' + i + '-' + k;
+    return { id, label: t('prese.anomalia.riga', { n: i }) };
+  };
+%><p class="field__hint"><%= t('prese.registroAiuto', { max: maxAnomalie }) %></p>
+<p class="field__hint"><%= t('prese.prioritaAiuto') %></p>
+<% for (const [da, a, dentro] of [[1, visibili, false], [visibili + 1, maxAnomalie, true]]) { if (da > a) continue; %>
+<% if (dentro) { %><details class="presa-altre"><summary><%= t('prese.anomalia.altre', { n: a - da + 1 }) %></summary><% } %>
+<ol class="presa-anomalie" start="<%= da %>">
+  <% for (let i = da; i <= a; i++) { const r = riga(i); %><li class="presa-anomalia">
+    <fieldset>
+      <legend class="presa-anomalia__nome"><%= r.label %></legend>
+      <div class="grid grid--righe">
+        <% for (const k of ['zona', 'anomalia', 'priorita', 'azione', 'termine']) { const key = r.id(k); %>
+        <div class="field<%= k === 'anomalia' ? ' field--doppia' : k === 'priorita' ? ' field--riga-telefono' : '' %>">
+          <label class="field__label" for="f-<%= key %>"><%= t('prese.anomalia.' + k) %></label>
+          <% if (k === 'priorita') { %><select class="select" id="f-<%= key %>" name="<%= key %>"<%- aria(key) %>>
+            <option value="">—</option>
+            <% for (const p of priorita) { %><option value="<%= p %>"<% if (str(key) === p) { %> selected<% } %>><%= t('prese.priorita.' + p) %></option><% } %>
+          </select>
+          <% } else { %><input class="input" id="f-<%= key %>" name="<%= key %>" type="text" maxlength="<%= campiAnomalia[k] %>" autocomplete="off" value="<%= str(key) %>"<%- aria(key) %>><% } %>
+          <div class="field__piede"><% if (errors[key]) { %><p class="field__error" id="err-<%= key %>"><%= messageOf(key) %></p><% } %></div>
+        </div>
+        <% } %>
+      </div>
+    </fieldset>
+  </li><% } %>
+</ol>
+<% if (dentro) { %></details><% } %>
+<% } %>

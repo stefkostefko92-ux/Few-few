@@ -41,10 +41,11 @@ export function artifactDue(tip, published) {
   if (!tip || tip === published) return null;
   const s = tip.slice(0, 8);
   return `Artifact-sync: агентите научиха нови поуки (agents/memory → ${s}), а артефактът на флота е от ` +
-    `${published ? published.slice(0, 8) : "по-стара версия"}. Обнови го: ` +
-    `(1) node tools/docs/build-artifact.mjs <scratchpad>/galaxy-artifact.html ` +
-    `(2) Artifact publish на СЪЩИЯ адрес ${ARTIFACT_URL} ` +
-    `(3) node tools/docs/build-artifact.mjs --mark-published ${tip}. ` +
+    `${published ? published.slice(0, 8) : "по-стара версия"}. Обнови го (папка от малки файлове, не монолит): ` +
+    `(1) list_files на ${ARTIFACT_URL} → JSON-а в <scratchpad>/live.json ` +
+    `(2) node tools/docs/artifact-dir.mjs <scratchpad>/artifact --live <scratchpad>/live.json — печата файловете за качване, KB за прочит, remove и партиди ≤150 KB ` +
+    `(3) publish_files (patch) на СЪЩИЯ адрес ${ARTIFACT_URL}, партидите в дадения ред; remove — с последната ` +
+    `(4) node tools/docs/artifact-dir.mjs --mark-published ${tip} <scratchpad>/artifact. ` +
     `Ако публикуването е невъзможно в тази среда, кажи го изрично на потребителя.`;
 }
 

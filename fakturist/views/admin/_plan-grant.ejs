@@ -1,7 +1,6 @@
 <% const day = (d) => bgDate(new Date(d)); %>
 <% const planName = (code) => { const p = grant.allPlans.find((x) => x.code === code); return p ? (lang === 'bg' ? p.nameBg : p.nameEn) : code; }; %>
-<section class="panel stack narrow-form" aria-labelledby="h-grant">
-  <h2 id="h-grant"><%= t('admin.grant.title') %></h2>
+<div class="panel stack narrow-form">
   <% if (grant.current) { %>
   <p>
     <%= t('admin.grant.current') %>: <strong><%= planName(grant.current.planCode) %></strong>
@@ -13,26 +12,29 @@
   <% if (terminated) { %>
   <p class="callout"><%= t('admin.grant.terminated') %></p>
   <% } else { %>
+  <details class="dz dz-quiet"<%- locals.error && error.startsWith('grant.') ? ' open' : '' %>>
+  <summary><%= t('admin.grant.button') %>…</summary>
   <p><%= t('admin.grant.intro') %></p>
   <form method="post" action="/admin/firmi/<%= orgId %>/plan" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <label><%= t('admin.grant.plan') %>
+    <div class="tf"><label><%= t('admin.grant.plan') %>
       <select name="planCode" required>
         <% grant.plans.forEach((p) => { %><option value="<%= p.code %>"><%= lang === 'bg' ? p.nameBg : p.nameEn %></option><% }) %>
       </select>
-    </label>
-    <label><%= t('admin.grant.months') %>
+    </label><%- tip('admin.grant.plan') %></div>
+    <div class="tf"><label><%= t('admin.grant.months') %>
       <select name="months" required>
         <% [1, 3, 6, 12, 24, 36, 60, 120].forEach((m) => { %><option value="<%= m %>"<%= m === 12 ? ' selected' : '' %>><%= m === 1 ? t('admin.grant.monthsOne') : t('admin.grant.monthsMany', { count: m }) %></option><% }) %>
         <option value="forever"><%= t('admin.grant.foreverOption') %></option>
       </select>
-    </label>
-    <label><%= t('admin.grant.note') %><input name="note" required minlength="3" maxlength="200" autocomplete="off"><span class="hint"><%= t('admin.grant.noteHint') %></span></label>
+    </label><%- tip('admin.grant.months') %></div>
+    <div class="tf"><label><%= t('admin.grant.note') %><input name="note" required minlength="3" maxlength="200" autocomplete="off"><span class="hint"><%= t('admin.grant.noteHint') %></span></label><%- tip('admin.grant.note') %></div>
     <% if (grant.current && grant.current.paid && !grant.current.granted && !grant.current.forever) { %>
-    <label class="check"><input type="checkbox" name="replacePaid"> <%= t('admin.grant.replacePaid', { date: day(grant.current.end) }) %></label>
+    <div class="tf tf-check"><label class="check"><input type="checkbox" name="replacePaid"> <%= t('admin.grant.replacePaid', { date: day(grant.current.end) }) %></label><%- tip('admin.grant.replacePaid', { params: { date: day(grant.current.end) } }) %></div>
     <% } %>
     <button type="submit"><%= t('admin.grant.button') %></button>
   </form>
+  </details>
   <% if (grant.current && grant.current.granted) { %>
   <form method="post" action="/admin/firmi/<%= orgId %>/plan/prekrati">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -40,4 +42,4 @@
   </form>
   <% } %>
   <% } %>
-</section>
+</div>

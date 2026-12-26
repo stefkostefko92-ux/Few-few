@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (emnyama) noma ekhanyayo"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Gcina izilungiselelo, uhlu lwabavunyelwe nezihlungi kuvumelanisiwe kuyo yonke i-Chrome ongene ngayo ku-akhawunti"
+    "message": "Gcina izilungiselelo, uhlu lwabavunyelwe nezihlungi kuvumelanisiwe kuyo yonke i-$1 ongene ngayo ku-akhawunti"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Isusa izikhangiso zevidiyo ku-YouTube. Kuvale uma amavidiyo engadlali."
@@ -532,7 +532,7 @@
     "message": "Kulandwa ku-$1 uma ukuvula"
   },
   "opt_lists_error": {
-    "message": "I-Chrome yenqabe lokhu kuhlanganiswa kwezinhlu ($1). Vala ezinye."
+    "message": "I-$2 yenqabe lokhu kuhlanganiswa kwezinhlu ($1). Vala ezinye."
   },
   "opt_badge_recommended": {
     "message": "kunconyelwa ulimi lwakho"
@@ -885,7 +885,7 @@
     "message": "Kunconywa: ukuvikela okuphelele ekhasini uqobo."
   },
   "modeStrictDesc": {
-    "message": "Nangaphakathi kwamafreyimu ashumekiwe: kufihla okuningi, kusebenzisa inkumbulo eningi."
+    "message": "Nangaphakathi kwamafreyimu ashumekiwe, futhi amaskripthi ezikhangiso nawokuhlaziya e-Google avinjwa ngqo esikhundleni sokuthathelwa indawo: kuvimba okuningi, kungenza amanye amasayithi angasebenzi kahle."
   },
   "opt_who": {
     "message": "Esibavimbile"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Ibonisa eduze komphumela ngamunye we-Google, Bing ne-DuckDuckGo ukuthi leyo sayithi ilayisha abalandeleli abangaki ekhasini elijwayelekile (idatha ye-WhoTracks.me). Isebenza kule divayisi; akukho okuthunyelwayo."
+  },
+  "ytBypassTitle": {
+    "message": "Izikhangiso zivunyelwe ku-YouTube kuze kube ngu-$1"
+  },
+  "ytBypassText": {
+    "message": "Ividiyo ayizange idlale ngesikhathi ukuvimba kuvuliwe, ngakho izikhangiso zizodlala ku-YouTube isikhashana. Ukuvimba kuzobuya ngokwako."
+  },
+  "ytBypassClipTitle": {
+    "message": "Izikhangiso zivunyelwe kule vidiyo kuze kube ngu-$1"
+  },
+  "ytBypassClipText": {
+    "message": "Ayizange idlale ngesikhathi ukuvimba kuvuliwe. Ukuvimba kuhlala kuvuliwe kuwo wonke amanye amavidiyo."
+  },
+  "ytBypassRetry": {
+    "message": "Zama futhi manje"
+  },
+  "opt_ytlog": {
+    "message": "Imicimbi ye-YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Okwenzeke ekudlaleni kwe-YouTube muva nje (imicimbi engama-50 yokugcina), kugcinwe kule divayisi kuphela: awekho amakheli, azikho izihloko zamavidiyo. Uma iziqeshana ziyeka ukulayisha, zikopishele emlayezweni wakho kithi."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopisha"
+  },
+  "opt_ytlog_empty": {
+    "message": "Akukho okwamanje."
   }
 }

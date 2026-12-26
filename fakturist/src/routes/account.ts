@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { tooMany } from '../http/too-many.js';
 import { z } from 'zod';
 import { requireUser } from '../auth/guards.js';
 import { PASSWORD_MAX_LENGTH } from '../auth/password.js';
@@ -23,6 +24,7 @@ const mailLimiter = rateLimit({
   limit: 5,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  handler: tooMany,
   keyGenerator: requestRateKey,
 });
 
@@ -32,6 +34,7 @@ const resetLimiter = rateLimit({
   limit: 10,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  handler: tooMany,
   skipSuccessfulRequests: true,
   keyGenerator: requestRateKey,
 });

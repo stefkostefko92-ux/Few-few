@@ -55,7 +55,6 @@ type SchedaModuli = Pick<
   | 'ordineQuadro'
   | 'arganoPreventivo'
   | 'preventivoArgano'
-  | 'sospensioni'
   | 'operatoreModulo'
   | 'ordineSospensioni'
   | 'testataInterventi'
@@ -80,7 +79,7 @@ export function moduliStampatiDi(
 export function riepilogoModuli(scheda: SchedaModuli): RiepilogoModulo[] {
   const stampati = moduliStampatiDi(scheda);
   const out: RiepilogoModulo[] = [];
-  // Една колона — един модул в листа, и когато два слота я пишат (2SG: окачванията и операторът).
+  // Една колона — един модул в листа, и когато няколко слота я пишат (таблото — по марката си).
   const viste = new Set<ModuloSlot['column']>();
   for (const slot of SLOTS) {
     if (!stampati.includes(slot.column) || viste.has(slot.column)) continue;

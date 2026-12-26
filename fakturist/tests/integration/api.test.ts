@@ -346,8 +346,10 @@ test('ревю: страницата не губи документ, смени�
   assert.equal(page2.data[0]?.id, all.data[1]?.id);
   await prisma.document.update({ where: { id: page1.next }, data: { status: 'ISSUED' } });
 
-  const badDate = await api(issueKey, '/api/v1/documents?from=2026-13-45');
-  assert.equal(badDate.status, 400);
+  for (const from of ['2026-13-45', '2026-02-30']) {
+    const badDate = await api(issueKey, `/api/v1/documents?from=${from}`);
+    assert.equal(badDate.status, 400, from);
+  }
   const otherSeries = await prisma.documentSeries.findFirstOrThrow({
     where: { organizationId: otherOrgId },
   });
@@ -424,4 +426,25 @@ test('ревю: махнат създател → ключът не чете; м
     where: { userId: helper.id, organizationId: orgId },
     data: { userId: ownerId },
   });
+});
+
+test('издаване: несъществуваща дата и счупен знак са ясен отказ, не 500; номер не се хаби', async () => {
+  const before = await prisma.documentSeries.findUniqueOrThrow({ where: { id: seriesId } });
+  const february = await post(issueKey, body({ issueDate: '2026-02-30', dueDate: '2026-03-30' }));
+  assert.equal(february.status, 422, await february.clone().text());
+  const issues = ((await february.json()) as { issues: { path: string }[] }).issues;
+  assert.ok(
+    issues.some((issue) => String(issue.path).includes('issueDate')),
+    JSON.stringify(issues),
+  );
+
+  // JSON приема самотен сурогат („\\ud800“), но XML и PostgreSQL — не.
+  const template = body();
+  const broken = await post(
+    issueKey,
+    body({ buyer: { ...template.buyer, name: 'Роза \ud800 ЕООД' } }),
+  );
+  assert.equal(broken.status, 400, await broken.clone().text());
+  const after = await prisma.documentSeries.findUniqueOrThrow({ where: { id: seriesId } });
+  assert.deepEqual(after, before);
 });

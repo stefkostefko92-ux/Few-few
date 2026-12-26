@@ -1,6 +1,6 @@
 // Laser-cut edge under the zinc, one tile = 20 mm along the cut by 5 mm through the sheet (v = 0
 // on the beam's entry side): striations that trail as the beam exits, a rougher dross band at the
-// exit, darker and duller than the faces.
+// exit. The zinc is plated on after cutting, so the edge has the faces' colour and keeps the relief.
 import { fbm, perlin, smoothstep } from '../noise.mjs';
 
 export default {
@@ -26,7 +26,7 @@ export default {
     const amp = 0.0015 + 0.006 * v * v;
     const dross = smoothstep(0.78, 0.97, v) * (0.5 + 0.5 * fbm(u, v, 40, 3, s + 3, 0.55, 10));
     o.h = amp * stri + 0.0015 * fbm(u, v, 70, 3, s + 4, 0.5, 18) + 0.01 * dross;
-    const lum = 0.8 + 0.04 * fbm(u, v, 9, 3, s + 5) - 0.08 * v - 0.12 * dross;
+    const lum = 0.97 + 0.03 * fbm(u, v, 9, 3, s + 5) - 0.03 * v - 0.05 * dross;
     o.r = lum;
     o.g = lum;
     o.b = lum * 1.02;

@@ -1,26 +1,28 @@
 <%- include('../partials/app-head', { title: t('admin.masterRole.title') }) %>
 <% const day = (d) => d ? bgDate(d) : '—'; %>
-<h1><%= t('admin.masterRole.title') %></h1>
+<%- include('../partials/page-head', { key: 'admin.masterRole.title', title: t('admin.masterRole.title'), lead: t('admin.masterRole.help') }) %>
 <%- include('_nav') %>
-<p class="muted"><%= t('admin.masterRole.help') %></p>
 <% if (ok) { %><p class="ok" role="status"><%= tOr('admin.masterRole.ok.' + ok, t('admin.saved')) %></p><% } %>
 <% if (err) { %><p class="error" role="alert"><%= tOr('admin.masterRole.err.' + err, t('auth.errors.invalid')) %></p><% } %>
 <div class="table-wrap"><table class="stack-table">
-  <thead><tr><th scope="col"><%= t('admin.masterRole.email') %></th><th scope="col"><%= t('admin.masterRole.name') %></th><th scope="col"><%= t('admin.masterRole.twoFactor') %></th><th scope="col"><%= t('admin.masterRole.lastLogin') %></th><th scope="col"><span class="sr-only"><%= t('admin.masterRole.actions') %></span></th></tr></thead>
+  <thead><tr><th scope="col" aria-label="<%= t('admin.masterRole.email') %>"><%= t('admin.masterRole.email') %><%- tip('admin.masterRole.email') %></th><th scope="col" aria-label="<%= t('admin.masterRole.name') %>"><%= t('admin.masterRole.name') %><%- tip('admin.masterRole.name') %></th><th scope="col" aria-label="<%= t('admin.masterRole.twoFactor') %>"><%= t('admin.masterRole.twoFactor') %><%- tip('admin.masterRole.twoFactor') %></th><th scope="col" aria-label="<%= t('admin.masterRole.lastLogin') %>"><%= t('admin.masterRole.lastLogin') %><%- tip('admin.masterRole.lastLogin') %></th><th scope="col"><span class="sr-only"><%= t('admin.masterRole.actions') %></span></th></tr></thead>
   <tbody>
   <% masters.forEach((m) => { %>
     <tr>
-      <td data-label="<%= t('admin.masterRole.email') %>" class="mono"><%= m.email %><% if (m.id === selfId) { %> <span class="tag"><%= t('admin.masterRole.you') %></span><% } %><% if (m.disabledAt) { %> <span class="tag"><%= t('admin.masterRole.disabled') %></span><% } %></td>
+      <td data-label="<%= t('admin.masterRole.email') %>" class="mono"><%= m.email %><% if (m.id === selfId) { %> <span class="tag"><%= t('admin.masterRole.you') %></span><% } %><% if (m.disabledAt) { %> <span class="tag tag-revoked"><%= t('admin.masterRole.disabled') %></span><% } %></td>
       <td data-label="<%= t('admin.masterRole.name') %>"><%= m.name %></td>
       <td data-label="<%= t('admin.masterRole.twoFactor') %>"><span class="tag<%= m.totpEnabledAt ? ' tag-active' : ' tag-pending' %>"><%= m.totpEnabledAt ? t('admin.masterRole.on') : t('admin.masterRole.off') %></span></td>
       <td data-label="<%= t('admin.masterRole.lastLogin') %>" class="mono"><%= day(m.lastLoginAt) %></td>
       <td class="actions">
         <% if (masters.length > 1) { %>
+        <details class="dz">
+        <summary><%= t('admin.masterRole.revoke') %>…</summary>
         <form method="post" action="/admin/mastari/<%= m.id %>/otnemi" class="inline-form">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <label><span class="sr-only"><%= t('admin.masterRole.code') %></span><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required class="mono code-input" placeholder="000000" aria-label="<%= t('admin.masterRole.codeFor', { email: m.email }) %>"></label>
-          <button type="submit" class="link"><%= t('admin.masterRole.revoke') %></button>
+          <div class="tf tf-inline"><label><span class="sr-only"><%= t('admin.masterRole.code') %></span><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required class="mono code-input" placeholder="000000" aria-label="<%= t('admin.masterRole.codeFor', { email: m.email }) %>"></label><%- tip('admin.masterRole.code') %></div>
+          <button type="submit" class="button-danger"><%= t('admin.masterRole.revoke') %></button>
         </form>
+        </details>
         <% } %>
       </td>
     </tr>
@@ -29,12 +31,12 @@
 </table></div>
 
 <section class="panel" aria-labelledby="grant-h">
-  <h2 id="grant-h"><%= t('admin.masterRole.grantTitle') %></h2>
+  <div class="ht"><h2 id="grant-h"><%= t('admin.masterRole.grantTitle') %></h2><%- tip('admin.masterRole.grantTitle') %></div>
   <form method="post" action="/admin/mastari" class="stack narrow-form">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <label><%= t('admin.masterRole.email') %><input type="email" name="email" required maxlength="254" autocomplete="off"></label>
-    <label><%= t('admin.masterRole.name') %> <span class="hint"><%= t('admin.masterRole.nameHint') %></span><input name="name" maxlength="100" autocomplete="off"></label>
-    <label><%= t('admin.masterRole.code') %> <span class="hint"><%= t('admin.masterRole.codeHint') %></span><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required class="mono"></label>
+    <div class="tf"><label><%= t('admin.masterRole.email') %><input type="email" name="email" required maxlength="254" autocomplete="off"></label><%- tip('admin.masterRole.email') %></div>
+    <div class="tf"><label><%= t('admin.masterRole.name') %> <span class="hint"><%= t('admin.masterRole.nameHint') %></span><input name="name" maxlength="100" autocomplete="off"></label><%- tip('admin.masterRole.name') %></div>
+    <div class="tf"><label><%= t('admin.masterRole.code') %> <span class="hint"><%= t('admin.masterRole.codeHint') %></span><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required class="mono"></label><%- tip('admin.masterRole.code') %></div>
     <div><button type="submit"><%= t('admin.masterRole.grant') %></button></div>
   </form>
 </section>

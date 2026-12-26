@@ -11,7 +11,7 @@
  *   Port   465 (SSL, recommended)  — or 587 (STARTTLS)  → set CS_SMTP_SECURE=tls
  *   User   full mailbox address (info@carbonstealth.eu)
  *
- * Why 465/587 and not 25: Hetzner blocks outbound port 25 by default
+ * Why 465/587 and not 25: many VPS hosts block outbound port 25 by default
  * (anti-spam), so mail()/direct-MX fails. Authenticated submission on
  * 465/465-SSL or 587/STARTTLS to register.it is NOT blocked — this is the
  * reliable path. See docs/CONTACT-SMTP-SETUP.md.

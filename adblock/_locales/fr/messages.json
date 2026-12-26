@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (sombre) ou clair"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Synchronise les paramètres, la liste des sites autorisés et les filtres sur tous les Chrome où vous êtes connecté"
+    "message": "Synchronise les paramètres, la liste des sites autorisés et les filtres sur tous les $1 où vous êtes connecté"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Supprime les pubs vidéo sur YouTube. Désactivez cette option si les vidéos ne se lancent pas."
@@ -532,7 +532,7 @@
     "message": "Se télécharge depuis $1 lorsque vous l’activez"
   },
   "opt_lists_error": {
-    "message": "Chrome a refusé cette combinaison de listes ($1). Désactivez-en quelques-unes."
+    "message": "$2 a refusé cette combinaison de listes ($1). Désactivez-en quelques-unes."
   },
   "opt_badge_recommended": {
     "message": "recommandée pour votre langue"
@@ -885,7 +885,7 @@
     "message": "Recommandé : protection complète sur la page elle-même."
   },
   "modeStrictDesc": {
-    "message": "Aussi dans les cadres intégrés : masque le plus, utilise le plus de mémoire."
+    "message": "Aussi dans les cadres intégrés, et les scripts publicitaires et d’analyse de Google sont bloqués directement au lieu d’être remplacés : bloque le plus, peut casser certains sites."
   },
   "opt_who": {
     "message": "Qui nous avons arrêté"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Affiche à côté de chaque résultat Google, Bing et DuckDuckGo le nombre de traqueurs que ce site charge sur une page moyenne (données WhoTracks.me). Fonctionne sur cet appareil ; rien n’est envoyé."
+  },
+  "ytBypassTitle": {
+    "message": "Publicités autorisées sur YouTube jusqu’à $1"
+  },
+  "ytBypassText": {
+    "message": "Une vidéo ne se lançait pas avec le blocage activé : des publicités passent donc sur YouTube pendant un moment. Le blocage revient tout seul."
+  },
+  "ytBypassClipTitle": {
+    "message": "Publicités autorisées sur cette vidéo jusqu’à $1"
+  },
+  "ytBypassClipText": {
+    "message": "Elle ne se lançait pas avec le blocage activé. Le blocage reste actif pour toutes les autres vidéos."
+  },
+  "ytBypassRetry": {
+    "message": "Réessayer maintenant"
+  },
+  "opt_ytlog": {
+    "message": "Événements YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Ce qui est arrivé récemment à la lecture sur YouTube (les 50 derniers événements), conservé uniquement sur cet appareil : ni adresses, ni titres de vidéos. Si les vidéos ne se chargent plus, copiez-les dans votre message."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copier"
+  },
+  "opt_ytlog_empty": {
+    "message": "Rien pour l’instant."
   }
 }

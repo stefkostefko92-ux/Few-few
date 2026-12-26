@@ -1,7 +1,7 @@
 import sharp from 'sharp';
-import { analyzePdfSignatures, type PdfSignatureReport } from './pdf-signature.js';
+import type { PdfSignatureReport } from './pdf-signature.js';
 import type { VerificationFileType } from './files.js';
-import { inspectPdfObjects, searchablePdfText } from './pdf-objects.js';
+import { runPdfScan } from './pdf-runner.js';
 
 /**
  * Файлът от клиента, преди да влезе в базата (SPEC 103–104; Разбивача, Б6 и Н7):
@@ -11,7 +11,7 @@ import { inspectPdfObjects, searchablePdfText } from './pdf-objects.js';
  *   филтър, повреден или над тавана обектен поток), — отказ „нечетим“ (pdf-objects.ts), никога пропуск;
  * - JPEG/PNG — прекодирани със sharp: без EXIF (местоположение) и без полиглоти;
  * - сигналите: подписите (pdf-signature.ts) и дали кодът на проверката е в подписаната част.
- * Никаква мрежа и никакво рендиране на PDF.
+ * PDF-ът се чете в отделна нишка с таван на времето (pdf-runner.ts). Никаква мрежа и никакво рендиране.
  */
 export type ScanResult =
   | { ok: false; reason: 'activeContent' | 'unreadablePdf' | 'unreadableImage' }
@@ -24,36 +24,15 @@ export type ScanResult =
       codeFound: boolean | null;
     };
 
-const ACTIVE =
-  /\/(JavaScript|JS|Launch|EmbeddedFiles?|RichMedia|XFA|SubmitForm|ImportData|GoToE|GoToR)(?![A-Za-z0-9])/;
-
-/** Подписаната част на първия подпис (байтовете от ByteRange) — там трябва да е кодът. */
-function signedPart(file: Buffer): Buffer | null {
-  const match = /\/ByteRange\s*\[\s*(\d{1,12})\s+(\d{1,12})\s+(\d{1,12})\s+(\d{1,12})\s*\]/.exec(
-    file.toString('latin1'),
-  );
-  if (!match) return null;
-  const [a, b, c, d] = match.slice(1, 5).map(Number) as [number, number, number, number];
-  if (a !== 0 || b <= 0 || c <= b || c + d > file.length) return null;
-  return Buffer.concat([file.subarray(0, b), file.subarray(c, c + d)]);
-}
-
 export async function scanVerificationFile(
   file: Buffer,
   type: VerificationFileType,
   code: string | null,
 ): Promise<ScanResult> {
   if (type === 'application/pdf') {
-    const inspection = inspectPdfObjects(file);
-    if (!inspection.ok) return { ok: false, reason: 'unreadablePdf' };
-    if (ACTIVE.test(inspection.text)) return { ok: false, reason: 'activeContent' };
-    const signatures = analyzePdfSignatures(file);
-    let codeFound: boolean | null = null;
-    if (code) {
-      const part = signatures.problem ? file : (signedPart(file) ?? file);
-      codeFound = searchablePdfText(part).includes(code);
-    }
-    return { ok: true, content: file, signatures, codeFound };
+    const scan = await runPdfScan(file, code);
+    if (!scan.ok) return scan;
+    return { ...scan, content: file };
   }
   try {
     const image = sharp(file, { limitInputPixels: 50_000_000 }).rotate();

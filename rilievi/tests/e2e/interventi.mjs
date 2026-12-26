@@ -1,6 +1,6 @@
-// The intervention form in a real browser (the owner, 30 October 2026): the side bar with its groups, a
-// new "Modulo di pronto intervento" filled and ticked like the paper pad and saved as a draft (no
-// signature there), then "Firma e conferma": the final sheet read-only with its fingerprint, two
+// The intervention report in a real browser ("Rapporto di intervento", the owner, 30 November 2026): the
+// side bar with its groups, a new report — the call, the rows of work part by part, the outcome — saved as a
+// draft (no signature there), then "Firma e conferma": the final report read-only with its fingerprint, two
 // signatures drawn with the mouse under it — then no "Modifica" any more, the seal verified, only the PDF
 // and the email. On a phone the bar opens from ☰ over the page and Esc closes it, focus back on ☰. axe on
 // every page of it.
@@ -45,15 +45,23 @@ export async function checkInterventi(page, { base, shots, scheme, aziendaName }
   await page.goto(`${base}/interventi/nuovo`);
   const azienda = page.locator('#f-azienda');
   if (await azienda.count()) await azienda.selectOption({ label: aziendaName });
+  await page.fill('#f-oraArrivo', '08:30');
+  await page.fill('#f-oraFine', '10:15');
+  await page.fill('#f-tecnici', 'Mario Rossi');
   await page.fill('#f-indirizzo', 'Via Roma 12');
   await page.fill('#f-citta', 'Milano');
   await page.fill('#f-matricola', 'MI 4521');
-  await tick(page, 'turno', 'MATTINA');
-  for (const key of ['01', '05', '84', '97']) await tick(page, `v-${key}`, 'si');
-  await page.fill('#f-q-05', '2');
-  await page.fill('#f-q-84', 'piano 3');
-  await tick(page, 'c-84', 'P');
-  await page.fill('#f-altro', 'Sostituito pulsante di piano.');
+  await page.selectOption('#f-motivo', 'guasto');
+  await page.selectOption('#f-trovato', 'fermo');
+  await page.fill('#f-segnalazione', 'La porta al piano 3 non chiude.');
+  await page.selectOption('#f-l-0-parte', 'portePiano');
+  await page.selectOption('#f-l-0-azione', 'regolazione');
+  await page.fill('#f-l-0-descrizione', 'Serratura del piano 3');
+  await page.selectOption('#f-l-1-parte', 'bottoniere');
+  await page.selectOption('#f-l-1-azione', 'sostituzione');
+  await page.fill('#f-l-1-descrizione', 'Pulsante di piano');
+  await page.fill('#f-l-1-quantita', '1');
+  await page.selectOption('#f-esito', 'servizio');
   await tick(page, 'prove', 'si');
   await page.fill('#f-oreTecnico', '1,5');
   await page.fill('#f-oreTotali', '3');
@@ -64,8 +72,8 @@ export async function checkInterventi(page, { base, shots, scheme, aziendaName }
   await page.click('.actions button[type=submit]');
   await page.waitForURL(/\/interventi\/[a-z0-9]+$/);
   const url = page.url();
-  if (!(await page.locator('.foglio li.is-on').count()))
-    fail(`${scheme}: no ticked item on the sheet`);
+  if ((await page.locator('.rapporto__tabella tbody tr').count()) !== 2)
+    fail(`${scheme}: the report does not show the two rows of work`);
   await audit(page, `${scheme} intervento draft`);
 
   // "Firma e conferma": the sheet read-only, its fingerprint, the two pads under it.
@@ -74,8 +82,8 @@ export async function checkInterventi(page, { base, shots, scheme, aziendaName }
   const impronta = (await page.locator('.intervento-impronta .impronta').textContent())?.trim();
   if (!/^([0-9A-F]{4} ){15}[0-9A-F]{4}$/.test(impronta ?? ''))
     fail(`${scheme}: no fingerprint on the signing page (${impronta})`);
-  if (!(await page.locator('.foglio li.is-on').count()))
-    fail(`${scheme}: the signing page does not show the sheet`);
+  if (!(await page.locator('.rapporto__tabella tbody tr').count()))
+    fail(`${scheme}: the signing page does not show the report`);
   if ((await page.inputValue('#f-firmaTecnicoNome')) === '')
     fail(`${scheme}: the technician's name is not filled in`);
   await sign(page, 0);
@@ -91,9 +99,9 @@ export async function checkInterventi(page, { base, shots, scheme, aziendaName }
   await page.screenshot({ path: join(shots, `${scheme}-intervento-firma.png`), fullPage: true });
   await page.click('.intervento-firma .actions button[type=submit]');
   await page.waitForURL(url);
-  if ((await page.locator('.foglio__firma path').count()) !== 2)
-    fail(`${scheme}: the sheet does not show both signatures`);
-  const stampata = (await page.locator('.foglio__impronta .impronta').textContent())?.trim();
+  if ((await page.locator('.rapporto__firma path').count()) !== 2)
+    fail(`${scheme}: the report does not show both signatures`);
+  const stampata = (await page.locator('.rapporto__impronta .impronta').textContent())?.trim();
   if (stampata !== impronta) fail(`${scheme}: the sheet shows another fingerprint (${stampata})`);
   if (await page.locator(`a[href$="/modifica"]`).count())
     fail(`${scheme}: "Modifica" still offered after the confirmation`);

@@ -10,6 +10,7 @@ import { nomeModulo } from '../ordini/moduli.js';
 import { campoCheApre, slotAperto, SLOTS } from '../ordini/registry.js';
 import { moduliStampatiDi } from '../ordini/riepilogo.js';
 import { moduloFormValues, storedValori } from '../ordini/valori.js';
+import { MAIUSCOLE_KEY } from './maiuscole.js';
 
 /** Картата с редовете на мерките по спирки — каквото показват страницата, печатът и PDF-ът. */
 export type SchedaShown = Scheda & { misureBottoniere: MisuraBottoniera[] };
@@ -159,8 +160,8 @@ export function displaySections(
           };
           const options = optionsView(field, values[field.key], t);
           if (options) view.options = options;
-          // Слотът на въпроса — колоната на 2SG има два (окачванията и операторът); AMI 100 Mono RTBS —
-          // на списъка, в който е отметнат (първия видим).
+          // Слотът на въпроса (таблото — на марката си); AMI 100 Mono RTBS — на списъка, в който е
+          // отметнат (първия видим).
           const slot = SLOTS.find(
             (s) =>
               campoCheApre(s, (key) => values[key], active) === field.key &&
@@ -188,6 +189,7 @@ export function formValuesFromScheda(scheda: SchedaShown, fmt: ViewHelpers): For
   out.riepilogoOrdini = moduliStampatiDi(scheda);
   out.stampa = ORDINABILI.filter((key) => !scheda.sezioniEscluse.includes(key));
   out.schizziStampati = scheda.schizziStampati ? '1' : '';
+  out[MAIUSCOLE_KEY] = scheda.maiuscole ? '1' : '';
   // Отметнатите снимки за печата са на всяка снимка (`Allegato.inStampa`) — формата ги взима оттам.
   for (const section of SECTIONS) {
     for (const field of section.fields as readonly FieldDef[]) {
@@ -231,7 +233,12 @@ export function schedaTitle(
 
 /** Празна форма: днешната дата по Рим, всичко друго празно. */
 export function emptyFormValues(today: string): FormValues {
-  const out: FormValues = { riepilogoOrdini: [], stampa: [...ORDINABILI], schizziStampati: '1' };
+  const out: FormValues = {
+    riepilogoOrdini: [],
+    stampa: [...ORDINABILI],
+    schizziStampati: '1',
+    [MAIUSCOLE_KEY]: '',
+  };
   for (const section of SECTIONS) {
     for (const field of section.fields as readonly FieldDef[]) {
       out[field.key] = field.kind === 'checks' ? [] : field.kind === 'date' ? today : '';

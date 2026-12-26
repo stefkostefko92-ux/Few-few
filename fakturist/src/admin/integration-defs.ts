@@ -34,8 +34,8 @@ export const INTEGRATIONS = {
   smtp: {
     label: { bg: 'Поща (Brevo SMTP)', en: 'Email (Brevo SMTP)' },
     help: {
-      bg: 'Писмата към шкафчетата и поканите за прехвърляне. Данните са в Brevo → SMTP & API → SMTP. Порт 2525 минава и там, където 25, 465 и 587 са блокирани.',
-      en: 'Inbox notifications and transfer invitations. Find the values in Brevo → SMTP & API → SMTP. Port 2525 works where 25, 465 and 587 are blocked.',
+      bg: 'Всички писма на Фактурист: потвърждения, покани, проверки, напомняния и известия. Данните са в Brevo → SMTP & API → SMTP. Порт 2525 минава и там, където 25, 465 и 587 са блокирани.',
+      en: 'Every email Fakturist sends: confirmations, invitations, verifications, reminders and notices. Find the values in Brevo → SMTP & API → SMTP. Port 2525 works where 25, 465 and 587 are blocked.',
     },
     fields: [
       {
@@ -108,8 +108,8 @@ export const INTEGRATIONS = {
         secret: true,
         label: { bg: 'Secret API key', en: 'Secret API key' },
         help: {
-          bg: 'Ползва се за проверката на връзката и за плащанията с карта (етап 2).',
-          en: 'Used for the connection check and for card payments (stage 2).',
+          bg: 'Ползва се за проверката на връзката и за плащанията на планове с карта.',
+          en: 'Used for the connection check and for card payments of plans.',
         },
       },
       {

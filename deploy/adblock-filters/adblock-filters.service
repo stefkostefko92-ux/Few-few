@@ -1,0 +1,33 @@
+[Unit]
+Description=Ежедневните филтри на Supreme AdBlock (EasyList, EasyPrivacy, uBlock Origin → filters.json)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=10min
+# Листите са чужд текст: чете ги потребител без права, без достъп до ключа за подпис. Подписва publish.sh като
+# root („+“), след като провери файла отново.
+DynamicUser=yes
+StateDirectory=adblock-filters
+WorkingDirectory=/opt/adblock-filters
+ExecStart=/usr/bin/env node /opt/adblock-filters/tools/live_filters.mjs --state /var/lib/adblock-filters --current ${ADBLOCK_WWW}/filters.json --accept-file /run/adblock-filters-accept
+ExecStartPost=+/usr/local/sbin/adblock-filters-publish
+# Последно, чак след публикуването: листите не са се сваляли от 3 дни → услугата е failed (systemctl --failed, таблото).
+ExecStartPost=/usr/bin/env node /opt/adblock-filters/tools/live_filters.mjs --health /var/lib/adblock-filters
+Environment=ADBLOCK_WWW=/var/www/adblock ADBLOCK_SIGNING_KEY=/etc/caddy/adblock-signing.key
+# Друг www root (autodeploy.sh го записва тук). Друг ключ за подпис — на ръка, в същия файл.
+EnvironmentFile=-/etc/default/adblock-filters
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+MemoryMax=512M

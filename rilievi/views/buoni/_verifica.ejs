@@ -1,0 +1,31 @@
+<%
+  // Една проверка при предаването (`ver-<ключ>-…`): изходът, денят и подпис по избор — като реда с работа.
+  const p = 'ver-' + key + '-';
+  const v = (k) => typeof values[p + k] === 'string' ? values[p + k] : '';
+  const err = (k) => errors[p + k] ? messageOf(p + k) : '';
+  const nome = t('buoni.verifica.' + key);
+%><li class="buono-riga buono-verifica<%= firmata ? ' buono-riga--firmata' : '' %>" id="verifica-<%= key %>">
+  <fieldset>
+  <legend class="buono-riga__titolo"><%= nome %></legend>
+  <% if (firmata) { %>
+  <input type="hidden" name="<%= p %>esito" value="<%= v('esito') %>">
+  <input type="hidden" name="<%= p %>data" value="<%= v('data') %>">
+  <dl class="buono-letta">
+    <div><dt><%= t('buoni.verifica.esito') %></dt><dd><%= v('esito') ? t('buoni.esito.' + v('esito')) : '—' %></dd></div>
+    <div><dt><%= t('buoni.verifica.data') %></dt><dd><%= v('data') ? fmt.day(new Date(v('data') + 'T00:00:00Z')) : '—' %></dd></div>
+  </dl>
+  <p class="field__hint"><%= t('buoni.firma.bloccataVerifica') %></p>
+  <%- include('_firma-fatta', { stato: firmata, name: p + 'firma', posto: 'v-' + key, label: nome + ' — ' + t('buoni.verifica.firma'), puoTogliere: true, errore: err('firma') }) %>
+  <% } else { %>
+  <div class="buono-verifica__campi">
+    <%- include('_scelta', { name: p + 'esito', legend: t('buoni.verifica.esito'), opzioni: esiti.map((e) => ({ value: e, label: t('buoni.esito.' + e) })), message: err('esito') }) %>
+    <div class="field">
+      <label class="field__label" for="f-<%= p %>data"><%= t('buoni.verifica.data') %></label>
+      <input class="input" id="f-<%= p %>data" name="<%= p %>data" type="date" min="1950-01-01" max="2099-12-31" value="<%= v('data') %>"<% if (errors[p + 'data']) { %> aria-invalid="true" aria-describedby="err-<%= p %>data"<% } %>>
+      <% if (err('data')) { %><p class="field__error" id="err-<%= p %>data"><%= err('data') %></p><% } %>
+    </div>
+  </div>
+  <%- include('_firma-pad', { name: p + 'firma', label: nome + ' — ' + t('buoni.verifica.firma'), value: v('firma'), errore: err('firma') }) %>
+  <% } %>
+  </fieldset>
+</li>

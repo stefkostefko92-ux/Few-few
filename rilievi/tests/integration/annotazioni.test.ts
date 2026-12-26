@@ -38,7 +38,15 @@ describe('photo annotations', () => {
     assert.match(edit.body, /<svg class="annotazioni" viewBox="[\d. ]+"/);
     assert.match(edit.body, /data-annota>/);
     assert.match(edit.body, /id="annotazioni-testi"/);
-    assert.match((await browser.get(`/schede/${id}`)).body, /class="annotazioni"/);
+    // The show page too (the owner, 1 December 2026 — "Su iPhone dopo aver scattato una foto non vedo il pulsante
+    // annota"): "Scatta foto" is there, so is "Annota", with the editor and its scripts.
+    const show = (await browser.get(`/schede/${id}`)).body;
+    assert.match(show, /class="annotazioni"/);
+    assert.match(show, /data-annota>/);
+    assert.match(show, /id="annotazioni-testi"/);
+    assert.match(show, /data-schizzo-editor/);
+    assert.match(show, /\/static\/js\/annotazioni\.js/);
+    assert.match(show, /\/static\/js\/schizzo-editor\.js/);
 
     // Forged or too heavy: refused, nothing changes.
     for (const bad of ['{"e":[{"t":"z"}]}', 'not json', JSON.stringify({ e: [], x: 1 })]) {
@@ -81,6 +89,10 @@ describe('photo annotations', () => {
     const form = { foglio: JSON.stringify(FRECCIA) };
 
     const { browser: cliente } = await signedIn('CLIENTE', azienda.id);
+    // Who only reads sees the scheda without the editor, its scripts or the button.
+    const vista = (await cliente.get(`/schede/${id}`)).body;
+    assert.doesNotMatch(vista, /data-schizzo-editor|data-annota>|id="annotazioni-testi"/);
+    assert.doesNotMatch(vista, /\/static\/js\/(annotazioni|schizzo-editor)\.js/);
     const csrfCliente = await cliente.csrf(`/schede/${id}`).catch(() => '');
     assert.equal((await cliente.post(path, { _csrf: csrfCliente, ...form })).status, 403);
     const { browser: estraneo } = await signedIn('TECNICO');

@@ -1,22 +1,12 @@
 import PDFDocument from 'pdfkit';
-import { dec, toPlain } from '../einvoice/decimal.js';
 import { documentNote } from '../einvoice/notes.js';
 import type { Calculated } from '../einvoice/calculate.js';
 import type { InvoiceInput, PartyInput } from '../einvoice/model.js';
-import {
-  bgAmount,
-  bgDate,
-  MEANS,
-  partyLines,
-  breakdownLine,
-  TITLES,
-  UNITS,
-  unitPrice,
-  vatCell,
-} from './pdf-format.js';
-import { drawDates, drawHeader, INK, METRICS, RULE, SOFT, tint, type Frame } from './pdf-layout.js';
+import { bgAmount, bgDate, MEANS, partyLines, breakdownLine, TITLES } from './pdf-format.js';
+import { drawDates, drawHeader, INK, METRICS, RULE, SOFT, type Frame } from './pdf-layout.js';
 import type { ResolvedPdfStyle } from './pdf-style.js';
 import { drawFooters } from './pdf-footer.js';
+import { drawLines } from './pdf-lines.js';
 import { englishOf, issuedViaText, labeler, PROFORMA_NOT_TAX } from './pdf-labels.js';
 import type { PdfMeta } from './pdf-meta.js';
 export { bgAmount } from './pdf-format.js';
@@ -147,69 +137,8 @@ export function renderPdf(
   }
   y += 8;
 
-  // --- Редовете ------------------------------------------------------------------------------------
-  const cols = [
-    { label: '№', w: 22, align: 'left' as const },
-    { label: L('Стока или услуга', '\n'), w: 0, align: 'left' as const },
-    { label: L('Мярка', '\n'), w: 44, align: 'left' as const },
-    { label: L('Кол.', '\n'), w: 42, align: 'right' as const },
-    { label: L('Ед. цена', '\n'), w: 58, align: 'right' as const },
-    { label: L('Отст.', '\n'), w: 40, align: 'right' as const },
-    { label: L('ДДС', '\n'), w: 36, align: 'right' as const },
-    { label: L('Стойност', '\n'), w: 72, align: 'right' as const },
-  ];
-  cols[1]!.w = width - cols.reduce((acc, c) => acc + c.w, 0);
-  // Двуезичната глава е на два реда (български отгоре, английски отдолу).
-  const headH = (lang === 'bg' ? m.head : m.head * 2 + 2) + 10.5;
-  const header = () => {
-    doc.rect(left, y, width, headH).fillColor(tint(style.accent)).fill();
-    let x = left;
-    doc.font('bold').fontSize(m.head).fillColor(INK);
-    for (const c of cols) {
-      const lines = lang === 'bg' ? 1 : 2;
-      const top = y + (headH - m.head * lines - (lines - 1) * 2) / 2 - 0.5;
-      doc.text(c.label, x + 4, top, { width: c.w - 8, align: c.align, lineGap: 2 });
-      x += c.w;
-    }
-    y += headH + 2;
-  };
-  header();
-  for (const line of calc.lines) {
-    const source = input.lines[line.index]!;
-    const discount = line.allowanceCharges
-      .filter((a) => !a.isCharge)
-      .map((a) => (a.percent ? `${toPlain(a.percent)}%` : bgAmount(a.amount)))
-      .join(' ');
-    const name = source.description ? `${source.name}\n${source.description}` : source.name;
-    doc.font('sans').fontSize(m.body);
-    const h = Math.max(doc.heightOfString(name, { width: cols[1]!.w - 8 }), 10) + m.rowPad;
-    if (y + h > bottom()) {
-      doc.addPage();
-      y = doc.page.margins.top;
-      header();
-    }
-    const cells = [
-      source.id,
-      name,
-      UNITS[source.unitCode] ? L(UNITS[source.unitCode]!, '/') : source.unitCode,
-      toPlain(dec(source.quantity)).replace('.', ','),
-      unitPrice(source.netPrice),
-      discount,
-      vatCell(line.category, line.rate),
-      bgAmount(line.net),
-    ];
-    let x = left;
-    cells.forEach((cell, i) => {
-      const c = cols[i]!;
-      doc
-        .font(i === 7 ? 'mono' : 'sans')
-        .fillColor(INK)
-        .text(cell, x + 4, y + m.rowPad / 2, { width: c.w - 8, align: c.align });
-      x += c.w;
-    });
-    y += h;
-    rule(y);
-  }
+  // --- Редовете (pdf-lines.ts) ---------------------------------------------------------------------
+  y = drawLines(doc, frame, y, { input, calc, style, m, lang, L, bottom });
   y += 10;
 
   // --- Разбивка по ДДС и тотали --------------------------------------------------------------------
@@ -260,6 +189,8 @@ export function renderPdf(
   if (t.vatInEur && !onlyReverse) row(L('ДДС в евро'), `${bgAmount(t.vatInEur)} EUR`);
   row(L('Обща сума'), bgAmount(t.taxInclusive));
   if (t.prepaid.v !== 0n) row(L('Платено авансово'), `−${bgAmount(t.prepaid)}`);
+  // BT-114 (само през API-то): без реда „Обща сума“ и „За плащане“ се разминават без обяснение.
+  if (t.rounding.v !== 0n) row(L('Закръгляне'), bgAmount(t.rounding));
   doc.moveTo(boxX, y).lineTo(right, y).lineWidth(1.2).strokeColor(style.accent).stroke();
   y += 5;
   row(`${L('За плащане')} (${currency})`, bgAmount(t.payable), true);

@@ -70,7 +70,6 @@ describe("нито един маршрут не изнася суров хеш �
   const CHOKE_POINTS = [
     { file: "servers.js",   fn: "function sanitizeServer",   proof: "guildIconUrl(" },
     { file: "admin.js",     fn: "function adminServerView",  proof: "guildIconUrl(" },
-    { file: "agency.js",    fn: 'router.get("/mine"',        proof: "withIconUrl(" },
     { file: "v1.js",        fn: 'router.get("/server"',      proof: "withIconUrl(" },
     { file: "publicApi.js", fn: 'api.get("/me"',             proof: "withIconUrl(" },
   ];
@@ -94,7 +93,7 @@ describe("нито един маршрут не изнася суров хеш �
     const { fileURLToPath } = await import("node:url");
     const { dirname, join } = await import("node:path");
     const routes = join(dirname(fileURLToPath(import.meta.url)), "..", "routes");
-    for (const file of ["servers.js", "agency.js", "admin.js", "v1.js", "publicApi.js"]) {
+    for (const file of ["servers.js", "admin.js", "v1.js", "publicApi.js"]) {
       const src = await readFile(join(routes, file), "utf8");
       expect(src, `${file} дублира сглобяването на адреса — една дефиниция, не две`)
         .not.toMatch(/cdn\.discordapp\.com\/icons/);

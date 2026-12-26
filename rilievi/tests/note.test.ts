@@ -212,13 +212,9 @@ describe('the supplier forms in the form', () => {
     });
     // The check on the panel follows the panel, not the argano (24 October 2026).
     assert.deepEqual(after('argano'), { kitControlloGanasceTipo: ['arganoPreventivo'] });
-    // The 2SG sheet twice, each after its own question: the suspensions (automatic doors) and the
-    // operator (automatic and semi-automatic doors) — one of them open at a time. The operator's comes
-    // after "2SG o altro" and the field of "Altro" (10 November 2026).
-    assert.deepEqual(after('serrature'), {
-      sospensioniNumero: ['sospensioni'],
-      operatoreModuloAltro: ['operatoreModulo'],
-    });
+    // The 2SG sheet once, for the operator and the suspensions: after "2SG o altro" and the field of
+    // "Altro", before the locks (19 December 2026).
+    assert.deepEqual(after('serrature'), { operatoreModuloAltro: ['operatoreModulo'] });
     assert.deepEqual(after('note'), {});
     for (const key of ['quadro', 'argano', 'serrature']) {
       assert.equal(fieldsOf(key).at(-1), `${key}Note`, key);

@@ -7,6 +7,16 @@
     "ok": "Got it"
   },
   "entries": {
+    "2026-12-23-versiya-4-0": {
+      "area": "App and site",
+      "title": "An explanation next to everything and a new look for every page (version 4.0)",
+      "text": "Every field, column and button now has a “?”: point at it or tap it to read what it is and what it is for. The company page shows at a glance what is waiting for you, accounting firms see their clients by who needs something, and forms keep what you typed if something is refused. Issuing catches more mistakes before a document becomes final: a date in the future, a due date before the issue date, an invalid rate or electronic address. Services for customers outside the EU have a ready-made reason that passes the e-invoice checks."
+    },
+    "2026-12-16-versiya-3-1": {
+      "area": "App and website",
+      "title": "The e-invoicing law and more accurate deadlines (version 3.1)",
+      "text": "The guide to e-invoicing from 2028 now follows the promulgated law (State Gazette No. 110 of 2026): the dates, the articles and what is left to the ordinance. The deadline for checking a new company — within 1 business day — no longer counts public holidays, and the company name is locked as soon as the documents are submitted. The home page opens faster on phones, and the website is easier to read for people with impaired vision. The terms and the privacy policy have a new version: how to report illegal content to us and when we delete an unverified registration."
+    },
     "2026-11-28-versiya-3-0": {
       "area": "App and site",
       "title": "A new look and verification of every new company (version 3.0)",

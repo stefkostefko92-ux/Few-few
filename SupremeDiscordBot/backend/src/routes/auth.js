@@ -3,7 +3,7 @@ import { Router } from "express";
 import { isBlacklistActive } from "../lib/blacklist.js";
 import { randomBytes } from "crypto";
 import { encrypt } from "../lib/crypto.js";
-import axios from "axios";
+import { discordAxios } from "../lib/discordHttp.js";
 import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser } from "../middleware/auth.js";
@@ -107,7 +107,7 @@ router.get("/callback", async (req, res) => {
 
     // 1. Exchange code for tokens
     step = "token";
-    const tokenRes = await axios.post(
+    const tokenRes = await discordAxios.post(
       `${DISCORD_API}/oauth2/token`,
       new URLSearchParams({
         client_id: process.env.DISCORD_CLIENT_ID,
@@ -123,7 +123,7 @@ router.get("/callback", async (req, res) => {
 
     // 2. Fetch Discord user info
     step = "me";
-    const userRes = await axios.get(`${DISCORD_API}/users/@me`, {
+    const userRes = await discordAxios.get(`${DISCORD_API}/users/@me`, {
       headers: { Authorization: `Bearer ${access_token}` },
     });
     const discordUser = userRes.data;
@@ -175,7 +175,7 @@ router.get("/callback", async (req, res) => {
       where: { userId: user.id, expiresAt: { lt: new Date() } },
     });
 
-    await prisma.session.create({
+    const oauthRow = await prisma.session.create({
       data: {
         userId: user.id,
         // Discord OAuth tokens encrypted at rest (AES-256-GCM), like customBotToken.
@@ -194,6 +194,8 @@ router.get("/callback", async (req, res) => {
         return res.redirect(`${process.env.FRONTEND_URL}/?error=session_failed`);
       }
       req.session.userId = user.id;
+      // К4.1: id на реда с OAuth токените — за да го изтрием при изход.
+      if (oauthRow?.id) req.session.oauthSessionId = oauthRow.id;
       req.session.save(() => res.redirect(`${process.env.FRONTEND_URL}/dashboard`));
     });
   } catch (err) {
@@ -256,9 +258,24 @@ router.patch("/me", requireAuth, loadUser, async (req, res, next) => {
 
 // ─── POST /api/auth/logout ────────────────────────────────────────────────────
 
-router.post("/logout", (req, res) => {
+router.post("/logout", async (req, res) => {
+  // К4.2: първо трием нашето копие на OAuth токените (по id на реда; за стара сесия
+  // без id — всички редове на потребителя). Без вход — нищо (`where` без userId би
+  // изтрило редовете на всички). Грешка тук не бива да спира изхода.
+  try {
+    const { userId, oauthSessionId } = req.session || {};
+    if (typeof oauthSessionId === "string" && oauthSessionId) {
+      await prisma.session.delete({ where: { id: oauthSessionId } });
+    } else if (typeof userId === "string" && userId) {
+      await prisma.session.deleteMany({ where: { userId } });
+    }
+  } catch (e) {
+    console.error(`Logout: OAuth row delete failed type=${e?.name ?? "Error"}`);
+  }
   req.session.destroy((err) => {
-    if (err) return res.status(500).json({ error: "Failed to destroy session" });
+    // Токените вече са изтрити; грешка на хранилището на express сесиите не е
+    // причина да лъжем клиента — бисквитката се чисти и отговорът е `{ ok: true }`.
+    if (err) console.error(`Logout: session destroy failed type=${err?.name ?? "Error"}`);
     res.clearCookie(sessionCookieName(), sessionCookieOptions());
     res.json({ ok: true });
   });

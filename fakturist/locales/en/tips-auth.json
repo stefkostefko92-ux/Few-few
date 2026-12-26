@@ -1,0 +1,43 @@
+{
+  "addressCity": "The town or city in the address of the company or business partner. It appears on documents.",
+  "addressStreet": "Street and number of the company’s or business partner’s address, as it should appear on documents.",
+  "code": "The six-digit code the authenticator app on your phone shows right now. Each code is valid briefly and only once.",
+  "codeTitle": "The second sign-in step with two-factor protection. After 5 wrong codes you start again with your password.",
+  "company": "The official details of the company you are registering. They appear as the issuer on documents.",
+  "eik": "The unified identification code from the Commercial Register or BULSTAT, 9 or 13 digits. It identifies the company.",
+  "email": "The person’s email address: it is used to sign in and receives messages and invitations from Fakturist.",
+  "forgot": {
+    "sentTitle": "If an account exists for this address, a link to set a new password is waiting there. It is valid for 1 hour and works once.",
+    "title": "Get an emailed link here to set a new password."
+  },
+  "iban": "The account your customers should pay into. Optional; only a Bulgarian IBAN is accepted and it can be added later.",
+  "invite": {
+    "confirmMandate": "Ticking gives the accounting firm the right to issue on your behalf. Without it the authorisation stays pending and you can decide later.",
+    "title": "You are invited to become the owner of a company profile. The link is valid for 7 days, only for the address it was sent to."
+  },
+  "kind": "Choose whether you are creating an account for your own company or for an accounting firm; this decides what you can do.",
+  "kindAccountant": "For an accounting firm: you add client companies and, once the authorisation is confirmed, issue on their behalf.",
+  "kindCompany": "For a company that issues its own invoices. You can later give access to people or to an accounting firm.",
+  "legalName": "The company’s full name as entered in the register. This is how it appears on documents and in lists.",
+  "link": {
+    "invalidTitle": "The link from the email can no longer be used: it was used, has expired or belongs to another account. Request a new one."
+  },
+  "loginTitle": "Sign in here with email and password. After 5 wrong attempts in a row sign-in is paused: 15 minutes at first, then an hour.",
+  "member": {
+    "title": "You are invited to work in a company account with a particular role. The link is valid for 7 days."
+  },
+  "name": "Your first and last name. Colleagues see it in the member list and as the person who issued a document.",
+  "password": "Your secret for signing in. A new password needs at least 12 characters and must not be a common one.",
+  "postalCode": "The postcode for the address. When registering a company or client company it is exactly 4 digits.",
+  "registerTitle": "Create your own account and the profile of the company or accounting firm you will own.",
+  "reset": {
+    "password": "The password you will sign in with from now on, at least 12 characters.",
+    "title": "Set a new password through the emailed link. After saving, all open sessions of the account are ended."
+  },
+  "vatNumber": "“BG” plus the company number if VAT registered; otherwise leave empty. It appears on documents as the issuer’s VAT number.",
+  "verify": {
+    "doneTitle": "Your account’s address has been confirmed as yours, so messages reach you."
+  },
+  "you": "Your personal sign-in details. You become the owner of the profile you create.",
+  "payments": "The bank account printed on your invoices. You can add it later in the settings."
+}

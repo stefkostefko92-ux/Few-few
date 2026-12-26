@@ -11,7 +11,8 @@
     "lint": "eslint src",
     "test": "vitest run",
     "e2e": "playwright test",
-    "bake": "node scripts/bake/index.mjs"
+    "bake": "node scripts/bake/index.mjs",
+    "bake:sprites": "node scripts/bake/sprites/index.mjs"
   },
   "dependencies": {
     "@aso/shared": "workspace:*",

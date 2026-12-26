@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (ጨለማ) ወይም ብርሃን"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "በገቡበት እያንዳንዱ Chrome ላይ ቅንብሮችን፣ የተፈቀዱ ዝርዝርን እና ማጣሪያዎችን ያስምሩ"
+    "message": "በገቡበት እያንዳንዱ $1 ላይ ቅንብሮችን፣ የተፈቀዱ ዝርዝርን እና ማጣሪያዎችን ያስምሩ"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "በYouTube ላይ የቪዲዮ ማስታወቂያዎችን ያስወግዳል። ቪዲዮዎች ካልተጫወቱ ያጥፉት።"
@@ -532,7 +532,7 @@
     "message": "ሲያበሩት ከ$1 ይወርዳል"
   },
   "opt_lists_error": {
-    "message": "Chrome ይህን የዝርዝሮች ጥምረት አልተቀበለም ($1)። አንዳንዶቹን ያጥፉ።"
+    "message": "$2 ይህን የዝርዝሮች ጥምረት አልተቀበለም ($1)። አንዳንዶቹን ያጥፉ።"
   },
   "opt_badge_recommended": {
     "message": "ለቋንቋዎ የሚመከር"
@@ -885,7 +885,7 @@
     "message": "የሚመከር፦ በገጹ ራሱ ላይ ሙሉ ጥበቃ።"
   },
   "modeStrictDesc": {
-    "message": "በተካተቱ ፍሬሞች ውስጥም፦ በጣም ብዙ ይደብቃል፣ በጣም ብዙ ማህደረ ትውስታ ይጠቀማል።"
+    "message": "በተካተቱ ፍሬሞች ውስጥም፣ የGoogle የማስታወቂያ እና የትንተና ስክሪፕቶች ከመተካት ይልቅ በቀጥታ ይታገዳሉ፦ በጣም ብዙ ያግዳል፣ አንዳንድ ጣቢያዎችን ሊያበላሽ ይችላል።"
   },
   "opt_who": {
     "message": "ያቆምናቸው"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "ከእያንዳንዱ የGoogle፣ Bing እና DuckDuckGo ውጤት አጠገብ ያ ጣቢያ በአማካይ በአንድ ገጽ ላይ ስንት መከታተያዎችን እንደሚጭን ያሳያል (የWhoTracks.me ውሂብ)። በዚህ መሣሪያ ላይ ይሰራል፤ ምንም አይላክም።"
+  },
+  "ytBypassTitle": {
+    "message": "በYouTube ላይ ማስታወቂያዎች እስከ $1 ተፈቅደዋል"
+  },
+  "ytBypassText": {
+    "message": "እገዳው በርቶ ሳለ አንድ ቪዲዮ አልተጫወተም፣ ስለዚህ ለተወሰነ ጊዜ በYouTube ላይ ማስታወቂያዎች ይጫወታሉ። እገዳው በራሱ ይመለሳል።"
+  },
+  "ytBypassClipTitle": {
+    "message": "በዚህ ቪዲዮ ላይ ማስታወቂያዎች እስከ $1 ተፈቅደዋል"
+  },
+  "ytBypassClipText": {
+    "message": "እገዳው በርቶ ሳለ አልተጫወተም። ለሌሎች ቪዲዮዎች ሁሉ እገዳው እንደበራ ይቆያል።"
+  },
+  "ytBypassRetry": {
+    "message": "አሁን እንደገና ሞክር"
+  },
+  "opt_ytlog": {
+    "message": "የYouTube ክስተቶች"
+  },
+  "opt_ytlog_desc": {
+    "message": "በቅርቡ በYouTube መልሶ ማጫወት ላይ የሆነው (የመጨረሻዎቹ 50 ክስተቶች)፣ በዚህ መሣሪያ ላይ ብቻ የተቀመጠ፦ አድራሻዎች የሉም፣ የቪዲዮ ርዕሶች የሉም። ቪዲዮዎች መጫን ካቆሙ፣ ወደ እኛ በሚልኩት መልእክት ውስጥ ይቅዱዋቸው።"
+  },
+  "opt_ytlog_copy": {
+    "message": "ቅዳ"
+  },
+  "opt_ytlog_empty": {
+    "message": "እስካሁን ምንም የለም።"
   }
 }

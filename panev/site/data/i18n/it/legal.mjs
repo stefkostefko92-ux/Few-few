@@ -3,7 +3,7 @@
 export default {
   privacyPage: {
     title: 'Informativa sul trattamento dei dati personali',
-    updated: 'Ultimo aggiornamento: novembre 2026',
+    updated: 'Ultimo aggiornamento: dicembre 2026',
     intro: 'Informativa resa ai sensi degli artt. 13–14 del Regolamento (UE) 2016/679 (“GDPR”) per gli utenti del sito panevascensori.it.',
     sections: [
       {
@@ -12,7 +12,11 @@ export default {
       },
       {
         h: 'Dati trattati e finalità',
-        p: 'Trattiamo esclusivamente i dati che ci invii volontariamente tramite il modulo di contatto o via email (nome, azienda, email, telefono, contenuto del messaggio) al solo fine di rispondere alla tua richiesta, gestire ordini e preventivi e adempiere agli obblighi contrattuali, contabili e fiscali. Registriamo inoltre l’indirizzo IP e la data/ora dell’invio per prevenzione degli abusi e sicurezza del modulo (art. 6.1.f GDPR — legittimo interesse). Base giuridica: misure precontrattuali ed esecuzione del contratto (art. 6.1.b GDPR) e obblighi legali (art. 6.1.c GDPR). Il conferimento dei dati è facoltativo, ma necessario per ricevere risposta. Dopo l’invio ricevi un’email automatica di conferma. Non è presente alcun processo decisionale automatizzato né profilazione. La lista d’ordine è salvata solo nel tuo browser (localStorage), non viene trasmessa finché non invii tu la richiesta e si cancella con “Svuota la lista”.',
+        p: 'Oltre ai dati di navigazione descritti nella sezione seguente, trattiamo soltanto i dati che ci invii volontariamente tramite il modulo di contatto o via email (nome, azienda, email, telefono, contenuto del messaggio) al solo fine di rispondere alla tua richiesta, gestire ordini e preventivi e adempiere agli obblighi contrattuali, contabili e fiscali. Registriamo inoltre l’indirizzo IP e la data/ora dell’invio per prevenzione degli abusi e sicurezza del modulo (art. 6.1.f GDPR — legittimo interesse). Base giuridica: misure precontrattuali ed esecuzione del contratto (art. 6.1.b GDPR) e obblighi legali (art. 6.1.c GDPR). Il conferimento dei dati è facoltativo, ma necessario per ricevere risposta. Dopo l’invio ricevi un’email automatica di conferma. Non è presente alcun processo decisionale automatizzato né profilazione. La lista d’ordine è salvata solo nel tuo browser (localStorage), non viene trasmessa finché non invii tu la richiesta e si cancella con “Svuota la lista”.',
+      },
+      {
+        h: 'Dati di navigazione (log del server)',
+        p: 'Come ogni sito web, il server che ospita panevascensori.it registra automaticamente, per le pagine e i file richiesti, l’indirizzo IP del dispositivo, la data e l’ora, l’indirizzo richiesto, il codice di risposta, la pagina di provenienza e i dati tecnici del browser (user agent). Questi dati servono solo a garantire il funzionamento e la sicurezza del sito e a individuare abusi o attacchi informatici (art. 6.1.f GDPR — legittimo interesse); non sono raccolti per identificarti né usati per profilarti o per statistiche e sono cancellati automaticamente dopo 15 giorni, salvo che servano all’autorità giudiziaria per l’accertamento di reati.',
       },
       {
         id: 'video',
@@ -21,7 +25,7 @@ export default {
       },
       {
         h: 'Conservazione',
-        p: 'I messaggi sono conservati per un massimo di 24 mesi dalla richiesta; l’indirizzo IP registrato con il messaggio è cancellato dopo 30 giorni; in caso di ordine, la documentazione commerciale e fiscale è conservata per i termini di legge (10 anni).',
+        p: 'I messaggi sono conservati per un massimo di 24 mesi dalla richiesta; l’indirizzo IP registrato con il messaggio è cancellato dopo 30 giorni; i log del server web sono cancellati automaticamente dopo 15 giorni; in caso di ordine, la documentazione commerciale e fiscale è conservata per i termini di legge (10 anni).',
       },
       {
         h: 'Destinatari',
@@ -29,7 +33,7 @@ export default {
       },
       {
         h: 'Diritti dell’interessato',
-        p: 'Puoi esercitare in ogni momento i diritti di cui agli artt. 15–22 GDPR (accesso, rettifica, cancellazione, limitazione, portabilità, opposizione) scrivendo a info@panevascensori.it. Hai inoltre il diritto di proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).',
+        p: 'Puoi esercitare in ogni momento i diritti di cui agli artt. 15–22 GDPR (accesso, rettifica, cancellazione, limitazione, portabilità, opposizione) scrivendo a info@panevascensori.it. Puoi inoltre opporti in qualsiasi momento, per motivi connessi alla tua situazione particolare, ai trattamenti basati sul legittimo interesse (art. 21 GDPR: registrazione dell’IP del modulo e log del server); in tal caso li interromperemo, salvo che dimostriamo motivi legittimi cogenti o che i dati servano per accertare, esercitare o difendere un diritto in sede giudiziaria. Hai inoltre il diritto di proporre reclamo all’autorità di controllo dello Stato in cui risiedi abitualmente — in Italia il Garante per la protezione dei dati personali (www.garanteprivacy.it).',
       },
     ],
   },

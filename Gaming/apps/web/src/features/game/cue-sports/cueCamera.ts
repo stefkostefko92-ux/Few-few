@@ -17,8 +17,8 @@ export const SCENE_RATIO = (TABLE.h + 2 * RAIL) / (TABLE.w + 2 * RAIL);
  */
 export function makeCueCamera(): PerspectiveCamera {
   const camera = new PerspectiveCamera(34, 1 / SCENE_RATIO, 0.05, 60);
-  camera.position.set(0, 2.35, -1.5);
-  camera.lookAt(0, 0, 0.04);
+  camera.position.set(0, 2.02, -1.28); // по-близо: масата изпълва кадъра, топките са по-едри
+  camera.lookAt(0, 0, -0.04);
   camera.updateMatrixWorld(); // project/unproject are valid before the first frame
   return camera;
 }

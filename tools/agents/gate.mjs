@@ -54,6 +54,9 @@ const CHECKS = [
   { id: "token-budget", desc: "таван на дефиниции И на статичния префикс (×флота)", cmd: ["tools/agents/token-budget.mjs", "--check"] },
   { id: "flow-cost", desc: "данък върху колаборацията (повторен префикс на верига)", cmd: ["tools/agents/flow-cost.mjs", "--check"] },
   { id: "deploy-check", desc: "autodeploy.sh е изряден", cmd: ["tools/vps/deploy-check.mjs", "deploy/autodeploy.sh"] },
+  // 2026-12-03: `media/` в rotta/.gitignore изключи src/media/image.ts — локално всичко минаваше, Docker
+  // билдът от архива на main падна на сървъра. Вижда се само там, където файлът е на диска (тук, не в CI).
+  { id: "ignored-sources", desc: "нито един сорс файл в src/ app/ lib/ prisma/ не е изключен от .gitignore (локалният билд го вижда, архивът — не)", cmd: ["tools/security/ignored-sources.mjs"] },
   { id: "workflow-lint", desc: "всеки CI job има таван на времето (висяща стъпка не се проваля — тя не свършва)", cmd: ["tools/ci/workflow-lint.mjs"] },
   { id: "version-freshness", desc: "версиите, които агентите цитират, са сверени в TTL (не 2–3 годишни спомени)", cmd: ["tools/agents/version-freshness.mjs", "--check"] },
   { id: "memory-freshness", desc: "паметта има срок на годност (опашка за пресверяване, не еднократна сверка)", cmd: ["tools/agents/memory-freshness.mjs", "--check"] },

@@ -185,7 +185,6 @@ export const SCHEDA_NUOVI: readonly Collegamento[] = [
     tipo: 'numero',
     membri: [
       { luogo: 'oq', campo: 'opVcaValore' },
-      { luogo: 'sg', campo: 'motoreVca' },
       { luogo: 'so', campo: 'motoreVca' },
       { luogo: 'gt', campo: 'operatoreTensione' },
     ],

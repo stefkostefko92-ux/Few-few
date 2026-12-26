@@ -1,3 +1,4 @@
+import { likeText } from '../http/like.js';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
 import { PAYABLE_TYPES } from './payments.js';
@@ -71,7 +72,7 @@ export function documentWhere(
   const issueDate: Prisma.DateTimeFilter = {};
   if (filter.from) issueDate.gte = new Date(`${filter.from}T00:00:00Z`);
   if (filter.to) issueDate.lte = new Date(`${filter.to}T00:00:00Z`);
-  const q = filter.q;
+  const q = filter.q ? likeText(filter.q) : '';
   return {
     organizationId,
     ...(filter.type ? { typeCode: filter.type } : {}),

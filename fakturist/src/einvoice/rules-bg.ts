@@ -151,7 +151,7 @@ export function validateBg(
     fail(
       'BG-09',
       'payment.accountId',
-      'Сметката на доставчика е задължителен реквизит (чл. 114, ал. 1, т. 16 по законопроекта за 2028 г.).',
+      'Сметката на доставчика е задължителен реквизит (чл. 114, ал. 1, т. 16 ЗДДС, в сила от 01.07.2028 г.).',
       'The supplier bank account is a required field (Art. 114(1)(16) under the 2028 bill).',
     );
   }

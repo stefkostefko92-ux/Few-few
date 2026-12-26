@@ -15,7 +15,9 @@ vi.mock("../middleware/auth.js", () => ({
 }));
 vi.mock("../services/webhooks.js", () => ({ fireWebhooks: vi.fn().mockResolvedValue(undefined) }));
 const notifyBot = vi.fn().mockResolvedValue(undefined);
-vi.mock("../services/botNotifier.js", () => ({ notifyBot }));
+// Обявяването минава през lib/announce.js → notifyBotVerbose (потвърдено, с повторен опит,
+// одит 14.12.2026) — същият мок, за да пазят проверките serverId и „без обява при 409“.
+vi.mock("../services/botNotifier.js", () => ({ notifyBot, notifyBotVerbose: notifyBot }));
 vi.mock("../lib/game/xp.js", () => ({ grantXpOnce: vi.fn(), XP_REWARDS: {} }));
 vi.mock("../lib/premium.js", () => ({ getServerTier: vi.fn(), planHasFeature: vi.fn() }));
 

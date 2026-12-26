@@ -189,6 +189,39 @@ export function discrepanzeDi(values: FormValues, t: Translator): Discrepanza[] 
 }
 
 /**
+ * Текстът, отрязан до полето на модула (собственикът, 16 декември 2026 — „tipo di argano … защо понякога не излизат
+ * всичките букви и цифри“): полето на модула е по-късо от текста, който следва (MoviLift „Argano“ — 11 знака, „Tipo
+ * argano esistente“ — до 120), и попълването го реже (`scriviNumero`, prefill.ts). Мястото на модула, чиято стойност е
+ * началото на по-дълъг текст от друго място на връзката, получава бележка под полето (`_modulo.ejs`; на живо —
+ * public/js/taglio.js) — и при отворена отново записана карта, и без JavaScript. PDF-ът на доставчика не се пипа.
+ */
+export function tagliatiDi(values: FormValues): Map<string, { max: number; testo: string }> {
+  const attivi = attiviDi(values);
+  const out = new Map<string, { max: number; testo: string }>();
+  const uguale = (a: string, b: string): boolean =>
+    a.trim().toLocaleUpperCase('it-IT') === b.trim().toLocaleUpperCase('it-IT');
+  for (const link of COLLEGAMENTI) {
+    if (link.tipo !== 'numero') continue;
+    const letture = link.membri.flatMap((m) => {
+      const valore = leggiNumero(m, values, attivi);
+      return valore ? [{ m, valore }] : [];
+    });
+    for (const { m, valore } of letture) {
+      if (m.luogo === 'scheda' || 'campi' in m) continue;
+      const campo = campoDi(m, attivi.idraulico);
+      const field = moduloFields(m.luogo).find((f) => f.key === campo);
+      if (!field || (field.kind !== 'text' && field.kind !== 'textarea')) continue;
+      const max = field.maxLength;
+      const intero = letture.find(
+        (l) => l.valore.length > max && uguale(l.valore.slice(0, max), valore),
+      );
+      if (intero) out.set(nameOf(m.luogo, campo), { max, testo: intero.valore });
+    }
+  }
+  return out;
+}
+
+/**
  * Отпечатъкът на точно тези разминавания: потвърждението при запис важи само за тях — промяна след
  * него (ново разминаване, друга стойност) иска ново потвърждение.
  */

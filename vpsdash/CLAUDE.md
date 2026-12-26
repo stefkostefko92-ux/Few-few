@@ -243,7 +243,7 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
                          forecast · slo · manage · security · investigate ·
                          observe · stack · ux · guard · deployfiles · ports · backupsched · diskusage · traffic · volrestore · i18n · panelbackup ·
                          maintenance · guardians · digest · apthealth · reclaim · coverage · fileops · selfcheck ·
-                         machine · desktopgate · proposals · nav · topo · looks · overview-live · discord · sitedeploy · smoke (641 теста)
+                         machine · desktopgate · proposals · nav · topo · looks · overview-live · discord · sitedeploy · smoke (642 теста)
 ```
 
 ## Конвенции (важни)
@@ -1395,7 +1395,7 @@ node -e "import('/opt/node22/lib/node_modules/playwright/index.mjs')…"
 отворен по дизайн. Ползвай `domcontentloaded`.
 
 ## Тестове
-641 теста, `node --test`, без мокове на системата — тестват се само детерминистични
+642 теста, `node --test`, без мокове на системата — тестват се само детерминистични
 чисти функции: пароли/сесии, TOTP (с контролните вектори на RFC 4226), парсване на
 `/proc`, рутера, allowlist-ите (unit имена, архиви, ufw правила, compose, dump),
 историята, сливането на конфига, файловия запис, SLO математиката (бюджет,

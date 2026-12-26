@@ -274,18 +274,52 @@
     raf = requestAnimationFrame(tick);
   };
 
-  const drawAll = () => {
-    document.querySelectorAll('canvas.ribbon').forEach(drawRibbon);
-    document.querySelectorAll('canvas.seal').forEach(drawSeal);
-    if (rose && roseDone) drawRose(rose, 1, 1);
+  // Лентите и печатите се чертаят, когато наближат екрана (Скоростника, 16.12.2026: чертането на всички при
+  // зареждане беше основната част от TBT на началната страница); после — при смяна на размера или темата.
+  const seen = new Set();
+  const draw = (c) => {
+    if (c === rose) {
+      if (roseDone) drawRose(rose, 1, 1);
+    } else if (c.classList.contains('ribbon')) drawRibbon(c);
+    else drawSeal(c);
   };
-  const ro = 'ResizeObserver' in window ? new ResizeObserver(drawAll) : null;
-  document.querySelectorAll('canvas.ribbon, canvas.seal, canvas[data-rose]').forEach((c) => {
+  const drawAll = () => seen.forEach(draw);
+  const canvases = document.querySelectorAll('canvas.ribbon, canvas.seal, canvas[data-rose]');
+  const io =
+    'IntersectionObserver' in window
+      ? new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting || seen.has(entry.target)) continue;
+              seen.add(entry.target);
+              draw(entry.target);
+            }
+          },
+          { rootMargin: '300px 0px' },
+        )
+      : null;
+  // Първото известие на ResizeObserver идва веднага за всяко платно — пропуска се (чертае го IntersectionObserver).
+  const sizes = new WeakMap();
+  const ro =
+    'ResizeObserver' in window
+      ? new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            const size = `${entry.contentRect.width}x${entry.contentRect.height}`;
+            const before = sizes.get(entry.target);
+            sizes.set(entry.target, size);
+            if (before !== undefined && before !== size && seen.has(entry.target))
+              draw(entry.target);
+          }
+        })
+      : null;
+  canvases.forEach((c) => {
+    if (io) io.observe(c);
+    else seen.add(c);
     if (ro) ro.observe(c);
   });
+  if (!io) drawAll();
   if (!ro) addEventListener('resize', drawAll);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawAll);
-  drawAll();
 
   let started = false;
   const start = () => {

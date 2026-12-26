@@ -35,7 +35,12 @@ const ago = (d) => new Date(Date.now() - d * DAY);
 
 beforeEach(() => {
   vi.clearAllMocks();
-  prismaMock.ticket.updateMany.mockResolvedValue({ count: 3 });
+  // 3.17.0 (Р3.5): метлата избира тикетите (findMany) и за всеки трие съобщенията и
+  // слага маркер (lib/archiveCleanup.js) — вместо да нулира само HTML-а с updateMany.
+  prismaMock.ticket.findMany.mockResolvedValue([{ id: "t1" }]);
+  prismaMock.ticketMessage.deleteMany.mockResolvedValue({ count: 3 });
+  // Условен запис (ревю на Кодаджията, 16.12.2026): 1 = тикетът още е затворен и изтекъл.
+  prismaMock.ticket.updateMany.mockResolvedValue({ count: 1 });
 });
 
 /** @param {Array} servers редовете, които заявката за метлата връща */
@@ -43,7 +48,7 @@ async function sweep(servers) {
   prismaMock.server.findMany.mockResolvedValue(servers);
   await archiveCleanup();
   // Кои serverId-та реално са били почистени
-  return prismaMock.ticket.updateMany.mock.calls.map((c) => c[0].where.serverId);
+  return prismaMock.ticket.findMany.mock.calls.map((c) => c[0].where.serverId);
 }
 
 describe("прозорецът за експорт спира метлата", () => {
@@ -84,12 +89,16 @@ describe("прозорецът за експорт спира метлата", (
 });
 
 describe("самото чистене си остава вярно", () => {
-  it("реже само ЗАТВОРЕНИ тикети отвъд срока, и само техния HTML", async () => {
+  it("реже само ЗАТВОРЕНИ тикети отвъд срока; трие съобщенията, HTML става маркер (3.17.0)", async () => {
     await sweep([{ id: "s", archiveRetentionDays: 30, accessUntil: null, trialEndsAt: null }]);
-    const args = prismaMock.ticket.updateMany.mock.calls[0][0];
+    const args = prismaMock.ticket.findMany.mock.calls[0][0];
     expect(args.where.status).toEqual({ in: ["CLOSED", "ARCHIVED"] });
-    expect(args.where.archiveHtml).toEqual({ not: null });
-    expect(args.data).toEqual({ archiveHtml: null });
+    expect(JSON.stringify(args.where.OR)).toContain("<!-- anonymized");
+    expect(prismaMock.ticketMessage.deleteMany).toHaveBeenCalledWith({ where: { ticketId: "t1" } });
+    const data = prismaMock.ticket.updateMany.mock.calls[0][0].data;
+    expect(data.archiveHtml.startsWith("<!-- anonymized")).toBe(true);
+    expect(data.closeReason).toBeNull();
+    expect(data.feedbackComment).toBeNull();
     // Границата се смята от срока на сървъра, не от константа.
     const cutoff = args.where.closedAt.lt.getTime();
     expect(Math.abs(Date.now() - cutoff - 30 * DAY)).toBeLessThan(5000);
@@ -97,7 +106,7 @@ describe("самото чистене си остава вярно", () => {
 
   it("различен срок на сървъра дава различна граница", async () => {
     await sweep([{ id: "s", archiveRetentionDays: 7, accessUntil: null, trialEndsAt: null }]);
-    const cutoff = prismaMock.ticket.updateMany.mock.calls[0][0].where.closedAt.lt.getTime();
+    const cutoff = prismaMock.ticket.findMany.mock.calls[0][0].where.closedAt.lt.getTime();
     expect(Math.abs(Date.now() - cutoff - 7 * DAY)).toBeLessThan(5000);
   });
 

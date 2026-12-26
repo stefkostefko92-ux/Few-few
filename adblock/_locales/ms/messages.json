@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (gelap) atau cerah"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Segerakkan tetapan, senarai dibenarkan dan penapis pada setiap Chrome yang anda log masuk"
+    "message": "Segerakkan tetapan, senarai dibenarkan dan penapis pada setiap $1 yang anda log masuk"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Alih keluar iklan video pada YouTube. Matikan jika video tidak dapat dimainkan."
@@ -532,7 +532,7 @@
     "message": "Dimuat turun daripada $1 apabila anda menghidupkannya"
   },
   "opt_lists_error": {
-    "message": "Chrome menolak gabungan senarai ini ($1). Matikan sebahagian daripadanya."
+    "message": "$2 menolak gabungan senarai ini ($1). Matikan sebahagian daripadanya."
   },
   "opt_badge_recommended": {
     "message": "disyorkan untuk bahasa anda"
@@ -885,7 +885,7 @@
     "message": "Disyorkan: perlindungan penuh pada halaman itu sendiri."
   },
   "modeStrictDesc": {
-    "message": "Juga di dalam bingkai terbenam: menyembunyikan paling banyak, menggunakan memori paling banyak."
+    "message": "Juga di dalam bingkai terbenam, dan skrip iklan serta analitik Google disekat terus dan bukannya diganti: menyekat paling banyak, mungkin merosakkan beberapa laman."
   },
   "opt_who": {
     "message": "Siapa yang kami hentikan"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Menunjukkan di sebelah setiap hasil Google, Bing dan DuckDuckGo berapa banyak penjejak yang dimuatkan oleh tapak itu secara purata pada setiap halaman (data WhoTracks.me). Berfungsi pada peranti ini; tiada apa-apa yang dihantar."
+  },
+  "ytBypassTitle": {
+    "message": "Iklan dibenarkan di YouTube sehingga $1"
+  },
+  "ytBypassText": {
+    "message": "Sebuah video tidak dapat dimainkan semasa penyekatan dihidupkan, jadi iklan dimainkan di YouTube buat sementara. Penyekatan akan kembali dengan sendirinya."
+  },
+  "ytBypassClipTitle": {
+    "message": "Iklan dibenarkan pada video ini sehingga $1"
+  },
+  "ytBypassClipText": {
+    "message": "Video ini tidak dapat dimainkan semasa penyekatan dihidupkan. Penyekatan kekal dihidupkan untuk semua video lain."
+  },
+  "ytBypassRetry": {
+    "message": "Cuba lagi sekarang"
+  },
+  "opt_ytlog": {
+    "message": "Peristiwa YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Apa yang berlaku pada main balik YouTube baru-baru ini (50 peristiwa terakhir), disimpan hanya pada peranti ini: tiada alamat, tiada tajuk video. Jika klip berhenti dimuatkan, salin ke dalam mesej anda kepada kami."
+  },
+  "opt_ytlog_copy": {
+    "message": "Salin"
+  },
+  "opt_ytlog_empty": {
+    "message": "Belum ada apa-apa."
   }
 }

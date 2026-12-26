@@ -1,75 +1,155 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { translatorFor } from '../src/i18n.js';
+import { moduliDopo } from '../src/ordini/form.js';
 import { SG } from '../src/ordini/moduli.js';
 import { slotAperto, SLOTS } from '../src/ordini/registry.js';
-import { activeFields, FIELDS } from '../src/schede/fields.js';
+import { activeFields, fieldByKey } from '../src/schede/fields.js';
+import { SEZIONE_SERRATURE } from '../src/schede/fields-serrature.js';
 import { parseScheda } from '../src/schede/validation.js';
 
 const minimal = { data: '2026-10-12', matricola: '33871' };
-/** Both 2SG forms on the page, as the browser sends them: the suspensions' (`sg-`), the operator's. */
-const sg = { 'sg-_': '1', 'sg-ordNo': '77', 'sg-sogliaH90': 'si' };
+/** The one 2SG form on the page, as the browser sends it. */
 const so = { 'so-_': '1', 'so-ordNo': '78', 'so-semiautomatico': 'si' };
-/**
- * The owner, 10 November 2026: "Vuoi cambiare operatore? Si/no. Vuoi compilare modulo d'ordine? Se si fai
- * scegliere modulo 2sg o altro." — the 2SG sheet opens on the third answer, not on the first.
- */
-const con2sg = { operatore: 'si', operatoreOrdine: 'si', operatoreModulo: 'MODULO_2SG' };
+/** The suspensions' own form the page had until 7.1 (`sg-`): nobody reads it any more. */
+const sg = { 'sg-_': '1', 'sg-ordNo': '77', 'sg-sogliaH90': 'si' };
+const ordine2sg = { operatoreOrdine: 'si', operatoreModulo: 'MODULO_2SG' };
+const valoriSo = { modulo: SG.id, valori: { ordNo: '78', semiautomatico: true } };
 
-describe('the operator of the car (the owner, 22 and 24 October, 10 November 2026)', () => {
-  it('asks to change it, then to fill in an order form, then which: 2SG or another', () => {
-    const keys = FIELDS.map((f) => f.key);
-    const i = keys.indexOf('operatore');
-    assert.deepEqual(keys.slice(i, i + 4), [
-      'operatore',
-      'operatoreOrdine',
-      'operatoreModulo',
-      'operatoreModuloAltro',
-    ]);
+/**
+ * The owner, 19 December 2026: "Modifica modulo ordine operatore e sospensioni. Inserire la scelta nella
+ * parte iniziale e compilare un modulo unico per 2sg e non 2 moduli separati, se si cambia operatore e
+ * sospensioni." His choice: the two questions first, then ONE "Vuoi compilare il modulo d'ordine?" →
+ * "2SG / Altro" and one 2SG sheet under it; the suspensions no longer open the sheet by themselves.
+ */
+describe('one 2SG order form for the operator and the suspensions (the owner, 19 December 2026)', () => {
+  it('asks what changes first, then the one order form, the sheet under it, then the locks', () => {
+    assert.deepEqual(
+      SEZIONE_SERRATURE.fields.map((f) => f.key),
+      [
+        'sospensioni',
+        'sospensioniNumero',
+        'operatore',
+        'operatoreOrdine',
+        'operatoreModulo',
+        'operatoreModuloAltro',
+        'serrature',
+        'serratureNumero',
+        'serratureTipo',
+        'pattinoRetrattile',
+        'pattinoRetrattileTipo',
+        'contattiAntine',
+        'bloccaPortineDaInstallare',
+        'serratureNote',
+      ],
+    );
+    // The sheet stands after the choice and the "Altro" field, before the locks.
+    assert.deepEqual(
+      [...moduliDopo(SEZIONE_SERRATURE.fields)],
+      [['operatoreModuloAltro', ['operatoreModulo']]],
+    );
+    assert.equal(fieldByKey('sospensioni')?.modulo, undefined, 'the suspensions open no sheet');
+    assert.equal(fieldByKey('operatoreModulo')?.modulo, 'ordineSospensioni');
     const t = translatorFor('it');
+    assert.equal(t('scheda.question.sospensioni'), 'Sospensioni da cambiare?');
     assert.equal(t('scheda.question.operatore'), 'Vuoi cambiare operatore?');
-    assert.equal(t('scheda.question.operatoreOrdine'), "Vuoi compilare modulo d'ordine?");
+    assert.equal(t('scheda.question.operatoreOrdine'), "Vuoi compilare il modulo d'ordine?");
+    assert.equal(t('scheda.field.operatoreOrdine'), "Modulo d'ordine operatore e sospensioni");
     assert.equal(t('scheda.option.operatoreModulo.MODULO_2SG'), '2SG');
     assert.equal(t('scheda.option.operatoreModulo.ALTRO'), 'Altro');
-    const shown = (values: Record<string, unknown>) =>
-      activeFields((key) => ({ tipoPorte: ['SEMIAUTOMATICHE'], ...values })[key]);
-    assert.ok(!shown({ operatore: 'no' }).has('operatoreOrdine'));
-    assert.ok(shown({ operatore: 'si' }).has('operatoreOrdine'));
-    assert.ok(!shown({ operatore: 'si', operatoreOrdine: 'no' }).has('operatoreModulo'));
-    assert.ok(shown({ operatore: 'si', operatoreOrdine: 'si' }).has('operatoreModulo'));
-    assert.ok(!shown(con2sg).has('operatoreModuloAltro'));
-    assert.ok(shown({ ...con2sg, operatoreModulo: 'ALTRO' }).has('operatoreModuloAltro'));
   });
 
-  it('opens the 2SG sheet only on "2SG", from its own form, never the suspensions’ one', () => {
-    const semi = { ...minimal, ...sg, ...so, tipoPorte: 'SEMIAUTOMATICHE', sospensioni: 'si' };
-    const operatore = parseScheda({ ...semi, ...con2sg });
-    assert.ok(operatore.ok);
-    assert.deepEqual(
-      operatore.ok && [
-        operatore.data.operatore,
-        operatore.data.operatoreOrdine,
-        operatore.data.operatoreModulo,
-      ],
-      [true, true, 'MODULO_2SG'],
+  it('asks for the order form when the operator or the suspensions change — one question for both', () => {
+    const shown = (porte: string, values: Record<string, unknown>) =>
+      activeFields((key) => ({ tipoPorte: [porte], ...values })[key]);
+    // Automatic doors: either "Sì" is enough.
+    const auto = (v: Record<string, unknown>) => shown('AUTOMATICHE', v);
+    assert.ok(auto({ sospensioni: 'si' }).has('operatoreOrdine'));
+    assert.ok(auto({ operatore: 'si' }).has('operatoreOrdine'));
+    assert.ok(auto({ sospensioni: 'si', operatore: 'si' }).has('operatoreOrdine'));
+    assert.ok(!auto({ sospensioni: 'no', operatore: 'no' }).has('operatoreOrdine'));
+    assert.ok(!auto({}).has('operatoreOrdine'));
+    assert.ok(auto({ sospensioni: 'si', operatoreOrdine: 'si' }).has('operatoreModulo'));
+    assert.ok(!auto({ sospensioni: 'si', operatoreOrdine: 'no' }).has('operatoreModulo'));
+    // Semi-automatic doors: no suspensions, only the operator asks (a forged "Sì" is not counted).
+    const semi = (v: Record<string, unknown>) => shown('SEMIAUTOMATICHE', v);
+    assert.ok(!semi({ sospensioni: 'si' }).has('sospensioni'));
+    assert.ok(!semi({ sospensioni: 'si' }).has('operatoreOrdine'));
+    assert.ok(semi({ operatore: 'si' }).has('operatoreOrdine'));
+    assert.ok(!semi({ operatore: 'no' }).has('operatoreOrdine'));
+    // "Altro": which one, by hand.
+    assert.ok(!semi({ operatore: 'si', ...ordine2sg }).has('operatoreModuloAltro'));
+    assert.ok(
+      semi({ operatore: 'si', ...ordine2sg, operatoreModulo: 'ALTRO' }).has('operatoreModuloAltro'),
     );
-    assert.equal(operatore.ok && operatore.data.sospensioni, null, 'no suspensions asked');
-    assert.deepEqual(operatore.ok && operatore.data.ordineSospensioni, {
-      modulo: SG.id,
-      valori: { ordNo: '78', semiautomatico: true },
-    });
-    // "Sì" to change it but no order form, or another form: no 2SG sheet.
-    for (const altro of [
+  });
+
+  it('has one slot for the 2SG sheet, opened by "2SG", with one PDF', () => {
+    const slots = SLOTS.filter((s) => s.column === 'ordineSospensioni');
+    assert.equal(slots.length, 1);
+    const [slot] = slots;
+    assert.deepEqual(
+      [slot?.prefix, slot?.question, slot?.apertura, slot?.path, slot?.modulo.id],
+      ['so', 'operatoreModulo', { valore: 'MODULO_2SG', anche: [] }, 'ordine-2sg', SG.id],
+    );
+    assert.ok(!SLOTS.some((s) => s.prefix === ('sg' as string)));
+    assert.ok(!SLOTS.some((s) => 'cede' in s), 'no slot gives way to another');
+  });
+
+  it('opens the sheet with the suspensions, the operator or both — only on "2SG"', () => {
+    const auto = { ...minimal, ...so, tipoPorte: 'AUTOMATICHE' };
+    for (const domanda of [
+      { sospensioni: 'si' },
       { operatore: 'si' },
-      { operatore: 'si', operatoreOrdine: 'no' },
-      { ...con2sg, operatoreModulo: 'ALTRO', operatoreModuloAltro: 'Wittur' },
+      { sospensioni: 'si', operatore: 'si' },
+      { sospensioni: 'si', operatore: 'no' },
+      { sospensioni: 'no', operatore: 'si' },
     ]) {
-      const r = parseScheda({ ...semi, ...altro });
+      const r = parseScheda({ ...auto, ...domanda, ...ordine2sg });
+      assert.ok(r.ok, JSON.stringify(domanda));
+      assert.deepEqual(
+        r.ok && [r.data.operatoreOrdine, r.data.operatoreModulo],
+        [true, 'MODULO_2SG'],
+        JSON.stringify(domanda),
+      );
+      assert.deepEqual(r.ok && r.data.ordineSospensioni, valoriSo, JSON.stringify(domanda));
+    }
+    const sospensioni = parseScheda({
+      ...auto,
+      sospensioni: 'si',
+      sospensioniNumero: '6',
+      ...ordine2sg,
+    });
+    assert.deepEqual(
+      sospensioni.ok && [
+        sospensioni.data.sospensioni,
+        sospensioni.data.sospensioniNumero,
+        sospensioni.data.operatore,
+      ],
+      [true, 6, null],
+    );
+    // "Sì" to the suspensions alone no longer opens it; no form, or another one: no sheet.
+    for (const altro of [
+      { sospensioni: 'si' },
+      { sospensioni: 'si', operatoreOrdine: 'no' },
+      { sospensioni: 'si', ...ordine2sg, operatoreModulo: 'ALTRO', operatoreModuloAltro: 'Wittur' },
+      { operatore: 'si', operatoreOrdine: 'no' },
+      { sospensioni: 'no', operatore: 'no', ...ordine2sg },
+    ]) {
+      const r = parseScheda({ ...auto, ...altro });
+      assert.ok(r.ok, JSON.stringify(altro));
       assert.equal(r.ok && r.data.ordineSospensioni, null, JSON.stringify(altro));
     }
+    const neither = parseScheda({ ...auto, sospensioni: 'no', operatore: 'no', ...ordine2sg });
+    assert.deepEqual(
+      neither.ok && [neither.data.operatoreOrdine, neither.data.operatoreModulo],
+      [null, null],
+      'the order form goes with a "Sì"',
+    );
     const altro = parseScheda({
-      ...semi,
-      ...con2sg,
+      ...auto,
+      sospensioni: 'si',
+      ...ordine2sg,
       operatoreModulo: 'ALTRO',
       operatoreModuloAltro: ' Wittur ',
     });
@@ -77,64 +157,71 @@ describe('the operator of the car (the owner, 22 and 24 October, 10 November 202
       'ALTRO',
       'Wittur',
     ]);
-    const kept = parseScheda({ ...semi, ...con2sg, operatore: 'no' });
+  });
+
+  it('reads only the one form: the old suspensions’ form of a page left open is ignored', () => {
+    const auto = { ...minimal, tipoPorte: 'AUTOMATICHE', sospensioni: 'si', ...ordine2sg };
+    const both = parseScheda({ ...auto, ...sg, ...so });
+    assert.deepEqual(both.ok && both.data.ordineSospensioni, valoriSo);
+    const soloSg = parseScheda({ ...auto, ...sg });
+    assert.ok(soloSg.ok);
     assert.deepEqual(
-      kept.ok && [
-        kept.data.operatoreOrdine,
-        kept.data.operatoreModulo,
-        kept.data.ordineSospensioni,
-      ],
-      [null, null, null],
+      soloSg.ok && soloSg.data.ordineSospensioni,
+      { modulo: SG.id, valori: {} },
+      'nothing of the sg- fields is kept',
     );
-    // Manual doors: none of it.
-    const manual = parseScheda({ ...semi, ...con2sg, tipoPorte: 'MANUALI' });
-    assert.deepEqual(manual.ok && [manual.data.operatore, manual.data.ordineSospensioni], [
+  });
+
+  it('semi-automatic doors: the operator only; manual doors: none of it', () => {
+    const semi = { ...minimal, ...so, tipoPorte: 'SEMIAUTOMATICHE' };
+    const r = parseScheda({ ...semi, sospensioni: 'si', operatore: 'si', ...ordine2sg });
+    assert.deepEqual(r.ok && [r.data.sospensioni, r.data.operatore, r.data.ordineSospensioni], [
       null,
-      null,
+      true,
+      valoriSo,
     ]);
-    const forged = parseScheda({ ...semi, ...con2sg, operatoreModulo: 'OTIS' });
-    assert.equal(!forged.ok && forged.errors.operatoreModulo, 'option');
-  });
-
-  it('is asked with automatic doors too (24 October 2026): one 2SG sheet, the suspensions’ when both are “Sì”', () => {
-    const auto = { ...minimal, ...sg, ...so, tipoPorte: 'AUTOMATICHE' };
-    const both = parseScheda({ ...auto, sospensioni: 'si', ...con2sg });
-    assert.deepEqual(both.ok && [both.data.sospensioni, both.data.operatore], [true, true]);
-    assert.deepEqual(both.ok && both.data.ordineSospensioni, {
-      modulo: SG.id,
-      valori: { ordNo: '77', sogliaH90: true },
+    const forged = parseScheda({ ...semi, sospensioni: 'si', ...ordine2sg });
+    assert.deepEqual(
+      forged.ok && [forged.data.operatoreOrdine, forged.data.ordineSospensioni],
+      [null, null],
+      'a forged "Sì" to the hidden suspensions opens nothing',
+    );
+    const manual = parseScheda({
+      ...semi,
+      tipoPorte: 'MANUALI',
+      sospensioni: 'si',
+      operatore: 'si',
+      ...ordine2sg,
     });
-    // Only the operator: the sheet from the operator's form.
-    for (const sospensioni of ['no', '']) {
-      const only = parseScheda({ ...auto, sospensioni, ...con2sg });
-      assert.equal(only.ok && only.data.operatore, true, sospensioni);
-      assert.deepEqual(only.ok && only.data.ordineSospensioni, {
-        modulo: SG.id,
-        valori: { ordNo: '78', semiautomatico: true },
-      });
-    }
-    const neither = parseScheda({ ...auto, sospensioni: 'no', operatore: 'no' });
-    assert.equal(neither.ok && neither.data.ordineSospensioni, null);
+    assert.deepEqual(
+      manual.ok && [
+        manual.data.sospensioni,
+        manual.data.operatore,
+        manual.data.operatoreOrdine,
+        manual.data.ordineSospensioni,
+      ],
+      [null, null, null, null],
+    );
+    const option = parseScheda({ ...semi, operatore: 'si', ...ordine2sg, operatoreModulo: 'OTIS' });
+    assert.equal(!option.ok && option.errors.operatoreModulo, 'option');
   });
 
-  it('a saved sheet: the 2SG slot of the operator is open on "2SG" only', () => {
-    const slot = SLOTS.find((s) => s.prefix === 'so')!;
+  it('a saved card: the sheet is open on "2SG" after either "Sì"', () => {
+    const slot = SLOTS.find((s) => s.column === 'ordineSospensioni')!;
     const saved = (values: Record<string, unknown>) => {
-      const all = { tipoPorte: ['SEMIAUTOMATICHE'], ...values };
+      const all: Record<string, unknown> = { tipoPorte: ['AUTOMATICHE'], ...values };
       return slotAperto(
         slot,
-        activeFields((k) => all[k as keyof typeof all]),
-        (k) => all[k as keyof typeof all],
+        activeFields((k) => all[k]),
+        (k) => all[k],
       );
     };
-    assert.equal(
-      saved({ operatore: true, operatoreOrdine: true, operatoreModulo: 'MODULO_2SG' }),
-      true,
-    );
-    assert.equal(
-      saved({ operatore: true, operatoreOrdine: true, operatoreModulo: 'ALTRO' }),
-      false,
-    );
-    assert.equal(saved({ operatore: true }), false);
+    const ordine = { operatoreOrdine: true, operatoreModulo: 'MODULO_2SG' };
+    assert.equal(saved({ sospensioni: true, ...ordine }), true);
+    assert.equal(saved({ operatore: true, ...ordine }), true);
+    assert.equal(saved({ sospensioni: true, operatore: true, ...ordine }), true);
+    assert.equal(saved({ sospensioni: true }), false, 'the suspensions alone: closed');
+    assert.equal(saved({ sospensioni: true, ...ordine, operatoreModulo: 'ALTRO' }), false);
+    assert.equal(saved({ sospensioni: false, operatore: false, ...ordine }), false);
   });
 });

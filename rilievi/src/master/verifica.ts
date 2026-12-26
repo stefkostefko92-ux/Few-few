@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { sigilloIntatto } from '../interventi/conferma.js';
 import { prisma } from '../db.js';
 import { CAMPI_ACCETTAZIONE, CAMPI_EMISSIONE, sigilloValido } from '../legale/sigillo.js';
+import { sigilloPresaIntatto } from '../prese/conferma.js';
 import { sigilloVerbaleIntatto } from '../verbali/conferma.js';
 
 /** Какво е написал човекът: „Rif.“ на изчисление (12 знака) или отпечатък/SHA-256 (64 знака). */
@@ -47,7 +48,7 @@ export type Trovato =
       integro: boolean;
     }
   | {
-      tipo: 'intervento' | 'verbale';
+      tipo: 'intervento' | 'verbale' | 'presa';
       id: string;
       at: Date | null;
       numero: number | null;
@@ -79,11 +80,11 @@ async function emissioni(where: { impronta: string } | { pdfHash: string }, per:
 
 /**
  * Доказателствата по 64-знаков код: изтеглен PDF с изчисление (SHA-256 на файла), копието на условията
- * (SHA-256 на PDF-а, пратен на администратора), подписан лист за интервенция или протокол (отпечатъкът
+ * (SHA-256 на PDF-а, пратен на администратора), подписан лист за интервенция, протокол или лист за поемане (отпечатъкът
  * под подписите). Всяко — с проверката на печата си.
  */
 async function perHash(hash: string): Promise<Trovato[]> {
-  const [calcoli, copie, interventi, verbali] = await Promise.all([
+  const [calcoli, copie, interventi, verbali, prese] = await Promise.all([
     emissioni({ pdfHash: hash }, 'pdf'),
     prisma.accettazione.findMany({ where: { copiaHash: hash }, take: MAX }),
     prisma.intervento.findMany({
@@ -92,6 +93,11 @@ async function perHash(hash: string): Promise<Trovato[]> {
       take: MAX,
     }),
     prisma.verbale.findMany({
+      where: { impronta: hash },
+      include: { azienda: { select: { name: true } } },
+      take: MAX,
+    }),
+    prisma.presaImpianto.findMany({
       where: { impronta: hash },
       include: { azienda: { select: { name: true } } },
       take: MAX,
@@ -123,6 +129,14 @@ async function perHash(hash: string): Promise<Trovato[]> {
       numero: null,
       azienda: v.azienda.name,
       integro: sigilloVerbaleIntatto(v),
+    })),
+    ...prese.map((p): Trovato => ({
+      tipo: 'presa',
+      id: p.id,
+      at: p.confermatoAt,
+      numero: null,
+      azienda: p.azienda.name,
+      integro: sigilloPresaIntatto(p),
     })),
   ];
 }

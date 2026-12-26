@@ -74,8 +74,8 @@ export function authRequired(req: Request, res: Response, next: NextFunction): v
   try {
     const decoded = jwt.verify(token, jwtSecret(), { algorithms: ['HS256'] }) as AuthPayload & { tv?: number };
     // Token-version check — bump users.token_version when password
-    // changes / reset / explicit logout to invalidate all old JWTs
-    // immediately. Audit finding #6.
+    // changes / reset / explicit logout (POST /api/auth/logout) to
+    // invalidate all old JWTs immediately. Audit finding #6.
     try {
       const row = getDb()
         .prepare('SELECT token_version, banned, banned_reason, banned_until FROM users WHERE id = ?')

@@ -22,7 +22,8 @@ stays on your device.
   parses it, and the feed/search responses lose their ad renderers. No request
   flags by default (one on a watch page is a signal YouTube reads). A fallback
   mutes and presses YouTube's own Skip for anything that slips through; if
-  YouTube refuses anyway, the extension steps aside there for six hours.
+  YouTube refuses a clip anyway, the extension lets that clip through with ads
+  for 30 minutes (all of YouTube only when other clips are refused too).
 - **Meta sponsored posts**, hides "Sponsored" posts in the Facebook, Instagram
   and Threads feeds (toggleable), from the label a screen reader announces: in
   ~70 languages, through `aria-labelledby`, SVG `<use>` and shuffled letters.
@@ -126,7 +127,8 @@ can't be used (it would break playback). The layers:
    never blocked: a player that stops reporting is what YouTube looks for.
 4. **Fallback** (`youtube_skip.js`): mutes and presses YouTube's own Skip for
    anything that still starts (never speeds the video up). If YouTube refuses ad
-   blockers anyway, the extension steps aside on YouTube for six hours.
+   blockers anyway, the refused clip gets through with ads for 30 minutes;
+   all of YouTube only when others are refused as well (30 min, then 6 h).
 
 The ad field names, renderers, request flags and an emergency kill-switch are
 data in the signed `filters.json`, so YouTube-side changes are fixed the same day

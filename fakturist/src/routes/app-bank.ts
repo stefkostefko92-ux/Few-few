@@ -1,5 +1,6 @@
 import { Router, type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { tooMany } from '../http/too-many.js';
 import { prisma } from '../db.js';
 import { HttpError, requireOrg } from '../auth/guards.js';
 import { roleCan } from '../auth/roles.js';
@@ -7,16 +8,16 @@ import { orgHasFeature } from '../billing/entitlements.js';
 import { documentUpload, uploadStatus } from '../http/upload.js';
 import { HOUR } from '../time.js';
 import { BankFormatError } from '../bank/entries.js';
+import { importStatement } from '../bank/import.js';
 import {
-  DocumentPaymentError,
   ignoreLine,
-  importStatement,
   matchLine,
   deleteStatement,
   ReconcileError,
-  suggestMany,
   undoLine,
 } from '../bank/reconcile.js';
+import { suggestMany } from '../bank/suggest.js';
+import { DocumentPaymentError } from '../documents/payments.js';
 import { param } from './app-shared.js';
 import { afterDate, PAGE_SIZE, pageOf, pagerLinks, readCursor } from '../http/pagination.js';
 
@@ -30,6 +31,7 @@ const uploadLimiter = rateLimit({
   limit: 30,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  handler: tooMany,
   keyGenerator: (req) => req.principal?.user.id ?? 'anonymous',
 });
 
@@ -108,6 +110,7 @@ export function appBankRouter(): Router {
         total: Number(req.query['total']) || 0,
         created: Number(req.query['created']) || 0,
         skipped: Number(req.query['skipped']) || 0,
+        old: Number(req.query['old']) || 0,
       },
     });
   });
@@ -125,7 +128,7 @@ export function appBankRouter(): Router {
       });
       res.redirect(
         303,
-        `${base}?ok=imported&total=${result.total}&created=${result.created}&skipped=${result.skipped}`,
+        `${base}?ok=imported&total=${result.total}&created=${result.created}&skipped=${result.skipped}&old=${result.old}`,
       );
     } catch (error) {
       const reason = failure(error);

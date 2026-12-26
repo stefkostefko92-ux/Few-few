@@ -66,6 +66,9 @@
           : p.sheet
             ? forSheet(p.m, text)
             : text.slice(0, el.maxLength > 0 ? el.maxLength : undefined);
+      // A text longer than the field of the form: the page says so (taglio.js).
+      if (!p.sheet && !(el instanceof HTMLSelectElement) && window.rilieviTaglio)
+        window.rilieviTaglio(el, text);
       return setText(el, next) ? [el] : [];
     }
     const wanted = new Set();

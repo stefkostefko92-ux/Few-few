@@ -30,11 +30,25 @@
 
 /* A domino tile: two square halves. Horizontal by default. */
 .dom-tile {
+  position: relative;
   display: inline-flex;
-  background: linear-gradient(160deg, #fffdf6, #ece0c6);
-  border-radius: 6px;
+  /* Класическа плочка „кост и абанос“: лице от слонова кост (изпечена ivory) под лампата,
+     заоблен ръб (светъл горе-вляво, сянка долу-вдясно), абаносов гръб, който се вижда като
+     тъмен кант отдолу, и сянка върху сукното. */
+  background:
+    radial-gradient(120% 90% at 22% 8%, rgba(255, 255, 255, 0.42), transparent 58%),
+    linear-gradient(160deg, rgba(255, 252, 240, 0.25), rgba(120, 96, 60, 0.12)),
+    url("../gl/tex/ivory_albedo.webp") 30% 40% / 140px 140px,
+    #efe5cf;
+  border-radius: 7px;
   padding: 3px;
-  box-shadow: 0 3px 6px -2px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.85),
+    inset -1px -1px 2px rgba(110, 84, 48, 0.35),
+    0 2px 0 #3a2616,
+    0 3px 0 #1c120a,
+    0 4px 5px -1px rgba(0, 0, 0, 0.55),
+    3px 10px 18px -6px rgba(0, 0, 0, 0.55);
   border: 0;
   transition: transform var(--dur-fast, 140ms) var(--ease-snap, cubic-bezier(0.2, 0.9, 0.25, 1.15));
 }
@@ -71,10 +85,32 @@
   transform: translateY(-4px);
 }
 .dom-tile--back {
-  background: linear-gradient(135deg, var(--felt-700), var(--felt-900));
+  /* Абаносовият гръб с лак: изпечената жилка + отблясък от лампата. */
+  background:
+    linear-gradient(150deg, rgba(255, 230, 200, 0.18), transparent 45%),
+    url("../gl/tex/ebony_albedo.webp") 0 0 / 90px 90px,
+    #1d130c;
   width: 26px;
   height: 52px;
-  border: 1px solid rgba(217, 178, 95, 0.35);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 220, 180, 0.25),
+    inset -1px -1px 2px rgba(0, 0, 0, 0.6),
+    0 2px 0 #0d0805,
+    0 4px 6px -1px rgba(0, 0, 0, 0.6);
+}
+/* Месинговият щифт в средата (spinner) — куполче с отблясък. */
+.dom-tile:not(.dom-tile--back)::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff4cf 0 12%, #e0b862 35%, #8a6326 80%);
+  box-shadow: 0.5px 0.5px 1px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
 }
 .dom-half {
   width: 26px;
@@ -85,17 +121,25 @@
   gap: 1px;
   padding: 3px;
 }
+/* Средната бразда: тъмна линия с осветен долен/десен ръб — гравирана, не нарисувана. */
 .dom-tile--v .dom-half:first-child {
-  border-bottom: 1px solid rgba(0, 0, 0, 0.22);
+  border-bottom: 1px solid rgba(70, 52, 28, 0.45);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 .dom-tile:not(.dom-tile--v) .dom-half:first-child {
-  border-right: 1px solid rgba(0, 0, 0, 0.22);
+  border-right: 1px solid rgba(70, 52, 28, 0.45);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.7);
 }
+/* Пробити точки, запълнени с черно мастило: сянка горе-вляво в отвора и светъл ръб
+   долу-вдясно, където лампата огрява стената на отвора. */
 .dom-pip {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--suit-black);
+  background: radial-gradient(circle at 62% 66%, #3a3632 0 30%, #0b0a09 70%);
+  box-shadow:
+    inset 0.8px 0.8px 1px rgba(0, 0, 0, 0.9),
+    0.5px 0.6px 0 rgba(255, 255, 255, 0.75);
   align-self: center;
   justify-self: center;
 }

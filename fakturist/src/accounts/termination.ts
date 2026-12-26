@@ -11,6 +11,7 @@ import { revokeOpenMemberInvites } from './member-invite-revoke.js';
 import { accessPoint } from '../peppol/settings.js';
 import { disableOrganization, participantFor } from '../peppol/participants.js';
 import { pendingLegal } from '../legal/pending.js';
+import { setVerification } from '../verification/status.js';
 import { queueRefundNotice, unusedPaid } from '../billing/refund-notice.js';
 
 /**
@@ -31,7 +32,8 @@ export class TerminationError extends Error {
       | 'notTerminated'
       | 'expired'
       | 'supplier'
-      | 'ownerlessClients',
+      | 'ownerlessClients'
+      | 'rejected',
   ) {
     super(code);
   }
@@ -105,6 +107,7 @@ async function lockOrg(tx: Prisma.TransactionClient, organizationId: string) {
       terminatedAt: true,
       purgeAfter: true,
       deletedAt: true,
+      verificationStatus: true,
     },
   });
 }
@@ -194,6 +197,7 @@ export async function requestTermination(
         paymentId: unused.paymentId,
         amountCents: unused.amountCents,
         paidCents: unused.paidCents,
+        creditedCents: unused.creditedCents,
         currency: unused.currency,
         paidAt: unused.paidAt.toISOString(),
         dueBy: null,
@@ -244,11 +248,16 @@ export async function cancelTermination(input: Confirmation & { now?: Date }): P
     if (org.purgeAfter && org.purgeAfter.getTime() <= now.getTime()) {
       throw new TerminationError('expired');
     }
+    // Отказаната проверка я решава мастърът (общите условия, т. 16): собственикът би върнал фирма, която не
+    // издава, не може да подаде наново и държи ЕИК (одит 3, №7). Мастърът я връща за нови документи.
+    const rejected = org.verificationStatus === 'REJECTED';
+    if (rejected && !input.actor.master) throw new TerminationError('rejected');
     await confirmInTx(tx, input);
     await tx.organization.update({
       where: { id: org.id },
       data: { terminatedAt: null, purgeAfter: null },
     });
+    if (rejected) await setVerification(tx, org.id, 'REQUIRED', now);
     await queueOrgMail(tx, org.id, 'org.termination.cancelled', { legalName: org.legalName });
     await audit(tx, {
       actorId: input.actor.userId,

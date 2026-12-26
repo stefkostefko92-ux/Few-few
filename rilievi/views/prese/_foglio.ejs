@@ -1,0 +1,80 @@
+<%
+  // Листът само за четене (бял и в тъмната тема, в облика на рапорта — rapporto.css; същото съдържание като PDF-а,
+  // src/prese/vista.ts): логото и заглавието, разделите с попълненото, редовете за контрол, аномалиите, подписите
+  // (SVG от щрихите). Празният раздел казва „Niente di compilato“. На страницата за подписа (`senzaFirme`) подписите
+  // са под него, във формата.
+  const r = presa;
+  const az = r.azienda;
+%><article class="rapporto presa-foglio" aria-labelledby="presa-title">
+  <header class="rapporto__head">
+    <% if (az.logoType) { %><img class="rapporto__logo" src="/aziende/<%= az.id %>/logo?v=<%= az.logoUpdatedAt ? az.logoUpdatedAt.getTime() : 0 %>" alt="<%= t('aziende.logoAlt', { name: az.name }) %>"<% if (az.logoWidth && az.logoHeight) { %> width="<%= az.logoWidth %>" height="<%= az.logoHeight %>"<% } %>><% } else { %><span class="rapporto__azienda"><%= az.name %></span><% } %>
+    <div class="rapporto__titolo">
+      <h2 id="presa-title"><%= t('prese.titolo') %></h2>
+      <p class="rapporto__quando"><%= fmt.day(r.data) %><% if (r.matricola) { %> · <%= t('prese.campo.matricola') %> <%= r.matricola %><% } %></p>
+    </div>
+  </header>
+  <% for (const sezione of sezioniFoglio) { %>
+  <section class="rapporto__esito presa-foglio__sezione" aria-labelledby="ps-<%= sezione.k %>">
+    <h3 id="ps-<%= sezione.k %>"><%= sezione.titolo %></h3>
+    <% if (!sezione.gruppi.length) { %><p class="presa-foglio__vuota"><%= t('prese.sezioneVuota') %></p><% } %>
+    <% for (const g of sezione.gruppi) { const brevi = g.voci.filter((v) => !v.lungo); const lunghe = g.voci.filter((v) => v.lungo); %>
+    <div class="presa-foglio__gruppo">
+      <% if (g.titolo) { %><h4 class="presa-foglio__gruppo-titolo"><%= g.titolo %></h4><% } %>
+      <% if (brevi.length) { %><dl class="presa-foglio__coppie">
+        <% for (const v of brevi) { %><div><dt><%= v.etichetta %></dt><dd><strong><%= v.valore %></strong></dd></div>
+        <% } %>
+      </dl><% } %>
+      <% for (const v of lunghe) { %><dl class="presa-foglio__nota"><div><dt><%= v.etichetta %></dt><dd class="rapporto__testo"><%= v.valore %></dd></div></dl><% } %>
+      <% if (g.controlli.length) { const presenza = g.scala === 'presenza'; %>
+      <div class="table-scorre">
+      <table class="rapporto__tabella presa-foglio__controlli">
+        <thead><tr>
+          <th scope="col"><%= t(presenza ? 'prese.colonna.allegato' : 'prese.colonna.controllo') %></th>
+          <th scope="col"><%= t(presenza ? 'prese.colonna.presente' : 'prese.colonna.esitoControllo') %></th>
+          <th scope="col"><%= t('prese.colonna.nota') %></th>
+        </tr></thead>
+        <tbody>
+          <% for (const c of g.controlli) { %><tr>
+            <th scope="row"><%= c.etichetta %></th>
+            <td><strong><%= c.esito || '—' %></strong></td>
+            <td><%= c.nota || '' %></td>
+          </tr><% } %>
+        </tbody>
+      </table>
+      </div>
+      <% } %>
+      <% if (g.anomalie && g.anomalie.length) { %>
+      <div class="table-scorre">
+      <table class="rapporto__tabella presa-foglio__anomalie">
+        <thead><tr>
+          <th scope="col"><%= t('prese.colonna.n') %></th>
+          <% for (const k of ['zona', 'anomalia', 'priorita', 'azione', 'termine']) { %><th scope="col"><%= t('prese.anomalia.' + k) %></th><% } %>
+        </tr></thead>
+        <tbody>
+          <% g.anomalie.forEach((a, i) => { %><tr>
+            <td><%= i + 1 %></td>
+            <td><%= a.zona || '' %></td>
+            <td><strong><%= a.anomalia %></strong></td>
+            <td><%= a.priorita ? t('prese.priorita.' + a.priorita) : '' %></td>
+            <td><%= a.azione || '' %></td>
+            <td><%= a.termine || '' %></td>
+          </tr><% }) %>
+        </tbody>
+      </table>
+      </div>
+      <% } %>
+    </div>
+    <% } %>
+  </section>
+  <% } %>
+  <p class="presa-foglio__dichiarazione"><%= t('prese.dichiarazione') %></p>
+  <% if (typeof senzaFirme === 'undefined' || !senzaFirme) { %><div class="rapporto__firme">
+    <% for (const [chi, path, nome] of [['tecnico', firme.tecnico, r.firmaTecnicoNome], ['cliente', firme.cliente, r.firmaClienteNome]]) { %><figure>
+      <figcaption><%= t('prese.firma.' + chi) %>: <strong><%= nome || '—' %></strong></figcaption>
+      <% if (path) { %><svg class="rapporto__firma" viewBox="0 0 600 200" role="img" aria-label="<%= t('prese.firma.' + chi) %>"><path d="<%= path %>" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><% } else { %><p class="rapporto__firma rapporto__firma--vuota"><%= t('interventi.firma.vuota') %></p><% } %>
+    </figure><% } %>
+  </div><% } %>
+  <% if (r.confermatoAt) { %><p class="rapporto__confermato"><%= t('prese.confermato', { at: fmt.dateTime(r.confermatoAt), name: r.confermatoBy ? r.confermatoBy.name : '—' }) %></p><% } %>
+  <% if (typeof impronta !== 'undefined' && impronta && r.confermatoAt) { %><p class="rapporto__impronta"><%= t('interventi.sigillo.impronta') %>: <span class="impronta"><%= impronta %></span></p><% } %>
+  <p class="presa-foglio__avvertenza"><%= t('prese.avvertenza') %></p>
+</article>

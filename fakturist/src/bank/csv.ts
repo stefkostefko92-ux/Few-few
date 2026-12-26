@@ -1,12 +1,12 @@
 import { dec, isDecimalText, round, toCents } from '../einvoice/decimal.js';
 import { isIsoDate } from '../recurring/schedule.js';
-import { BankFormatError, MAX_ENTRIES, type BankEntry } from './entries.js';
+import { BankFormatError, MAX_ENTRIES, type BankEntry, type BankReadResult } from './entries.js';
 
 /**
  * Банково извлечение като CSV (SPEC 54): кодировка UTF-8 или windows-1251 (честа при българските
- * банки), разделител „;“, „,“ или табулация, десетичен знак запетая или точка, дати „дд.мм.гггг“ или
- * „гггг-мм-дд“. Колоните се разпознават по заглавието (БГ/EN). Само постъпленията: колона „кредит“
- * или положителна „сума“.
+ * банки), разделител „;“, „,“ или табулация, десетичен знак запетая или точка, дати „дд.мм.гггг“,
+ * „дд.мм.гг“ или „гггг-мм-дд“. Колоните се разпознават по заглавието (БГ/EN). Само постъпленията:
+ * колона „кредит“ или положителна „сума“; с колона „Дт/Кт“ до сумата посоката е от нея.
  */
 const COLUMNS = {
   date: [
@@ -23,6 +23,23 @@ const COLUMNS = {
   amount: ['сума', 'amount', 'стойност'],
   credit: ['кредит', 'credit', 'постъпления', 'приход', 'в кредит', 'credit amount'],
   debit: ['дебит', 'debit', 'плащания', 'разход', 'в дебит', 'debit amount'],
+  direction: [
+    'дт/кт',
+    'кт/дт',
+    'дебит/кредит',
+    'кредит/дебит',
+    'd/c',
+    'c/d',
+    'dt/ct',
+    'dt/kt',
+    'dr/cr',
+    'dbit/crdt',
+    'crdt/dbit',
+    'debit/credit',
+    'credit/debit',
+    'посока',
+    'direction',
+  ],
   currency: ['валута', 'currency', 'ccy'],
   remittance: [
     'основание',
@@ -60,6 +77,15 @@ const COLUMNS = {
 } as const;
 type Column = keyof typeof COLUMNS;
 
+const CREDIT = [
+  ...['кт', 'к', 'кредит', 'c', 'ct', 'kt', 'cr', 'crdt', 'credit', '+'],
+  ...['входящ', 'входяща', 'входящо', 'постъпление', 'приход', 'in', 'incoming'],
+];
+const DEBIT = [
+  ...['дт', 'д', 'дебит', 'd', 'dt', 'dr', 'dbit', 'debit', '-'],
+  ...['изходящ', 'изходяща', 'изходящо', 'плащане', 'разход', 'out', 'outgoing'],
+];
+
 export function decodeCsv(buffer: Buffer): string {
   let text: string;
   try {
@@ -76,27 +102,50 @@ export function decodeCsv(buffer: Buffer): string {
   return text;
 }
 
-/** RFC 4180: кавички, удвоени кавички, нови редове вътре в полето. */
+/**
+ * RFC 4180: кавички, удвоени кавички, нови редове вътре в полето. Кавичка, която не се затваря в края на
+ * поле („"Роза ООД;50,00“), е обикновен знак — иначе поглъща редовете след нея.
+ */
 export function parseCsv(text: string, delimiter: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
   let quoted = false;
-  for (let i = 0; i < text.length; i += 1) {
+  let opened = 0;
+  // Край на поле след затваряща кавичка: разделител, нов ред или край на файла (преди тях — интервали).
+  const endsField = (at: number) => {
+    let next = at;
+    while (text[next] === ' ') next += 1;
+    return next >= text.length || [delimiter, '\n', '\r'].includes(text[next]!);
+  };
+  const reopenAsText = () => {
+    quoted = false;
+    field = '"';
+    return opened;
+  };
+  for (let i = 0; i <= text.length; i += 1) {
+    if (i === text.length) {
+      if (!quoted) break;
+      i = reopenAsText();
+      continue;
+    }
     const c = text[i]!;
     if (quoted) {
       if (c === '"') {
         if (text[i + 1] === '"') {
           field += '"';
           i += 1;
-        } else {
+        } else if (endsField(i + 1)) {
           quoted = false;
+        } else {
+          i = reopenAsText();
         }
       } else {
         field += c;
       }
     } else if (c === '"' && field === '') {
       quoted = true;
+      opened = i;
     } else if (c === delimiter) {
       row.push(field);
       field = '';
@@ -117,7 +166,12 @@ export function parseCsv(text: string, delimiter: string): string[][] {
 }
 
 const norm = (value: string) =>
-  value.trim().toLowerCase().replace(/[„“"]/g, '').replace(/\s+/g, ' ');
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[„“"]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/ ?\/ ?/g, '/');
 
 /** „1 080,00“, „1.080,00“, „1,080.00“, „1080.00“, „-50,5“ → центове. */
 export function parseAmount(raw: string | undefined): bigint | null {
@@ -126,8 +180,9 @@ export function parseAmount(raw: string | undefined): bigint | null {
     .replace(/[A-Za-z€]/g, '')
     .replace(/^\+/, '');
   if (!v) return null;
-  // Само точки, всяка следвана от точно 3 цифри („1.080“, „1.080.500“) — разделители за хилядни.
-  if (!v.includes(',') && /^-?\d{1,3}(\.\d{3})+$/.test(v)) v = v.split('.').join('');
+  // Само точки (или само запетаи), всяка следвана от точно 3 цифри („1.080“, „1,080,500“) — разделители за
+  // хилядни. Хилядите не започват с нула и са до три цифри: „0.500“ е половин евро, „1080,000“ — 1080.
+  if (!v.includes(',') && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(v)) v = v.split('.').join('');
   const lastComma = v.lastIndexOf(',');
   const lastDot = v.lastIndexOf('.');
   if (lastComma > -1 && lastDot > -1) {
@@ -135,19 +190,22 @@ export function parseAmount(raw: string | undefined): bigint | null {
     const thousands = decimal === ',' ? '.' : ',';
     v = v.split(thousands).join('').replace(decimal, '.');
   } else if (lastComma > -1) {
-    v = v.length - lastComma - 1 <= 2 ? v.replace(',', '.') : v.split(',').join('');
+    v = /^-?[1-9]\d{0,2}(,\d{3})+$/.test(v) ? v.split(',').join('') : v.replace(',', '.');
   }
   if (!isDecimalText(v)) return null;
   return toCents(round(dec(v), 2));
 }
 
-/** „13.11.2026“, „13/11/2026“, „2026-11-13“, „13.11.2026 10:15“ → „2026-11-13“. */
+/** „13.11.2026“, „13/11/26“, „2026-11-13“, „2026/11/13“, „13.11.2026 10:15“ → „2026-11-13“. */
 export function parseDate(raw: string | undefined): string | null {
   const v = (raw ?? '').trim();
-  const bg = /^(\d{1,2})[./](\d{1,2})[./](\d{4})/.exec(v);
-  const iso = bg
-    ? `${bg[3]}-${bg[2]!.padStart(2, '0')}-${bg[1]!.padStart(2, '0')}`
-    : v.slice(0, 10);
+  const bg = /^(\d{1,2})[./](\d{1,2})[./](\d{4}|\d{2})(?!\d)/.exec(v);
+  const yearFirst = /^(\d{4})[./](\d{1,2})[./](\d{1,2})(?!\d)/.exec(v);
+  const [year, month, day] = bg ? [bg[3]!, bg[2]!, bg[1]!] : (yearFirst?.slice(1) ?? []);
+  const iso =
+    year && month && day
+      ? `${year.padStart(4, '20')}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+      : v.slice(0, 10);
   return isIsoDate(iso) ? iso : null;
 }
 
@@ -159,13 +217,7 @@ function findHeader(rows: string[][]): number {
   });
 }
 
-export interface CsvResult {
-  entries: BankEntry[];
-  /** Редове с дата, но с неразчетена сума — показват се, не изчезват тихо. */
-  skipped: number;
-}
-
-export function readCsv(text: string, defaultCurrency = 'EUR'): CsvResult {
+export function readCsv(text: string, defaultCurrency = 'EUR'): BankReadResult {
   // Заглавието може да не е на първия ред (банките слагат шапка със сметката, понякога с друг
   // разделител) — разделителят е този, с който се намира ред с дата и сума.
   let rows: string[][] = [];
@@ -187,17 +239,30 @@ export function readCsv(text: string, defaultCurrency = 'EUR'): CsvResult {
   const out: BankEntry[] = [];
   let skipped = 0;
   for (const row of rows.slice(headerIndex + 1)) {
-    const date = parseDate(cell(row, 'date'));
-    if (!date) continue;
+    const rawDate = cell(row, 'date');
+    // Без цифра в датата редът не е движение (празен ред, „Общо“).
+    if (!/\d/.test(rawDate)) continue;
     const raw = columns.credit >= 0 ? cell(row, 'credit') : cell(row, 'amount');
-    let amount = parseAmount(raw);
-    if (raw && amount === null) {
+    if (!raw) continue;
+    if (columns.credit < 0) {
+      // Само „сума“: разходът е с число в „дебит“, с посока „Дт“ или със знак минус.
+      if (columns.debit >= 0 && parseAmount(cell(row, 'debit'))) continue;
+      if (columns.direction >= 0) {
+        const direction = norm(cell(row, 'direction')).replace(/\.$/, '');
+        if (DEBIT.includes(direction)) continue;
+        if (!CREDIT.includes(direction)) {
+          skipped += 1;
+          continue;
+        }
+      }
+    }
+    const amount = parseAmount(raw);
+    if (amount !== null && amount <= 0n) continue;
+    const date = parseDate(rawDate);
+    if (amount === null || !date) {
       skipped += 1;
       continue;
     }
-    // Само „сума“: положителна = постъпление; ако има и „дебит“ с число — разход.
-    if (columns.credit < 0 && columns.debit >= 0 && parseAmount(cell(row, 'debit'))) amount = null;
-    if (amount === null || amount <= 0n) continue;
     out.push({
       bookingDate: date,
       amountCents: amount,

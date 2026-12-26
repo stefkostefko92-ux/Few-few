@@ -158,12 +158,12 @@ export default function PublicCommandsPage() {
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-4 text-xs text-cs-dim">
+          <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-cs-dim">
             <a href="/"        className="hover:text-cs-cyan transition-colors">Home</a>
             <a href="/status"  className="hover:text-cs-cyan transition-colors">Status</a>
             <a href="/terms"   className="hover:text-cs-cyan transition-colors">Terms</a>
             <a href="/privacy" className="hover:text-cs-cyan transition-colors">Privacy</a>
-          </div>
+          </nav>
         </div>
       </footer>
     </div>

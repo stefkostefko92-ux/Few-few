@@ -18,7 +18,7 @@ import ToastHost from "./ToastHost";
 import PastDueBanner from "./PastDueBanner";
 import GraceBanner from "./GraceBanner";
 import SupremeLogo, { SupremeWordmark } from "./SupremeLogo";
-import DashboardTopbar, { ServerSwitcher } from "./DashboardTopbar";
+import DashboardTopbar, { PageSearch, ServerSwitcher } from "./DashboardTopbar";
 import { buildServerNav, buildSearchIndex } from "./dashboardNav";
 import { BackupIcon } from "./RasterIcon";
 import { APP_VERSION_LABEL, RELEASE_NAME } from "../version";
@@ -149,8 +149,8 @@ export default function Layout() {
       >
         {t("nav.skipToContent")}
       </a>
-      {/* Mobile top bar — brand + hamburger, visible only on small screens */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-40 cs-bar border-b h-14 flex items-center justify-between px-4">
+      {/* Горната лента с менюто — под lg (телефон и таблет в портрет). */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 cs-bar border-b h-14 flex items-center justify-between px-4">
         <button
           ref={toggleBtnRef}
           onClick={() => setMobileOpen((v) => !v)}
@@ -171,12 +171,14 @@ export default function Layout() {
       {/* Mobile backdrop */}
       {mobileOpen && (
         <div
-          className="md:hidden fixed inset-0 bg-black/70 z-40"
+          className="lg:hidden fixed inset-0 bg-black/70 z-40"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
-      {/* Sidebar — drawer on mobile, static on md+ */}
+      {/* Страничното меню — чекмедже под lg (1024px), постоянно от lg нагоре. До 3.15.0 беше
+          постоянно от md (768): на iPad в портрет (820px) менюто взимаше 256px и за съдържанието
+          оставаха ~560px — колоните се смачкваха (собственикът, снимка 16.12.2026). */}
       <aside
         id="dashboard-sidebar"
         ref={drawerRef}
@@ -188,15 +190,15 @@ export default function Layout() {
         }}
         className={`
           w-64 cs-rail flex flex-col border-r flex-shrink-0
-          fixed md:static inset-y-0 left-0 z-50
+          fixed lg:static inset-y-0 left-0 z-50
           transform transition-transform duration-200
-          ${mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
+          ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
         `}
       >
         {/* Mobile close button */}
         <button
           onClick={() => setMobileOpen(false)}
-          className="md:hidden absolute top-3 right-3 p-2 text-cs-muted hover:text-white z-10"
+          className="lg:hidden absolute top-3 right-3 p-2 text-cs-muted hover:text-white z-10"
           aria-label={t("nav.closeMenu")}
         >
           <CloseIcon className="w-5 h-5" />
@@ -215,9 +217,10 @@ export default function Layout() {
           </a>
         </div>
 
-        {/* На телефон няма горна лента — превключвателят на сървъра е тук. */}
-        <div className="md:hidden px-3 pb-3">
+        {/* Под lg няма горна лента — превключвателят на сървъра и търсенето са тук. */}
+        <div className="lg:hidden px-3 pb-3 space-y-2">
           <ServerSwitcher servers={servers} serverId={serverId} serverName={serverName} serverIcon={serverIcon} />
+          <PageSearch items={searchItems} onNavigate={() => setMobileOpen(false)} />
         </div>
 
         {/* Nav — групите на концепцията (dashboardNav.js) */}
@@ -257,8 +260,8 @@ export default function Layout() {
           })}
         </nav>
 
-        {/* Профилът — на телефон (на десктоп е в горната лента). */}
-        <div className="md:hidden p-3 border-t border-black cs-plate">
+        {/* Профилът — под lg, в чекмеджето (от lg нагоре е в горната лента). */}
+        <div className="lg:hidden p-3 border-t border-black cs-plate">
           {/* ДВА реда, не един. Лентата е 256px; аватар (36) + четири икони по
               32 + пет междини по 12 = 224 → за името оставаха 7px и то се
               режеше до една буква („Z“), а ролята — до „0“. (17.09.2026) */}

@@ -1,0 +1,211 @@
+/* workspace.css, част 3 от 3 — зарежда се веднага след част 2; редът на зареждане е част от каскадата. */
+.file-title {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Бързи отговори ---------- */
+
+.qr-wrap {
+  position: relative;
+}
+.qr-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 0.25rem);
+  z-index: 20;
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem;
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+  max-height: 16rem;
+  overflow: auto;
+}
+.qr-opt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  align-items: baseline;
+  min-height: var(--tap);
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+.qr-opt.is-active {
+  background: var(--accent-soft);
+  outline: 2px solid var(--accent);
+}
+.qr-short {
+  font-weight: 700;
+}
+.qr-meta {
+  margin-left: auto;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+/* ---------- QR сканиране ---------- */
+
+.scan-video {
+  width: 100%;
+  max-height: 50dvh;
+  background: #000;
+  border-radius: var(--radius);
+}
+
+/* ---------- Панел на случая и хронология ---------- */
+
+.case-facts {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.75rem;
+}
+.case-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.case-facts dt {
+  color: var(--ink-2);
+}
+.case-facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.tl {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.tl-item {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0.2rem 0.75rem;
+  padding: 0.5rem 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+.tl-ai {
+  border-left-color: var(--ai-line);
+  background: var(--ai-bg);
+}
+.tl-human {
+  border-left-color: var(--accent);
+}
+.tl-system {
+  border-left-style: dashed;
+}
+.tl-tag {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.tl-meta {
+  grid-column: 2;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+.tl-label {
+  font-weight: 600;
+}
+
+/* ---------- Плаващи прозорци (само широк екран) ---------- */
+
+.dock {
+  position: fixed;
+  right: 1rem;
+  bottom: 0;
+  z-index: 30;
+  align-items: flex-end;
+  gap: 0.6rem;
+  pointer-events: none;
+}
+.win {
+  pointer-events: auto;
+  width: 20rem;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: 0 -2px 10px rgb(0 0 0 / 0.25);
+}
+.win-head {
+  display: flex;
+  align-items: center;
+  background: var(--accent-soft);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.win-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 0.6rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.win-body {
+  height: 22rem;
+  display: flex;
+  flex-direction: column;
+}
+.thread-compact .cmsgs-log {
+  min-height: 0;
+}
+.thread-compact .cmsgs {
+  padding: 0.5rem;
+}
+.thread-compact .conv-composer {
+  padding: 0.4rem 0.5rem;
+}
+.thread-compact .composer-keys {
+  display: none;
+}
+
+@media (max-width: 1099px) {
+  /* Тесен екран: горната лента не бива да прелива (иначе браузърът намалява мащаба на страницата). */
+  .topbar-tools {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 0.25rem 0.75rem;
+  }
+  .topbar-tools .user-name,
+  #btn-inbox {
+    display: none;
+  }
+  .app[data-view='cases'] #btn-show-cases {
+    display: none;
+  }
+  .conv-main {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 7rem);
+  }
+  .tl-item {
+    grid-template-columns: 1fr;
+  }
+  .tl-meta {
+    grid-column: 1;
+  }
+}
+
+/* Връзките във футъра са тъч цели (>= 44 px). */
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}

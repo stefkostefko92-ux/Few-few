@@ -39,7 +39,13 @@ export const PlanForm = z.object({
   maxUsers: intField,
   maxCompanies: intField,
   monthlyDocumentSoftLimit: intField,
-  sortOrder: z.coerce.number().int().min(0).max(1000),
+  // Празно поле не е 0: мълчаливата нула местеше плана най-отпред.
+  sortOrder: z
+    .string()
+    .trim()
+    .regex(/^\d{1,4}$/, 'invalidNumber')
+    .transform(Number)
+    .refine((value) => value <= 1000, 'invalidNumber'),
   highlighted: checkbox,
   isPublic: checkbox,
   isActive: checkbox,

@@ -39,22 +39,36 @@ export async function listSeasons() {
   return (await prisma.gameSeason.findMany({ orderBy: { startsAt: "desc" }, take: 100 })) || [];
 }
 
-/** Текущият сезон (с кеш). Празна таблица → записва S1 и го връща. */
+/**
+ * Първият сезон на нова инсталация. Вграденият S1 (21.09–14.12.2026) важи, докато не е
+ * свършил; инсталация след края му започва S1 от деня на първото четене (полунощ UTC)
+ * със същата дължина и същите сезонни спътници. Без това всяка нова инсталация тръгваше
+ * с вече приключил сезон (одит за готовност, 14.12.2026). Съществуваща база не се пипа —
+ * семето се записва само в празна таблица.
+ */
+export function seedSeasonFor(now = new Date()) {
+  const start = new Date(DEFAULT_SEASON.startsAt);
+  const end = new Date(DEFAULT_SEASON.endsAt);
+  const companionIds = [...DEFAULT_SEASON.companionIds];
+  if (end > now) return { code: DEFAULT_SEASON.code, name: DEFAULT_SEASON.name, startsAt: start, endsAt: end, companionIds };
+  const day = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return { code: DEFAULT_SEASON.code, name: DEFAULT_SEASON.name, startsAt: new Date(day), endsAt: new Date(day + (end - start)), companionIds };
+}
+
+/** Текущият сезон (с кеш). Празна таблица → записва S1 (seedSeasonFor) и го връща. */
 export async function getCurrentSeason({ now = new Date(), fresh = false } = {}) {
   if (!fresh && cache.season && Date.now() - cache.at < SEASON_CACHE_TTL_MS) return cache.season;
   let rows = await listSeasons();
   if (!rows.length) {
+    const seed = seedSeasonFor(now);
     let seeded = null;
     try {
       // ON CONFLICT DO NOTHING, не upsert: едновременните първи четения давали
       // P2002 в лога (проверено срещу Postgres 16, 25.09.2026).
-      await prisma.gameSeason.createMany({
-        data: [{ code: DEFAULT_SEASON.code, name: DEFAULT_SEASON.name, startsAt: new Date(DEFAULT_SEASON.startsAt), endsAt: new Date(DEFAULT_SEASON.endsAt), companionIds: [...DEFAULT_SEASON.companionIds] }],
-        skipDuplicates: true,
-      });
+      await prisma.gameSeason.createMany({ data: [seed], skipDuplicates: true });
       seeded = await prisma.gameSeason.findUnique({ where: { code: DEFAULT_SEASON.code } });
     } catch { /* надпревара при първо четене или недостъпна база → seed-ът в паметта */ }
-    rows = [seeded || { ...DEFAULT_SEASON, startsAt: new Date(DEFAULT_SEASON.startsAt), endsAt: new Date(DEFAULT_SEASON.endsAt), companionIds: [...DEFAULT_SEASON.companionIds] }];
+    rows = [seeded || seed];
   }
   const season = pickCurrent(rows, now);
   cache = { season, at: Date.now() };

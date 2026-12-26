@@ -16,6 +16,16 @@
       el.hidden = true;
     });
   }
+  // The side menu scrolls on its own on a wide screen: bring the current section into its visible part.
+  document.querySelectorAll('.org-nav, .admin-nav').forEach((nav) => {
+    const current = nav.querySelector('[aria-current="page"]');
+    if (!current || nav.scrollHeight <= nav.clientHeight) return;
+    const overflow =
+      current.getBoundingClientRect().bottom -
+      nav.getBoundingClientRect().bottom +
+      current.offsetHeight;
+    if (overflow > 0) nav.scrollTop += overflow;
+  });
   // File fields (views/partials/file-pick.ejs): the chosen file's name next to our own button.
   document.querySelectorAll('.file-pick').forEach((pick) => {
     const input = pick.querySelector('input[type="file"]');
@@ -23,8 +33,8 @@
     if (!input || !name) return;
     const empty = name.textContent;
     input.addEventListener('change', () => {
-      const file = input.files && input.files[0];
-      name.textContent = file ? file.name : empty;
+      const names = [...(input.files ?? [])].map((file) => file.name);
+      name.textContent = names.length ? names.join(' · ') : empty;
     });
   });
 })();

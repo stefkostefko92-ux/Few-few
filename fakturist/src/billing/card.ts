@@ -4,6 +4,7 @@ import { errorMessage, logger } from '../logger.js';
 import { kickOutbox } from '../mail/outbox.js';
 import { activatePayment } from './orders.js';
 import { BillingError } from './billing-core.js';
+import { noticeInvoiceBlocked } from './invoice-blocked.js';
 import { queueRefundNotice, REFUND_DUE_MS } from './refund-notice.js';
 import {
   createRevolutOrder,
@@ -123,12 +124,20 @@ export async function settleRevolutOrder(
   const now = new Date();
   const paidAt = order.paidAt && order.paidAt <= now ? order.paidAt : now;
   if (!matches(order, payment)) {
-    await markForReview(payment, paidAt, 'mismatch', {
-      expectedCents: payment.amountCents,
-      orderCents: order.amount,
-      currency: order.currency,
-      referenceMatches: order.reference === payment.reference,
-    });
+    // Връща се взетото от картата, не поръчаното при нас (одит 2, №11).
+    const taken = order.amount - (order.outstandingAmount ?? 0);
+    await markForReview(
+      payment,
+      paidAt,
+      'mismatch',
+      {
+        expectedCents: payment.amountCents,
+        orderCents: order.amount,
+        currency: order.currency,
+        referenceMatches: order.reference === payment.reference,
+      },
+      { cents: taken > 0 ? taken : order.amount, currency: order.currency },
+    );
     return 'mismatch';
   }
   if (!payment.planCode) {
@@ -147,6 +156,13 @@ export async function settleRevolutOrder(
     });
   } catch (error) {
     if (
+      error instanceof BillingError &&
+      (error.code === 'invoiceRejected' || error.code === 'noSupplier')
+    ) {
+      await noticeInvoiceBlocked(payment.id, paidAt, error);
+      throw error;
+    }
+    if (
       !(error instanceof BillingError) ||
       (error.code !== 'needsReview' && error.code !== 'creditStale')
     )
@@ -156,6 +172,7 @@ export async function settleRevolutOrder(
       paidAt,
       error.code === 'creditStale' ? 'creditStale' : 'superseded',
       { planCode: payment.planCode },
+      { cents: payment.amountCents, currency: payment.currency },
     );
     return 'review';
   }
@@ -174,6 +191,7 @@ async function markForReview(
   paidAt: Date,
   reason: 'mismatch' | 'superseded' | 'creditStale',
   details: Record<string, string | number | boolean | null>,
+  taken: { cents: number; currency: string },
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const marked = await tx.payment.updateMany({
@@ -187,21 +205,21 @@ async function markForReview(
       action: 'billing.payment.review',
       targetType: 'Payment',
       targetId: payment.id,
-      details: { reason, ...details },
+      details: { reason, ...details, takenCents: taken.cents, currency: taken.currency },
     });
     // Общите условия, т. 6: връщаме до 14 дни — мастърите научават веднага, не само от одита.
     const row = await tx.payment.findUniqueOrThrow({
       where: { id: payment.id },
-      select: { amountCents: true, currency: true, organization: { select: { legalName: true } } },
+      select: { organization: { select: { legalName: true } } },
     });
     await queueRefundNotice(tx, {
       reason,
       organizationId: payment.organizationId,
       legalName: row.organization.legalName,
       paymentId: payment.id,
-      amountCents: row.amountCents,
-      paidCents: row.amountCents,
-      currency: row.currency,
+      amountCents: taken.cents,
+      paidCents: taken.cents,
+      currency: taken.currency,
       paidAt: paidAt.toISOString(),
       dueBy: new Date(paidAt.getTime() + REFUND_DUE_MS).toISOString(),
     });

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { tooMany } from '../http/too-many.js';
 import { prisma } from '../db.js';
 import { HttpError, requireOrg } from '../auth/guards.js';
 import { roleCan } from '../auth/roles.js';
@@ -27,6 +28,7 @@ const uploadLimiter = rateLimit({
   limit: 60,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  handler: tooMany,
   keyGenerator: (req) => req.principal?.user.id ?? 'anonymous',
 });
 

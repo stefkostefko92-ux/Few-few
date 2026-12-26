@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
 import { fontsOf } from '../interventi/pdf.js';
-import { inRighe, INK, MUTED, unaRiga } from '../interventi/pdf-parti.js';
+import { INK, MUTED, nomeAzienda, unaRiga } from '../interventi/pdf-parti.js';
 import { OPZIONI_PDFA } from '../legale/pdfa.js';
 import { dateFromDay } from '../time.js';
 import { validaFino } from './dati.js';
@@ -26,40 +26,29 @@ export type { PreventivoPdfOptions } from './pdf-parti.js';
  * настройките; заглавието с номера, деня и до кога важи; „Spett.le“ — клиентът; предметът и уредбата;
  * таблицата на редовете, обобщението по ставки на ДДС, бележките, условията, „Per accettazione“ и в края —
  * информацията по чл. 13 и 14 GDPR на фирмата към клиента (`informativa`). Долу на
- * всяка страница — номерът на офертата, „Generato con…“ и „Pagina n di N“. PDF/A-2b, DejaVu Sans вграден.
+ * всяка страница — номерът на офертата, „Generato con…“ и „Pagina n di N“. Нищо написано не се съкращава: клиентът
+ * приема целия текст (прегледът от 22 декември 2026). PDF/A-2b, DejaVu Sans вграден.
  */
 
 function testata(p: Pagina, d: PreventivoData): void {
   const { doc, o } = p;
   const { t, fmt } = o;
   if (o.logo) doc.image(o.logo, M, M, { fit: [170, 46] });
-  else
-    doc
-      .font('Sans-Bold')
-      .fontSize(12)
-      .fillColor(INK)
-      .text(unaRiga(doc, o.intestazione.nome, 200), M, M + 6, { lineBreak: false });
+  else nomeAzienda(doc, o.intestazione.nome, M, M + 6, 200, 52);
   // Вдясно — данните на фирмата; името — само ако вляво е логото (иначе то е вляво).
   const xDati = M + W - 250;
   let yDati = M;
   if (o.logo) {
     doc.font('Sans-Bold').fontSize(8.5).fillColor(INK);
-    doc.text(unaRiga(doc, o.intestazione.nome, 250), xDati, yDati, {
-      width: 250,
-      align: 'right',
-      lineBreak: false,
-    });
-    yDati += 12;
+    doc.text(o.intestazione.nome, xDati, yDati, { width: 250, align: 'right' });
+    yDati = doc.y + 2;
   } else yDati += 4;
   doc.font('Sans').fontSize(7).fillColor(MUTED);
-  o.intestazione.righe.forEach((riga, i) => {
-    doc.text(unaRiga(doc, riga, 250), xDati, yDati + i * 9, {
-      width: 250,
-      align: 'right',
-      lineBreak: false,
-    });
-  });
-  p.y = M + 62;
+  for (const riga of o.intestazione.righe) {
+    doc.text(riga, xDati, yDati, { width: 250, align: 'right' });
+    yDati = Math.max(yDati + 9, doc.y);
+  }
+  p.y = Math.max(M + 62, yDati + 8);
   doc.font('Sans-Bold').fontSize(16).fillColor(INK);
   doc.text(t('preventivi.pdf.titolo', { numero: o.numero }), M, p.y, { lineBreak: false });
   doc.font('Sans').fontSize(8.5).fillColor(INK);
@@ -82,9 +71,8 @@ function testata(p: Pagina, d: PreventivoData): void {
     .text(t('preventivi.pdf.spettabile'), xc, yc, { lineBreak: false });
   yc += 10;
   doc.font('Sans-Bold').fontSize(9.5).fillColor(INK);
-  const cliente = inRighe(doc, d.cliente, 250, 2);
-  doc.text(cliente, xc, yc, { width: 250 });
-  yc += doc.heightOfString(cliente, { width: 250 }) + 1;
+  doc.text(d.cliente, xc, yc, { width: 250 });
+  yc = doc.y + 1;
   doc.font('Sans').fontSize(8).fillColor(INK);
   for (const riga of [
     d.clienteIndirizzo,
@@ -92,20 +80,17 @@ function testata(p: Pagina, d: PreventivoData): void {
     d.clienteEmail,
   ]) {
     if (!riga) continue;
-    const testo = inRighe(doc, riga, 250, 2);
-    doc.text(testo, xc, yc, { width: 250 });
-    yc += doc.heightOfString(testo, { width: 250 });
+    doc.text(riga, xc, yc, { width: 250 });
+    yc = doc.y;
   }
   p.y = Math.max(p.y + 44, yc + 12);
   doc.font('Sans-Bold').fontSize(9).fillColor(INK);
-  const oggetto = inRighe(doc, `${t('preventivi.pdf.oggetto')} ${d.oggetto}`, W, 3);
-  doc.text(oggetto, M, p.y, { width: W });
-  p.y += doc.heightOfString(oggetto, { width: W }) + 3;
+  doc.text(`${t('preventivi.pdf.oggetto')} ${d.oggetto}`, M, p.y, { width: W });
+  p.y = doc.y + 3;
   if (d.impianto) {
     doc.font('Sans').fontSize(8.5);
-    const impianto = inRighe(doc, `${t('preventivi.pdf.impianto')} ${d.impianto}`, W, 2);
-    doc.text(impianto, M, p.y, { width: W });
-    p.y += doc.heightOfString(impianto, { width: W }) + 3;
+    doc.text(`${t('preventivi.pdf.impianto')} ${d.impianto}`, M, p.y, { width: W });
+    p.y = doc.y + 3;
   }
   p.y += 8;
 }

@@ -39,7 +39,8 @@ async function render(
     }),
     prisma.apiKey.findMany({
       where: { organizationId: access.organizationId },
-      orderBy: [{ revokedAt: 'asc' }, { createdAt: 'desc' }],
+      // Действащите първи: PostgreSQL слага NULL последен, а списъкът е до 50.
+      orderBy: [{ revokedAt: { sort: 'desc', nulls: 'first' } }, { createdAt: 'desc' }],
       take: 50,
       include: { createdBy: { select: { name: true } } },
     }),

@@ -26,8 +26,9 @@ https://code.claude.com/docs/en/skills#run-your-checks-before-each-commit). Та
    `node tools/agents/oversee.mjs` · `node tools/agents/evals/eval.mjs --check` ·
    `node --test $(find tools -name '*.test.mjs')`. Промяна по агент, кука, умение или settings иска и
    жив гейт (`node tools/agents/live-gate.mjs`) преди „готово“ — не преди всеки commit.
-3. **Винаги:** `node tools/security/secret-scan.mjs`. При промяна в lock файл —
-   `node tools/security/new-deps.mjs` (typosquat гейтва).
+3. **Винаги:** `node tools/security/secret-scan.mjs` и `node tools/qa/honest-green.mjs --staged --strict`
+   (честно зелено: изключен тест, `.only`, заготовка вместо код → блокер; махнати проверки и заглушавания →
+   бележки за поглед). При промяна в lock файл — `node tools/security/new-deps.mjs` (typosquat гейтва).
 4. **Ядро** (`node tools/agents/core-map.mjs --diff`): пари, фискал, вход, медицински данни, схема →
    трябва тест в същия продукт (изход 1 = няма); преди PR и умение `security-review`.
 5. **Работещото приложение** — при промяна по интерфейс или поведение: пусни продукта по рецептата му

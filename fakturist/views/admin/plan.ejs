@@ -1,44 +1,45 @@
 <%- include('../partials/app-head', { title: lang === 'bg' ? plan.nameBg : plan.nameEn }) %>
-<p><a href="/admin/r/plans">← <%= t('admin.plans') %></a></p>
-<h1><%= lang === 'bg' ? plan.nameBg : plan.nameEn %> <span class="mono muted"><%= plan.code %></span></h1>
+<%- include('../partials/page-head', { back: { href: '/admin/r/plans', label: t('admin.plans') }, key: 'admin.panel.planPage', title: lang === 'bg' ? plan.nameBg : plan.nameEn, lead: t('admin.panel.planLead', { code: plan.code }) }) %>
 <%- include('_nav') %>
 <% if (saved) { %><p class="ok" role="status"><%= t('admin.saved') %></p><% } %>
-<% if (Object.keys(errors).length) { %><div class="error-box" role="alert"><ul><% Object.entries(errors).forEach(([f, e]) => { %><li><%= tOr('admin.planFields.' + f, f) %>: <%= e %></li><% }) %></ul></div><% } %>
+<% if (Object.keys(errors).length) { %><div class="error-box" role="alert"><ul><% Object.entries(errors).forEach(([f, e]) => { %><li><%= tOr('admin.planFields.' + f, f) %>: <%= tOr('admin.panel.planErrors.' + e, t('auth.errors.invalid')) %></li><% }) %></ul></div><% } %>
 <%
   const euro = (c) => (c === null || c === undefined ? '' : (c / 100).toFixed(2));
-  const num = (n) => (n === null || n === undefined ? '' : String(n));
-%>
-<form method="post" action="/admin/planove/<%= plan.code %>" class="stack narrow-form">
+  // След грешка формата пази въведеното, не записаното.
+  const val = (name, saved) => (values ? String(values[name] ?? '') : saved === null || saved === undefined ? '' : String(saved));
+  const on = (name, saved) => (values ? values[name] === 'on' : saved);
+  const picked = values ? [].concat(values.features || []) : plan.features;
+  const field = (name, saved, mode) => ({ name, value: val(name, saved), mode });
+  const blocks = [
+    { id: 'name', fields: [field('nameBg', plan.nameBg), field('nameEn', plan.nameEn)] },
+    { id: 'price', fields: [field('priceMonthly', euro(plan.priceMonthlyCents), 'decimal'), field('priceYearly', euro(plan.priceYearlyCents), 'decimal'), field('perClientCompany', euro(plan.perClientCompanyCents), 'decimal'), field('includedClientCompanies', plan.includedClientCompanies, 'numeric')] },
+    { id: 'limits', fields: [field('maxUsers', plan.maxUsers, 'numeric'), field('maxCompanies', plan.maxCompanies, 'numeric'), field('monthlyDocumentSoftLimit', plan.monthlyDocumentSoftLimit, 'numeric')] },
+    { id: 'shown', fields: [field('sortOrder', plan.sortOrder, 'numeric')], checks: [['highlighted', plan.highlighted], ['isPublic', plan.isPublic], ['isActive', plan.isActive]] },
+  ];
+-%>
+<form method="post" action="/admin/planove/<%= plan.code %>" class="rows">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <div class="row">
-    <label><%= t('admin.planFields.nameBg') %><input name="nameBg" required value="<%= plan.nameBg %>"></label>
-    <label><%= t('admin.planFields.nameEn') %><input name="nameEn" required value="<%= plan.nameEn %>"></label>
-  </div>
-  <div class="row">
-    <label><%= t('admin.planFields.priceMonthly') %><input name="priceMonthly" inputmode="decimal" class="mono" value="<%= euro(plan.priceMonthlyCents) %>"></label>
-    <label><%= t('admin.planFields.priceYearly') %><input name="priceYearly" inputmode="decimal" class="mono" value="<%= euro(plan.priceYearlyCents) %>"></label>
-  </div>
-  <div class="row">
-    <label><%= t('admin.planFields.perClientCompany') %><input name="perClientCompany" inputmode="decimal" class="mono" value="<%= euro(plan.perClientCompanyCents) %>"></label>
-    <label><%= t('admin.planFields.includedClientCompanies') %><input name="includedClientCompanies" inputmode="numeric" class="mono" value="<%= num(plan.includedClientCompanies) %>"></label>
-  </div>
-  <div class="row">
-    <label><%= t('admin.planFields.maxUsers') %><input name="maxUsers" inputmode="numeric" class="mono" value="<%= num(plan.maxUsers) %>"></label>
-    <label><%= t('admin.planFields.maxCompanies') %><input name="maxCompanies" inputmode="numeric" class="mono" value="<%= num(plan.maxCompanies) %>"></label>
-  </div>
-  <div class="row">
-    <label><%= t('admin.planFields.monthlyDocumentSoftLimit') %><input name="monthlyDocumentSoftLimit" inputmode="numeric" class="mono" value="<%= num(plan.monthlyDocumentSoftLimit) %>"></label>
-    <label><%= t('admin.planFields.sortOrder') %><input name="sortOrder" inputmode="numeric" class="mono" value="<%= plan.sortOrder %>"></label>
-  </div>
-  <label class="check"><input type="checkbox" name="highlighted"<%= plan.highlighted ? ' checked' : '' %>> <%= t('admin.planFields.highlighted') %></label>
-  <label class="check"><input type="checkbox" name="isPublic"<%= plan.isPublic ? ' checked' : '' %>> <%= t('admin.planFields.isPublic') %></label>
-  <label class="check"><input type="checkbox" name="isActive"<%= plan.isActive ? ' checked' : '' %>> <%= t('admin.planFields.isActive') %></label>
-  <fieldset>
-    <legend><%= t('admin.planFields.features') %></legend>
-    <% features.forEach((f) => { %>
-      <label class="check"><input type="checkbox" name="features" value="<%= f.code %>"<%= plan.features.includes(f.code) ? ' checked' : '' %>> <%= t('features.' + f.code + '.name') %><% if (f.status === 'planned') { %> <span class="tag"><%= t('admin.planned') %> <%= f.target %></span><% } else if (f.status === 'review') { %> <span class="tag"><%= t('admin.review') %></span><% } %></label>
-    <% }) %>
-  </fieldset>
-  <button type="submit"><%= t('admin.save') %></button>
+<% blocks.forEach((b) => { -%>
+  <section aria-labelledby="h-<%= b.id %>">
+    <header><div class="ht"><h2 id="h-<%= b.id %>"><%= t('admin.panel.planBlocks.' + b.id) %></h2><%- tip('admin.panel.planBlocks.' + b.id) %></div></header>
+    <div class="field-grid">
+<% b.fields.forEach((f) => { -%>
+      <div class="tf"><label><%= t('admin.planFields.' + f.name) %><input name="<%= f.name %>" value="<%= f.value %>"<%- f.mode ? ' inputmode="' + f.mode + '" class="mono"' : ' required' %><%- errors[f.name] ? ' aria-invalid="true"' : '' %>></label><%- tip('admin.planFields.' + f.name) %></div>
+<% }) -%>
+<% (b.checks || []).forEach(([name, saved]) => { -%>
+      <div class="tf tf-check"><label class="check"><input type="checkbox" name="<%= name %>"<%= on(name, saved) ? ' checked' : '' %>> <%= t('admin.planFields.' + name) %></label><%- tip('admin.planFields.' + name) %></div>
+<% }) -%>
+    </div>
+  </section>
+<% }) -%>
+  <section aria-labelledby="h-features">
+    <header><div class="ht"><h2 id="h-features"><%= t('admin.planFields.features') %></h2><%- tip('admin.planFields.features') %></div></header>
+    <div class="field-grid">
+<% features.forEach((f) => { -%>
+      <div class="tf tf-check"><label class="check"><input type="checkbox" name="features" value="<%= f.code %>"<%= picked.includes(f.code) ? ' checked' : '' %>> <%= t('features.' + f.code + '.name') %><% if (f.status === 'planned') { %> <span class="tag"><%= t('admin.planned') %> <%= f.target %></span><% } else if (f.status === 'review') { %> <span class="tag tag-pending"><%= t('admin.review') %></span><% } %></label><%- tip('features.' + f.code, { name: t('features.' + f.code + '.name') }) %></div>
+<% }) -%>
+    </div>
+  </section>
+  <div class="save-bar"><button type="submit"><%= t('admin.save') %></button></div>
 </form>
 <%- include('../partials/app-foot') %>

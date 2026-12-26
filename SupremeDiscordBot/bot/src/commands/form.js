@@ -4,10 +4,13 @@ import api from "../utils/api.js";
 import { friendlyError } from "../utils/friendlyError.js";
 import { INFO } from "../utils/colors.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
+import { markReviewMessageDecided } from "../utils/applicationReview.js";
+import { resolveLangForGuild } from "../i18n/index.js";
 
 export default {
   data: new SlashCommandBuilder()
     .setName("form")
+    .setDMPermission(false)
     .setDescription("Manage application forms")
     .setDescriptionLocalizations(CMD_DESC_L10N.form)
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
@@ -115,13 +118,18 @@ export default {
       const note = interaction.options.getString("note");
 
       try {
-        await api.post(`/bot/application/${appId}/review`, {
+        const { data } = await api.post(`/bot/application/${appId}/review`, {
           action,
           note,
           serverId: interaction.guildId,
           reviewerId: interaction.user.id,
           reviewerTag: interaction.user.username,
           reviewerIsAdmin: !!interaction.member?.permissions?.has("ManageGuild"),
+        });
+        // А1/А12: и решението с команда оцветява съобщението за преглед и слага в него кой,
+        // кога и защо (на езика на сървъра).
+        await markReviewMessageDecided(interaction.guild, data, action, {
+          by: interaction.user.username, note, at: Date.now(), lang: await resolveLangForGuild(interaction.guildId),
         });
         await interaction.editReply(`✅ Application **${appId}** ${action}d successfully.`);
       } catch (err) {

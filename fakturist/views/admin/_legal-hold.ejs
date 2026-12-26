@@ -1,0 +1,19 @@
+<%# Задържане при започнало производство (src/legal/hold.ts): спира 5-годишното триене на заявките за проверка, одита и приетите условия — с 2FA кода и основание; и за изтрита фирма. -%>
+<div class="dz-item">
+  <div class="ht"><h3><%= t('admin.hold.title') %></h3><%- tip('admin.hold.title') %></div>
+  <% if (org.legalHoldSince) { %>
+  <p><span class="tag tag-pending"><%= t('admin.hold.on', { date: bgDate(org.legalHoldSince) }) %></span></p>
+  <p><%= org.legalHoldNote %></p>
+  <% } else { %>
+  <p class="hint"><%= t('admin.hold.hint') %></p>
+  <% } %>
+  <details class="dz"<%- error && error.startsWith('hold.') ? ' open' : '' %>>
+  <summary><%= org.legalHoldSince ? t('admin.hold.release') : t('admin.hold.set') %>…</summary>
+  <form method="post" action="/admin/firmi/<%= org.id %>/zadarzhane/<%= org.legalHoldSince ? 'izkl' : 'vkl' %>" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="tf"><label><%= t('admin.hold.note') %><textarea name="note" rows="2" minlength="10" maxlength="500" required></textarea></label><%- tip('admin.hold.note') %></div>
+    <div class="tf"><label><%= t('admin.handover.code') %><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><%- tip('admin.handover.code') %></div>
+    <div><button type="submit" class="<%= org.legalHoldSince ? 'button-secondary' : 'button-danger' %>"><%= org.legalHoldSince ? t('admin.hold.release') : t('admin.hold.set') %></button></div>
+  </form>
+  </details>
+</div>

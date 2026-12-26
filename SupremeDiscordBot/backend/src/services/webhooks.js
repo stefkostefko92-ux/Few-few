@@ -203,11 +203,15 @@ export async function deliverWebhook(hook, bodyStr, { sleep = defaultSleep, dela
   // доставката тръгва БЕЗ подпис вместо с боклук като ключ — клиентът вижда
   // липсващ подпис и отхвърля, което е правилният провал.
   const secret = decryptSafe(hook.secret);
+  // К9.1: адресът също е шифрован при покой (той Е правото за писане в канала).
+  // Заварен открит ред минава непроменен. Ключова грешка → `null` → постоянен
+  // провал по-долу: шифротекстът НИКОГА не се ползва като адрес (нито за DNS).
+  const url = decryptSafe(hook.url);
 
   let lastErr = null;
   for (let attempt = 0; ; attempt++) {
     try {
-      const res = await attemptDelivery(hook, bodyStr, secret, deliveryId);
+      const res = await attemptDelivery(url, bodyStr, secret, deliveryId);
       // Доставено. Записът на резултата е ОТДЕЛНО: ако той падне (webhook-ът е
       // изтрит междувременно, базата мигне), това не е причина да изпратим
       // същото събитие още три пъти (червен екип, 13.11.2026).
@@ -238,7 +242,12 @@ export async function deliverWebhook(hook, bodyStr, { sleep = defaultSleep, dela
   }
 }
 
-async function attemptDelivery(hook, bodyStr, secret, deliveryId) {
+async function attemptDelivery(url, bodyStr, secret, deliveryId) {
+  if (!url) {
+    const unreadable = new Error("blocked: webhook URL could not be decrypted");
+    unreadable.permanent = true;
+    throw unreadable;
+  }
   const headers = {
     "Content-Type": "application/json",
     "User-Agent": "SupremeBot-Webhooks/1.0",
@@ -258,14 +267,14 @@ async function attemptDelivery(hook, bodyStr, secret, deliveryId) {
 
   // Re-validate at delivery time — DNS may have been re-pointed at an
   // internal target since the webhook was created (DNS rebinding).
-  const urlError = await validateWebhookUrl(hook.url);
+  const urlError = await validateWebhookUrl(url);
   if (urlError) {
     const blocked = new Error(`blocked: ${urlError}`);
     blocked.permanent = true;
     throw blocked;
   }
 
-  const res = await axios.post(hook.url, bodyStr, {
+  const res = await axios.post(url, bodyStr, {
     headers,
     timeout: 10000,
     maxRedirects: 0, // redirects could bounce the request to internal targets

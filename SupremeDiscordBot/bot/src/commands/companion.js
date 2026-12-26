@@ -11,6 +11,7 @@ import { MessageFlags, SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, Butt
 import api from "../utils/api.js";
 import { t, resolveLang, resolveLangSync } from "../i18n/index.js";
 import { friendlyError } from "../utils/friendlyError.js";
+import { refusePrivately } from "../utils/refusePrivately.js";
 import { BRAND, SUCCESS, WARNING } from "../utils/colors.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 import { rarityName, familyName, companionBlurb } from "../utils/companionText.js";
@@ -327,8 +328,7 @@ async function attackCommand(interaction) {
     const payload = key
       ? { content: t(key, lang, { user: `<@${target.id}>`, time: relTime(d.retryInMs), limit: d.limit ?? "" }), allowedMentions: { parse: [] } }
       : friendlyError(err, interaction);
-    await interaction.deleteReply().catch(() => {});
-    return interaction.followUp({ ...payload, flags: MessageFlags.Ephemeral });
+    return refusePrivately(interaction, payload);
   }
   const frames = battleFrames(data.events.length);
   for (let i = 0; i < frames.length; i++) {

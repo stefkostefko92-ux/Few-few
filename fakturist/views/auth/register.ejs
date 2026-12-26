@@ -4,46 +4,50 @@
   const err = (name) => errors[name] ? t('auth.errors.' + errors[name]) : '';
   // Фокусът отива на първото грешно поле (по реда във формата) — без скрипт.
   const first = ['name', 'email', 'password', 'legalName', 'eik', 'vatNumber', 'addressStreet', 'addressCity', 'postalCode', 'iban', 'acceptTerms'].find((n) => errors[n]);
-  const field = (name, label, attrs) => {
+  const field = (name, key, attrs) => {
     const e = err(name);
-    return '<label' + (e ? ' class="has-error"' : '') + '>' + label +
+    return '<div class="tf"><label' + (e ? ' class="has-error"' : '') + '>' + t(key) +
       '<input name="' + name + '" value="' + v(name).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;') + '" ' + (attrs || '') +
       (e ? ' aria-invalid="true" aria-describedby="e-' + name + '"' : '') + (name === first ? ' autofocus' : '') + '>' +
-      (e ? '<span class="field-error" id="e-' + name + '">' + e.replace(/</g,'&lt;') + '</span>' : '') + '</label>';
+      (e ? '<span class="field-error" id="e-' + name + '">' + e.replace(/</g,'&lt;') + '</span>' : '') + '</label>' + tip(key) + '</div>';
   };
 %>
 <section class="narrow wide-ish">
-  <h1><%= t('auth.registerTitle') %></h1>
+  <div class="ht"><h1><%= t('auth.registerTitle') %></h1><%- tip('auth.registerTitle') %></div>
   <% if (!open) { %>
     <p class="callout"><%= t('auth.closed', { email: company.email }) %></p>
   <% } else { %>
+  <p class="muted"><%= t('auth.registerSteps') %></p>
   <form method="post" action="/registraciya<%= langQuery %>" class="stack" novalidate>
     <% (locals.campaignFields || []).forEach((f) => { %><input type="hidden" name="<%= f.name %>" value="<%= f.value %>">
     <% }) %>
-    <fieldset class="choice">
-      <legend><%= t('auth.kind') %></legend>
-      <label class="radio"><input type="radio" name="kind" value="company"<%= v('kind') !== 'accountant' ? ' checked' : '' %>> <%= t('auth.kindCompany') %></label>
-      <label class="radio"><input type="radio" name="kind" value="accountant"<%= v('kind') === 'accountant' ? ' checked' : '' %>> <%= t('auth.kindAccountant') %></label>
+    <fieldset class="choice" aria-label="<%= t('auth.kind') %>">
+      <legend><%= t('auth.kind') %><%- tip('auth.kind') %></legend>
+      <div class="tf tf-check"><label class="radio"><input type="radio" name="kind" value="company"<%= v('kind') !== 'accountant' ? ' checked' : '' %>> <%= t('auth.kindCompany') %></label><%- tip('auth.kindCompany') %></div>
+      <div class="tf tf-check"><label class="radio"><input type="radio" name="kind" value="accountant"<%= v('kind') === 'accountant' ? ' checked' : '' %>> <%= t('auth.kindAccountant') %></label><%- tip('auth.kindAccountant') %></div>
+    </fieldset>
+    <fieldset aria-label="<%= t('auth.you') %>">
+      <legend><%= t('auth.you') %><%- tip('auth.you') %></legend>
+      <%- field('name', 'auth.name', 'autocomplete="name" required') %>
+      <%- field('email', 'auth.email', 'type="email" autocomplete="email" required') %>
+      <div class="tf"><label<%- errors.password ? ' class="has-error"' : '' %>><%= t('auth.password') %><input type="password" name="password" autocomplete="new-password" minlength="12" required aria-describedby="pw-help<%= errors.password ? ' e-password' : '' %>"<%- errors.password ? ' aria-invalid="true"' : '' %><%- first === 'password' ? ' autofocus' : '' %>><span class="hint" id="pw-help"><%= t('auth.passwordHelp') %></span><% if (errors.password) { %><span class="field-error" id="e-password"><%= t('auth.errors.' + errors.password) %></span><% } %></label><%- tip('auth.password') %></div>
     </fieldset>
     <fieldset>
-      <legend><%= t('auth.you') %></legend>
-      <%- field('name', t('auth.name'), 'autocomplete="name" required') %>
-      <%- field('email', t('auth.email'), 'type="email" autocomplete="email" required') %>
-      <label<%- errors.password ? ' class="has-error"' : '' %>><%= t('auth.password') %><input type="password" name="password" autocomplete="new-password" minlength="12" required aria-describedby="pw-help<%= errors.password ? ' e-password' : '' %>"<%- errors.password ? ' aria-invalid="true"' : '' %><%- first === 'password' ? ' autofocus' : '' %>><span class="hint" id="pw-help"><%= t('auth.passwordHelp') %></span><% if (errors.password) { %><span class="field-error" id="e-password"><%= t('auth.errors.' + errors.password) %></span><% } %></label>
+      <legend><%= v('kind') === 'accountant' ? t('auth.firm') : t('auth.company') %><%- tip('auth.company') %></legend>
+      <%- field('legalName', 'auth.legalName', 'required autocomplete="organization"') %>
+      <div class="row">
+        <%- field('eik', 'auth.eik', 'inputmode="numeric" required class="mono"') %>
+        <%- field('vatNumber', 'auth.vatNumber', 'class="mono"') %>
+      </div>
+      <%- field('addressStreet', 'auth.addressStreet', 'required autocomplete="street-address"') %>
+      <div class="row">
+        <%- field('addressCity', 'auth.addressCity', 'required autocomplete="address-level2"') %>
+        <%- field('postalCode', 'auth.postalCode', 'inputmode="numeric" required autocomplete="postal-code" class="mono"') %>
+      </div>
     </fieldset>
-    <fieldset>
-      <legend><%= v('kind') === 'accountant' ? t('auth.firm') : t('auth.company') %></legend>
-      <%- field('legalName', t('auth.legalName'), 'required autocomplete="organization"') %>
-      <div class="row">
-        <%- field('eik', t('auth.eik'), 'inputmode="numeric" required class="mono"') %>
-        <%- field('vatNumber', t('auth.vatNumber'), 'class="mono"') %>
-      </div>
-      <%- field('addressStreet', t('auth.addressStreet'), 'required autocomplete="street-address"') %>
-      <div class="row">
-        <%- field('addressCity', t('auth.addressCity'), 'required autocomplete="address-level2"') %>
-        <%- field('postalCode', t('auth.postalCode'), 'inputmode="numeric" required autocomplete="postal-code" class="mono"') %>
-      </div>
-      <%- field('iban', t('auth.iban'), 'class="mono"') %>
+    <fieldset aria-label="<%= t('auth.payments') %>">
+      <legend><%= t('auth.payments') %><%- tip('auth.payments') %></legend>
+      <%- field('iban', 'auth.iban', 'class="mono"') %>
     </fieldset>
     <% if (errors.acceptTerms) { %><p class="error" id="e-terms" role="alert"><%= t('auth.invite.errors.acceptTerms') %></p><% } %>
     <%- include('../partials/legal-accept', { orgName: v('legalName'), invalid: Boolean(errors.acceptTerms), describedBy: 'e-terms', autofocus: first === 'acceptTerms' }) %>

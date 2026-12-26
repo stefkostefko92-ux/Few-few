@@ -24,7 +24,8 @@ export const honeypotSchema = z.object({
 }).strict();
 
 export const DEFAULT_HONEYPOT = Object.freeze({
-  enabled: false, channelId: null, action: "softban", logChannelId: null, dmUser: true,
+  // v64 (3.17.0, Р4.3): ЛС към хванатия е изборно и изключено по подразбиране.
+  enabled: false, channelId: null, action: "softban", logChannelId: null, dmUser: false,
   warningMessageId: null, caughtCount: 0, lastCaughtAt: null,
 });
 
@@ -63,7 +64,7 @@ export function publicHoneypot(c) {
     channelId: c.channelId || null,
     action: HONEYPOT_ACTIONS.includes(c.action) ? c.action : "softban",
     logChannelId: c.logChannelId || null,
-    dmUser: c.dmUser !== false,
+    dmUser: c.dmUser === true,
     warningMessageId: c.warningMessageId || null,
     caughtCount: c.caughtCount || 0,
     lastCaughtAt: c.lastCaughtAt || null,

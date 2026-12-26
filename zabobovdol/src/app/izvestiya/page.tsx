@@ -11,7 +11,7 @@ import { SECTION } from "@/lib/section-names";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "Известия на телефона — спиране на ток и вода, измами, дежурна аптека",
+  title: "Известия на телефона: ток, вода, измами и аптека",
   description:
     "Получавайте на телефона кратко съобщение за спиране на тока и водата, нови измами, новини и дежурната аптека в Бобов дол. Сами избирате за какво.",
   path: "/izvestiya",

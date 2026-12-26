@@ -12,7 +12,7 @@ import {
 } from '../interventi/conferma.js';
 import { numeroModulo, type InterventoFull } from '../interventi/service.js';
 import { improntaContenuto, improntaLeggibile } from '../interventi/sigillo.js';
-import { codiceVoce, gruppiVoci, valoriVoci } from '../interventi/voci.js';
+import { lavoriSalvati } from '../interventi/lavori.js';
 import { loadIntervento, scope } from './interventi.js';
 import { copiaEmailSchema } from '../legale/informativa.js';
 import { copiaIntervento, informativaDi } from './firma-copia.js';
@@ -52,9 +52,7 @@ async function renderFirma(
     scripts: ['firma'],
     intervento: row,
     numero,
-    gruppi: gruppiVoci(row.confermatoAt ?? new Date()),
-    codice: codiceVoce,
-    voci: valoriVoci(row.voci),
+    lavori: lavoriSalvati(row.lavori),
     firme: { tecnico: null, cliente: null },
     senzaFirme: true,
     base: row.updatedAt.toISOString(),
@@ -85,6 +83,12 @@ async function bozzaDaFirmare(req: Request, res: Response): Promise<InterventoFu
   if (row.confermatoAt) {
     setFlash(res, 'info', 'interventi.chiuso');
     res.redirect(303, `/interventi/${row.id}`);
+    return null;
+  }
+  // Рапорт без изход не се подписва: при тръгване уредбата е в работа или спряна — трябва да е написано.
+  if (!row.esito) {
+    setFlash(res, 'error', 'interventi.conferma.esitoMancante');
+    res.redirect(303, `/interventi/${row.id}/modifica`);
     return null;
   }
   return row;

@@ -9,6 +9,7 @@
     <div class="trial-head" data-rv>
       <h2 id="trial-h"><%= t('landing.trial.title') %></h2>
       <p><%= t('landing.trial.text') %></p>
+      <%- include('../partials/site-terms', { terms: ['hash', 'chain'] }) %>
     </div>
     <div class="trial-box" data-trial data-prefix="<%= demoPrefix %>" data-edit="1"
       data-m-ok="<%= t('landing.trial.ok') %>" data-m-bad="<%= t('landing.trial.bad') %>"
@@ -28,18 +29,18 @@
             <span class="st" data-st><span class="ico ico-check st-ok" aria-hidden="true"></span><span class="ico ico-close st-bad" aria-hidden="true"></span><span data-st-t><%= t('landing.trial.ok') %></span></span>
           </div>
           <dl>
-            <div><dt><%= t('landing.trial.date') %></dt><dd><time datetime="<%= l.date %>"><%= l.date.split('-').reverse().join('.') %></time></dd></div>
-            <div><dt><%= t('landing.trial.amount') %></dt>
+            <div><dt><%= t('landing.trial.date') %><%- k === 0 ? tip('site.trial.date', { name: t('landing.trial.date') }) : '' %></dt><dd><time datetime="<%= l.date %>"><%= l.date.split('-').reverse().join('.') %></time></dd></div>
+            <div><dt><%= t('landing.trial.amount') %><%- k === 0 ? tip('site.trial.amount', { name: t('landing.trial.amount') }) : '' %></dt>
 <% if (k === 1) { -%>
               <dd class="amt"><label class="sr" for="amt"><%= t('landing.trial.amountLabel', { no: l.no }) %></label><input id="amt" class="amt-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="<%= (l.cents / 100).toFixed(2).replace('.', lang === 'bg' ? ',' : '.') %>" data-amt hidden><span class="amt-eur" aria-hidden="true" hidden>€</span><output class="amt-st" data-amt-st><%= fmt(l.cents) %></output></dd>
 <% } else { -%>
               <dd class="mono"><%= fmt(l.cents) %></dd>
 <% } -%>
             </div>
-            <div><dt><%= t('landing.trial.prevRecorded') %></dt><dd class="mono" data-f="prev"><%= k === 0 ? '0000…0000' : short(l.prev) %></dd></div>
-            <div><dt><%= t('landing.trial.prevNow') %></dt><dd class="mono" data-f="prevNow"><%= k === 0 ? t('landing.trial.start') : short(l.prev) %></dd></div>
-            <div><dt><%= t('landing.trial.issued') %></dt><dd class="mono" data-f="issued"><%= short(l.hash) %></dd></div>
-            <div><dt><%= t('landing.trial.now') %></dt><dd class="mono" data-f="now"><%= short(l.hash) %></dd></div>
+            <div><dt><%= t('landing.trial.prevRecorded') %><%- k === 0 ? tip('site.trial.prevRecorded', { name: t('landing.trial.prevRecorded') }) : '' %></dt><dd class="mono" data-f="prev"><%= k === 0 ? '0000…0000' : short(l.prev) %></dd></div>
+            <div><dt><%= t('landing.trial.prevNow') %><%- k === 0 ? tip('site.trial.prevNow', { name: t('landing.trial.prevNow') }) : '' %></dt><dd class="mono" data-f="prevNow"><%= k === 0 ? t('landing.trial.start') : short(l.prev) %></dd></div>
+            <div><dt><%= t('landing.trial.issued') %><%- k === 0 ? tip('site.trial.issued', { name: t('landing.trial.issued') }) : '' %></dt><dd class="mono" data-f="issued"><%= short(l.hash) %></dd></div>
+            <div><dt><%= t('landing.trial.now') %><%- k === 0 ? tip('site.trial.now', { name: t('landing.trial.now') }) : '' %></dt><dd class="mono" data-f="now"><%= short(l.hash) %></dd></div>
           </dl>
         </li>
 <% }) -%>

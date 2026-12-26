@@ -22,7 +22,19 @@ import {
   type MeshStandardMaterial,
 } from "three";
 
-export type BakedName = "walnut" | "felt" | "brass" | "stone" | "roof" | "plaster";
+export type BakedName =
+  | "walnut"
+  | "felt"
+  | "brass"
+  | "stone"
+  | "roof"
+  | "plaster"
+  | "maple"
+  | "ebony"
+  | "worsted"
+  | "leather"
+  | "linen"
+  | "ivory";
 type MapKind = "albedo" | "normal" | "orm";
 
 const URLS: Record<BakedName, Partial<Record<MapKind, string>>> = {
@@ -56,6 +68,35 @@ const URLS: Record<BakedName, Partial<Record<MapKind, string>>> = {
     albedo: new URL("./tex/plaster_albedo.webp", import.meta.url).href,
     normal: new URL("./tex/plaster_normal.webp", import.meta.url).href,
     orm: new URL("./tex/plaster_orm.webp", import.meta.url).href,
+  },
+  // Фотореалистичният ъпдейт: клен и абанос за полетата и фигурите (албедото носи тона),
+  // камгарно сукно за билярда, кожа за кутиите, ленен картон и слонова кост.
+  maple: {
+    albedo: new URL("./tex/maple_albedo.webp", import.meta.url).href,
+    normal: new URL("./tex/maple_normal.webp", import.meta.url).href,
+    orm: new URL("./tex/maple_orm.webp", import.meta.url).href,
+  },
+  ebony: {
+    albedo: new URL("./tex/ebony_albedo.webp", import.meta.url).href,
+    normal: new URL("./tex/ebony_normal.webp", import.meta.url).href,
+    orm: new URL("./tex/ebony_orm.webp", import.meta.url).href,
+  },
+  worsted: {
+    normal: new URL("./tex/worsted_normal.webp", import.meta.url).href,
+    orm: new URL("./tex/worsted_orm.webp", import.meta.url).href,
+  },
+  leather: {
+    normal: new URL("./tex/leather_normal.webp", import.meta.url).href,
+    orm: new URL("./tex/leather_orm.webp", import.meta.url).href,
+  },
+  linen: {
+    normal: new URL("./tex/linen_normal.webp", import.meta.url).href,
+    orm: new URL("./tex/linen_orm.webp", import.meta.url).href,
+  },
+  ivory: {
+    albedo: new URL("./tex/ivory_albedo.webp", import.meta.url).href,
+    normal: new URL("./tex/ivory_normal.webp", import.meta.url).href,
+    orm: new URL("./tex/ivory_orm.webp", import.meta.url).href,
   },
 };
 

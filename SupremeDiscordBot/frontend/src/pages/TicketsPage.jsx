@@ -2,14 +2,16 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Shield, X, XCircle, ChevronLeft, ChevronRight, FileText, Star, Ticket, RefreshCw, MessageSquare, Search, Plus } from "../components/icons";
+import { ExternalLink, Shield, X, XCircle, ChevronLeft, ChevronRight, FileText, Star, Ticket, RefreshCw, MessageSquare, Search, Plus, Trash2 } from "../components/icons";
 import { timeAgo } from "../utils/timeAgo";
-import { getTickets, closeTicket, claimTicket, exportTicketPDF, replyToTicket } from "../api";
+import { getTickets, closeTicket, claimTicket, exportTicketPDF, replyToTicket, deleteTicket } from "../api";
+import { channelLeftWarning } from "../lib/ticketDelete.js";
 import Modal from "../components/Modal";
 import EmptyState from "../components/EmptyState";
 import { useToast } from "../contexts/ToastContext";
 import TicketManageDialog from "../components/tickets/TicketManageDialog";
 import { useT } from "../contexts/I18nContext";
+import HelpTip from "../components/HelpTip";
 
 // Статусът — точка + ДУМА в хапче (концепцията, 10.10.2026), никога само цвят.
 const STATUS_STYLE = {
@@ -46,6 +48,8 @@ export default function TicketsPage() {
   const [closeReason, setCloseReason] = useState("");
   const [replyingId, setReplyingId] = useState(null);
   const [replyText, setReplyText] = useState("");
+  const [deleting, setDeleting] = useState(null); // затвореният тикет за триене
+  const [deleteConfirm, setDeleteConfirm] = useState("");
   const toast = useToast();
 
   const { data, isLoading, isError, isRefetching, refetch } = useQuery({
@@ -83,6 +87,23 @@ export default function TicketsPage() {
     },
     // Провалът потъваше безследно — модалът си стоеше отворен без обяснение.
     onError: (err) => toast.error(err?.response?.data?.error || t("auto.actionFailed")),
+  });
+
+  // Р3.1 (3.17.0): триене на затворен тикет. Човекът изписва номера —
+  // необратимо е и бутонът стои до „Изтегли PDF“.
+  const deleteToken = deleting ? (deleting.number != null ? String(deleting.number) : deleting.id.slice(0, 6)) : "";
+  const deleteLabel = deleting ? (deleting.number != null ? String(deleting.number).padStart(4, "0") : deleting.id.slice(0, 6)) : "";
+  const deleteMut = useMutation({
+    mutationFn: (ticketId) => deleteTicket(serverId, ticketId),
+    onSuccess: (data) => {
+      qc.invalidateQueries({ queryKey: ["tickets", serverId] });
+      toast.success(t("tickets.delete.done", { number: deleteLabel }));
+      // RB3: ботът трие и канала; не успя (право, недостъпен) → администраторът го трие сам.
+      const warn = channelLeftWarning(data); if (warn) toast.error(t(warn));
+      setDeleting(null);
+      setDeleteConfirm("");
+    },
+    onError: (err) => toast.error(err?.response?.data?.code === "TICKET_OPEN" ? t("tickets.delete.open") : t("tickets.delete.failed")),
   });
 
   const [claimError, setClaimError] = useState(null);
@@ -262,7 +283,7 @@ export default function TicketsPage() {
       ) : (
         <>
           <div className="cs-card !p-0 overflow-x-auto">
-            <table className="cs-table w-full">
+            <table className="cs-table w-full min-w-[40rem]">
               <thead>
                 <tr>
                   <th>#</th>
@@ -392,6 +413,17 @@ export default function TicketsPage() {
                             <X className="w-4 h-4" />
                           </button>
                         )}
+                        {(ticket.status === "CLOSED" || ticket.status === "ARCHIVED") && (
+                          <button
+                            type="button"
+                            onClick={() => { setDeleting(ticket); setDeleteConfirm(""); }}
+                            title={t("tickets.delete")}
+                            aria-label={t("tickets.delete")}
+                            className="rounded-md text-cs-muted hover:text-danger hover:bg-danger/10 transition-colors p-1.5"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                         {/* „Управлявай“ — винаги най-вдясно, за да стои на едно място във всеки ред,
                             колкото и икони да има вляво от него (ревю на Дизайнера, 28.11.2026). */}
                         {(ticket.status === "OPEN" || ticket.status === "CLAIMED") && (
@@ -452,7 +484,7 @@ export default function TicketsPage() {
       {/* Reply Modal — same pattern as the close modal (closingId/closeReason) */}
       <Modal open={!!replyingId} onClose={() => setReplyingId(null)} title={t("tickets.reply")} maxWidth="max-w-md">
         <label className="block mb-1">
-          <span className="cs-label">{t("common.reply")}</span>
+          <span className="cs-label">{t("common.reply")}<HelpTip k="help.tickets.reply" /></span>
           <textarea
             className="cs-input min-h-[110px] resize-y"
             placeholder={t("tickets.replyPlaceholder")}
@@ -478,7 +510,7 @@ export default function TicketsPage() {
       {/* Close Ticket Modal */}
       <Modal open={!!closingId} onClose={() => setClosingId(null)} title={t("tickets.close")} maxWidth="max-w-md">
         <label className="block mb-4">
-          <span className="cs-label">{t("ui.closeReasonOpt")}</span>
+          <span className="cs-label">{t("ui.closeReasonOpt")}<HelpTip k="help.tickets.closeReason" /></span>
           <input
             className="cs-input"
             placeholder={t("ui.ph.closeReason")}
@@ -497,6 +529,29 @@ export default function TicketsPage() {
             {closeMut.isPending ? t("tickets.closing") : t("tickets.close")}
           </button>
         </div>
+      </Modal>
+      {/* Delete Ticket Modal (Р3.1, 3.17.0) */}
+      <Modal open={!!deleting} onClose={() => setDeleting(null)} title={t("tickets.delete.title", { number: deleteLabel })} maxWidth="max-w-md">
+        <form onSubmit={(e) => { e.preventDefault(); if (deleteConfirm.trim() === deleteToken && !deleteMut.isPending) deleteMut.mutate(deleting.id); }}>
+          <p className="text-sm text-cs-muted mb-4">{t("tickets.delete.body")}</p>
+          <label className="block mb-4">
+            <span className="cs-label">{t("tickets.delete.confirmLabel", { number: deleteToken })}<HelpTip k="help.tickets.delete" /></span>
+            <input
+              className="cs-input font-mono"
+              inputMode={deleting?.number != null ? "numeric" : "text"}
+              autoComplete="off"
+              value={deleteConfirm}
+              onChange={(e) => setDeleteConfirm(e.target.value)}
+              autoFocus
+            />
+          </label>
+          <div className="flex gap-3 justify-end">
+            <button type="button" className="cs-btn-ghost" onClick={() => setDeleting(null)}>{t("common.cancel")}</button>
+            <button type="submit" className="cs-btn-danger" disabled={deleteMut.isPending || deleteConfirm.trim() !== deleteToken}>
+              {t("tickets.delete.confirm")}
+            </button>
+          </div>
+        </form>
       </Modal>
       {managing && <TicketManageDialog serverId={serverId} ticket={managing} onClose={() => setManaging(null)} />}
     </div>

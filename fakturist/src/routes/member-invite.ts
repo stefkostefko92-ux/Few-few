@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { tooMany } from '../http/too-many.js';
 import { z } from 'zod';
 import { HttpError } from '../auth/guards.js';
 import { startSession } from '../auth/sessions.js';
@@ -20,6 +21,7 @@ const limiter = rateLimit({
   limit: 20,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  handler: tooMany,
   keyGenerator: requestRateKey,
 });
 
@@ -108,7 +110,9 @@ export function memberInviteRouter(): Router {
       if (error.code === 'alreadyMember') {
         return render(res, 409, { invite, token, state, errors: { form: 'alreadyMember' }, name });
       }
-      const field = error.code === 'invalidName' ? 'name' : 'password';
+      // Планът е пълен — не е грешка в поле (при съществуващ профил полета няма; одит 3, №18).
+      const field =
+        error.code === 'limit' ? 'form' : error.code === 'invalidName' ? 'name' : 'password';
       render(res, 400, { invite, token, state, errors: { [field]: error.code }, name });
     }
   });

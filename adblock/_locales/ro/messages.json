@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (întunecată) sau luminoasă"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Păstrează sincronizate setările, lista de site-uri permise și filtrele în fiecare Chrome în care v-ați conectat"
+    "message": "Păstrează sincronizate setările, lista de site-uri permise și filtrele în fiecare $1 în care v-ați conectat"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Elimină reclamele video de pe YouTube. Dezactivați opțiunea dacă videoclipurile nu pornesc."
@@ -532,7 +532,7 @@
     "message": "Se descarcă de pe $1 când o activați"
   },
   "opt_lists_error": {
-    "message": "Chrome a refuzat această combinație de liste ($1). Dezactivați câteva."
+    "message": "$2 a refuzat această combinație de liste ($1). Dezactivați câteva."
   },
   "opt_badge_recommended": {
     "message": "recomandată pentru limba dvs."
@@ -885,7 +885,7 @@
     "message": "Recomandată: protecție completă chiar pe pagină."
   },
   "modeStrictDesc": {
-    "message": "Și în cadrele încorporate: ascunde cel mai mult, folosește cea mai multă memorie."
+    "message": "Și în cadrele încorporate, iar scripturile Google de reclame și analiză sunt blocate direct, nu înlocuite: blochează cel mai mult, poate strica unele site-uri."
   },
   "opt_who": {
     "message": "Pe cine am oprit"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Afișează lângă fiecare rezultat din Google, Bing și DuckDuckGo câte trackere încarcă site-ul respectiv pe o pagină medie (date WhoTracks.me). Funcționează pe acest dispozitiv; nu se trimite nimic."
+  },
+  "ytBypassTitle": {
+    "message": "Reclamele pe YouTube sunt permise până la $1"
+  },
+  "ytBypassText": {
+    "message": "Un videoclip nu pornea cu blocarea activată, așa că o vreme pe YouTube rulează reclame. Blocarea revine de la sine."
+  },
+  "ytBypassClipTitle": {
+    "message": "Reclamele la acest videoclip sunt permise până la $1"
+  },
+  "ytBypassClipText": {
+    "message": "Nu pornea cu blocarea activată. Blocarea rămâne activă pentru toate celelalte videoclipuri."
+  },
+  "ytBypassRetry": {
+    "message": "Încearcă din nou acum"
+  },
+  "opt_ytlog": {
+    "message": "Evenimente YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Ce s-a întâmplat recent cu redarea pe YouTube (ultimele 50 de evenimente), păstrat doar pe acest dispozitiv: fără adrese, fără titluri de videoclipuri. Dacă videoclipurile nu se mai încarcă, copiază-le în mesajul tău către noi."
+  },
+  "opt_ytlog_copy": {
+    "message": "Copiază"
+  },
+  "opt_ytlog_empty": {
+    "message": "Încă nimic."
   }
 }

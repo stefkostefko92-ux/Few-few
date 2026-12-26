@@ -2,7 +2,7 @@
 // into the environment map), a seamless pale backdrop that the camera sees, a shadow-catching
 // floor and one key light for the cast shadow. Metres; the part stands on y = 0.
 import * as THREE from 'three/webgpu';
-import { uv, vec2, vec3, float, abs, max, min, mix, smoothstep, normalize, positionLocal, screenUV, length, uniform } from 'three/tsl';
+import { uv, vec2, vec3, float, abs, max, min, mix, smoothstep, normalize, positionLocal, positionWorld, screenUV, length, dot, sqrt, uniform, pmremTexture } from 'three/tsl';
 
 // A softbox: bright, slightly hotter in the middle, with a soft rim (diffusion fabric).
 function softbox(w, h, power, tint = [1, 1, 1]) {
@@ -23,9 +23,10 @@ export const LOOKS = {
     backdrop: { top: [0.9, 0.915, 0.94], bottom: [0.77, 0.79, 0.825] },
     // Dome bands by height (sine of elevation): white table under the part, falling away to a
     // dark gap below the horizon, a thin glow at the horizon, dark walls and ceiling above.
-    room: { table: [0.6, 0.6, 0.61], gap: [0.05, 0.052, 0.058], horizon: [0.34, 0.345, 0.355], wall: [0.045, 0.047, 0.052], ceiling: [0.028, 0.029, 0.033] },
+    room: { table: [0.94, 0.945, 0.96], gap: [0.13, 0.135, 0.147], horizon: [0.42, 0.425, 0.44], wall: [0.09, 0.094, 0.104], ceiling: [0.1, 0.103, 0.112] },
+    sides: [1.4, 0.6],
     boxes: [
-      { size: [8, 3.2], at: [0, 4.4, -8.5], power: 1.6 },
+      { size: [9.5, 5.6], at: [0, 5.2, -8.2], power: 1.3 },
       { size: [7, 7], at: [0, 10, 0], power: 1.4 },
       { size: [2.2, 6.5], at: [-9, 3, 2.5], power: 5 },
       { size: [1.8, 6.5], at: [8, 3.2, -6], power: 4, tint: [0.94, 0.97, 1.0] },
@@ -35,6 +36,7 @@ export const LOOKS = {
   },
   night: {
     backdrop: { top: [0.03, 0.036, 0.052], bottom: [0.008, 0.01, 0.016] },
+    sides: [1.6, 0.6],
     room: { table: [0.07, 0.07, 0.075], gap: [0.008, 0.009, 0.012], horizon: [0.06, 0.062, 0.07], wall: [0.01, 0.011, 0.014], ceiling: [0.004, 0.004, 0.006] },
     boxes: [
       { size: [8, 3.5], at: [0, 4.2, -8.5], power: 1.8 },
@@ -48,9 +50,13 @@ export const LOOKS = {
 export function environmentMap(renderer, look) {
   const env = new THREE.Scene();
   const dome = new THREE.Mesh(new THREE.SphereGeometry(40, 64, 32), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide }));
-  const y = normalize(positionLocal).y;
+  const d = normalize(positionLocal);
+  const y = d.y;
   const { table, gap, horizon, wall, ceiling } = look.room;
-  const below = mix(vec3(...table), vec3(...gap), smoothstep(-0.62, -0.08, y));
+  // The table is lit from the key's side: faces turned left mirror its bright half, faces turned
+  // right its shaded one, so two walls of a bend never read as one tone.
+  const lit = vec3(...table).mul(mix(float(look.sides[1]), float(look.sides[0]), smoothstep(0.85, -0.85, d.x)));
+  const below = mix(lit, vec3(...gap), smoothstep(-0.8, -0.06, y));
   const glow = mix(below, vec3(...horizon), smoothstep(-0.05, -0.005, y));
   const sky = mix(glow, vec3(...wall), smoothstep(0.005, 0.12, y));
   dome.material.colorNode = mix(sky, vec3(...ceiling), smoothstep(0.3, 0.9, y));
@@ -70,6 +76,38 @@ export function environmentMap(renderer, look) {
   });
   return target;
 }
+
+// The room at arm's length. An environment map alone is infinitely far away: a flat face mirrors
+// one spot of it and comes out one flat tone. Real softboxes stand next to the part, so the
+// reflection slides along the face. Here the reflected ray starts at the shaded point and is
+// followed to a sphere of `reach` metres round the part's centre; the map is read where it lands.
+class NearRoomNode extends THREE.Node {
+  constructor(map, room) {
+    super('vec3');
+    this.map = map;
+    this.room = room;
+  }
+
+  setup(builder) {
+    const { getUV, getTextureLevel } = builder.context;
+    const dir = getUV(this, builder).toVar();
+    const from = positionWorld.sub(this.room.center).toVar();
+    const reach = this.room.reach;
+    const off = length(from);
+    const p = from.mul(min(float(1), reach.mul(0.85).div(max(off, 1e-4)))).toVar(); // stay inside
+    const b = dot(p, dir);
+    const t = sqrt(max(b.mul(b).sub(dot(p, p)).add(reach.mul(reach)), 0)).sub(b);
+    return pmremTexture(this.map, normalize(p.add(dir.mul(t))), getTextureLevel(this));
+  }
+}
+
+export const nearRoom = () => ({ center: uniform(new THREE.Vector3()), reach: uniform(1) });
+// Softboxes about three and a half part radii away, whatever the size of the part.
+export function seatRoom(room, center, radius) {
+  room.center.value.copy(center);
+  room.reach.value = radius * 3.5;
+}
+export const nearEnvironment = (map, room) => new NearRoomNode(map, room);
 
 // Screen-space sweep: lighter behind the product, falling off towards the bottom and corners.
 export function backdropNode(look) {

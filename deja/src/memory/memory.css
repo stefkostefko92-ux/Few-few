@@ -1,0 +1,151 @@
+.toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+/* броят е отделен ред отгоре (дълъг брой като „407 страници“ не бута бутоните);
+   броят и бутоните никога не се чупят по средата */
+.toolbar .status {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.toolbar .status,
+.tool {
+  white-space: nowrap;
+}
+
+.toolbar .actions {
+  display: flex;
+  gap: 8px;
+}
+
+.memfilter {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  flex: 1 1 160px;
+  font-size: 13.5px;
+  max-width: 280px;
+  padding: 8px 12px;
+}
+
+.memfilter:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.tool {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13.5px;
+  padding: 8px 14px;
+}
+
+.tool:hover {
+  border-color: var(--accent);
+}
+
+.page-row {
+  align-items: center;
+  animation: surface 0.35s ease-out both;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex;
+  gap: 14px;
+  padding: 12px 16px;
+}
+
+.page-row .info {
+  flex: 1;
+  min-width: 0;
+}
+
+.page-row a {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.page-row a:hover {
+  color: var(--accent);
+}
+
+.page-row .sub {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.forget {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+  flex: none;
+  font-size: 12.5px;
+  padding: 6px 12px;
+}
+
+.forget:hover {
+  border-color: #c07;
+  color: #c07;
+}
+
+.empty {
+  color: var(--muted);
+  padding: 30px 0;
+  text-align: center;
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 4px 2px 16px;
+}
+
+.stat-row {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+
+.stat-track {
+  flex: none;
+  width: 140px;
+}
+
+.stat-bar {
+  background: var(--accent);
+  border-radius: 4px;
+  flex: none;
+  height: 7px;
+  min-width: 6px;
+  opacity: 0.7;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-row {
+    animation: none;
+  }
+}

@@ -89,3 +89,23 @@ test("билдът чете дървото на дадения връх, не р
   // Бройката идва от данните на същия връх, не от спомен: 28 → 29 (Асансьорчика, 2026-10-05) чупеше теста.
   assert.equal(r.icons, fb.agents.length, "маскот-икона за всеки агент във FALLBACK на този връх");
 });
+
+// Артефактът-папка (11.12.2026, tools/docs/artifact-dir.mjs): отбелязването пише манифеста на публикуваното и
+// ПЪЛНИЯ sha — куката сравнява върха като низ, а съкратен sha я държеше да иска публикуване завинаги.
+test("папката: artifact-dir --mark-published (съкратен sha) → пълен sha + манифест, куката пуска сесията", () => {
+  const f = fixture();
+  try {
+    const r0 = publishLessons(f.work, { testagent: { verified: [L("поука за папката")] } });
+    assert.equal(stop(f.work).status, 2, "непубликувано учене връща сесията");
+    const out = join(f.root, "out");
+    mkdirSync(out);
+    writeFileSync(join(out, ".manifest.json"), JSON.stringify({ "index.html": "0".repeat(64) }));
+    const DIR = join(REPO, "tools", "docs", "artifact-dir.mjs");
+    const m = spawnSync(process.execPath, [DIR, "--mark-published", r0.commit.slice(0, 8), out], { encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: f.work } });
+    assert.equal(m.status, 0, m.stderr);
+    const st = JSON.parse(readFileSync(join(f.work, ".git", "agents-artifact.json"), "utf8"));
+    assert.equal(st.published, r0.commit, "пълният sha, не съкратеният");
+    assert.equal(st.manifest["index.html"], "0".repeat(64), "манифестът — резерв за разликата без --live");
+    assert.equal(stop(f.work).status, 0, "публикуваното е отбелязано");
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});

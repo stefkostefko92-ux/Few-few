@@ -42,7 +42,7 @@ describe("А1 — край на абонамент през Discord дава п�
     let row = {
       id: "g1", isPremium: true, plan: "premium", planSource: "discord",
       stripeSubscriptionId: null, discordEntitlementId: "ent1", discordSkuId: "sku_prem",
-      agencyId: null, agency: null, accessUntil: null, paidAccessEndedAt: null,
+      accessUntil: null, paidAccessEndedAt: null,
     };
     prismaMock.server.findUnique.mockImplementation(async () => ({ ...row }));
     prismaMock.server.update.mockImplementation(async ({ data }) => { row = { ...row, ...data }; return row; });
@@ -132,9 +132,9 @@ describe("А1 — край на абонамент през Discord дава п�
 
   // Метлата е в services/scheduler.js (не е на поток И). Тестът е гейт: червен,
   // докато оркестраторът не добави paidAccessEndedAt в select-а на archive-cleanup.
-  it("А1: метлата на архивите (scheduler.js) избира paidAccessEndedAt, иначе прозорецът е на хартия", () => {
-    const src = readFileSync(join(SRC, "services", "scheduler.js"), "utf8");
-    const block = src.slice(src.indexOf('"archive-cleanup"'), src.indexOf('"archive-cleanup"') + 1200);
-    expect(block).toMatch(/paidAccessEndedAt/);
+  it("А1: метлата на архивите (lib/archiveCleanup.js от 3.17.0) избира paidAccessEndedAt, иначе прозорецът е на хартия", () => {
+    const src = readFileSync(join(SRC, "lib", "archiveCleanup.js"), "utf8");
+    const select = src.slice(src.indexOf("prisma.server.findMany"), src.indexOf("prisma.server.findMany") + 600);
+    expect(select).toMatch(/paidAccessEndedAt/);
   });
 });

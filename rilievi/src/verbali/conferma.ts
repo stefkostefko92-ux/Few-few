@@ -15,11 +15,10 @@ import { logger } from '../logger.js';
 import { improntaVerbale, sigilloVerbale, sigilloVerbaleValido } from './sigillo.js';
 
 /**
- * „Firma e conferma“ на протокола — като листа за интервенция (собственикът, 5 ноември 2026: „като листа
- * за интервенция“): техникът изпълнител и супервайзърът подписват на страницата, която показва
- * окончателния протокол само за четене и отпечатъка му. Формата връща версията (`base`) и отпечатъка;
- * различни — „conflict“, нищо не се пише. Без „Verbale positivo“ протоколът не се подписва
- * („incompleto“). Подписите, имената, отпечатъкът, печатът и потвърждението влизат с ЕДИН UPDATE.
+ * „Firma e conferma“ на протокола — като рапорта за интервенция (собственикът, 5 ноември 2026: „като листа
+ * за интервенция“): за изпълняващата фирма и за комитента подписват на страницата, която показва окончателния
+ * протокол само за четене и отпечатъка му. Формата връща версията (`base`) и отпечатъка; различни —
+ * „conflict“, нищо не се пише. Без изход на предаването протоколът не се подписва („incompleto“). Подписите, имената, отпечатъкът, печатът и потвърждението влизат с ЕДИН UPDATE.
  */
 
 export const CAMPI_FIRMA = ['firmaTecnico', 'firmaSupervisore'] as const;
@@ -78,7 +77,7 @@ export async function confermaVerbale(
       return 'conflict';
     const impronta = improntaVerbale(current);
     if (impronta !== vista.impronta) return 'conflict';
-    if (current.positivo === null) return 'incompleto';
+    if (current.esito === null) return 'incompleto';
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${LOCK_FIRME})`;
     const firmaTecnicoHash = improntaFirma(dati.firmaTecnico);
     const firmaSupervisoreHash = improntaFirma(dati.firmaSupervisore);

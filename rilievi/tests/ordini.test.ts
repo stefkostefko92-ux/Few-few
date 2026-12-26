@@ -185,7 +185,7 @@ describe('the questions that open the supplier forms', () => {
     assert.equal(no.ok && no.data.ordineQuadro, null);
   });
 
-  it('open the argano sheet for every machine, the 2SG sheet with the suspensions to change', () => {
+  it('open the argano sheet for every machine, the 2SG sheet on "2SG" with the suspensions to change', () => {
     const argano = { 'pa-_': '1', 'pa-pesoCabina': '650', 'pa-taglia12': 'si' };
     const yes = parseScheda({ ...minimal, arganoPreventivo: 'si', ...argano });
     assert.ok(yes.ok);
@@ -196,13 +196,15 @@ describe('the questions that open the supplier forms', () => {
     const no = parseScheda({ ...minimal, arganoPreventivo: 'no', ...argano });
     assert.equal(no.ok && no.data.preventivoArgano, null);
 
-    // The suspensions are asked with doors on an operator (automatic or semi-automatic).
-    const sg = { 'sg-_': '1', 'sg-ordNo': '77', 'sg-sogliaH90': 'si', tipoPorte: 'AUTOMATICHE' };
+    // The suspensions are asked with automatic doors; the one order form after them (19 December 2026).
+    const so = { 'so-_': '1', 'so-ordNo': '77', 'so-sogliaH90': 'si', tipoPorte: 'AUTOMATICHE' };
+    const ordine = { operatoreOrdine: 'si', operatoreModulo: 'MODULO_2SG' };
     const sospensioni = parseScheda({
       ...minimal,
       sospensioni: 'si',
       sospensioniNumero: '6',
-      ...sg,
+      ...ordine,
+      ...so,
     });
     assert.ok(sospensioni.ok);
     assert.equal(sospensioni.ok && sospensioni.data.sospensioniNumero, 6);
@@ -210,10 +212,24 @@ describe('the questions that open the supplier forms', () => {
       modulo: SG.id,
       valori: { ordNo: '77', sogliaH90: true },
     });
-    const none = parseScheda({ ...minimal, sospensioni: 'no', sospensioniNumero: '6', ...sg });
+    const senzaOrdine = parseScheda({ ...minimal, sospensioni: 'si', ...so });
+    assert.equal(senzaOrdine.ok && senzaOrdine.data.ordineSospensioni, null, 'only on "2SG"');
+    const none = parseScheda({
+      ...minimal,
+      sospensioni: 'no',
+      sospensioniNumero: '6',
+      ...ordine,
+      ...so,
+    });
     assert.equal(none.ok && none.data.sospensioniNumero, null, 'the number goes with "si"');
     assert.equal(none.ok && none.data.ordineSospensioni, null);
-    const manual = parseScheda({ ...minimal, ...sg, tipoPorte: 'MANUALI', sospensioni: 'si' });
+    const manual = parseScheda({
+      ...minimal,
+      ...so,
+      ...ordine,
+      tipoPorte: 'MANUALI',
+      sospensioni: 'si',
+    });
     assert.equal(manual.ok && manual.data.ordineSospensioni, null, 'no 2SG with manual doors');
   });
 

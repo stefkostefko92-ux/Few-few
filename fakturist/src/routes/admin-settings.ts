@@ -28,13 +28,21 @@ import { smtpTransport } from '../mail/mailer.js';
 async function renderSettings(
   req: Request,
   res: Response,
-  extra: { status?: number; errors?: Record<string, string>; errorsFor?: IntegrationCode } = {},
+  extra: {
+    status?: number;
+    errors?: Record<string, string>;
+    errorsFor?: IntegrationCode;
+    /** Глобалните настройки с грешка и всичко въведено — връща се във формата. */
+    settingErrors?: SettingKey[];
+    entered?: Record<string, unknown>;
+  } = {},
 ): Promise<void> {
   const values: Record<string, unknown> = {};
   for (const key of Object.keys(SETTINGS) as SettingKey[]) values[key] = await setting(key);
   res.status(extra.status ?? 200).render('admin/settings', {
     settings: SETTINGS,
-    values,
+    values: { ...values, ...extra.entered },
+    settingErrors: extra.settingErrors ?? [],
     saved: req.query['ok'] === '1',
     integrations: await integrationsView(),
     integrationErrors: extra.errors ?? {},
@@ -54,19 +62,32 @@ export function adminSettingsRouter(): Router {
   router.post('/admin/nastroyki', async (req, res) => {
     const body = req.body as Record<string, unknown>;
     const actorId = req.principal!.user.id;
+    const entered: Record<string, unknown> = {};
+    const invalid: SettingKey[] = [];
+    const accepted: Array<{ key: SettingKey; value: string | number | boolean }> = [];
+    for (const key of Object.keys(SETTINGS) as SettingKey[]) {
+      const definition = SETTINGS[key];
+      const raw = body[key];
+      const text = typeof raw === 'string' ? raw.trim() : undefined;
+      let value: unknown;
+      if (typeof definition.default === 'boolean') value = raw === 'on';
+      // Празно число не е 0 — връща се за поправка.
+      else if (typeof definition.default === 'number') value = text ? Number(text) : Number.NaN;
+      else value = text ?? definition.default;
+      entered[key] = typeof definition.default === 'number' ? (text ?? '') : value;
+      const parsed = definition.schema.safeParse(value);
+      if (parsed.success) accepted.push({ key, value: parsed.data });
+      else invalid.push(key);
+    }
+    if (invalid.length > 0) {
+      return renderSettings(req, res, { status: 400, settingErrors: invalid, entered });
+    }
     await prisma.$transaction(async (tx) => {
-      for (const [key, definition] of Object.entries(SETTINGS)) {
-        const raw = body[key];
-        let value: unknown;
-        if (typeof definition.default === 'boolean') value = raw === 'on';
-        else if (typeof definition.default === 'number') value = Number(raw);
-        else value = typeof raw === 'string' ? raw.trim() : definition.default;
-        const parsed = definition.schema.safeParse(value);
-        if (!parsed.success) throw new HttpError(400, `Невалидна стойност за ${key}`);
+      for (const { key, value } of accepted) {
         await tx.setting.upsert({
           where: { key },
-          create: { key, value: parsed.data, updatedById: actorId },
-          update: { value: parsed.data, updatedById: actorId },
+          create: { key, value, updatedById: actorId },
+          update: { value, updatedById: actorId },
         });
       }
       await audit(tx, { actorId, action: 'admin.settings.saved' });

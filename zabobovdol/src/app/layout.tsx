@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { Inter, Bitter } from "next/font/google";
 import "./globals.css";
 import { PRIMARY_NAV, QUICK_NAV, SITE } from "@/lib/site";
 import { JsonLd } from "@/components/JsonLd";
 import { OG_IMAGE, OG_IMAGE_ALT, organizationLd, websiteLd } from "@/lib/seo";
 import { getFacebookUrl, getSeoVerification } from "@/lib/settings";
+import { getSeason } from "@/lib/season";
 import { SiteHeader } from "@/components/SiteHeader";
 import { navIcon } from "@/components/nav-icons";
 import { AccessibilityBar } from "@/components/AccessibilityBar";
@@ -45,10 +47,12 @@ export const metadata: Metadata = {
   description: SITE.description,
   applicationName: SITE.name,
   manifest: "/manifest.webmanifest",
-  // RSS се вижда на страниците без собствени alternates (напр. началната);
-  // /novini го задава сам.
+  // БЕЗ `alternates.canonical` тук: коренният layout се наследява от ВСЯКА
+  // страница, която не задава свой canonical (напр. клиентските форми), и тя
+  // погрешно сочеше към началната страница. Всяка страница си задава свой
+  // (buildMetadata / собствен layout), началната — в app/page.tsx.
+  // RSS се вижда на страниците без собствени alternates (напр. началната); /novini го задава сам.
   alternates: {
-    canonical: SITE.url,
     types: {
       "application/rss+xml": [{ url: "/novini/rss.xml", title: `Новини — ${SITE.name}` }],
     },
@@ -102,12 +106,21 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [facebookUrl, seoVer] = await Promise.all([
+  // Всяка страница се рисува при заявка: празничната украса (season.ts) следва
+  // днешната дата и сама изчезва след 7 януари — без нов билд и деплой.
+  await connection();
+  const [facebookUrl, seoVer, season] = await Promise.all([
     getFacebookUrl(),
     getSeoVerification(),
+    getSeason(),
   ]);
   return (
-    <html lang="bg" className={`${sans.variable} ${serif.variable}`} suppressHydrationWarning>
+    <html
+      lang="bg"
+      className={`${sans.variable} ${serif.variable}`}
+      data-season={season ?? undefined}
+      suppressHydrationWarning
+    >
       <head>
         {seoVer.google && (
           <meta name="google-site-verification" content={seoVer.google} />
@@ -153,7 +166,7 @@ export default async function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var s={'2':'112.5%','3':'125%'};var f=localStorage.getItem('a11y-font');if(f&&s[f])document.documentElement.style.fontSize=s[f];if(localStorage.getItem('a11y-contrast')==='1')document.documentElement.classList.add('hc');if(localStorage.getItem('a11y-bigtouch')==='1')document.documentElement.classList.add('bt');if(localStorage.getItem('a11y-dark')==='1')document.documentElement.classList.add('dark');}catch(e){}})();(function(){var k=null;try{k=localStorage.getItem('a11y-collapsed')}catch(e){}try{if(k==='1'||(k===null&&matchMedia('(max-width: 767px)').matches))document.documentElement.classList.add('a11y-min')}catch(e){}})();",
+              "(function(){try{var s={'2':'112.5%','3':'125%'};var f=localStorage.getItem('a11y-font');if(f&&s[f])document.documentElement.style.fontSize=s[f];if(localStorage.getItem('a11y-contrast')==='1')document.documentElement.classList.add('hc');if(localStorage.getItem('a11y-bigtouch')==='1')document.documentElement.classList.add('bt');if(localStorage.getItem('a11y-dark')==='1')document.documentElement.classList.add('dark');if(localStorage.getItem('a11y-still')==='1')document.documentElement.classList.add('still');}catch(e){}})();(function(){var k=null;try{k=localStorage.getItem('a11y-collapsed')}catch(e){}try{if(k==='1'||(k===null&&matchMedia('(max-width: 767px)').matches))document.documentElement.classList.add('a11y-min')}catch(e){}})();",
           }}
         />
       </head>
@@ -162,7 +175,7 @@ export default async function RootLayout({
           Към основното съдържание
         </a>
         <AccessibilityBar />
-        <SiteHeader icons={NAV_ICON_NODES} />
+        <SiteHeader icons={NAV_ICON_NODES} festive={season === "christmas"} />
         {/* „Сложи на телефона“ — в потока под хедъра, не покрива съдържание;
             сама се скрива на компютър, в приложението, в /admin и /pechat. */}
         <InstallBanner />

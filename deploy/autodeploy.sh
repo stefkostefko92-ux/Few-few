@@ -21,7 +21,10 @@ set -euo pipefail
 
 # ╔═ КОНФИГУРАЦИЯ ═══════════════════════════════════════════════════════════════
 # Кои проекти да се разгръщат на ТОЗИ сървър (махни който не върви тук).
-PROJECTS="${PROJECTS:-zabobovdol medqr nexus SupremeDiscordBot vizitka mastilko eternaltouch adblock ospedali vpsdash panev piuma korpora gaming rilievi fakturist fivem linketto semki}"
+# Изричен списък (`PROJECTS="…"` при пускането) различава ръчния пуск от пълния пробег —
+# erp-ascensori го ползва, за да не прави ПЪРВАТА си инсталация в пълния пробег.
+PROJECTS_IZRICHNI="${PROJECTS:+1}"
+PROJECTS="${PROJECTS:-zabobovdol medqr nexus SupremeDiscordBot vizitka mastilko eternaltouch adblock ospedali vpsdash panev piuma korpora gaming rilievi fakturist fivem linketto semki chatchat erp-ascensori rotta}"
 
 # fivem (Thraex PVP — Docker Compose модел) — web слуша само на
 # 127.0.0.1:3010, зад Nginx с TLS. Отделен `cron` контейнер върти пингването,
@@ -101,6 +104,11 @@ PANEV_HEALTH_URL="${PANEV_HEALTH_URL:-http://127.0.0.1:4102/api/health}"
 # задава тук: той е името на файла `panev/<key>.txt` в архива.
 PANEV_SITE="${PANEV_SITE:-https://panevascensori.it}"
 PANEV_INDEXNOW="${PANEV_INDEXNOW:-1}"
+# nginx дневниците на panev: подпапката, ротацията (panev/deploy/logrotate.conf — 15 дни по
+# informativa) и активният vhost, в който се сверяват пътищата.
+PANEV_NGINX_LOGS="${PANEV_NGINX_LOGS:-/var/log/nginx/panev}"
+PANEV_LOGROTATE="${PANEV_LOGROTATE:-/etc/logrotate.d/panev}"
+PANEV_VHOST="${PANEV_VHOST:-/etc/nginx/sites-enabled/panev.conf}"
 
 # ospedali (Ospedali Trasparenti — systemd модел, като medqr/vizitka, НО без npm
 # ci/build: лек Node сервиз с нула зависимости обслужва предбилднатия статичен сайт
@@ -148,9 +156,12 @@ MASTILKO_HEALTH_URL="${MASTILKO_HEALTH_URL:-http://127.0.0.1:3200/}"
 # на сървъра в SupremeDiscordBot/.env (корен, postgres), SupremeDiscordBot/backend/.env, SupremeDiscordBot/bot/.env
 # и SupremeDiscordBot/frontend/.env (build-time VITE_*); пренасят се при всеки деплой.
 SUPREME_HEALTH_URL="${SUPREME_HEALTH_URL:-http://127.0.0.1:8080/}"
-# Бекъпи на Supreme Bot: pre-deploy снимка (некриптирана, краткоживееща, пазим 5)
+# Бекъпи на Supreme Bot: pre-deploy снимка (криптирана с gpg, най-много 30 дни и 5 броя)
 # + дневният криптиран бекъп от supreme-backup.timer (DPA §5.1). Общ път, mode 700.
 SUPREME_BACKUP_DIR="${SUPREME_BACKUP_DIR:-/var/backups/supreme}"
+# Паролата на дневния бекъп (backup-postgres.sh, PASSPHRASE_FILE) — с нея се криптира и
+# снимката преди деплой, за да се отваря от същия restore-postgres.sh. Mode 600, само на сървъра.
+SUPREME_BACKUP_PASS_FILE="${SUPREME_BACKUP_PASS_FILE:-/root/.supreme-backup-pass}"
 # СТАБИЛЕН дом на четирите .env файла на Supreme, ИЗВЪН releases/ (mode 700/600).
 # ЗАЩО (реален инцидент, 17.09.2026): тайните живееха само в release папката на
 # последния Supreme деплой и се пренасяха САМО от `current`. Но `current` се мести
@@ -202,6 +213,13 @@ KORPORA_LAST_GOOD="${KORPORA_LAST_GOOD:-$KORPORA_SHARED/last-good}"
 RILIEVI_SHARED="${RILIEVI_SHARED:-/opt/few-few/shared/rilievi}"
 RILIEVI_LAST_GOOD="${RILIEVI_LAST_GOOD:-$RILIEVI_SHARED/last-good}"
 
+# rotta (Rotta — TMS за превозвачи + приложение за шофьори; Docker Compose: db + app + worker на
+# 127.0.0.1:4390 зад nginx на хоста, rotta.carbonstealth.eu). Моделът на fakturist: стъпките са в
+# rotta/deploy/deploy.sh — тайните от /opt/few-few/shared/rotta/.env, бекъп преди миграция, сонда с маркер
+# "app":"rotta", vhost-ът от репото. Тук остават откатът, паметта за последния работещ release и IndexNow.
+ROTTA_SHARED="${ROTTA_SHARED:-/opt/few-few/shared/rotta}"
+ROTTA_LAST_GOOD="${ROTTA_LAST_GOOD:-$ROTTA_SHARED/last-good}"
+
 # semki (Semki Bot — Discord бот за семките във FiveM + дашборд; Docker Compose: db + app на
 # 127.0.0.1:4340 зад nginx на хоста, vps2.carbonstealth.eu). Моделът на rilievi: стъпките са в
 # semki/deploy/deploy.sh — тайните от /opt/few-few/shared/semki/.env, бекъп преди миграция, сонда с
@@ -215,6 +233,32 @@ SEMKI_LAST_GOOD="${SEMKI_LAST_GOOD:-$SEMKI_SHARED/last-good}"
 # Тук остават откатът и паметта за последния release, който е отговорил.
 FAKTURIST_SHARED="${FAKTURIST_SHARED:-/opt/few-few/shared/fakturist}"
 FAKTURIST_LAST_GOOD="${FAKTURIST_LAST_GOOD:-$FAKTURIST_SHARED/last-good}"
+
+# erp-ascensori (ERP Ascensori Enterprise — Docker Compose) — app на 127.0.0.1:3050 + postgres във вътрешната
+# мрежа на стека (базата БЕЗ публикуван порт), зад Nginx с TLS. Тайните — $SHARED_DIR/erp-ascensori/.env (600).
+# В PROJECTS по подразбиране, но ПЪРВАТА инсталация е само изрична: първият деплой пада по замисъл
+# (APP_URL е още примерният), а провал в пълния пробег спира `current` за всички. Затова в пълния
+# пробег сървър без следа от ERP (без .env и без том на базата) се ПРОПУСКА с предупреждение.
+# Първа инсталация:
+#   sudo REF=main PROJECTS="erp-ascensori" bash /opt/few-few/current/deploy/fetch-deploy.sh
+# Празно → http://127.0.0.1:<APP_PORT от .env, иначе 3050>/api/readyz (в deploy_erp_ascensori).
+ERP_HEALTH_URL="${ERP_HEALTH_URL:-}"
+
+# chatchat (ChatChat — Docker Compose: db (pgvector) + clamav + app на 127.0.0.1:4330 зад nginx на хоста).
+# Моделът на korpora: стъпките са в chatchat/deploy/deploy.sh (и за ръчния деплой) — тайните от
+# /opt/few-few/shared/chatchat/.env, бекъп преди миграция, сонда на /readyz, vhost-ът от репото, дневният
+# шифрован бекъп и ретенцията (таймери). Тук: откатът към последния release, който е отговорил.
+CHATCHAT_SHARED="${CHATCHAT_SHARED:-/opt/few-few/shared/chatchat}"
+CHATCHAT_LAST_GOOD="${CHATCHAT_LAST_GOOD:-$CHATCHAT_SHARED/last-good}"
+
+# chatchat-staging (STAGING на ChatChat — същият compose файл, проект chatchat-staging, 127.0.0.1:4331,
+# staging-chatchat.carbonstealth.eu само с парола/allowlist). НЕ е в PROJECTS по подразбиране — само изрично:
+#   sudo REF=main PROJECTS="chatchat-staging" bash /opt/few-few/current/deploy/fetch-deploy.sh
+# Стъпките (копие на release-а, .env, пазачите, deploy.sh, оценъчният набор) са в chatchat/deploy/staging.sh.
+# Работните копия и last-good са в CHATCHAT_STAGING_SHARED/releases — извън releases/ (чистенето тук не ги
+# пипа). Пробег САМО със staging проекти не мести `current` (той казва какво върви в продукцията).
+CHATCHAT_STAGING_SHARED="${CHATCHAT_STAGING_SHARED:-/opt/few-few/shared/chatchat-staging}"
+CHATCHAT_STAGING_LAST_GOOD="${CHATCHAT_STAGING_LAST_GOOD:-$CHATCHAT_STAGING_SHARED/last-good}"
 
 # vps-dashboard (Carbon Stealth VPS Dashboard — systemd, Node ≥20, нула runtime
 # зависимости). Панелът управлява СЪРВЪРА → върви като root (виж service unit-а),
@@ -244,6 +288,25 @@ warn() { printf '\033[33m⚠ %s\033[0m\n' "$*"; }
 die()  { printf '\033[31m✘ %s\033[0m\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" = "0" ] || die "Пусни като root (sudo)."
+command -v runuser >/dev/null || die "Липсва runuser (util-linux) — без него не мога да пусна командите като потребителя на продукта."
+
+# Команда като системния потребител на продукта: `as_user <потребител> <команда> [арг…]`.
+# НЕ `sudo -u`: таблото (vps-dashboard.service) пуска този скрипт с NoNewPrivileges=true, а
+# sudo на Debian 13 (1.9.16) отказва под този флаг дори когато вече е root („sudo: The "no new
+# privileges" flag is set…“). Деплоят от таблото падаше на `npm ci` и правеше откат (30.11.2026,
+# panev), а по SSH минаваше. runuser не е setuid — root само сваля правата си, флагът не пречи.
+# Средата се чисти като при sudo (env_reset + secure_path): иначе NODE_ENV=production от unit-а
+# на таблото стига до `npm ci` на mastilko и той тихо пропуска devDependencies → билдът пада.
+as_user() {
+  local u="$1" home
+  shift
+  home="$(getent passwd "$u" | cut -d: -f6)" || home=""
+  [ -n "$home" ] || { warn "Няма системен потребител $u."; return 1; }
+  runuser -u "$u" -- env -i \
+    PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    HOME="$home" USER="$u" LOGNAME="$u" SHELL=/bin/sh LANG="${LANG:-C.UTF-8}" \
+    ${TERM:+"TERM=$TERM"} "$@"
+}
 TS="$(date +%Y%m%d-%H%M%S)"
 
 # ── 1) Намери архива (или ползвай вече разопакован release) ───────────────────
@@ -340,7 +403,7 @@ skip_project() {
 # том + нова парола = паднал сайт), а zabobovdol искаше интерактивен setup.
 # Ред: споделеният път → `current` → най-новият стар release, който го има.
 carry_env() {
-  local proj="$1" d="$2" shared="/opt/few-few/shared/$1/.env" src="" r
+  local proj="$1" d="$2" shared="$SHARED_DIR/$1/.env" src="" r
   if [ ! -f "$d/.env" ]; then
     if [ -f "$shared" ]; then
       src="$shared"
@@ -510,14 +573,14 @@ deploy_medqr() {
     --exclude data/ --exclude node_modules/ --exclude .env \
     "$d"/ "$MEDQR_DIR"/
   chown -R medqr:medqr "$MEDQR_DIR"
-  ( cd "$MEDQR_DIR" && sudo -u medqr npm ci --omit=dev ) \
+  ( cd "$MEDQR_DIR" && as_user medqr npm ci --omit=dev ) \
     || { warn "medqr: npm ci се провали след rsync — кодът вече е сменен, връщам предишния."; medqr_rollback; deploy_failed=1; return; }
   # Консистентен snapshot на базата ПРЕДИ рестарт — миграциите се пускат при старт
   # (db.js), затова пазим възстановима точка. Не разчитаме на cp заради WAL.
   local db="$MEDQR_DIR/data/medqr.sqlite"
   local dbbak="${db}.pre-$TS"
   if [ -f "$db" ]; then
-    sudo -u medqr sqlite3 "$db" ".backup '$dbbak'" || cp -a "$db" "$dbbak"
+    as_user medqr sqlite3 "$db" ".backup '$dbbak'" || cp -a "$db" "$dbbak"
     log "Снимка на базата преди миграция: $dbbak"
   fi
   # Провал на рестарта решава health check-ът долу (той води до отката) — иначе
@@ -587,12 +650,12 @@ deploy_vizitka() {
   # с изход 0 и оставя node_modules непълни (хванато на генерална репетиция — рестартът
   # вдигаше код без express, а само health проверката го връщаше, след секунди престой).
   # Последната проверка зарежда нативния модул (better-sqlite3) със СЪЩИЯ node, с който
-  # тръгва услугата (ExecStart). npm ci компилира за node-а от PATH на sudo; ако на
+  # тръгва услугата (ExecStart). npm ci компилира за node-а от PATH на as_user; ако на
   # машината има две версии, модулът е за грешната (NODE_MODULE_VERSION) и услугата
   # умира при старт — пак хванато на репетиция, пак с престой до отката.
-  if ! ( cd "$VIZITKA_DIR" && sudo -u vizitka npm ci --omit=dev \
-    && sudo -u vizitka npm ls --omit=dev --depth=0 >/dev/null \
-    && sudo -u vizitka "$VIZITKA_NODE" -e "new (require('better-sqlite3'))(':memory:').close()" ); then
+  if ! ( cd "$VIZITKA_DIR" && as_user vizitka npm ci --omit=dev \
+    && as_user vizitka npm ls --omit=dev --depth=0 >/dev/null \
+    && as_user vizitka "$VIZITKA_NODE" -e "new (require('better-sqlite3'))(':memory:').close()" ); then
     warn "vizitka: npm ci се провали — връщам предишния код; услугата не е рестартирана."
     vizitka_restore_code
     deploy_failed=1; return
@@ -603,8 +666,8 @@ deploy_vizitka() {
   local db="$VIZITKA_DIR/data/vizitka.db"
   local dbbak="${db}.pre-$TS"
   if [ -f "$db" ]; then
-    if ! { command -v sqlite3 >/dev/null && sudo -u vizitka sqlite3 "$db" ".backup '$dbbak'"; } &&
-      ! ( cd "$VIZITKA_DIR" && sudo -u vizitka node -e \
+    if ! { command -v sqlite3 >/dev/null && as_user vizitka sqlite3 "$db" ".backup '$dbbak'"; } &&
+      ! ( cd "$VIZITKA_DIR" && as_user vizitka node -e \
         "new (require('better-sqlite3'))(process.argv[1],{readonly:true}).backup(process.argv[2]).then(()=>process.exit(0),e=>{console.error(e.message);process.exit(1)})" \
         "$db" "$dbbak" ); then
       warn "vizitka: снимката на базата не стана — НЕ рестартирам (миграция без бекъп)."
@@ -647,6 +710,8 @@ deploy_panev() {
   # Системен потребител — самосъздаващ се, идемпотентно.
   id panev >/dev/null 2>&1 || useradd --system --home-dir "$PANEV_DIR" \
     --shell /usr/sbin/nologin panev
+  # Дневниците на nginx не зависят от кода: и при провален `npm ci` или сонда.
+  panev_nginx_logs
 
   # 1) Тайни. Без валиден JWT_SECRET (≥32 знака) приложението УМИРА при старт в
   # продукция (panev/lib/auth.js) — затова при първи деплой генерираме файла.
@@ -701,8 +766,21 @@ EOF
   # достъп за четене през директорията (файловете са публични; data/ остава 700).
   chmod 755 "$PANEV_DIR"
   install -d -o panev -g panev -m 700 "$PANEV_DIR/data"
-  ( cd "$PANEV_DIR" && sudo -u panev npm ci --omit=dev ) \
-    || { warn "panev: npm ci се провали — бекъпът е в ${PANEV_DIR}.bak-$TS."; deploy_failed=1; return; }
+  # Провал тук идва СЛЕД rsync-а: без връщане на диска остава новият код при стария процес —
+  # nginx и Express сервират новите файлове със старите заглавки (30.11.2026: новите страници
+  # със старата CSP). Затова кодът се връща, както при medqr/vizitka/mastilko; услугата не е пипана.
+  if ! ( cd "$PANEV_DIR" && as_user panev npm ci --omit=dev ); then
+    deploy_failed=1
+    if [ "$prev" = 1 ] && [ -d "${PANEV_DIR}.bak-$TS" ]; then
+      warn "panev: npm ci се провали — връщам предишния код; услугата не е рестартирана."
+      rsync -a --delete --exclude data/ "${PANEV_DIR}.bak-$TS"/ "$PANEV_DIR"/
+      chown -R panev:panev "$PANEV_DIR"
+      chmod 755 "$PANEV_DIR"
+    else
+      warn "panev: npm ci се провали при първи деплой — няма предишен код за връщане."
+    fi
+    return
+  fi
 
   # 3) Първо пускане → сийд (админ + каталог за /admin). Сийдът е идемпотентен,
   # но го пускаме само при липсваща база. Ако ADMIN_PASSWORD не е зададена,
@@ -710,7 +788,7 @@ EOF
   local db="$PANEV_DIR/data/panev.db"
   if [ ! -f "$db" ]; then
     log "Първо пускане на panev — сийдвам базата…"
-    sudo -u panev bash -c 'set -a; . "$1"; set +a; cd "$2" && node scripts/seed.js' \
+    as_user panev bash -c 'set -a; . "$1"; set +a; cd "$2" && node scripts/seed.js' \
       _ "$PANEV_ENV" "$PANEV_DIR" \
       || warn "panev: сийдът не мина — влез после ръчно (виж panev/DEPLOY.md)."
   fi
@@ -718,7 +796,7 @@ EOF
   # 4) Снимка на базата ПРЕДИ рестарт (миграциите/схемата се прилагат при старт).
   local dbbak="${db}.pre-$TS"
   if [ -f "$db" ]; then
-    sudo -u panev sqlite3 "$db" ".backup '$dbbak'" || cp -a "$db" "$dbbak"
+    as_user panev sqlite3 "$db" ".backup '$dbbak'" || cp -a "$db" "$dbbak"
     log "Снимка на базата преди рестарт: $dbbak"
   fi
 
@@ -786,6 +864,59 @@ panev_ping_indexnow() {
   if [ -f "$SRC/panev/sitemap.xml" ]; then args+=(--sitemap panev/sitemap.xml); fi
   ( cd "$SRC" && node tools/seo/indexnow.mjs "${args[@]}" ) \
     || warn "panev: IndexNow подаването пропадна — не е фатално, минава при следващия деплой (ръчно: panev/DEPLOY.md → „IndexNow“)."
+}
+
+# nginx дневниците на panev: 15 дни, обещани в informativa (раздел „Dati di navigazione“). До
+# 12.2026 изпълнител беше пакетният /etc/logrotate.d/nginx: чужд файл, а с `notifempty` тихият
+# error.log не се върти никога и старите му IP-та остават (правният преглед, M3). Сега срокът е в
+# panev/deploy/logrotate.conf, в подпапка извън глоба на пакета — подробно там. vhost-ът не се
+# пипа при деплой (panev/DEPLOY.md), затова тук само се сверява и се предупреждава.
+# Празните дневници пускат ротацията от първия ден: с тях firstaction-ът чисти всеки ден и
+# старите плоски файлове, още преди vhost-ът да е обновен. Нищо тук не проваля деплоя.
+# Тест: tools/vps/autodeploy-panev-logs.test.mjs.
+panev_nginx_logs() {
+  local conf="$SRC/panev/deploy/logrotate.conf" dir="$PANEV_NGINX_LOGS" f dups
+  # `install -d` като root СЛЕДВА симлинк и сменя собственика на целта (CWE-59).
+  if [ -L "$dir" ]; then
+    warn "panev: $dir е СИМЛИНК — отказвам да пипам правата му; провери ръчно. 15-те дни на дневниците НЕ са гарантирани."
+    return 0
+  fi
+  # Папката е root:adm 0755, като /var/log/nginx от пакета. На www-data е шаблонът на
+  # CVE-2016-1247: при USR1 главният процес (root) отваря дневниците по име и прави chown(),
+  # който следва симлинк, сложен от www-data. logrotate приема 0755 без `su`.
+  if ! install -d -o root -g adm -m 0755 "$dir" 2>/dev/null; then
+    warn "panev: не мога да създам $dir — 15-те дни на дневниците НЕ са гарантирани."
+    return 0
+  fi
+  for f in access.log error.log; do
+    if [ -L "$dir/$f" ]; then
+      warn "panev: $dir/$f е СИМЛИНК — не го пипам; провери ръчно."
+    elif [ ! -e "$dir/$f" ]; then
+      install -o www-data -g adm -m 0640 /dev/null "$dir/$f" 2>/dev/null \
+        || warn "panev: не мога да създам $dir/$f — ротацията тръгва чак когато nginx пише там."
+    fi
+  done
+  if [ ! -f "$conf" ]; then
+    warn "panev: няма deploy/logrotate.conf в архива — 15-те дни на дневниците НЕ са гарантирани."
+    return 0
+  fi
+  if ! install -m 0644 "$conf" "$PANEV_LOGROTATE" 2>/dev/null; then
+    warn "panev: не мога да инсталирам $PANEV_LOGROTATE — 15-те дни на дневниците НЕ са гарантирани."
+    return 0
+  fi
+  # `grep -c`, НЕ `grep -q`: с `-q` grep затваря рано, logrotate получава SIGPIPE (141) и под
+  # `pipefail` условието е лъжливо точно когато има дубъл (виж блока на fivem).
+  if command -v logrotate >/dev/null 2>&1; then
+    dups="$(logrotate -d /etc/logrotate.conf 2>&1 | grep -ci 'duplicate log entry' || true)"
+    if [ "${dups:-0}" -gt 0 ]; then
+      warn "panev: logrotate: два конфига се бият за един дневник (duplicate log entry) — 15-те дни НЕ са гарантирани."
+    fi
+  fi
+  if [ -f "$PANEV_VHOST" ] \
+    && ! { grep -qF "$dir/access.log" "$PANEV_VHOST" && grep -qF "$dir/error.log" "$PANEV_VHOST"; }; then
+    warn "panev: vhost-ът ($PANEV_VHOST) още пише дневниците извън $dir — обнови го (panev/DEPLOY.md → „Дневници на nginx“)."
+  fi
+  return 0
 }
 
 # ── 3b'') ospedali — systemd, БЕЗ npm ci/build (нула зависимости) ─────────────
@@ -987,15 +1118,15 @@ deploy_mastilko() {
     || { warn "mastilko: chown се провали — връщам предишния код."; mastilko_rollback; deploy_failed=1; return; }
   # Билд на сървъра: пълни зависимости → next build → сваляне до продукционни.
   ( cd "$MASTILKO_DIR" \
-    && sudo -u mastilko npm ci \
-    && sudo -u mastilko npm run build \
-    && sudo -u mastilko npm prune --omit=dev ) \
+    && as_user mastilko npm ci \
+    && as_user mastilko npm run build \
+    && as_user mastilko npm prune --omit=dev ) \
     || { warn "mastilko: билдът се провали — връщам предишния код; продължавам с останалите проекти."; mastilko_rollback; deploy_failed=1; return; }
   # ReadWritePaths в unit-а изисква пътищата да съществуват при старт.
   # data/ пази JSON-а на рекламните банери — НЕ се трие при деплой (rsync
   # exclude), за да оцелее между версиите като .env.
   # systemd unit — самоинсталиращ се/обновяващ се при всеки деплой.
-  { sudo -u mastilko mkdir -p "$MASTILKO_DIR/.next/cache" "$MASTILKO_DIR/data" \
+  { as_user mastilko mkdir -p "$MASTILKO_DIR/.next/cache" "$MASTILKO_DIR/data" \
     && install -m 644 "$MASTILKO_DIR/deploy/mastilko.service" /etc/systemd/system/mastilko.service \
     && systemctl daemon-reload; } \
     || { warn "mastilko: подготовката на systemd unit-а се провали — връщам предишния код."; mastilko_rollback; deploy_failed=1; return; }
@@ -1009,7 +1140,7 @@ deploy_mastilko() {
     ls -1dt "${MASTILKO_DIR}".bak-* 2>/dev/null | tail -n +3 | xargs -r rm -rf || true
     [ -f "$MASTILKO_DIR/.env" ] || warn "Няма $MASTILKO_DIR/.env — сайтът работи, но AI подсказките са изключени (виж mastilko/deploy/DEPLOY.md)."
     # Известяваме Bing/Yandex през IndexNow за обновените URL-и (не чупи деплоя).
-    ( cd "$MASTILKO_DIR" && sudo -u mastilko node scripts/indexnow.mjs ) \
+    ( cd "$MASTILKO_DIR" && as_user mastilko node scripts/indexnow.mjs ) \
       || warn "IndexNow пропуснат (виж лога по-горе)."
   else
     deploy_failed=1
@@ -1126,19 +1257,39 @@ supreme_rollback_hint() {
   # `current` НЕ се мести. Преди тук стоеше „вторият най-нов release“ (грешен при
   # повторен опит), път без вложената папка на архива и без PROJECTS — командата
   # щеше да върне назад и останалите продукти (одит на VPS-аджията 25.09.2026).
-  local live
+  local live v65=""
   live="$(readlink -f "$CURRENT_LINK" 2>/dev/null || true)"
   warn "Supreme НЯМА автоматичен откат (Compose + вече мигрирана база)."
-  if [ -n "$live" ] && [ -f "$live/deploy/autodeploy.sh" ]; then
+  # 3.18.0 (VP2): v65_agency_removal трие agencies и servers.agencyId. Кодът <3.18.0 ги иска,
+  # затова старият entrypoint пада на проверката на схемата, а SKIP_SCHEMA_CHECK=1 води до P2022
+  # на всяка заявка към сървър. Само четене: 1 = приложена, 0 = не, друго = не може да се провери.
+  if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx supremebot_postgres; then
+    v65="$(docker exec supremebot_postgres sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -tAc \"SELECT count(*) FROM _prisma_migrations WHERE migration_name = '20261221000000_v65_agency_removal' AND finished_at IS NOT NULL\"" 2>/dev/null | tr -d '\r[:space:]' || true)"
+  fi
+  if [ "$v65" != "0" ] && [ "$v65" != "" ]; then
+    warn "след v65 откат на кода към <3.18.0 не се поддържа — само hotfix напред или restore на pre-deploy дъмпа (виж SupremeDiscordBot/deploy/RELEASE-3.18.0.md)"
+    if [ -n "$live" ]; then warn "Работещ release (current): $live"; fi
+  elif [ -n "$live" ] && [ -f "$live/deploy/autodeploy.sh" ]; then
     warn "Работещ release (current): $live"
     warn "Откат на КОДА:  sudo RELEASE_DIR='$live' PROJECTS='SupremeDiscordBot' bash '$live/deploy/autodeploy.sh'"
-    warn "Ако старият код е преди v3.5.0 и базата вече е мигрирана до v50: първо"
-    warn "  SKIP_SCHEMA_CHECK=1 в $SUPREME_ENV_DIR/backend/.env (разликата е само 13 излишни таблици)."
+    if [ "$v65" = "0" ]; then
+      warn "Ако старият код е преди v3.5.0 и базата вече е мигрирана до v50: първо"
+      warn "  SKIP_SCHEMA_CHECK=1 в $SUPREME_ENV_DIR/backend/.env (разликата е само 13 излишни таблици)."
+    else
+      warn "Не можах да проверя дали v65 е приложена (базата не отговаря). Преди откат на кода провери"
+      warn "  _prisma_migrations (втората команда по-долу): има ли 20261221000000_v65_agency_removal с finished_at,"
+      warn "  откат към <3.18.0 не се поддържа — виж SupremeDiscordBot/deploy/RELEASE-3.18.0.md."
+    fi
   else
     warn "Няма работещ release в $CURRENT_LINK — това е първият деплой."
   fi
   warn "ВНИМАНИЕ: миграциите вече са приложени. Ако новата схема е несъвместима"
   warn "със стария код, първо провери 'npx prisma migrate status' в backend контейнера."
+  # VP7: deploy.sh обявява провал след 120 s, без да знае дали миграцията още тече. Преди ВСЯКО
+  # действие по тази подсказка — двете проверки (само четене).
+  warn "Преди всяко действие (само четене) — тече ли още миграция, падна ли:"
+  warn "  docker logs supremebot_backend 2>&1 | grep '\\[entrypoint\\]' | tail"
+  warn "  docker exec supremebot_postgres sh -c 'psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -c \"SELECT migration_name, finished_at, rolled_back_at FROM _prisma_migrations ORDER BY started_at DESC LIMIT 3\"'"
 }
 
 # IndexNow след деплой — правилото на репото (root CLAUDE.md) иска подаване след
@@ -1238,6 +1389,31 @@ supreme_persist_env() {
   chmod 700 "$SUPREME_ENV_DIR"
 }
 
+# Сложи липсващите .env файлове от $SUPREME_ENV_DIR в Supreme папката $1 на release-а —
+# при ВСЕКИ пробег, не само когато се деплойва Supreme (инцидент 17.12.2026): пробег за
+# друг продукт местеше `current` към release без тях, а дневният бекъп
+# (supreme-backup.service), restore-drill, restore-postgres и smoke вървят от
+# /opt/few-few/current/SupremeDiscordBot и падаха на интерполацията на
+# ${POSTGRES_PASSWORD:?}. Само ДОПЪЛВА: съществуващ файл (или symlink) не се пипа;
+# липсваща подпапка не се създава; липсващ shared → тихо нищо. Печата само пътища.
+# Вика се с `|| warn` → под него set -e е изключен, затова всяка стъпка връща сама.
+supreme_env_into_release() {
+  local d="$1" f rc=0
+  [ -d "$d" ] && [ ! -L "$d" ] || return 0
+  [ -d "$SUPREME_ENV_DIR" ] || return 0
+  for f in $SUPREME_ENV_FILES; do
+    [ -f "$SUPREME_ENV_DIR/$f" ] || continue
+    if [ -e "$d/$f" ] || [ -L "$d/$f" ]; then continue; fi
+    [ -d "$(dirname "$d/$f")" ] && [ ! -L "$(dirname "$d/$f")" ] || continue
+    if cp -a "$SUPREME_ENV_DIR/$f" "$d/$f" && chmod 600 "$d/$f"; then
+      ok "Supreme: пренесох SupremeDiscordBot/$f в $d (от $SUPREME_ENV_DIR)"
+    else
+      rm -f "$d/$f" 2>/dev/null || true; rc=1
+    fi
+  done
+  return "$rc"
+}
+
 # v40 — тайната за Redis: генерирай, ако липсва, и изравни REDIS_URL.
 #
 # ЗАЩО: docker-compose.yml вече пуска Redis с `--requirepass` и е нарочно
@@ -1290,35 +1466,82 @@ supreme_ensure_redis_password() {
   done
 }
 
-# Бекъп на базата на Supreme Bot ПРЕДИ миграциите.
+# Бекъп на базата на Supreme Bot ПРЕДИ миграциите — КРИПТИРАН (DPA §5.1: „30-day
+# retention, encrypted at rest“). pg_dump → gpg по тръба, със същите параметри и
+# същата парола като дневния backup-postgres.sh: явен дъмп никога не докосва диска.
 # Връща 0 и когато базата още не съществува (пръв деплой — няма какво да губим);
-# връща 1 само когато базата ВЪРВИ, но дъмпът се проваля → деплоят спира.
+# връща 1, когато базата ВЪРВИ, но снимката не може да се направи или провери
+# (липсва gpg/парола, pg_dump/gpg пада, няма PGDMP) → деплоят спира, файл не остава.
 supreme_pre_deploy_dump() {
   local pg="supremebot_postgres"
   if ! docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$pg"; then
     log "Supreme: няма работеща база (пръв деплой?) — прескачам дъмпа преди миграция."
     return 0
   fi
-  local user db out
+  local pass="$SUPREME_BACKUP_PASS_FILE"
+  if ! command -v gpg >/dev/null 2>&1; then
+    warn "Supreme: липсва gpg — снимката преди миграция трябва да е криптирана; НЕ деплойвам. Поправка: apt-get install -y gnupg"
+    return 1
+  fi
+  if [ ! -f "$pass" ]; then
+    warn "Supreme: липсва файлът с паролата за бекъпите $pass — без криптирана снимка НЕ деплойвам. Поправка (веднъж; запази паролата и извън сървъра):"
+    warn "  umask 077; openssl rand -base64 48 > $pass; chmod 600 $pass"
+    return 1
+  fi
+  if [ ! -s "$pass" ]; then
+    warn "Supreme: файлът с паролата за бекъпите $pass е празен — НЕ деплойвам. Поправка: попълни го със същата парола като дневния бекъп (виж SupremeDiscordBot/deploy/BACKUP.md)."
+    return 1
+  fi
+  local user db out tmp magic plain
   user="$(docker exec "$pg" printenv POSTGRES_USER 2>/dev/null | tr -d '\r' || true)"; user="${user:-bot}"
   db="$(docker exec "$pg" printenv POSTGRES_DB 2>/dev/null | tr -d '\r' || true)";     db="${db:-discordbot}"
   mkdir -p "$SUPREME_BACKUP_DIR"; chmod 700 "$SUPREME_BACKUP_DIR"
-  out="$SUPREME_BACKUP_DIR/pre-deploy-$TS.dump"
-  ( umask 077
-    docker exec "$pg" pg_dump -Fc --no-owner --no-acl -U "$user" "$db" > "$out" ) || {
-    rm -f "$out"
-    warn "Supreme: pg_dump преди миграция се провали — НЕ деплойвам без застраховка."
-    return 1
-  }
-  local size; size="$(stat -c '%s' "$out" 2>/dev/null || echo 0)"
-  if [ "$size" -lt 1024 ]; then
-    rm -f "$out"
-    warn "Supreme: дъмпът преди миграция е само ${size}B — приемам го за провален, спирам деплоя."
+  out="$SUPREME_BACKUP_DIR/pre-deploy-$TS.dump.gpg"
+  tmp="$SUPREME_BACKUP_DIR/.pre-deploy-$TS.dump.gpg.partial"
+  if ! ( umask 077; set -o pipefail
+         docker exec "$pg" pg_dump -Fc --no-owner --no-acl -U "$user" "$db" \
+           | gpg --batch --yes --quiet --pinentry-mode loopback --no-symkey-cache \
+                 --passphrase-file "$pass" \
+                 --symmetric --cipher-algo AES256 --digest-algo SHA256 --compress-algo zlib \
+                 -o "$tmp" ); then
+    rm -f "$tmp"
+    warn "Supreme: pg_dump/gpg преди миграция се провали — НЕ деплойвам без застраховка."
     return 1
   fi
-  ok "Supreme: снимка на базата преди миграция: $out ($(du -h "$out" | awk '{print $1}'))"
-  # Пазим последните 5 pre-deploy снимки (дневните криптирани бекъпи са отделно).
-  ls -1t "$SUPREME_BACKUP_DIR"/pre-deploy-*.dump 2>/dev/null | tail -n +6 | xargs -r rm -f || true
+  # Проверка с обратно декриптиране: паролата отваря файла и вътре е pg_dump custom
+  # формат (магия PGDMP). 2>/dev/null: head затваря тръбата → gpg вика „Broken pipe“.
+  magic="$(gpg --batch --quiet --pinentry-mode loopback --no-symkey-cache --passphrase-file "$pass" \
+             --decrypt "$tmp" 2>/dev/null | head -c 5 || true)"
+  if [ "$magic" != "PGDMP" ]; then
+    rm -f "$tmp"
+    warn "Supreme: снимката преди миграция не се декриптира до pg_dump формат (няма PGDMP) — спирам деплоя. Провери $pass и docker logs $pg."
+    return 1
+  fi
+  plain="$(gpg --batch --quiet --pinentry-mode loopback --no-symkey-cache --passphrase-file "$pass" \
+             --decrypt "$tmp" 2>/dev/null | wc -c)" || plain=0
+  if [ "$plain" -lt 1024 ]; then
+    rm -f "$tmp"
+    warn "Supreme: дъмпът преди миграция е само ${plain}B — приемам го за провален, спирам деплоя."
+    return 1
+  fi
+  mv "$tmp" "$out"; chmod 600 "$out"
+  ok "Supreme: криптирана снимка на базата преди миграция: $out ($(du -h "$out" | awk '{print $1}'))"
+  # Задържане (DPA §5.1) — чак след доказано успешна нова снимка: по-старите от 30 дни
+  # (-mmin, не -mtime: -mtime +30 пази до 31 дни) и най-много 5. Дневният таймер чисти
+  # същото и без деплой (backup-postgres.sh).
+  find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f -name 'pre-deploy-*.dump.gpg' -mmin +$((30 * 24 * 60)) -delete || true
+  ls -1t "$SUPREME_BACKUP_DIR"/pre-deploy-*.dump.gpg 2>/dev/null | tail -n +6 | xargs -r rm -f || true
+  # Явни снимки отпреди криптирането (pre-deploy-*.dump, pre-restore-*.dump): 30-те дни важат и за
+  # тях — по-старите се трият (старият код също ротираше явните pre-deploy сам). По-новите остават
+  # до ръчно триене от човек, след като види, че криптираната снимка я има.
+  find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f \( -name 'pre-deploy-*.dump' -o -name 'pre-restore-*.dump' \) \
+    -mmin +$((30 * 24 * 60)) -delete || true
+  local plain_n
+  plain_n="$(find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f \( -name 'pre-deploy-*.dump' -o -name 'pre-restore-*.dump' \) | wc -l)"
+  if [ "$plain_n" -gt 0 ]; then
+    warn "Supreme: в $SUPREME_BACKUP_DIR има $plain_n некриптирани стари снимки (pre-deploy-*.dump / pre-restore-*.dump, отпреди криптирането) — DPA §5.1 иска криптирани. Новата криптирана е готова; изтрий старите сега:"
+    warn "  rm -f $SUPREME_BACKUP_DIR/pre-deploy-*.dump $SUPREME_BACKUP_DIR/pre-restore-*.dump"
+  fi
   return 0
 }
 
@@ -1726,6 +1949,73 @@ fakturist_rollback() {
   fi
 }
 
+# ── 3й-пента) rotta — Docker Compose (db + app + worker); стъпките са в rotta/deploy/deploy.sh ──
+# Кодовете са като на fakturist: 0 — жив; 3 — няма .env (машината не е настроена: пропуск, не провал);
+# 4 — контейнерите са сменени, но Rotta не отговаря → откат на кода; друго — спрян преди смяната.
+deploy_rotta() {
+  local d="$SRC/rotta" rc=0
+  [ -d "$d" ] || { warn "Няма rotta/ в архива — пропускам."; return; }
+  [ -f "$d/deploy/deploy.sh" ] || { warn "rotta: няма deploy/deploy.sh в архива — пропускам."; return; }
+  log "Разгръщам rotta (Docker Compose)…"
+  # `|| rc=$?`, не голо извикване: под `set -e` ненулев изход тук би убил ЦЕЛИЯ autodeploy.
+  bash "$d/deploy/deploy.sh" || rc=$?
+  case "$rc" in
+    0)
+      install -d -m 700 "$(dirname "$ROTTA_LAST_GOOD")"
+      printf '%s\n' "$(readlink -f "$d")" > "$ROTTA_LAST_GOOD.tmp" && mv -f "$ROTTA_LAST_GOOD.tmp" "$ROTTA_LAST_GOOD"
+      rotta_indexnow   # търсачките — само към работещ release
+      ;;
+    3) warn "rotta: тази машина още не е настроена (няма .env) — пропускам, не е провал (rotta/deploy/setup-env.sh)." ;;
+    4)
+      deploy_failed=1
+      if docker compose -f "$d/docker-compose.yml" logs --no-color --tail 300 app 2>/dev/null | grep -qE 'P3009|P3018'; then
+        warn "rotta: миграцията на базата се провали — откат само на кода не помага. Бекъпът отпреди нея е в $ROTTA_SHARED/backups; нужен е човек: migrate resolve --rolled-back <миграцията> или възстановяване от дъмпа, после deploy.sh с ROTTA_SKIP_BACKUP=1."
+      else
+        rotta_rollback "$d" || true
+      fi
+      ;;
+    *) deploy_failed=1; warn "rotta: деплоят спря преди смяната на контейнерите (код $rc) — работи предишният код." ;;
+  esac
+}
+
+# IndexNow след зелен деплой (правилото на репото): ключът е rotta/web/public/indexnow-key.txt, приложението
+# го сервира на /indexnow-key.txt и /<ключ>.txt (SPEC инв. 76); адресите — от sitemap.xml на живия сайт.
+# Не е фатално. ROTTA_INDEXNOW=0 го спира (тестов домейн).
+rotta_indexnow() {
+  [ "${ROTTA_INDEXNOW:-1}" = "1" ] || return 0
+  local keyfile="$SRC/rotta/web/public/indexnow-key.txt" key site
+  site="https://${ROTTA_DOMAIN:-rotta.carbonstealth.eu}"
+  [ -f "$keyfile" ] || { warn "rotta: няма web/public/indexnow-key.txt — пропускам IndexNow."; return 0; }
+  command -v node >/dev/null 2>&1 || { warn "rotta: няма node на хоста — пропускам IndexNow."; return 0; }
+  key="$(tr -d '[:space:]' < "$keyfile")"
+  if ( cd "$SRC" && node tools/seo/indexnow.mjs "$site" --key-file "$keyfile" --key-location "$site/${key}.txt" ); then
+    ok "rotta: IndexNow уведоми Bing/Yandex/Seznam/Naver/Yep."
+  else
+    warn "rotta: IndexNow подаването пропадна — не е фатално, минава при следващия деплой."
+  fi
+}
+
+# Откат САМО на кода към последния release, който е отговорил (никога провалилият се), без нов дъмп.
+rotta_rollback() {
+  local failed prev="" cand
+  failed="$(readlink -f "$1" || true)"
+  cand="$(cat "$ROTTA_LAST_GOOD" 2>/dev/null || true)"
+  if [ -n "$cand" ] && [ -f "$cand/deploy/deploy.sh" ] && [ "$(readlink -f "$cand" || true)" != "$failed" ]; then
+    prev="$cand"
+  fi
+  if [ -z "$prev" ]; then
+    warn "rotta: няма предишен работещ release за откат — нужен е човек (cd $1 && docker compose logs app)."
+    return 1
+  fi
+  warn "rotta: връщам предишния код ($prev)…"
+  if ROTTA_SKIP_BACKUP=1 bash "$prev/deploy/deploy.sh"; then
+    ok "rotta: предишният код отговаря."
+  else
+    warn "rotta: откатът не тръгна — нужен е човек (cd $prev && docker compose logs app)."
+    return 1
+  fi
+}
+
 # ── 3й-кватер) semki — Docker Compose (db + app); стъпките са в semki/deploy/deploy.sh ──
 # Кодовете са като на rilievi: 0 — жив; 3 — няма .env (машината не е настроена: пропуск, не провал);
 # 4 — контейнерите са сменени, но Semki не отговаря → откат на кода; друго — спрян преди смяната.
@@ -1771,6 +2061,426 @@ semki_rollback() {
     ok "semki: предишният код отговаря."
   else
     warn "semki: откатът не тръгна — нужен е човек (cd $prev && docker compose logs app)."
+    return 1
+  fi
+}
+
+# ── 3н) erp-ascensori — Docker Compose ────────────────────────────────────────
+deploy_erp_ascensori() {
+  local d="$SRC/erp-ascensori"
+  [ -d "$d" ] || { warn "Няма erp-ascensori/ в архива — пропускам."; return; }
+  log "Разгръщам erp-ascensori (Docker Compose)…"
+
+  # Тайните живеят на сървъра, не в архива — и на СТАБИЛЕН път.
+  #
+  # Преди .env се четеше САМО от `current`. Но първото разгръщане пада по
+  # конструкция (APP_URL е още примерният), а при провал `current` не се мести —
+  # тоест .env-ът, който човек редактира, остава в издание, което никой не чете.
+  # Следващият пуск генерираше НОВИ тайни, падаше пак на APP_URL, и така в
+  # кръг. Каноничният файл е `$SHARED_DIR/erp-ascensori/.env`: там се
+  # редактира, оттам се пренася.
+  local env_shared="$SHARED_DIR/erp-ascensori/.env"
+
+  # Пълният пробег (без изричен PROJECTS) само ОБНОВЯВА инсталирано ERP. Сървър без .env и без
+  # том на базата няма ERP — първата инсталация тук би паднала на APP_URL и би спряла `current`
+  # за всички проекти. Том БЕЗ .env не е „няма ERP", а счупена инсталация — тя продължава надолу
+  # и пада гласно (отказът за нови тайни върху стара база).
+  if [ -z "${PROJECTS_IZRICHNI:-}" ] && [ ! -f "$env_shared" ] \
+    && [ ! -f "$CURRENT_LINK/erp-ascensori/.env" ] && [ ! -f "$d/.env" ] \
+    && ! docker volume inspect erp-ascensori_db-data >/dev/null 2>&1; then
+    # skip_project: не проваля пробега и казва на fetch-deploy.sh да НЕ записва ref за ERP-то.
+    skip_project erp-ascensori "не е инсталиран на този сървър; първа инсталация (изрично):" \
+      "sudo REF=main PROJECTS=\"erp-ascensori\" bash /opt/few-few/current/deploy/fetch-deploy.sh"
+    return
+  fi
+
+  carry_env erp-ascensori "$d"
+
+  # Пръв деплой: генерирай тайните с продуктовия скрипт (идемпотентен, mode 600).
+  # НЕ пускаме демо seed-а — той има публично известна парола. Първият MASTER се
+  # създава изрично, с показана веднъж случайна парола.
+  local primo=0
+  if [ ! -f "$d/.env" ]; then
+    # НОВИ ТАЙНИ ВЪРХУ СТАРА БАЗА СА ПО-ЛОШИ ОТ НИКАКВИ. Томът на базата помни
+    # паролата от първото вдигане; нов AUDIT_HMAC_KEY прави всеки подпис в
+    # одита невалиден, нов SESSION_SECRET — всички сесии. Ако томът е тук, а
+    # .env-ът не е, липсва ФАЙЛ, не инсталация: отказваме и казваме къде да го
+    # върне.
+    if docker volume inspect erp-ascensori_db-data >/dev/null 2>&1; then
+      warn "erp-ascensori: томът erp-ascensori_db-data съществува, но .env липсва."
+      warn "  НЕ генерирам нови тайни (стара база + нова парола = паднал гестионал,"
+      warn "  нов AUDIT_HMAC_KEY = невалидни подписи в одита). Върни .env в $env_shared."
+      deploy_failed=1
+      return
+    fi
+    primo=1
+    warn "Няма erp-ascensori/.env — генерирам тайните."
+    # ПРОВАЛЪТ ТУК Е ПРОВАЛ НА ЕДИН ПРОЕКТ, НЕ НА ДЕПЛОЯ.
+    #
+    # `setup-env.sh` излиза с 1 по КОНСТРУКЦИЯ при първо пускане (APP_URL е още
+    # примерният — от него се печатат стикерите по уредбите). Под
+    # `set -euo pipefail` необработеният ненулев изход прекратява ЦЕЛИЯ скрипт
+    # ПРЕДИ стъпка 4: `current` не се пренасочва към новото издание. А всеки
+    # пренос на тайни чете `$CURRENT_LINK/<проект>/.env` — тоест следващият
+    # деплой генерира НОВИ тайни за всички проекти и сваля сесиите навсякъде.
+    # И всичко това без нито един ред грешка от самия autodeploy.
+    #
+    # Генерираното се записва на стабилния път ДОРИ при провал: тайните вече са
+    # попълнени, остава само APP_URL — и човекът трябва да го зададе във
+    # файла, който следващият пуск ще прочете.
+    local setup_ok=1
+    ( cd "$d" && bash scripts/setup-env.sh ) || setup_ok=0
+    [ -f "$d/.env" ] && install -D -m 600 "$d/.env" "$env_shared"
+    if [ "$setup_ok" = "0" ]; then
+      warn "erp-ascensori: настройката на средата не мина — задай APP_URL в $env_shared и пусни пак."
+      deploy_failed=1
+      return
+    fi
+    warn "Задай TRUSTED_PROXY_HOPS и BACKUP_AGE_RECIPIENT в $env_shared."
+  fi
+
+  # ОБНОВЕНАТА ИНСТАЛАЦИЯ ПОЛУЧАВА И НОВИТЕ КЛЮЧОВЕ. `setup-env.sh` само ДОБАВЯ липсващ ключ
+  # (`riempi`) — зададена стойност не се пипа никога. Дотук се викаше само при първа инсталация
+  # и CHIAVE_CIFRATURA (връзката с Rilievi) не стигна до работещото ERP (2.12.2026), макар
+  # DEPLOY.md да го обещава. Провалът тук НЕ спира обновяването: функцията без ключа е
+  # изключена, не счупена.
+  # Прегледът на #582: скриптът дописва ключа ПРЕДИ проверките, които могат да паднат (примерен
+  # APP_URL, еднакви ключове). При провал изданието се връща към СПОДЕЛЕНИЯ .env — иначе тръгва с
+  # ключ, който следващият пуск не знае, ражда друг, и шифрованото с първия става нечетимо.
+  # Примерната POSTGRES_PASSWORD („CAMBIAMI") скриптът сменя само във ФАЙЛА, не в базата —
+  # тогава не го пускаме изобщо.
+  if [ "$primo" = "0" ]; then
+    if grep -q '^POSTGRES_PASSWORD="CAMBIAMI"' "$d/.env"; then
+      warn "erp-ascensori: POSTGRES_PASSWORD е още примерната — setup-env.sh би я сменил само във файла, не в базата; не го пускам. Задай паролата на базата в $env_shared."
+    elif ( cd "$d" && bash scripts/setup-env.sh ); then
+      install -D -m 600 "$d/.env" "$env_shared"
+    else
+      [ -f "$env_shared" ] && install -m 600 "$env_shared" "$d/.env"
+      warn "erp-ascensori: scripts/setup-env.sh не мина върху съществуващия .env — новите ключове не са добавени."
+    fi
+  fi
+  chmod 600 "$d/.env" 2>/dev/null || true
+
+  # БЕКЪПИТЕ ИЗЛИЗАТ ОТ ПАПКАТА НА ИЗДАНИЕТО.
+  #
+  # `docker-compose.yml` монтира `./backup`, тоест при този поток бекъпите се
+  # пишат ВЪТРЕ в `/opt/few-few/releases/<час>/erp-ascensori/`. Прочистването
+  # по-долу пази последните $KEEP_RELEASES издания — на шестото разгръщане
+  # цялата история от дъмпове и архиви на файловете изчезва. Същият symlink
+  # решава същия проблем при zabobovdol.
+  local backups="$SHARED_DIR/erp-ascensori/backups"
+  mkdir -p "$backups"
+  chmod 700 "$backups"
+  if [ -d "$d/backup" ] && [ ! -L "$d/backup" ]; then
+    # Ако разгръщането е минало веднъж без symlink, пренасяме намереното.
+    cp -an "$d/backup/." "$backups/" 2>/dev/null || true
+    rm -rf "$d/backup"
+  fi
+  ln -sfnT "$backups" "$d/backup"
+  ok "erp-ascensori/backup -> $backups"
+
+  # ТОЧКА ЗА ВРЪЩАНЕ ПРЕДИ МИГРАЦИИТЕ. Те се прилагат при старта на новия
+  # контейнер, а нощният дъмп може да е на 23 часа — миграция, която се провали
+  # по средата или изтрие колона, без свеж дъмп значи загубен работен ден по
+  # фискален регистър. Дъмпът се прави от ВЕЧЕ работещия `backup` контейнер:
+  # той има `age`, паролата и същите добавки за RLS като нощния. Провален дъмп
+  # спира ТОЗИ продукт — миграция без точка за връщане не се пуска.
+  if ( cd "$d" && docker compose ps --status running --services 2>/dev/null | grep -qx backup ); then
+    local pg_user pg_db
+    pg_user="$(sed -n 's/^POSTGRES_USER=//p' "$d/.env" | head -1 | tr -d "\"'")"
+    pg_db="$(sed -n 's/^POSTGRES_DB=//p' "$d/.env" | head -1 | tr -d "\"'")"
+    # shellcheck disable=SC2016  # $F и $BACKUP_AGE_RECIPIENT са на контейнера
+    if ( cd "$d" && docker compose exec -T -e U="$pg_user" -e D="${pg_db:-erp_ascensori}" backup sh -c '
+          F=/backup/pre-deploy-$(date +%Y%m%d-%H%M%S).dump
+          PGOPTIONS="-c app.tenant_id=*" pg_dump --enable-row-security -h db -U "$U" -d "$D" -Fc -f "$F" || { rm -f "$F"; exit 1; }
+          if [ -n "$BACKUP_AGE_RECIPIENT" ]; then
+            age -r "$BACKUP_AGE_RECIPIENT" -o "$F.age" "$F"; e=$?; rm -f "$F"; [ $e -eq 0 ] || exit 1
+          fi
+          find /backup -name "pre-deploy-*" -mtime +31 -delete
+          exit 0' ); then
+      ok "erp-ascensori: дъмп преди миграциите в $backups"
+    else
+      warn "erp-ascensori: дъмпът преди миграциите НЕ мина — не пускам новото издание."
+      deploy_failed=1; return
+    fi
+  elif docker volume inspect erp-ascensori_db-data >/dev/null 2>&1; then
+    # Базата СЪЩЕСТВУВА, а backup не върви (спрян стек, `apk add` в цикъл): миграции без точка за
+    # връщане не се пускат — човек вдига backup, после деплой (прегледът на VPS-аджията, #558).
+    warn "erp-ascensori: базата съществува, но backup контейнерът не върви — без дъмп не пускам миграции."
+    warn "  cd $d && docker compose up -d backup && docker compose logs --tail=50 backup — после пусни пак."
+    deploy_failed=1; return
+  else
+    warn "erp-ascensori: пръв деплой (няма база) — няма какво да се дъмпне преди миграциите."
+  fi
+
+  # Миграциите се прилагат от docker-entrypoint.sh при старта на контейнера.
+  # `|| { …; return; }` НЕ е украса — същото правило като при zabobovdol: под
+  # `set -euo pipefail` неуспешен билд без него убива ЦЕЛИЯ autodeploy и
+  # следващите проекти в $PROJECTS остават неразгърнати. Провал на един
+  # продукт е провал на ЕДИН продукт.
+  ( cd "$d" && docker compose up -d --build ) || {
+    warn "erp-ascensori: docker compose up не мина — виж 'docker compose logs' в $d."
+    deploy_failed=1; return
+  }
+
+  if [ "$primo" = "1" ]; then
+    warn "Първо разгръщане: създай MASTER акаунта с"
+    warn "  cd $d && docker compose run --rm -e MASTER_EMAIL=<адрес> app node scripts/crea-master.mjs"
+  fi
+
+  # Портът е от APP_PORT в .env (както в compose), маркерът — тялото на /api/readyz.
+  local port url
+  port="$(sed -n 's/^APP_PORT=//p' "$d/.env" 2>/dev/null | head -1 | tr -dc '0-9' || true)"
+  url="${ERP_HEALTH_URL:-http://127.0.0.1:${port:-3050}/api/readyz}"
+  # health() вижда ~30 s, а entrypoint-ът пуска миграциите ПРЕДИ сървъра (start_period 40 s). Падне ли
+  # сондата, първо се чака healthcheck-ът на контейнера да излезе от `starting` — иначе откатът би спрял
+  # app по средата на `migrate deploy` (третият преглед на #558).
+  if ! health "$url" "erp-ascensori" '"pronto":true'; then
+    erp_wait_settled "$d"
+    health "$url" "erp-ascensori" '"pronto":true' || { deploy_failed=1; erp_rollback "$d" || true; return; }
+  fi
+
+  # ГЕЙТ НА ИЗДАНИЕТО, НЕ НА ТРАФИКА. `pronto` казва само „пускай ли трафик"
+  # (база + схема + ключове) — нарочно, за да не свали пълен диск целия
+  # гестионал в цикъл от рестарти. Но ново издание НЯМА право да тръгне с
+  # непримонтиран том (качените сертификати изчезват при следващото
+  # пресъздаване на контейнера) или с неактивна RLS (втората линия на
+  # изолацията между фирмите става украса). Това чете `rilascio`.
+  #
+  # Токенът минава през --config на стандартния вход, НЕ като аргумент:
+  # аргументите се виждат в `ps` от всеки локален потребител.
+  local token corpo
+  token="$(sed -n 's/^HEALTH_TOKEN=//p' "$d/.env" 2>/dev/null | head -1 || true)"
+  # `setup-env.sh` пише стойностите В КАВИЧКИ; Compose ги маха, sed — не.
+  # С кавичките токенът никога не съвпадаше и изданието „не минаваше" винаги.
+  token="${token%\"}"; token="${token#\"}"; token="${token%\'}"; token="${token#\'}"
+  if [ -z "$token" ]; then
+    # Fail-closed: непроверено издание (архив, RLS) не остава да обслужва (прегледът на #558).
+    warn "erp-ascensori: няма HEALTH_TOKEN в $SHARED_DIR/erp-ascensori/.env — изданието не може да се провери (архив/RLS)."
+    deploy_failed=1; erp_rollback "$d" || true; return
+  fi
+  # Here-string вместо printf | curl: стойността пак минава по stdin (не в `ps`), а deploy-check
+  # (ред по ред) не го чете като печат на тайна в лога.
+  # До 3 опита: временен таймаут не бива да води до откат (третият преглед на #558).
+  local opit
+  for opit in 1 2 3; do
+    corpo="$(curl -fsS --max-time 5 --config - "$url" <<<"header = \"x-health-token: $token\"" || true)"
+    case "$corpo" in *'"rilascio":true'*) break ;; esac
+    [ "$opit" = 3 ] || sleep 5
+  done
+  case "$corpo" in
+    *'"rilascio":true'*)
+      ok "erp-ascensori: изданието минава (архив записваем, RLS активна, номерацията уникална)."
+      # Целта на отката (prune_releases пази всеки $SHARED_DIR/*/last-good). Истинският път, без symlink.
+      install -d -m 700 "$SHARED_DIR/erp-ascensori"
+      printf '%s\n' "$(readlink -f "$d")" >"$SHARED_DIR/erp-ascensori/last-good.tmp" &&
+        mv -f "$SHARED_DIR/erp-ascensori/last-good.tmp" "$SHARED_DIR/erp-ascensori/last-good"
+      ;;
+    *)
+      warn "erp-ascensori: изданието НЕ минава."
+      warn "  архив: том за прикачените файлове монтиран и записваем?"
+      warn "  RLS:   ролята на приложението не бива да е суперпотребител."
+      warn "  уникалност: приложени ли са миграциите (не \`db push\`)? Виж unicitaMotivo в /api/readyz."
+      deploy_failed=1
+      erp_rollback "$d" || true
+      ;;
+  esac
+}
+
+# Откат на ERP след провалена сонда или гейт на изданието (прегледът на #558). Целта е last-good —
+# последното издание, минало гейта; никога провалилото се. Ако новото издание е приложило миграции,
+# които last-good не познава, стар код върху нова схема НЕ се вдига: app и automatismi спират и се вика
+# човек с пътя на дъмпа отпреди миграциите.
+erp_rollback() {
+  local d="$1" good nuove="" m
+  good="$(head -n 1 "$SHARED_DIR/erp-ascensori/last-good" 2>/dev/null || true)"
+  if [ -z "$good" ] || [ ! -f "$good/docker-compose.yml" ] || [ "$(readlink -f "$good")" = "$(readlink -f "$d")" ]; then
+    warn "erp-ascensori: няма предишно издание, минало гейта — новото остава; нужен е човек (cd $d && docker compose logs app)."
+    return 1
+  fi
+  for m in "$d"/prisma/migrations/*/; do
+    [ -d "$m" ] || continue
+    m="$(basename "$m")"
+    [ -d "$good/prisma/migrations/$m" ] || nuove="$nuove $m"
+  done
+  if [ -n "$nuove" ]; then
+    ( cd "$d" && docker compose stop app automatismi ) >/dev/null 2>&1 || true
+    warn "erp-ascensori: новото издание е приложило миграции ($nuove ) — стар код върху нова схема не се вдига."
+    warn "  app и automatismi са спрени; дъмпът отпреди миграциите: $SHARED_DIR/erp-ascensori/backups/pre-deploy-*. Нужен е човек (DEPLOY.md)."
+    return 1
+  fi
+  warn "erp-ascensori: връщам предишното издание ($good)…"
+  # Каноничната конфигурация е в $SHARED_DIR — копието в стария release може да е отпреди промяна
+  # (BACKUP_AGE_RECIPIENT празен = некриптирани дъмпове).
+  if [ -f "$SHARED_DIR/erp-ascensori/.env" ]; then
+    install -m 600 "$SHARED_DIR/erp-ascensori/.env" "$good/.env"
+  fi
+  if ( cd "$good" && docker compose up -d --build ); then
+    ok "erp-ascensori: предишното издание е вдигнато."
+  else
+    warn "erp-ascensori: откатът не тръгна — нужен е човек (cd $good && docker compose logs app)."
+    return 1
+  fi
+}
+
+# Чака healthcheck-ът на контейнера app да излезе от `starting` (миграциите в entrypoint-а), с таван
+# ERP_SETTLE_WAIT секунди (по подразбиране 240 = start_period 40 s + 5 опита по 30 s и запас).
+erp_wait_settled() {
+  local d="$1" cid st waited=0 cap="${ERP_SETTLE_WAIT:-240}"
+  cid="$( cd "$d" && docker compose ps -q app 2>/dev/null | head -n 1 )" || cid=""
+  [ -n "$cid" ] || return 0
+  while [ "$waited" -lt "$cap" ]; do
+    st="$(docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null || true)"
+    [ "$st" = starting ] || return 0
+    log "erp-ascensori: app още стартира (миграции?) — чакам…"
+    sleep 5
+    waited=$((waited + 5))
+  done
+}
+
+# ── 3к) chatchat — Docker Compose (db + clamav + app); стъпките са в chatchat/deploy/deploy.sh ──
+# Същите кодове като korpora: 0 — жив; 3 — няма .env (пропуск, не провал); 4 — контейнерите са сменени,
+# но ChatChat не отговаря → откат; друго — спрян преди смяната на контейнерите (работещите не са пипани).
+deploy_chatchat() {
+  local d="$SRC/chatchat" rc=0
+  [ -d "$d" ] || { warn "Няма chatchat/ в архива — пропускам."; return; }
+  [ -f "$d/deploy/deploy.sh" ] || { warn "chatchat: няма deploy/deploy.sh в архива — пропускам."; return; }
+  log "Разгръщам chatchat (Docker Compose)…"
+  # `|| rc=$?`, не голо извикване: под `set -e` ненулев изход тук би убил ЦЕЛИЯ autodeploy.
+  CHATCHAT_SHARED="$CHATCHAT_SHARED" CHATCHAT_LAST_GOOD="$CHATCHAT_LAST_GOOD" bash "$d/deploy/deploy.sh" || rc=$?
+  case "$rc" in
+    0)
+      # Истинският път (без symlink-ове): с него чистенето в т. 4 разпознава release-а и не го трие.
+      install -d -m 700 "$(dirname "$CHATCHAT_LAST_GOOD")"
+      printf '%s\n' "$(readlink -f "$d")" > "$CHATCHAT_LAST_GOOD.tmp" && mv -f "$CHATCHAT_LAST_GOOD.tmp" "$CHATCHAT_LAST_GOOD"
+      ;;
+    3) warn "chatchat: тази машина още не е настроена (няма .env) — пропускам, не е провал." ;;
+    4)
+      deploy_failed=1
+      if chatchat_migration_failed "$d"; then
+        chatchat_migration_help
+      else
+        chatchat_rollback "$d" || true
+      fi
+      ;;
+    *) deploy_failed=1; warn "chatchat: деплоят спря преди смяната на контейнерите (код $rc) — работи предишният код." ;;
+  esac
+}
+
+# Провалена миграция личи по кода на Prisma в лога на app (P3018 при опита, P3009 при всеки следващ старт)
+# — тогава откатът само на кода не помага: entrypoint-ът на стария release спира на същото.
+chatchat_migration_failed() {
+  docker compose -f "$1/docker-compose.yml" logs --no-color --tail 300 app 2>/dev/null | grep -qE 'P3009|P3018'
+}
+
+chatchat_migration_help() {
+  local dump good
+  # дъмпът е в шифрования том на базата, щом тя е там (chatchat/deploy/pgdata-encrypt.sh), иначе — в backups/
+  dump="$(ls -1t "$CHATCHAT_SHARED/backups"/pre-deploy-*.sql.gz "$CHATCHAT_SHARED/pgdata/pre-deploy"/pre-deploy-*.sql.gz 2>/dev/null | head -n 1 || true)"
+  good="$(head -n 1 "$CHATCHAT_LAST_GOOD" 2>/dev/null || true)"
+  warn "chatchat: миграцията на базата се провали — откат само на кода не помага (старият код спира на P3009)."
+  warn "chatchat: бекъпът отпреди миграцията: ${dump:-(няма — виж $CHATCHAT_SHARED/backups)}"
+  warn "chatchat: нужен е човек — chatchat/DEPLOY.md, т. 7, от ${good:-папката на последния работещ release}:"
+  warn "chatchat:   а) данните са цели (обичайното): migrate resolve --rolled-back <миграцията>;"
+  warn "chatchat:   б) данните трябва да се върнат: възстановяване от бекъпа по-горе;"
+  warn "chatchat:   после deploy.sh оттам с CHATCHAT_SKIP_BACKUP=1."
+}
+
+# Откат САМО на кода — като korpora_rollback: deploy.sh на последния release, който е отговорил, без нов
+# дъмп (CHATCHAT_SKIP_BACKUP=1). Кандидат: CHATCHAT_LAST_GOOD; `current` само ако памет още няма. Никога
+# провалилият се release. Допълнително: щом базата вече е на pgvector (маркерът от deploy.sh), release
+# със стария образ (postgres:16-alpine, musl) НЕ се вдига автоматично — индексите по текст, построени
+# наново под glibc, там пак биха били невалидни (DEPLOY.md, т. 11).
+chatchat_rollback() {
+  local failed prev="" cand
+  failed="$(readlink -f "$1" || true)"
+  if [ -f "$CHATCHAT_LAST_GOOD" ]; then
+    cand="$(cat "$CHATCHAT_LAST_GOOD" 2>/dev/null || true)"
+  else
+    cand="$CURRENT_LINK/chatchat"
+  fi
+  if [ -n "$cand" ] && [ -f "$cand/deploy/deploy.sh" ] && [ "$(readlink -f "$cand" || true)" != "$failed" ]; then
+    prev="$cand"
+  fi
+  if [ -z "$prev" ]; then
+    warn "chatchat: няма предишен работещ release за откат — нужен е човек (cd $1 && docker compose logs app)."
+    return 1
+  fi
+  # REINDEX е започнат, но не е минал (маркерът .pending от deploy.sh): част от индексите вече са под glibc —
+  # никакъв автоматичен откат, следващият деплой или човек довършва REINDEX (прегледът на VPS-аджията, #556).
+  if [ -f "$CHATCHAT_SHARED/.db-pgvector.pending" ]; then
+    warn "chatchat: смяната на базата към pgvector спря преди края на REINDEX — НЕ връщам стар код автоматично."
+    warn "chatchat: нужен е човек (chatchat/DEPLOY.md, т. 11; cd $1 && docker compose logs db)."
+    return 1
+  fi
+  if [ -f "$CHATCHAT_SHARED/.db-pgvector" ] && ! grep -q 'pgvector/pgvector' "$prev/docker-compose.yml" 2>/dev/null; then
+    warn "chatchat: предишният release ($prev) е отпреди pgvector, а базата вече е минала — НЕ го вдигам автоматично."
+    warn "chatchat: нужен е човек (chatchat/DEPLOY.md, т. 11; cd $1 && docker compose logs app)."
+    return 1
+  fi
+  warn "chatchat: връщам предишния код ($prev)…"
+  if CHATCHAT_SHARED="$CHATCHAT_SHARED" CHATCHAT_LAST_GOOD="$CHATCHAT_LAST_GOOD" CHATCHAT_SKIP_BACKUP=1 bash "$prev/deploy/deploy.sh"; then
+    ok "chatchat: предишният код отговаря."
+  else
+    warn "chatchat: откатът не тръгна — нужен е човек (cd $prev && docker compose logs app)."
+    return 1
+  fi
+}
+
+# ── 3л) chatchat-staging — staging на ChatChat; стъпките са в chatchat/deploy/staging.sh ───────────
+# Кодовете: 0 — жив и оценката (evals/) е зелена; 4 — контейнерите на staging са сменени, но не отговаря →
+# откат към last-good на staging; 5 — жив, но оценката е червена (нарушение на безопасността): провал БЕЗ
+# откат — остава за преглед, last-good не се мести; 3 — не е настроен (пропуск); друго — спрян преди
+# смяната. Продукцията (проект chatchat, CHATCHAT_SHARED, 4330) не се пипа в нито един от тях.
+deploy_chatchat_staging() {
+  local d="$SRC/chatchat" rc=0
+  [ -d "$d" ] || { warn "Няма chatchat/ в архива — пропускам staging."; return; }
+  [ -f "$d/deploy/staging.sh" ] || { warn "chatchat-staging: няма deploy/staging.sh в архива — пропускам."; return; }
+  log "Разгръщам chatchat-staging (Docker Compose, проект chatchat-staging)…"
+  # `|| rc=$?`, не голо извикване: под `set -e` ненулев изход тук би убил ЦЕЛИЯ autodeploy.
+  CHATCHAT_STAGING_SHARED="$CHATCHAT_STAGING_SHARED" CHATCHAT_PROD_SHARED="$CHATCHAT_SHARED" \
+    bash "$d/deploy/staging.sh" || rc=$?
+  case "$rc" in
+    0) ok "chatchat-staging: жив, оценката е зелена." ;;
+    3) warn "chatchat-staging: не е настроен — пропускам, не е провал." ;;
+    4)
+      deploy_failed=1
+      if chatchat_staging_migration_failed; then
+        warn "chatchat-staging: миграцията се провали (P3018/P3009) — откат само на кода не помага."
+        warn "chatchat-staging: данните са тестови; бекъпът отпреди миграцията е в $CHATCHAT_STAGING_SHARED/backups (chatchat/DEPLOY.md, „Staging“)."
+      else
+        chatchat_staging_rollback || true
+      fi
+      ;;
+    5) deploy_failed=1; warn "chatchat-staging: оценката е червена — staging НЕ е годен за продукция (отчетът: $CHATCHAT_STAGING_SHARED/eval-runs)." ;;
+    *) deploy_failed=1; warn "chatchat-staging: деплоят спря преди смяната на контейнерите (код $rc) — работи предишният staging." ;;
+  esac
+}
+
+# Опитът е в работното копие, което staging.sh е записал (last-attempt); проектът е изричен.
+chatchat_staging_migration_failed() {
+  local attempt
+  attempt="$(head -n 1 "$CHATCHAT_STAGING_SHARED/last-attempt" 2>/dev/null || true)"
+  [ -n "$attempt" ] && [ -f "$attempt/docker-compose.yml" ] || return 1
+  docker compose -p chatchat-staging -f "$attempt/docker-compose.yml" logs --no-color --tail 300 app 2>/dev/null | grep -qE 'P3009|P3018'
+}
+
+# Откат САМО на кода на staging: staging.sh от последното работно копие, минало оценката, на място (без
+# ново копие), без нов дъмп и без нова оценка. Никога провалилият се опит; без last-good — вика човек.
+chatchat_staging_rollback() {
+  local prev="" attempt
+  attempt="$(readlink -f "$(head -n 1 "$CHATCHAT_STAGING_SHARED/last-attempt" 2>/dev/null || true)" 2>/dev/null || true)"
+  prev="$(head -n 1 "$CHATCHAT_STAGING_LAST_GOOD" 2>/dev/null || true)"
+  if [ -z "$prev" ] || [ ! -f "$prev/deploy/staging.sh" ] || [ "$(readlink -f "$prev" || true)" = "$attempt" ]; then
+    warn "chatchat-staging: няма предишен работещ staging за откат — нужен е човек (cd ${attempt:-$CHATCHAT_STAGING_SHARED/releases/…} && docker compose logs app)."
+    return 1
+  fi
+  warn "chatchat-staging: връщам предишния код ($prev)…"
+  if CHATCHAT_STAGING_SHARED="$CHATCHAT_STAGING_SHARED" CHATCHAT_PROD_SHARED="$CHATCHAT_SHARED" \
+    CHATCHAT_SKIP_BACKUP=1 STAGING_SKIP_EVAL=1 bash "$prev/deploy/staging.sh"; then
+    ok "chatchat-staging: предишният код отговаря."
+  else
+    warn "chatchat-staging: откатът не тръгна — нужен е човек (cd $prev && docker compose logs app)."
     return 1
   fi
 }
@@ -1883,6 +2593,73 @@ deploy_vpsdashboard() {
 # Caddy сайт-блока (adblock/server/Caddyfile → /etc/caddy/sites/adblock.caddy,
 # import в главния Caddyfile). Валидира преди reload → нула downtime. Идемпотентно:
 # повторно пускане само презаписва файловете и презарежда конфига. Няма тайни.
+
+# IndexNow ключ на adblock (adblock/server/indexnow_key.txt) → www root на ДВА адреса с едно и също
+# съдържание: /<key>.txt — keyLocation, който indexnow_ping подава след деплоя (схемата от
+# спецификацията на IndexNow), и /indexnow-key.txt — адресът, който tools/seo/indexnow.mjs ползва по
+# подразбиране (стандартът на репото). Без втория ръчният пинг подаваше keyLocation с 404 и
+# търсачките отхвърлят такова подаване при проверката на ключа. Ключ извън [A-Za-z0-9-]{8,128}
+# (форматът на IndexNow) не се публикува — името на файла идва от ключа, затова „../“ никога не
+# става път. Слага INKEY за indexnow_ping; празен INKEY = без пинг.
+adblock_indexnow_key() {
+  local f="$1" www="$2" key
+  INKEY=""
+  [ -f "$f" ] || return 0
+  key=$(tr -d '[:space:]' < "$f")
+  if [[ ! "$key" =~ ^[A-Za-z0-9-]{8,128}$ ]]; then
+    warn "adblock: $f не е валиден IndexNow ключ — не го публикувам и пропускам пинга."
+    return 0
+  fi
+  printf '%s' "$key" > "$www/$key.txt"
+  printf '%s' "$key" > "$www/indexnow-key.txt"
+  INKEY="$key"
+}
+
+# Ежедневните филтри: генераторът, таймерът и подписването (deploy/adblock-filters/). Работното копие е в
+# /opt/adblock-filters, не в release: таймерът тича и след като старите release-и се изчистят. Връща 0 само
+# ако точно генерираният файл е публикуван с подпис; иначе deploy_adblock продължава по стария път.
+# Услугата подписва с ключа по подразбиране; друг ключ се задава на ръка в /etc/default/adblock-filters.
+adblock_live_filters() {
+  local a="$SRC/adblock" u="$SRC/deploy/adblock-filters" app="${ADBLOCK_FILTERS_APP:-/opt/adblock-filters}" started=1 timer=1
+  [ -d "$u" ] && [ -f "$a/tools/live_filters.mjs" ] || return 1
+  command -v systemctl >/dev/null && command -v node >/dev/null || { warn "adblock: няма node или systemd на хоста — филтрите не се обновяват всеки ден."; return 1; }
+  rm -rf "$app.new" || return 1
+  mkdir -p "$app.new/tools" "$app.new/lib" "$app.new/scriptlets" "$app.new/server" "$app.new/rules" || return 1
+  cp "$a/manifest.json" "$a/background.js" "$app.new/" || return 1
+  cp "$a/tools/live_filters.mjs" "$app.new/tools/" || return 1
+  cp "$a/lib/abp2dnr.js" "$app.new/lib/" || return 1
+  cp "$a/scriptlets/policy.js" "$app.new/scriptlets/" || return 1
+  cp "$a/server/filters.json" "$app.new/server/" || return 1
+  cp "$a"/rules/*.json "$app.new/rules/" || return 1
+  chown -R root:root "$app.new" || return 1
+  chmod -R u=rwX,go=rX "$app.new" || return 1
+  # спрян на ръка таймер (откатът в deploy/README.md) остава спрян и след следващия деплой
+  if [ -f /etc/systemd/system/adblock-filters.timer ] && ! systemctl is-enabled --quiet adblock-filters.timer; then timer=0; fi
+  install -m 755 "$u/publish.sh" /usr/local/sbin/adblock-filters-publish || return 1
+  install -m 644 "$u/adblock-filters.service" /etc/systemd/system/adblock-filters.service || return 1
+  install -m 644 "$u/adblock-filters.timer" /etc/systemd/system/adblock-filters.timer || return 1
+  if [ ! -f /etc/default/adblock-filters ]; then printf 'ADBLOCK_WWW=%s\n' "$ADBLOCK_WWW" > /etc/default/adblock-filters || return 1; fi
+  rm -rf "$app.old" || return 1
+  if [ -d "$app" ]; then mv "$app" "$app.old" || return 1; fi
+  mv "$app.new" "$app" || return 1
+  rm -rf "$app.old"
+  systemctl daemon-reload || return 1
+  if [ "$timer" = 1 ]; then systemctl enable --now adblock-filters.timer >/dev/null 2>&1 || warn "adblock: adblock-filters.timer не тръгна"
+  else warn "adblock: adblock-filters.timer е спрян на ръка — оставям го спрян; филтрите се обновяват само при деплой."; fi
+  # restart, не start: ако таймерът тъкмо я е пуснал, start само би изчакал пуск със старите ръчни полета.
+  systemctl restart adblock-filters.service || started=0
+  # Истината е публикуваният файл: услугата е failed и когато листите не са се свалили, а ръчните полета са минали.
+  if cmp -s /var/lib/adblock-filters/filters.json "$ADBLOCK_WWW/filters.json" \
+     && node "$app/tools/live_filters.mjs" --check "$ADBLOCK_WWW/filters.json" --sig "$ADBLOCK_WWW/filters.json.sig"; then
+    [ "$started" = 1 ] || warn "adblock: листите не се обновиха — journalctl -u adblock-filters -n 20"
+    return 0
+  fi
+  journalctl -u adblock-filters -n 8 --no-pager 2>/dev/null | sed 's/^/    /' || true
+  return 1
+}
+# Версията във filters.json (0, ако я няма).
+adblock_filters_version() { local v; v="$(sed -n 's/^ *"version": *\([0-9][0-9]*\).*/\1/p' "$1" 2>/dev/null | head -n1 || true)"; echo "${v:-0}"; }
+
 deploy_adblock() {
   local d="$SRC/adblock/server"
   [ -d "$d" ] || { warn "Няма adblock/server/ в архива — пропускам."; return; }
@@ -1937,11 +2714,8 @@ deploy_adblock() {
     mkdir -p "$ADBLOCK_WWW/.well-known"
     rsync -a "$d/.well-known/" "$ADBLOCK_WWW/.well-known/"
   fi
-  # IndexNow ключ: материализираме <key>.txt в www root от indexnow_key.txt.
-  if [ -f "$d/indexnow_key.txt" ]; then
-    INKEY=$(tr -d '[:space:]' < "$d/indexnow_key.txt")
-    [ -n "$INKEY" ] && printf '%s' "$INKEY" > "$ADBLOCK_WWW/$INKEY.txt"
-  fi
+  # IndexNow ключ: двата адреса в www root (adblock_indexnow_key); слага INKEY за indexnow_ping.
+  adblock_indexnow_key "$d/indexnow_key.txt" "$ADBLOCK_WWW"
   chmod 755 "$ADBLOCK_WWW"
   find "$ADBLOCK_WWW" -maxdepth 1 -type f -exec chmod 644 {} +
   # Собственик като другите статични пътища: caddy юзъра ако съществува, иначе root
@@ -1956,7 +2730,16 @@ deploy_adblock() {
   # (disableRequestFlags). Затова: подписваме в staging и публикуваме двойката
   # чак след успешен подпис; без ключ или при провал СТАРАТА (съвпадаща) двойка
   # остава на място. Ключът живее САМО на сървъра (adblock/server/README.md).
-  if [ -f "$d/filters.json" ]; then
+  # Обичайният път е услугата adblock-filters (домейните от листите + ръчните полета от репото, два пъти на ден);
+  # файлът от репото се публикува направо само без нея и никога върху по-нова версия — разширенията помнят
+  # последната видяна и отказват по-стара.
+  local daily=1
+  adblock_live_filters || { daily=0; deploy_failed=1; warn "adblock: ежедневните филтри НЕ работят — публикувам по стария път (само файла от репото)."; }
+  if [ "$daily" = 1 ]; then
+    ok "adblock: filters.json версия $(adblock_filters_version "$ADBLOCK_WWW/filters.json") е публикуван с подпис; обновява се два пъти на ден (adblock-filters.timer)"
+  elif [ "$(adblock_filters_version "$ADBLOCK_WWW/filters.json")" -gt "$(adblock_filters_version "$d/filters.json")" ]; then
+    warn "adblock: публикуваната версия $(adblock_filters_version "$ADBLOCK_WWW/filters.json") остава — файлът от репото е по-стар. Виж: journalctl -u adblock-filters -n 20"
+  elif [ -f "$d/filters.json" ]; then
     local stage; stage="$(mktemp -d)"
     cp "$d/filters.json" "$stage/filters.json"
     if [ -f "$ADBLOCK_SIGNING_KEY" ] \
@@ -2606,6 +3389,8 @@ for p in $PROJECTS; do
     eternaltouch)         deploy_eternaltouch ;;
     piuma)      deploy_piuma ;;
     korpora)   deploy_korpora ;;
+    chatchat)  deploy_chatchat ;;
+    chatchat-staging) deploy_chatchat_staging ;;
     gaming|Gaming|aso) deploy_gaming ;;
     rilievi)    deploy_rilievi ;;
     fakturist)  deploy_fakturist ;;
@@ -2615,9 +3400,42 @@ for p in $PROJECTS; do
     fivem|FiveM)          deploy_fivem ;;
     linketto)   deploy_linketto ;;
     liftcon)    deploy_liftcon ;;
+    erp-ascensori) deploy_erp_ascensori ;;
+    rotta)      deploy_rotta ;;
     *)          warn "Непознат проект: $p" ;;
   esac
 done
+
+# ── 3z) Самолечение на TLS сертификатите (всички продукти на машината) ───────────
+# При всеки деплой (идемпотентно): cert-watch таймер + deploy hook за nginx. Без тях
+# сертификатът на vizitka-bg.com изтече на 10.10.2026 — webroot подновяването падаше
+# зад http→https пренасочването, а успешно подновен сертификат и без това не стигаше
+# до nginx без reload. Подробно: deploy/cert-watch/cert-watch.sh. Не пипа сертификати
+# сам — само инсталира; самото подновяване е работа на таймера.
+install_cert_watch() {
+  local cw="$SRC/deploy/cert-watch"
+  [ -d "$cw" ] || return 0
+  command -v certbot >/dev/null || return 0
+  command -v systemctl >/dev/null || return 0
+  # Под `install_cert_watch || warn` bash изключва set -e в цялото тяло — всяка стъпка сама връща
+  # грешката, иначе провален install (пълен диск) пак би завършил с „активно“ (VPS-аджията, #550).
+  install -m 755 "$cw/cert-watch.sh" /usr/local/sbin/cert-watch || return 1
+  install -D -m 755 "$cw/reload-nginx.sh" /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh || return 1
+  install -m 644 "$cw/cert-watch.service" /etc/systemd/system/cert-watch.service || return 1
+  install -m 644 "$cw/cert-watch.timer" /etc/systemd/system/cert-watch.timer || return 1
+  systemctl daemon-reload || return 1
+  systemctl enable --now cert-watch.timer >/dev/null 2>&1 || { warn "cert-watch.timer не тръгна"; return 1; }
+  # Таймерът на самия certbot (от пакета) — ако по някаква причина е изключен.
+  systemctl enable --now certbot.timer >/dev/null 2>&1 || true
+  ok "cert-watch: ежедневно самолечение на сертификатите е активно"
+}
+install_cert_watch || warn "cert-watch не се инсталира — сертификатите се подновяват само от certbot.timer"
+
+# ── 3я) Тайните на Supreme във ВСЕКИ release, преди `current` да се премести ──────
+# След цикъла: ако пробегът деплойва Supreme, deploy_supreme вече е пренесъл и проверил
+# файловете (тук нищо не се пипа); ако е за друг продукт — release-ът пак ги получава,
+# защото бекъпът и репетицията на Supreme вървят от `current` (инцидент 17.12.2026).
+supreme_env_into_release "$SRC/SupremeDiscordBot" || warn "Supreme: не пренесох всички .env в $SRC/SupremeDiscordBot — провери ги (бекъпът на Supreme върви от current)."
 
 # ── 4) Маркирай текущия release + почисти старите ─────────────────────────────
 # Само УСПЕШЕН пробег става `current`.
@@ -2625,7 +3443,15 @@ done
 # Дотук symlink-ът се вдигаше безусловно: провалил се деплой пак ставаше
 # „текущият", тоест следващият откат сочеше към счупеното, а човек, който гледа
 # `current`, вижда версия, която никога не е тръгнала. (VPS-аджията, 07.08.2026)
-if [ "$deploy_failed" = "0" ]; then
+# Само staging в пробега (PROJECTS="chatchat-staging", от main) → `current` остава: той сочи
+# кода на продукцията, а оттам се вземат fetch-deploy.sh, тайните „от current“ и командите в DEPLOY.md.
+only_staging=1
+for p in $PROJECTS; do
+  case "$p" in chatchat-staging) ;; *) only_staging=0 ;; esac
+done
+if [ "$deploy_failed" = "0" ] && [ "$only_staging" = "1" ]; then
+  ok "Само staging — current остава: $(readlink -f "$CURRENT_LINK" 2>/dev/null || echo '(няма)')"
+elif [ "$deploy_failed" = "0" ]; then
   ln -sfn "$SRC" "$CURRENT_LINK"
   ok "current → $SRC"
 else

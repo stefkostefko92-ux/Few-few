@@ -17,6 +17,8 @@ export interface PdfSource {
   chainIndex: bigint | null;
   sha256: string | null;
   firm: { legalName: string } | null;
+  /** Номерът на пълномощното при издаването; липсва — документ от преди записването му, чете се от реда. */
+  mandateRef: string | null;
   mandate: { documentRef: string } | null;
   /** Анулиран документ (SPEC 47) — PDF-ът носи печат с датата и новия номер. */
   status?: string;
@@ -48,6 +50,7 @@ export async function documentPdf(document: PdfSource): Promise<Buffer> {
     throw new Error('Входът на документа не съвпада с отпечатъка във веригата');
   }
   const input = InvoiceInputSchema.parse(document.input);
+  const mandateRef = document.mandateRef ?? document.mandate?.documentRef;
   const [signature, style] = await Promise.all([
     setting('documents.signature'),
     loadPdfStyle(document.organizationId),
@@ -60,10 +63,7 @@ export async function documentPdf(document: PdfSource): Promise<Buffer> {
       chainIndex: document.chainIndex,
       sha256: document.sha256,
       signature: signature || undefined,
-      issuedVia:
-        document.firm && document.mandate
-          ? { firm: document.firm.legalName, mandateRef: document.mandate.documentRef }
-          : null,
+      issuedVia: document.firm && mandateRef ? { firm: document.firm.legalName, mandateRef } : null,
       annulled: annulledText(document),
       language: isPdfLanguage(document.pdfLanguage) ? document.pdfLanguage : 'bg',
     },

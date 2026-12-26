@@ -24,14 +24,12 @@ test('двусмислен B-код (две серии с тази ширина)
 
 test('страница на Wix под /en/ с италиански адрес → английската страница по смисъл', () => {
   assert.equal(legacyTarget('/en/lavora-con-noi'), '/en/contacts');
-  assert.equal(legacyTarget('/en/chi-siamo/'), '/en/');
   assert.equal(legacyTarget('/lavora-con-noi'), '/contatti');
   assert.equal(legacyTarget('/bg/lavora-con-noi'), '/bg/kontakti');
   assert.equal(legacyTarget('/category/staffe'), '/prodotti');
 });
 
 test('предишната карта се пази', () => {
-  assert.equal(legacyTarget('/servizi'), '/');
   assert.equal(legacyTarget('/termini.html'), '/condizioni');
   assert.equal(legacyTarget('/en'), '/en/');
 });
@@ -49,6 +47,21 @@ test('старата страница за патента: /brevetto вече е
   assert.equal(legacyTarget('/en/patent', SERIES), null);
 });
 
+test('старата „Chi siamo“ (още е в индекса): /chi-siamo е истинска страница, на другите езици води към нея', () => {
+  assert.equal(legacyTarget('/chi-siamo', SERIES), null);
+  assert.equal(legacyTarget('/chi-siamo/', SERIES), null);
+  assert.equal(legacyTarget('/en/chi-siamo/', SERIES), '/en/about');
+  assert.equal(legacyTarget('/bg/chi-siamo', SERIES), '/bg/za-nas');
+  assert.equal(legacyTarget('/en/about', SERIES), null);
+});
+
+test('старата страница с услугите води към новата за Милано', () => {
+  assert.equal(legacyTarget('/servizi', SERIES), '/manutenzione-ascensori-milano');
+  assert.equal(legacyTarget('/en/servizi', SERIES), '/en/lift-maintenance-milan');
+  assert.equal(legacyTarget('/bg/servizi/', SERIES), '/bg/poddrazhka-asansyori-milano');
+  assert.equal(legacyTarget('/manutenzione-ascensori-milano', SERIES), null);
+});
+
 test('всяка цел е реална страница на сайта (иначе 301 води в 404)', () => {
   const root = path.join(__dirname, '..');
   const exists = (u) => {
@@ -58,7 +71,7 @@ test('всяка цел е реална страница на сайта (ина
   };
   const samples = ['/product-page/a-37-170-2-sx', '/en/product-page/x', '/bg/product-page/x', '/en/lavora-con-noi', '/bg/faq',
     '/en/cookie', '/bg/cookie', '/en/termini', '/bg/termini', '/en/chi-siamo', '/bg/chi-siamo', '/cookie', '/termini',
-    '/en/brevetto', '/bg/brevetto'];
+    '/en/brevetto', '/bg/brevetto', '/servizi', '/en/servizi', '/bg/servizi'];
   for (const s of samples) {
     const t = legacyTarget(s, SERIES);
     assert.ok(t && exists(t), `${s} → ${t} трябва да съществува`);

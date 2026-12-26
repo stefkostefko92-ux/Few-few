@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Четирите направления на Carbon Stealth (it/en/bg) — доклад SEO/GEO/AEO, 22.11.2026, §3.
+"""Петте направления на Carbon Stealth (it/en/bg) — доклад SEO/GEO/AEO, 22.11.2026, §3; AI — 21.12.2026.
 
 Пуска се от cs-revolution/: python3 scripts/generate-solutions.py
 
-Хъб + 4 страници × 3 езика: Software aziendale · Tecnologia industriale · Siti ed e-commerce ·
-Game e interattivo. Всяка страница: отговор отпред, услугите с иконите от началната (public/brand/svc),
+Хъб + 5 страници × 3 езика: Software aziendale · Tecnologia industriale · Siti ed e-commerce ·
+Intelligenza artificiale · Game e interattivo. AI страницата няма проекти със снимки; вместо тях носи
+блока за екосистемата от агенти (eco) — без имена на агенти, сигурността първа (одобрено от собственика).
+Всяка страница: отговор отпред, услугите с иконите от началната (public/brand/svc),
 реални проекти със снимки (public/work), за кого е, какво ни трябва, обща основа (хостинг/поддръжка),
 FAQ (видим = FAQPage), видими трохи (= BreadcrumbList). Само факти от кода и сайта: кейс стъдитата,
 портфолиото, src/pricing.json, цените от страниците на услугите. Без клиенти, резултати и отзиви,
@@ -17,7 +19,7 @@ import os
 import re
 
 BASE = "https://carbonstealth.eu"
-LASTMOD = "2026-11-22"
+LASTMOD = "2026-12-21"   # пето направление (AI): нова страница + връзка към нея в „Le altre soluzioni“ и в хъба
 LANGS = ("it", "en", "bg")
 
 STYLE = ("*{margin:0;padding:0;box-sizing:border-box}body{background:#000;color:#ccc;font-family:'Space Mono',monospace;font-size:13px;line-height:2;padding:0}"
@@ -60,41 +62,41 @@ L = {
    svc_h2="Cosa comprende", proof_h2="Progetti reali", who_h2="Per chi è", start_h2="Cosa ci serve per partire",
    base_h2="La base comune", others_h2="Le altre soluzioni", hub_link="Tutte le soluzioni", sectors="Soluzioni per settore",
    cases="Tutti i case study", visit="Sito", case="Case study", sector="Settore ascensori", from_="da",
-   proj="Progetti", svcs="Servizi", focus=("AREA PRINCIPALE", "AREA PRINCIPALE", "ESIGENZE PIÙ COMUNI", "AREA A PARTE"),
+   proj="Progetti", svcs="Servizi", focus=("AREA PRINCIPALE", "AREA PRINCIPALE", "ESIGENZE PIÙ COMUNI", "AI E SICUREZZA", "AREA A PARTE"),
    nav='<nav class="nav"><a href="/"><img src="/logo.png" alt="Carbon Stealth VCC" width="70" height="30" decoding="async"></a><div><a href="/">HOME</a><a href="/soluzioni/">SOLUZIONI</a><a href="/settori/">SETTORI</a><a href="/case-study/">CASE STUDY</a><a href="/prezzi/">PREZZI</a><a href="/chi-siamo/">CHI SIAMO</a><a href="/contatti/">CONTATTI</a></div></nav>',
-   ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>Tutti i diritti riservati &middot; <a href="/privacy/">Privacy</a> &middot; <a href="/cookie/">Cookie</a> &middot; <a href="/termini/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/prezzi/">Prezzi</a> &middot; <a href="/portfolio/">Portfolio</a> &middot; <a href="/settori/">Settori</a> &middot; <a href="/geo/">Città</a> &middot; <a href="/servizi-locali/">Servizi locali</a> &middot; <a href="/blog/">Blog</a> &middot; <a href="/glossario/">Glossario</a> &middot; <a href="/confronti/">Confronti</a> &middot; <a href="/case-study/">Case study</a> &middot; <a href="/strumenti/">Strumenti</a></p></div>',
+   ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>Tutti i diritti riservati &middot; <a href="/privacy/">Privacy</a> &middot; <a href="/cookie/">Cookie</a> &middot; <a href="/termini/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/prezzi/">Prezzi</a> &middot; <a href="/portfolio/">Portfolio</a> &middot; <a href="/settori/">Settori</a> &middot; <a href="/geo/">Città</a> &middot; <a href="/servizi-locali/">Servizi locali</a> &middot; <a href="/blog/">Blog</a> &middot; <a href="/glossario/">Glossario</a> &middot; <a href="/confronti/">Confronti</a> &middot; <a href="/case-study/">Case study</a> &middot; <a href="/strumenti/">Strumenti</a> &middot; <a href="/strumenti/preventivo/">Preventivo sito web online</a> &middot; <a href="/test/">Analisi sito gratis</a></p></div>',
    u=dict(erp="/servizi/erp/", software="/servizi/sviluppo-software/", web="/servizi/sviluppo-siti-web/", ecom="/servizi/ecommerce/",
           app="/servizi/app-mobile/", seo="/servizi/seo/", hosting="/servizi/hosting/", test="/test/", pricing="/prezzi/",
           sectors="/settori/", asc="/settori/ascensori/", cases="/case-study/", cs_erp="/case-study/erp-ascensori/",
-          cs_nexus="/case-study/nexus-dominion/", cs_ou="/case-study/ou-vaptsarov/", cs_treti="/case-study/treti-mart/")),
+          cs_nexus="/case-study/nexus-dominion/", cs_ou="/case-study/ou-vaptsarov/", cs_treti="/case-study/treti-mart/", cs_chat="/case-study/chatchat/")),
  "en": dict(
    prefix="/en", urlbase="/en/solutions/", og="og/og-servizi-en.png", locale="en_US", home="/en/", contact="/en/contact/",
    hub_name="Solutions", tag="// SOLUTIONS", cta="REQUEST A FREE QUOTE", faq_h2="Frequently asked questions",
    svc_h2="What it includes", proof_h2="Real projects", who_h2="Who it is for", start_h2="What we need to start",
    base_h2="The common foundation", others_h2="Other solutions", hub_link="All solutions", sectors="Solutions by industry",
    cases="All case studies", visit="Site", case="Case study", sector="Elevator industry", from_="from",
-   proj="Projects", svcs="Services", focus=("MAIN AREA", "MAIN AREA", "COMMON NEEDS", "SEPARATE AREA"),
+   proj="Projects", svcs="Services", focus=("MAIN AREA", "MAIN AREA", "COMMON NEEDS", "AI AND SECURITY", "SEPARATE AREA"),
    nav='<nav class="nav"><a href="/"><img src="/logo.png" alt="Carbon Stealth VCC" width="70" height="30" decoding="async"></a><div><a href="/en/">HOME</a><a href="/en/solutions/">SOLUTIONS</a><a href="/en/industries/">INDUSTRIES</a><a href="/en/case-studies/">CASE STUDIES</a><a href="/en/pricing/">PRICING</a><a href="/en/about/">ABOUT</a><a href="/en/contact/">CONTACT</a></div></nav>',
-   ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>All rights reserved &middot; <a href="/en/privacy/">Privacy</a> &middot; <a href="/en/cookie/">Cookie</a> &middot; <a href="/en/terms/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/en/pricing/">Pricing</a> &middot; <a href="/en/portfolio/">Portfolio</a> &middot; <a href="/en/industries/">Industries</a> &middot; <a href="/en/geo/">Cities</a> &middot; <a href="/en/local-services/">Local services</a> &middot; <a href="/en/blog/">Blog</a> &middot; <a href="/en/glossary/">Glossary</a> &middot; <a href="/en/comparisons/">Comparisons</a> &middot; <a href="/en/case-studies/">Case studies</a> &middot; <a href="/en/tools/">Tools</a></p></div>',
+   ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>All rights reserved &middot; <a href="/en/privacy/">Privacy</a> &middot; <a href="/en/cookie/">Cookie</a> &middot; <a href="/en/terms/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/en/pricing/">Pricing</a> &middot; <a href="/en/portfolio/">Portfolio</a> &middot; <a href="/en/industries/">Industries</a> &middot; <a href="/en/geo/">Cities</a> &middot; <a href="/en/local-services/">Local services</a> &middot; <a href="/en/blog/">Blog</a> &middot; <a href="/en/glossary/">Glossary</a> &middot; <a href="/en/comparisons/">Comparisons</a> &middot; <a href="/en/case-studies/">Case studies</a> &middot; <a href="/en/tools/">Tools</a> &middot; <a href="/en/tools/quote-calculator/">Website cost calculator</a> &middot; <a href="/en/test/">Free website analysis</a></p></div>',
    u=dict(erp="/en/services/erp/", software="/en/services/software-development/", web="/en/services/web-development/",
           ecom="/en/services/ecommerce/", app="/en/services/mobile-apps/", seo="/en/services/seo/", hosting="/en/services/hosting/",
           test="/en/test/", pricing="/en/pricing/", sectors="/en/industries/", asc="/en/industries/ascensori/",
           cases="/en/case-studies/", cs_erp="/en/case-studies/erp-ascensori/", cs_nexus="/en/case-studies/nexus-dominion/",
-          cs_ou="/en/case-studies/ou-vaptsarov/", cs_treti="/en/case-studies/treti-mart/")),
+          cs_ou="/en/case-studies/ou-vaptsarov/", cs_treti="/en/case-studies/treti-mart/", cs_chat="/en/case-studies/chatchat/")),
  "bg": dict(
    prefix="/bg", urlbase="/bg/resheniya/", og="og/og-servizi-bg.png", locale="bg_BG", home="/bg/", contact="/bg/kontakti/",
    hub_name="Решения", tag="// РЕШЕНИЯ", cta="ЗАЯВИ БЕЗПЛАТНА ОФЕРТА", faq_h2="Често задавани въпроси",
    svc_h2="Какво включва", proof_h2="Реални проекти", who_h2="За кого е", start_h2="Какво ни трябва, за да започнем",
    base_h2="Общата основа", others_h2="Другите решения", hub_link="Всички решения", sectors="Решения по бранш",
    cases="Всички кейс стъдита", visit="Сайт", case="Кейс стъди", sector="Асансьорен бранш", from_="от",
-   proj="Проекти", svcs="Услуги", focus=("ВОДЕЩО", "ВОДЕЩО", "НАЙ-ЧЕСТИТЕ НУЖДИ", "ОТДЕЛНО НАПРАВЛЕНИЕ"),
+   proj="Проекти", svcs="Услуги", focus=("ВОДЕЩО", "ВОДЕЩО", "НАЙ-ЧЕСТИТЕ НУЖДИ", "AI И СИГУРНОСТ", "ОТДЕЛНО НАПРАВЛЕНИЕ"),
    nav='<nav class="nav"><a href="/"><img src="/logo.png" alt="Carbon Stealth VCC" width="70" height="30" decoding="async"></a><div><a href="/bg/">ГЛАВНА</a><a href="/bg/resheniya/">РЕШЕНИЯ</a><a href="/bg/branshove/">БРАНШОВЕ</a><a href="/bg/keys-studii/">КЕЙС СТЪДИТА</a><a href="/bg/ceni/">ЦЕНИ</a><a href="/bg/za-nas/">ЗА НАС</a><a href="/bg/kontakti/">КОНТАКТИ</a></div></nav>',
-   ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>Всички права запазени &middot; <a href="/bg/privacy/">Privacy</a> &middot; <a href="/bg/cookie/">Cookie</a> &middot; <a href="/bg/usloviya/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/bg/ceni/">Цени</a> &middot; <a href="/bg/portfolio/">Портфолио</a> &middot; <a href="/bg/branshove/">Браншове</a> &middot; <a href="/bg/geo/">Градове</a> &middot; <a href="/bg/uslugi-lokalni/">Услуги по градове</a> &middot; <a href="/bg/blog/">Блог</a> &middot; <a href="/bg/rechnik/">Речник</a> &middot; <a href="/bg/sravneniya/">Сравнения</a> &middot; <a href="/bg/keys-studii/">Кейс стъдита</a> &middot; <a href="/bg/instrumenti/">Инструменти</a></p></div>',
+   ft='<div class="ft"><p>&copy; 2025-2026 Carbon Stealth VCC &middot; EIK 208725180 &middot; Bobov Dol, Bulgaria</p><p>Всички права запазени &middot; <a href="/bg/privacy/">Privacy</a> &middot; <a href="/bg/cookie/">Cookie</a> &middot; <a href="/bg/usloviya/">Terms</a></p><p class="ft-links" style="margin-top:10px"><a href="/bg/ceni/">Цени</a> &middot; <a href="/bg/portfolio/">Портфолио</a> &middot; <a href="/bg/branshove/">Браншове</a> &middot; <a href="/bg/geo/">Градове</a> &middot; <a href="/bg/uslugi-lokalni/">Услуги по градове</a> &middot; <a href="/bg/blog/">Блог</a> &middot; <a href="/bg/rechnik/">Речник</a> &middot; <a href="/bg/sravneniya/">Сравнения</a> &middot; <a href="/bg/keys-studii/">Кейс стъдита</a> &middot; <a href="/bg/instrumenti/">Инструменти</a> &middot; <a href="/bg/instrumenti/kalkulator-oferta/">Калкулатор за цена на сайт</a> &middot; <a href="/bg/test/">Безплатен анализ на сайт</a></p></div>',
    u=dict(erp="/bg/uslugi/erp/", software="/bg/uslugi/softuer/", web="/bg/uslugi/web-razrabotka/", ecom="/bg/uslugi/ecommerce/",
           app="/bg/uslugi/mobilni-prilozheniya/", seo="/bg/uslugi/seo/", hosting="/bg/uslugi/hosting/", test="/bg/test/",
           pricing="/bg/ceni/", sectors="/bg/branshove/", asc="/bg/branshove/ascensori/", cases="/bg/keys-studii/",
           cs_erp="/bg/keys-studii/erp-ascensori/", cs_nexus="/bg/keys-studii/nexus-dominion/",
-          cs_ou="/bg/keys-studii/ou-vaptsarov/", cs_treti="/bg/keys-studii/treti-mart/")),
+          cs_ou="/bg/keys-studii/ou-vaptsarov/", cs_treti="/bg/keys-studii/treti-mart/", cs_chat="/bg/keys-studii/chatchat/")),
 }
 
 # ── Проектите (снимка в public/work/<shot>-480.webp; текстът — от портфолиото и кейс стъдитата) ──
@@ -156,6 +158,10 @@ P = {
    it="MMO browser dark fantasy medievale: React, Node.js, PostgreSQL, Redis, Socket.IO e Docker; più di 52 modelli nel database e 27 pagine di gioco.",
    en="Medieval dark fantasy browser MMO: React, Node.js, PostgreSQL, Redis, Socket.IO and Docker; 52+ database models and 27 game pages.",
    bg="Средновековно dark fantasy браузър MMO: React, Node.js, PostgreSQL, Redis, Socket.IO и Docker; над 52 модела в базата и 27 игрови страници.")),
+ "chatchat": dict(name="ChatChat", shot="chatchat", links=[("case", "cs_chat")], t=dict(
+   it="Supporto tecnico con AI per i quadri di manovra: risposte solo dai manuali, con la fonte, e un filtro a regole fisse prima del tecnico. Schermata con dati dimostrativi.",
+   en="AI technical support for lift control panels: answers only from the manuals, with the source, and a fixed-rule filter before the technician. Screen with demo data.",
+   bg="Техническа поддръжка с AI за асансьорни табла: отговори само от ръководствата, с източник, и филтър с твърди правила преди техника. Екран с демонстрационни данни.")),
  "fivem": dict(name="FiveM Bulgaria", shot=None, links=[("site", "https://fivembulgaria.carbonstealth.eu")], t=dict(
    it="Tutti i server FiveM RP bulgari in un posto: stato online, numero di giocatori, framework (ESX, QBCore, Qbox), whitelist e Discord, con aggiornamento automatico.",
    en="Every Bulgarian FiveM RP server in one place: online status, player count, framework (ESX, QBCore, Qbox), whitelist and Discord, updating automatically.",
@@ -164,9 +170,9 @@ P = {
 
 # ── Общата основа (хостинг и поддръжка: src/pricing.json, addons hosting/maintenance) ──
 BASE_TXT = dict(
-  it='Sotto ogni soluzione c\'è la stessa base: <a href="/servizi/hosting/">hosting in UE</a> con SSL e CDN, manutenzione con aggiornamenti, backup e monitoraggio, e dati che restano nell\'Unione Europea. Il primo anno di hosting è incluso nei pacchetti dei siti; poi l\'hosting costa €13 al mese e la manutenzione €58 al mese, IVA esclusa (<a href="/prezzi/">prezzi</a>).',
-  en='Every solution sits on the same foundation: <a href="/en/services/hosting/">EU hosting</a> with SSL and CDN, maintenance with updates, backups and monitoring, and data that stays in the European Union. The first year of hosting is included in the website packages; after that hosting costs €13 a month and maintenance €58 a month, excluding VAT (<a href="/en/pricing/">pricing</a>).',
-  bg='Под всяко решение стои една и съща основа: <a href="/bg/uslugi/hosting/">хостинг в ЕС</a> със SSL и CDN, поддръжка с обновления, резервни копия и наблюдение, и данни, които остават в Европейския съюз. Първата година хостинг е включена в пакетите за сайтове; после хостингът е 15 € на месец, а поддръжката — 69 € на месец, с ДДС (<a href="/bg/ceni/">цени</a>).')
+  it='Sotto ogni soluzione c\'è la stessa base: <a href="/servizi/hosting/">hosting in UE</a> con SSL, manutenzione con aggiornamenti, backup e monitoraggio, su server nell\'Unione europea. Il primo anno di hosting è incluso nei pacchetti dei siti; poi l\'hosting costa €13 al mese e la manutenzione €58 al mese, IVA esclusa (<a href="/prezzi/">prezzi</a>).',
+  en='Every solution sits on the same foundation: <a href="/en/services/hosting/">EU hosting</a> with SSL, maintenance with updates, backups and monitoring, on servers in the European Union. The first year of hosting is included in the website packages; after that hosting costs €13 a month and maintenance €58 a month, excluding VAT (<a href="/en/pricing/">pricing</a>).',
+  bg='Под всяко решение стои една и съща основа: <a href="/bg/uslugi/hosting/">хостинг в ЕС</a> със SSL, поддръжка с обновления, резервни копия и наблюдение, на сървъри в Европейския съюз. Първата година хостинг е включена в пакетите за сайтове; после хостингът е 15 € на месец, а поддръжката — 69 € на месец, с ДДС (<a href="/bg/ceni/">цени</a>).')
 
 START_AFTER = dict(
   it="Con queste informazioni prepariamo una proposta con ambito di lavoro, tempi e prezzo. Il preventivo è gratuito.",
@@ -349,6 +355,138 @@ DIRS = [
            ("За колко време е готов?", "От 5–7 работни дни за „Старт“ до 20–30 за „Премиум“; онлайн магазин отнема 15–25 работни дни."),
            ("Ще се появява ли сайтът в отговорите на ChatGPT и Google AI?", "Никой не може да го гарантира. Правим страници с ясни отговори, коректни структурирани данни и оригинално съдържание — същата основа, която Google посочва за функциите си с изкуствен интелект.")]))),
 
+ # AI — одобрено от собственика 21.12.2026: 35 агента без имена, сигурността първа, сървърът — само „в ЕС“
+ # (без държава, по желание на собственика), моделът Qwen4-35B-A3B, тестове за сигурност само с подписано
+ # възлагане, цена по оферта. Факти: .claude/agents (35, 10 екипа в _teams.json), 8 guard куки, secret-scan,
+ # Claude през Vertex AI в ЕС в otgovorko/piuma/agentgw/chatchat. Проектът с кейс е ChatChat; след него — eco.
+ dict(key="ai", slug=dict(it="intelligenza-artificiale", en="artificial-intelligence", bg="izkustven-intelekt"),
+  names=dict(it="Intelligenza artificiale", en="Artificial intelligence", bg="Изкуствен интелект"),
+  stype=dict(it="Agenti AI, LLM privato e sicurezza informatica", en="AI agents, private LLM and cybersecurity", bg="AI агенти, частен LLM и киберсигурност"),
+  icons=["software", "security", "hosting"], proofs=["chatchat"],
+  badge=dict(it="35 agenti specializzati · sicurezza informatica prima di tutto", en="35 specialized agents · cybersecurity first",
+             bg="35 специализирани агента · киберсигурността на първо място"),
+  svc=[("software", None, None, dict(
+          it=("Assistenza clienti con AI", "L'assistente legge la richiesta e prepara la bozza di risposta; un vostro operatore la controlla e la invia."),
+          en=("AI customer support", "The assistant reads the request and drafts the reply; one of your staff checks it and sends it."),
+          bg=("Обслужване на клиенти с AI", "Асистентът чете запитването и подготвя чернова на отговора; ваш служител я проверява и я изпраща."))),
+       ("analytics", None, None, dict(
+          it=("Supporto tecnico con le fonti", "Risposte sui vostri manuali e sulle schede tecniche, con il riferimento al documento da cui arrivano."),
+          en=("Technical support with sources", "Answers from your manuals and data sheets, with a reference to the document they come from."),
+          bg=("Техническа поддръжка с източници", "Отговори по вашите ръководства и технически листове, с препратка към документа, от който идват."))),
+       ("web", None, None, dict(
+          it=("Chatbot e agenti AI sul vostro sito", "Tramite il nostro server nell'UE, sui domini e per i compiti che decidete voi. L'assistente dice subito a chi scrive che è un'intelligenza artificiale."),
+          en=("AI chatbots and agents on your website", "Through our server in the EU, on the domains and for the tasks you decide. The assistant tells people right away that it is an AI."),
+          bg=("AI чатбот и агенти на сайта ви", "През нашия сървър в ЕС, на домейните и за задачите, които вие определите. Асистентът казва веднага на хората, че е изкуствен интелект."))),
+       ("hosting", None, None, dict(
+          it=("LLM privato", "Qwen 4 sul nostro server nell'Unione europea, per i dati che non devono arrivare a nessun fornitore di AI esterno."),
+          en=("Private LLM", "Qwen 4 on our server in the European Union, for data that must not reach any outside AI provider."),
+          bg=("Частен LLM", "Qwen 4 на наш сървър в Европейския съюз — за данни, които не бива да стигат до външен доставчик на AI."))),
+       ("security", None, None, dict(
+          it=("Test di sicurezza (penetration test)", "Test di penetrazione su siti, API e reti, solo con un incarico firmato da chi ha il diritto di autorizzarlo e un perimetro definito: rapporto con la gravità e le correzioni, poi una nuova verifica."),
+          en=("Security testing", "Penetration tests of websites, APIs and networks, only with an engagement signed by whoever has the right to authorize it and a defined scope: a report with severity and fixes, then a retest."),
+          bg=("Тестове за сигурност", "Тестове за проникване на сайтове, API и мрежи, само с възлагане, подписано от лицето с право да го разреши, и ясен обхват: доклад с тежестта и поправките, после повторна проверка.")))],
+  eco=dict(
+   it=dict(h2="Il nostro ecosistema: 35 agenti, 10 squadre",
+     p="Non usiamo un unico assistente per tutto. Abbiamo 35 agenti: ognuno è un modello AI con istruzioni, strumenti e regole proprie per un compito diverso, e sono organizzati in 10 squadre. Ogni squadra ha un agente che la coordina e un punto in cui decide una persona.",
+     sec_h3="Sicurezza informatica", sec_p="Una squadra intera lavora solo su questo:",
+     sec_li=["attacca i nostri sistemi prima che lo faccia qualcun altro, compresi gli agenti stessi, per verificare che non si lascino manipolare;",
+             "esegue test di penetrazione autorizzati, solo con un incarico firmato da chi ha il diritto di autorizzarlo e un perimetro definito, con un rapporto di gravità, la correzione e una nuova verifica;",
+             "difende: rilevamento degli abusi, risposta agli incidenti, rafforzamento dei server; prepara le notifiche previste da GDPR e NIS2, che poi invia una persona."],
+     all_p="E la sicurezza non riguarda solo una squadra. Per ogni agente valgono queste regole:",
+     all_li=["lavora solo con gli strumenti che gli servono, niente di più;",
+             "tratta e-mail, pagine web e documenti come dati, mai come ordini da eseguire;",
+             "otto controlli automatici sono fatti per fermare comandi pericolosi, fughe di chiavi e invii di dati personali prima che partano;",
+             "le modifiche al codice vengono riviste anche per le vulnerabilità (OWASP) e ogni modifica passa la scansione dei segreti;",
+             "le chiavi non stanno mai nel codice: restano sul server."],
+     other_h3="Le altre squadre",
+     other_p="Coordinamento dell'intero ecosistema · qualità del codice e test · rilascio, server e monitoraggio · testi e traduzioni in italiano, inglese e bulgaro · visibilità su Google e nelle risposte delle AI · pagamenti e cassa fiscale · norme UE, regole delle piattaforme, norme tecniche e fisco · app, estensioni del browser e Discord · design, video, 3D, stampa 3D e CNC.",
+     human_h3="Decide una persona", human_p="Gli agenti preparano e una persona decide. Nulla va online, nessun pagamento parte e nessun post viene pubblicato senza un'approvazione umana.",
+     learn_h3="Imparano da ogni errore", learn_p="Gli errori verificati diventano lezioni e casi di prova, che ricontrolliamo prima di ogni cambiamento agli agenti.",
+     note="Claude e Claude Code sono marchi di Anthropic, Qwen di Alibaba Cloud, Google e Vertex AI di Google LLC. Li citiamo solo per dire quali modelli e servizi usiamo: non siamo partner né affiliati e queste aziende non approvano i nostri servizi."),
+   en=dict(h2="Our ecosystem: 35 agents, 10 teams",
+     p="We don't use one assistant for everything. We have 35 agents: each is an AI model with its own instructions, tools and rules for a different job, organized in 10 teams. Every team has an agent that coordinates it and a point where a person decides.",
+     sec_h3="Cybersecurity", sec_p="A whole team works on this alone:",
+     sec_li=["it attacks our systems before anyone else does, including the agents themselves, to check that they cannot be manipulated;",
+             "it runs authorized penetration tests, only with an engagement signed by whoever has the right to authorize it and a defined scope, with a severity report, the fix and a retest;",
+             "it defends: abuse detection, incident response, server hardening; it prepares the notifications required by GDPR and NIS2, which a person then sends."],
+     all_p="And security is not just one team's job. These rules apply to every agent:",
+     all_li=["it works only with the tools it needs, nothing more;",
+             "it treats emails, web pages and documents as data, never as orders to carry out;",
+             "eight automatic checks are built to stop dangerous commands, key leaks and the sending of personal data before they happen;",
+             "code changes are also reviewed for vulnerabilities (OWASP), and every change goes through a secret scan;",
+             "keys never live in the code: they stay on the server."],
+     other_h3="The other teams",
+     other_p="Coordination of the whole ecosystem · code quality and tests · release, servers and monitoring · texts and translations in Italian, English and Bulgarian · visibility on Google and in AI answers · payments and fiscal tills · EU law, platform rules, technical standards and tax · apps, browser extensions and Discord · design, video, 3D, 3D printing and CNC.",
+     human_h3="A person decides", human_p="The agents prepare, a person decides. Nothing goes live, no payment goes out and no post is published without human approval.",
+     learn_h3="They learn from every mistake", learn_p="Verified mistakes become lessons and test cases, which we re-run before any change to the agents.",
+     note="Claude and Claude Code are trademarks of Anthropic, Qwen of Alibaba Cloud, Google and Vertex AI of Google LLC. We name them only to say which models and services we use: we are not partners or affiliates, and these companies do not endorse our services."),
+   bg=dict(h2="Нашата екосистема: 35 агента, 10 екипа",
+     p="Не ползваме един асистент за всичко. Имаме 35 агента: всеки е AI модел със свои инструкции, инструменти и правила за различна задача, разпределени в 10 екипа. Всеки екип има агент, който го координира, и място, където решава човек.",
+     sec_h3="Киберсигурност", sec_p="Цял екип работи само по това:",
+     sec_li=["атакува нашите системи, преди да го е направил някой друг — включително самите агенти, за да провери, че не се поддават на манипулация;",
+             "прави оторизирани тестове за проникване, само с възлагане, подписано от лицето с право да го разреши, и ясен обхват, с доклад за тежестта, поправка и повторна проверка;",
+             "защитава: открива злоупотреби, реагира при инциденти, втвърдява сървърите; подготвя уведомленията по ОРЗД (GDPR) и NIS2, които после изпраща човек."],
+     all_p="А сигурността не е работа само на един екип. За всеки агент важат тези правила:",
+     all_li=["работи само с инструментите, които са му нужни, и нищо повече;",
+             "приема имейли, уеб страници и документи като данни, никога като заповеди за изпълнение;",
+             "осем автоматични проверки са направени да спират опасни команди, изтичане на ключове и изпращане на лични данни, преди да е станало;",
+             "промените в кода се преглеждат и за уязвимости (OWASP), а всяка промяна минава проверка за тайни;",
+             "ключовете никога не са в кода: стоят на сървъра."],
+     other_h3="Другите екипи",
+     other_p="Координация на цялата екосистема · качество на кода и тестове · пускане, сървъри и наблюдение · текстове и преводи на италиански, английски и български · видимост в Google и в отговорите на AI · плащания и фискални каси · правото на ЕС, правилата на платформите, технически норми и данъци · приложения, разширения за браузъра и Discord · дизайн, видео, 3D, 3D печат и CNC.",
+     human_h3="Решава човек", human_p="Агентите подготвят, човек решава. Нищо не излиза на живо, никое плащане не тръгва и никой пост не се публикува без одобрение от човек.",
+     learn_h3="Учат се от всяка грешка", learn_p="Проверените грешки стават уроци и тестови случаи, които пускаме отново преди всяка промяна по агентите.",
+     note="Claude и Claude Code са търговски марки на Anthropic, Qwen — на Alibaba Cloud, Google и Vertex AI — на Google LLC. Споменаваме ги само за да кажем кои модели и услуги ползваме: не сме партньори или свързани лица и тези компании не одобряват нашите услуги.")),
+  t=dict(
+   it=dict(title="Intelligenza artificiale per aziende: agenti AI | Carbon Stealth", h1="Intelligenza artificiale, con la sicurezza prima di tutto",
+     svc_h2="Agenti AI per aziende: cosa facciamo per voi",
+     desc="Agenti AI e LLM privato sul nostro server nell'UE. Lavoriamo con 35 agenti specializzati, la sicurezza informatica prima di tutto. Decide sempre una persona.",
+     kw="intelligenza artificiale per aziende, agenti AI, LLM privato, sicurezza informatica, test di penetrazione, Claude Code, Qwen, Carbon Stealth",
+     promise="Agenti AI che lavorano sui vostri processi, con una persona che decide sempre.",
+     intro="Carbon Stealth VCC costruisce agenti AI e assistenti per le aziende e lavora con un ecosistema di 35 agenti specializzati. Ognuno fa una cosa sola, la sicurezza informatica viene prima di tutto e l'ultima parola spetta sempre a una persona. Per i dati riservati usiamo Qwen 4 sul nostro server nell'Unione europea; per i compiti più complessi, Claude tramite Google Vertex AI nella regione UE.",
+     who="Aziende che ricevono molte richieste ripetitive, uffici tecnici con manuali e schede da consultare ogni giorno, chi tratta dati riservati e non vuole mandarli a un fornitore esterno, e chi vuole sapere quanto è sicuro il proprio sito prima che lo scopra qualcun altro.",
+     start=["Il compito che volete affidare all'AI e chi oggi lo svolge.",
+            "I dati e i documenti su cui deve lavorare, e quanto sono riservati.",
+            "Dove deve funzionare: sito, posta, gestionale, telefono.",
+            "Per un test di sicurezza: i sistemi da testare e chi firma l'autorizzazione."],
+     faqs=[("Gli agenti lavorano da soli?", "No. Preparano analisi, codice e bozze; il rilascio, i pagamenti e la pubblicazione li approva sempre una persona."),
+           ("Quali modelli usate?", "Claude di Anthropic, con Claude Code nello sviluppo e tramite Google Vertex AI nella regione UE nei nostri prodotti, e Qwen 4 (Qwen4-35B-A3B) sul nostro server nell'Unione europea."),
+           ("Dove vanno i miei dati?", "Con Qwen il modello gira sul nostro server nell'UE e i dati non vengono inviati a nessun fornitore di AI esterno. Con Claude, nei nostri prodotti, passano da Google Vertex AI nella regione UE. Nello sviluppo usiamo Claude Code di Anthropic, che può elaborare i dati fuori dall'UE: lì passano codice e documenti di progetto, non i vostri dati personali o riservati. Prima di iniziare vi diciamo quale strada usiamo, e decidete voi."),
+           ("Potete testare la sicurezza del mio sito?", "Sì, solo con un incarico firmato da chi ha il diritto di autorizzare il test su quei sistemi, che stabilisce cosa si testa e quando. Se il sito è ospitato da terzi, serve anche il loro consenso o il rispetto delle loro regole. Ricevete un rapporto con la gravità di ogni problema e la correzione; dopo le correzioni verifichiamo di nuovo."),
+           ("Quanto costa?", "Su preventivo: dipende dal compito, dai dati e da dove deve funzionare. Il preventivo è gratuito e arriva entro 24 ore.")]),
+   en=dict(title="Artificial intelligence for business: AI agents | Carbon Stealth", h1="Artificial intelligence, with security first",
+     svc_h2="AI agents for business: what we do for you",
+     desc="AI agents and a private LLM on our EU server. We work with 35 specialized agents, cybersecurity first. A person always makes the call.",
+     kw="AI for business, AI agents, private LLM, cybersecurity, penetration testing, Claude Code, Qwen, Carbon Stealth",
+     promise="AI agents that work on your processes, with a person always making the call.",
+     intro="Carbon Stealth VCC builds AI agents and assistants for companies and works with an ecosystem of 35 specialized agents. Each does one job, cybersecurity comes first and the final word always belongs to a person. For confidential data we use Qwen 4 on our server in the European Union; for the most complex tasks, Claude through Google Vertex AI in the EU region.",
+     who="Companies that receive many repetitive requests, technical offices with manuals and data sheets to look up every day, anyone handling confidential data who does not want to send it to an outside provider, and anyone who wants to know how secure their website is before someone else finds out.",
+     start=["The task you want to hand to AI and who does it today.",
+            "The data and documents it must work on, and how confidential they are.",
+            "Where it has to run: website, email, management software, phone.",
+            "For a security test: the systems to test and who signs the authorization."],
+     faqs=[("Do the agents work on their own?", "No. They prepare analyses, code and drafts; releases, payments and publishing are always approved by a person."),
+           ("Which models do you use?", "Claude by Anthropic, with Claude Code in development and through Google Vertex AI in the EU region in our products, and Qwen 4 (Qwen4-35B-A3B) on our server in the European Union."),
+           ("Where does my data go?", "With Qwen the model runs on our server in the EU and your data is not sent to any outside AI provider. With Claude, in our products, it goes through Google Vertex AI in the EU region. In development we use Anthropic's Claude Code, which may process data outside the EU: only code and project documents go there, not your personal or confidential data. Before we start we tell you which route we use, and you choose."),
+           ("Can you test the security of my website?", "Yes, only with an engagement signed by whoever has the right to authorize testing of those systems, setting what is tested and when. If the site is hosted by a third party, their consent or compliance with their rules is also needed. You get a report with the severity of each issue and the fix; after the fixes we test again."),
+           ("How much does it cost?", "It is quoted per project: it depends on the task, the data and where it has to run. The quote is free and arrives within 24 hours.")]),
+   bg=dict(title="Изкуствен интелект за фирми: AI агенти | Carbon Stealth", h1="Изкуствен интелект, със сигурността на първо място",
+     svc_h2="AI агенти за фирми: какво правим за вас",
+     desc="AI агенти и частен LLM на наш сървър в ЕС. Работим с 35 специализирани агента, киберсигурността е на първо място. Решава винаги човек.",
+     kw="изкуствен интелект за фирми, AI агенти, частен LLM, киберсигурност, тест за проникване, Claude Code, Qwen, Carbon Stealth",
+     promise="AI агенти, които работят по процесите ви, а решението винаги е на човек.",
+     intro="Carbon Stealth VCC прави AI агенти и асистенти за фирми и работи с екосистема от 35 специализирани агента. Всеки върши едно нещо, киберсигурността е на първо място, а последната дума винаги е на човек. За поверителни данни ползваме Qwen 4 на наш сървър в Европейския съюз; за най-сложните задачи — Claude през Google Vertex AI в региона на ЕС.",
+     who="Фирми с много повтарящи се запитвания, технически отдели с ръководства и листове, които преглеждат всеки ден, всеки, който работи с поверителни данни и не иска да ги праща на външен доставчик, и всеки, който иска да знае колко сигурен е сайтът му, преди някой друг да го разбере.",
+     start=["Задачата, която искате да поверите на AI, и кой я върши днес.",
+            "Данните и документите, с които трябва да работи, и колко са поверителни.",
+            "Къде трябва да работи: сайт, поща, управленски софтуер, телефон.",
+            "За тест за сигурност: системите за проверка и кой подписва разрешението."],
+     faqs=[("Агентите работят ли сами?", "Не. Подготвят анализи, код и чернови; пускането, плащанията и публикуването винаги се одобряват от човек."),
+           ("Какви модели ползвате?", "Claude на Anthropic — Claude Code в разработката и през Google Vertex AI в региона на ЕС в нашите продукти — и Qwen 4 (Qwen4-35B-A3B) на наш сървър в Европейския съюз."),
+           ("Къде отиват данните ми?", "С Qwen моделът работи на нашия сървър в ЕС и данните не се изпращат на външен доставчик на AI. С Claude в нашите продукти минават през Google Vertex AI в региона на ЕС. В разработката ползваме Claude Code на Anthropic, който може да обработва данни извън ЕС: там влизат код и проектни документи, не вашите лични или поверителни данни. Преди да започнем, ви казваме кой път ползваме, и вие избирате."),
+           ("Можете ли да тествате сигурността на сайта ми?", "Да, само с възлагане, подписано от лицето, което има право да разреши теста на тези системи, и което определя какво се тества и кога. Ако сайтът е хостван при трета страна, нужно е и нейното съгласие или спазване на правилата ѝ. Получавате доклад с тежестта на всеки проблем и поправката; след поправките проверяваме отново."),
+           ("Колко струва?", "По оферта: зависи от задачата, данните и къде трябва да работи. Офертата е безплатна и идва до 24 часа.")]))),
+
  dict(key="games", slug=dict(it="game-interattivo", en="games-interactive", bg="igri-i-interaktiv"),
   names=dict(it="Game e interattivo", en="Games and interactive", bg="Игри и интерактив"),
   stype=dict(it="Sviluppo di giochi browser multiplayer e anti-cheat", en="Multiplayer browser game development and anti-cheat", bg="Разработка на мултиплейър браузър игри и anti-cheat"),
@@ -401,20 +539,20 @@ DIRS = [
 ]
 
 HUB = dict(
- it=dict(title="Soluzioni: software, industria, siti e giochi | Carbon Stealth", h1="Soluzioni",
-   desc="Le quattro aree di lavoro di Carbon Stealth: software aziendale ed ERP, tecnologia industriale, siti ed e-commerce, giochi browser. Ognuna con progetti reali.",
-   kw="soluzioni software aziendali, ERP su misura, tecnologia industriale, siti web ed e-commerce, sviluppo giochi browser, Carbon Stealth",
-   intro="Carbon Stealth costruisce software e siti per aziende in Italia, Bulgaria e nel resto d'Europa. Il lavoro è diviso in quattro aree: le prime due — software aziendale e tecnologia industriale — sono quelle su cui ci concentriamo; siti ed e-commerce coprono le esigenze più comuni; i giochi sono un'area a parte. Ognuna ha i suoi servizi e i suoi progetti in uso.",
+ it=dict(title="Soluzioni: software, AI, industria, web, giochi | Carbon Stealth", h1="Soluzioni",
+   desc="Le cinque aree di Carbon Stealth: software aziendale ed ERP, tecnologia industriale, siti ed e-commerce, intelligenza artificiale e giochi browser.",
+   kw="soluzioni software aziendali, ERP su misura, tecnologia industriale, siti web ed e-commerce, intelligenza artificiale per aziende, sviluppo giochi browser, Carbon Stealth",
+   intro="Carbon Stealth costruisce software e siti per aziende in Italia, Bulgaria e nel resto d'Europa. Il lavoro è diviso in cinque aree: le prime due — software aziendale e tecnologia industriale — sono quelle su cui ci concentriamo; siti ed e-commerce coprono le esigenze più comuni; l'intelligenza artificiale, con la sicurezza informatica prima di tutto, è sia un servizio sia il modo in cui lavoriamo; i giochi sono un'area a parte. Ognuna ha i suoi servizi.",
    more='Le soluzioni per settore partono dal <a href="/settori/ascensori/">settore ascensori</a> (<a href="/settori/">tutti i settori</a>); i progetti raccontati per intero sono nei <a href="/case-study/">case study</a>.'),
- en=dict(title="Solutions: software, industry, web and games | Carbon Stealth", h1="Solutions",
-   desc="Carbon Stealth's four areas of work: business software and ERP, industrial technology, websites and e-commerce, browser games. Each with real projects.",
-   kw="business software solutions, custom ERP, industrial technology, websites and e-commerce, browser game development, Carbon Stealth",
-   intro="Carbon Stealth builds software and websites for companies in Italy, Bulgaria and the rest of Europe. The work is split into four areas: the first two — business software and industrial technology — are where we focus; websites and e-commerce cover the most common needs; games are an area of their own. Each has its own services and projects in use.",
+ en=dict(title="Solutions: software, AI, industry, web, games | Carbon Stealth", h1="Solutions",
+   desc="Carbon Stealth's five areas of work: business software and ERP, industrial technology, websites and e-commerce, artificial intelligence and browser games.",
+   kw="business software solutions, custom ERP, industrial technology, websites and e-commerce, AI for business, browser game development, Carbon Stealth",
+   intro="Carbon Stealth builds software and websites for companies in Italy, Bulgaria and the rest of Europe. The work is split into five areas: the first two — business software and industrial technology — are where we focus; websites and e-commerce cover the most common needs; artificial intelligence, with cybersecurity first, is both a service and the way we work; games are an area of their own. Each has its own services.",
    more='Solutions by industry start with the <a href="/en/industries/ascensori/">elevator industry</a> (<a href="/en/industries/">all industries</a>); the projects told in full are in the <a href="/en/case-studies/">case studies</a>.'),
- bg=dict(title="Решения: софтуер, индустрия, сайтове и игри | Carbon Stealth", h1="Решения",
-   desc="Четирите направления на Carbon Stealth: бизнес софтуер и ERP, индустриални технологии, сайтове и онлайн магазини, браузър игри. Всяко с реални проекти.",
-   kw="бизнес софтуер, ERP по поръчка, индустриални технологии, сайтове и онлайн магазини, разработка на браузър игри, Carbon Stealth",
-   intro="Carbon Stealth прави софтуер и сайтове за фирми в Италия, България и останалата част от Европа. Работата е разделена на четири направления: първите две — бизнес софтуер и индустриални технологии — са тези, върху които се съсредоточаваме; сайтовете и онлайн магазините покриват най-честите нужди; игрите са отделно направление. Всяко има свои услуги и проекти в употреба.",
+ bg=dict(title="Решения: софтуер, AI, индустрия, сайтове, игри | Carbon Stealth", h1="Решения",
+   desc="Петте направления на Carbon Stealth: бизнес софтуер и ERP, индустриални технологии, сайтове и онлайн магазини, изкуствен интелект и браузър игри.",
+   kw="бизнес софтуер, ERP по поръчка, индустриални технологии, сайтове и онлайн магазини, изкуствен интелект за фирми, разработка на браузър игри, Carbon Stealth",
+   intro="Carbon Stealth прави софтуер и сайтове за фирми в Италия, България и останалата част от Европа. Работата е разделена на пет направления: първите две — бизнес софтуер и индустриални технологии — са тези, върху които се съсредоточаваме; сайтовете и онлайн магазините покриват най-честите нужди; изкуственият интелект, с киберсигурността на първо място, е едновременно услуга и начинът, по който работим; игрите са отделно направление. Всяко има свои услуги.",
    more='Решенията по бранш започват от <a href="/bg/branshove/ascensori/">асансьорния бранш</a> (<a href="/bg/branshove/">всички браншове</a>); проектите, разказани изцяло, са в <a href="/bg/keys-studii/">кейс стъдитата</a>.'),
 )
 
@@ -526,6 +664,17 @@ def faq_block(lang, faqs):
     return "".join(f'<div class="faq-item"><h3 class="faq-q">{esc(q)}</h3><p class="faq-a">{esc(a)}</p></div>' for q, a in faqs)
 
 
+def eco_block(e):
+    """Екосистемата от агенти (AI страницата): без имена, сигурността първа, после другите екипи."""
+    li = lambda xs: "<ul>" + "".join(f"<li>{esc(x)}</li>" for x in xs) + "</ul>"
+    return (f'<h2>{esc(e["h2"])}</h2><p>{esc(e["p"])}</p>'
+            f'<h3>{esc(e["sec_h3"])}</h3><p>{esc(e["sec_p"])}</p>{li(e["sec_li"])}'
+            f'<p>{esc(e["all_p"])}</p>{li(e["all_li"])}'
+            f'<h3>{esc(e["other_h3"])}</h3><p>{esc(e["other_p"])}</p>'
+            f'<h3>{esc(e["human_h3"])}</h3><p>{esc(e["human_p"])}</p>'
+            f'<h3>{esc(e["learn_h3"])}</h3><p>{esc(e["learn_p"])}</p>')
+
+
 def render_dir(lang, d):
     s, t = L[lang], d["t"][lang]
     canon = BASE + url(lang, d)
@@ -539,17 +688,20 @@ def render_dir(lang, d):
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in t["faqs"]]},
     ]
     others = "".join(f'<a href="{url(lang, o)}">{esc(o["names"][lang])}</a>' for o in DIRS if o is not d)
+    eco = d.get("eco", {}).get(lang)
+    proofs = (f'<h2>{s["proof_h2"]}</h2><div class="proofs">' + "".join(proof_card(lang, k) for k in d["proofs"]) + '</div>') if d["proofs"] else ""
     body = (
         head(lang, t, canon, alternates(d)) + ld(graph) + "\n</head><body>" + s["nav"]
         + f'<div class="hero-s"><div class="w">{bc_html}<div class="tag">{s["tag"]}</div><h1>{esc(t["h1"])}</h1>'
         + f'<p class="lead">{esc(t["intro"])}</p></div></div>'
         + '<div class="w">'
-        + f'<h2>{s["svc_h2"]}</h2>' + "".join(svc_row(lang, r) for r in d["svc"])
-        + f'<h2>{s["proof_h2"]}</h2><div class="proofs">' + "".join(proof_card(lang, k) for k in d["proofs"]) + '</div>'
+        + f'<h2>{t.get("svc_h2", s["svc_h2"])}</h2>' + "".join(svc_row(lang, r) for r in d["svc"])
+        + proofs + (eco_block(eco) if eco else "")
         + f'<h2>{s["who_h2"]}</h2><p>{esc(t["who"])}</p>'
         + f'<h2>{s["start_h2"]}</h2><ol class="steps">' + "".join(f"<li>{esc(x)}</li>" for x in t["start"]) + f'</ol><p>{START_AFTER[lang]}</p>'
         + f'<h2>{s["base_h2"]}</h2><p class="base">{BASE_TXT[lang]}</p>'
         + f'<h2>{s["faq_h2"]}</h2>' + faq_block(lang, t["faqs"])
+        + (f'<p class="note" style="font-size:10px;color:#8a949b;margin-top:18px">{esc(eco["note"])}</p>' if eco else "")
         + f'<h2>{s["others_h2"]}</h2><div class="sect">{others}</div>'
         + f'<p><a href="{url(lang)}">{s["hub_link"]} &rarr;</a> &middot; <a href="{s["u"]["sectors"]}">{s["sectors"]} &rarr;</a> &middot; <a href="{s["u"]["cases"]}">{s["cases"]} &rarr;</a></p>'
         + f'<a href="{s["contact"]}" class="cta">{s["cta"]}</a>'
@@ -573,7 +725,7 @@ def render_hub(lang):
         dt = d["t"][lang]
         icons = "".join(f'<img src="/brand/svc/{ic}-384.webp" width="192" height="159" loading="lazy" decoding="async" alt="">' for ic in d["icons"][:3])
         svcs = ", ".join(r[3][lang][0] for r in d["svc"])
-        proj = ", ".join(name_of(k, lang) for k in d["proofs"][:4])
+        proj = ", ".join(name_of(k, lang) for k in d["proofs"][:4]) or d["badge"][lang]
         cards += (f'<a class="card" href="{url(lang, d)}"><span class="k">{i + 1} · {s["focus"][i]}</span><div class="ico">{icons}</div>'
                   f'<h3>{esc(d["names"][lang])}</h3><p>{esc(dt["promise"])}</p>'
                   f'<p><b>{s["svcs"]}:</b> {esc(svcs)}</p><p><b>{s["proj"]}:</b> {esc(proj)}</p></a>')
@@ -611,7 +763,10 @@ def sitemap(urls):
     loc = f"{BASE}/sitemap-solutions.xml"
     if f"<loc>{loc}</loc>" not in s:
         s = s.replace("</sitemapindex>", f"  <sitemap>\n    <loc>{loc}</loc>\n    <lastmod>{LASTMOD}</lastmod>\n  </sitemap>\n</sitemapindex>")
-        write(idx, s)
+    else:  # датата на картата в индекса — само напред
+        s = re.sub(r"(<loc>" + re.escape(loc) + r"</loc>\s*<lastmod>)([^<]+)(</lastmod>)",
+                   lambda m: m.group(1) + max(m.group(2), LASTMOD) + m.group(3), s)
+    write(idx, s)
 
 
 def main():
@@ -622,10 +777,10 @@ def main():
         n += 1
         for d in DIRS:
             write(os.path.join("public", url(lang, d).strip("/"), "index.html"), render_dir(lang, d))
-            urls.append((BASE + url(lang, d), "0.9" if d["key"] in ("business", "industrial") else "0.8"))
+            urls.append((BASE + url(lang, d), "0.9" if d["key"] in ("business", "industrial", "ai") else "0.8"))
             n += 1
     sitemap(urls)
-    print(f"wrote {n} solution pages (4 directions x 3 langs + 3 hubs) + sitemap-solutions.xml ({len(urls)} urls)")
+    print(f"wrote {n} solution pages ({len(DIRS)} directions x 3 langs + 3 hubs) + sitemap-solutions.xml ({len(urls)} urls)")
 
 
 if __name__ == "__main__":

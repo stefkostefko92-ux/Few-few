@@ -1,0 +1,198 @@
+/*
+ * Работните екрани на профила: панелът на кантората (.desk), стъпките на проверката (.progress-steps),
+ * разделите на настройките (.section-nav) и лимитите на плана (.usage).
+ */
+.desk {
+  margin-bottom: 2.5rem;
+}
+.desk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.desk-head h2 {
+  margin: 0;
+}
+.desk-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+.desk-search .tf {
+  flex: 1 1 14rem;
+  max-width: 28rem;
+  gap: 0.45rem;
+}
+.desk-search input {
+  width: 100%;
+}
+/* „Какво чака работа“: броят е главният знак, филтърът е връзка (без скрипт). */
+.desk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+.desk-tabs a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 3px solid transparent;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.desk-tabs strong {
+  font: 500 1.6rem/1 var(--font-serif);
+  color: var(--ink);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.desk-tabs a[data-group='todo'] strong {
+  color: var(--warn);
+}
+.desk-tabs a[aria-current] {
+  border-bottom-color: var(--intaglio);
+  color: var(--ink);
+  font-weight: 600;
+}
+.desk-table tr[data-group='todo'] td:first-child {
+  box-shadow: inset 4px 0 0 var(--warn);
+}
+.desk-next p {
+  margin: 0 0 0.4rem;
+}
+.desk-invite > summary {
+  min-height: 1.5rem;
+  color: var(--accent);
+  cursor: pointer;
+}
+.desk-invite > form {
+  margin-top: 0.4rem;
+}
+.desk-own .card-next {
+  margin-left: auto;
+}
+@media (max-width: 40rem) {
+  .desk-tabs a {
+    flex: 1 1 33%;
+    padding-inline: 0.4rem;
+  }
+  .desk-table tr[data-group='todo'] {
+    border-left: 4px solid var(--warn);
+  }
+  .desk-table tr[data-group='todo'] td:first-child {
+    box-shadow: none;
+  }
+  .desk-own .card-next {
+    margin-left: 0;
+  }
+}
+
+.section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0 0 1.5rem;
+  padding: 0 0 0.6rem;
+  border-bottom: 1px solid var(--rule);
+}
+.section-nav a {
+  min-height: 1.75rem;
+  font-weight: 600;
+}
+.rows [id] {
+  scroll-margin-top: 1rem;
+}
+.rows > section > .rows-body {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+  max-width: 44rem;
+}
+.rows-body > .panel,
+.rows-body > section.panel {
+  margin: 0;
+}
+
+/* Стъпките на проверката: направено · сега · предстои — с номер и дума, не само с цвят. */
+.progress-steps {
+  display: grid;
+  gap: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: progress;
+}
+.progress-steps li {
+  counter-increment: progress;
+  padding: 0.8rem 1rem 0.8rem 0;
+  border-top: 4px solid var(--rule);
+}
+.progress-steps strong::before {
+  content: counter(progress) '. ';
+}
+.progress-steps strong {
+  display: block;
+}
+.progress-steps span {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+.progress-steps li[data-state='done'] {
+  border-top-color: var(--tq);
+}
+.progress-steps li[data-state='now'] {
+  border-top-color: var(--intaglio);
+  background: var(--accent-soft);
+  padding-left: 1rem;
+}
+.progress-steps li[data-state='failed'] {
+  border-top-color: var(--bad);
+  background: var(--bad-bg);
+  padding-left: 1rem;
+}
+
+.usage {
+  display: grid;
+  gap: 1rem 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  margin: 0;
+}
+.usage dd {
+  margin: 0.2rem 0 0;
+}
+.usage strong {
+  font: 500 1.7rem/1.1 var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.usage progress {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  margin-top: 0.4rem;
+  accent-color: var(--intaglio);
+}
+.usage {
+  margin-top: 1rem;
+}
+.plan-gain > summary {
+  min-height: 2rem;
+  cursor: pointer;
+}
+.plan-cancel {
+  margin-top: 1.5rem;
+}
+.panel + p.callout {
+  margin-top: 1.5rem;
+}
+.danger-zone > * + * {
+  margin-top: 0.75rem;
+}

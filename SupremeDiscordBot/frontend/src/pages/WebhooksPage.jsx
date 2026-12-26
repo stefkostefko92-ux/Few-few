@@ -14,6 +14,22 @@ import PageHeader from "../components/PageHeader";
 import { PremiumLockCard } from "../components/PremiumBadge";
 import { usePremium } from "../hooks/usePremium";
 import { useToast } from "../contexts/ToastContext";
+import HelpTip from "../components/HelpTip";
+
+// Литерални ключове: договорът helpEverywhere ги проверява на 8-те езика.
+const EVENT_HELP = {
+  TICKET_OPEN: "help.webhooks.ev.TICKET_OPEN",
+  TICKET_CLOSE: "help.webhooks.ev.TICKET_CLOSE",
+  TICKET_REOPEN: "help.webhooks.ev.TICKET_REOPEN",
+  TICKET_DELETE: "help.webhooks.ev.TICKET_DELETE",
+  APPLICATION_SUBMITTED: "help.webhooks.ev.APPLICATION_SUBMITTED",
+  APPLICATION_APPROVED: "help.webhooks.ev.APPLICATION_APPROVED",
+  APPLICATION_DENIED: "help.webhooks.ev.APPLICATION_DENIED",
+  GIVEAWAY_ENDED: "help.webhooks.ev.GIVEAWAY_ENDED",
+  POLL_CLOSED: "help.webhooks.ev.POLL_CLOSED",
+  VERIFICATION_SUCCESS: "help.webhooks.ev.VERIFICATION_SUCCESS",
+  VERIFICATION_FAILURE: "help.webhooks.ev.VERIFICATION_FAILURE",
+};
 
 const defaultForm = () => ({
   name: "",
@@ -72,7 +88,9 @@ export default function WebhooksPage() {
   const openNew = () => { setForm(defaultForm()); setFormError(null); setEditing("new"); };
   const openEdit = (h) => {
     setForm({
-      name: h.name, url: h.url,
+      // К9.2: адресът не се връща (само `urlPreview`) — полето започва празно;
+      // празно при запис = сървърът пази стария.
+      name: h.name, url: "",
       // API-то вече не връща тайната — само дали има такава.
       secret: "", hasSecret: Boolean(h.hasSecret), clearSecret: false,
       enabled: h.enabled, events: h.events || [],
@@ -95,12 +113,13 @@ export default function WebhooksPage() {
       setFormError(t("webhooks.selectEvent"));
       return;
     }
-    const payload = {
+    let payload = {
       name: form.name,
-      url: form.url,
       enabled: form.enabled,
       events: form.events,
     };
+    // К9.2: нов адрес само ако е попълнен (при създаване полето е `required`).
+    if (form.url.trim()) payload.url = form.url.trim();
     // Договор с API-то: липсващ ключ = не пипай · null = махни · низ = смени.
     // Досега празното поле пращаше `null` и при всяко редактиране на име или
     // събития тихо ТРИЕШЕ тайната — клиентът виждаше „запазено", а подписването
@@ -162,7 +181,7 @@ export default function WebhooksPage() {
                   <span className="cs-badge text-cs-dim font-mono text-xs">{h.lastStatus}</span>
                 )}
               </div>
-              <div className="text-xs text-cs-dim font-mono truncate">{h.url}</div>
+              <div className="text-xs text-cs-dim font-mono truncate">{h.urlPreview}</div>
               <div className="text-xs text-cs-dim mt-1">
                 {t("webhooks.stats", { events: h.events.length, failures: h.failCount })}
                 {h.lastDeliveryAt && ` · ${t("webhooks.last", { date: new Date(h.lastDeliveryAt).toLocaleString() })}`}
@@ -197,61 +216,58 @@ export default function WebhooksPage() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <label className="block">
-            <span className="cs-label">{t("common.name")}</span>
+            <span className="cs-label">{t("common.name")}<HelpTip k="help.webhooks.name" /></span>
             <input className="cs-input" required value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               placeholder={t("webhooks.namePh")} />
           </label>
 
           <label className="block">
-            <span className="cs-label">{t("webhooks.urlLabel")}</span>
-            <input className="cs-input font-mono text-xs" required type="url" value={form.url}
+            <span className="cs-label">{t("webhooks.urlLabel")}<HelpTip k="help.webhooks.url" /></span>
+            <input className="cs-input font-mono text-xs" required={editing === "new"} type="url" value={form.url}
               onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))}
               placeholder={t("webhooks.urlPh")} />
           </label>
 
           <label className="block">
-            <span className="cs-label">{t("webhooks.secretLabel")}</span>
+            <span className="cs-label">{t("webhooks.secretLabel")}<HelpTip k="help.webhooks.secret" /></span>
             <input className="cs-input font-mono text-xs disabled:opacity-40" value={form.secret}
               onChange={(e) => setForm((f) => ({ ...f, secret: e.target.value }))}
               disabled={form.clearSecret}
               autoComplete="off"
               placeholder={t(form.hasSecret ? "webhooks.secretKeepPh" : "webhooks.secretPh")} />
-            <p className="text-xs text-cs-dim mt-1">
-              {t("webhooks.secretHint")}
-            </p>
           </label>
           {form.hasSecret && (
-            <label className="flex items-center gap-2 cursor-pointer text-sm text-cs-text">
+            <label className="flex flex-wrap items-center gap-2 cursor-pointer text-sm text-cs-text">
               <input type="checkbox" className="w-4 h-4 rounded accent-cs-cyan"
                 checked={form.clearSecret}
                 onChange={(e) => setForm((f) => ({ ...f, clearSecret: e.target.checked, secret: "" }))} />
-              {t("webhooks.secretClear")}
+              <span className="flex-1 min-w-0">{t("webhooks.secretClear")}<HelpTip k="help.webhooks.secretClear" /></span>
             </label>
           )}
 
           <fieldset>
-            <legend className="cs-label">{t("webhooks.eventsLabel")}</legend>
+            <legend className="cs-label">{t("webhooks.eventsLabel")}<HelpTip k="help.webhooks.events" /></legend>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
               {ALL_EVENTS.map((ev) => (
-                <label key={ev} className="flex items-center gap-2 text-sm text-cs-text cursor-pointer">
+                <label key={ev} className="flex flex-wrap items-center gap-2 text-sm text-cs-text cursor-pointer">
                   <input
                     type="checkbox"
                     checked={form.events.includes(ev)}
                     onChange={() => toggleEvent(ev)}
                     className="accent-cs-cyan"
                   />
-                  <code className="text-xs">{ev}</code>
+                  <code className="text-xs">{ev}</code><HelpTip k={EVENT_HELP[ev]} />
                 </label>
               ))}
             </div>
           </fieldset>
 
-          <label className="flex items-center gap-2">
+          <label className="flex flex-wrap items-center gap-2">
             <input type="checkbox" checked={form.enabled}
               onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
               className="accent-cs-cyan" />
-            <span className="text-sm text-cs-text">{t("common.enabled")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("common.enabled")}<HelpTip k="help.webhooks.enabled" /></span>
           </label>
 
           {formError && (

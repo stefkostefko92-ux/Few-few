@@ -5,7 +5,7 @@
 #   sudo bash /opt/few-few/current/rilievi/deploy/backup.sh   # ръчно, по всяко време
 #
 # 1. Базата: pg_dump от контейнера → gzip → атомично в $SHARED/backups/daily/ (600, папка 700);
-#    пазят се последните RILIEVI_KEEP_DAILY (14).
+#    пазят се последните RILIEVI_KEEP_DAILY (14). Копията отпреди миграция (pre-deploy-*) над 14 дни — изтрити.
 # 2. Снимките и клиповете (`schede/` в тома rilievi_media): моментна снимка с ТВЪРДИ ВРЪЗКИ в
 #    $SHARED/backups/media/<дата> — без допълнително място (файловете не се пипат след компресията),
 #    а изтритото (снимка, карта, фирма) остава в снимките до 14 дни, като в дъмповете. Томът на друг
@@ -32,6 +32,8 @@ if [ -f "$SHARED/backup.env" ]; then
   set -a && . "$SHARED/backup.env" && set +a
 fi
 KEEP="${RILIEVI_KEEP_DAILY:-14}"
+# Колкото BACKUP_DAYS в deploy.sh — обещанието на условията, не настройка.
+PRE_DEPLOY_DAYS=14
 DIR="$SHARED/backups/daily"
 MEDIA="$SHARED/backups/media"
 VOLUME="${RILIEVI_MEDIA_VOLUME:-rilievi_media}"
@@ -87,6 +89,10 @@ if [ -z "$app" ] || [ ! -f "$app/docker-compose.yml" ]; then
   fail "няма работещ release в $SHARED/last-good — няма от какво да се бекъпва" "nessuna release funzionante (last-good)"
 fi
 install -d -m 700 "$DIR" "$MEDIA"
+# Копията отпреди миграция (deploy.sh, `pre-deploy-*.sql.gz`) — и те най-много 14 дни, и между два деплоя
+# (условията A.11, мерките M.1, регистърът T5): деплоят ги чисти само когато върви, а следващият може да е след
+# месец. Всеки ден — без да чака днешния дъмп: старото копие не става нужно, ако дъмпът се провали.
+find "$SHARED/backups" -maxdepth 1 -name 'pre-deploy-*.sql.gz' -mmin +$((PRE_DEPLOY_DAYS * 24 * 60)) -delete
 stamp="$(date -u +%Y%m%d-%H%M%S)"
 file="$DIR/rilievi-$stamp.sql.gz"
 cd "$app"

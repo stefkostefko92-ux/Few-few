@@ -1,18 +1,33 @@
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isGameKey } from "@aso/shared";
 import { cn } from "../../../ui";
 import { useEquippedCosmetic } from "../../shop/useEquippedCosmetic";
-import { maskStyle, SuitGlyph, SUIT_COLOR, type SuitChar } from "./suits";
+import { SuitGlyph, SUIT_COLOR, type SuitChar } from "./suits";
 import { PIP_LAYOUTS, RANK_LABEL } from "./pips";
 
-/** Фигурите K/Q/J по масти — PNG маски (Vite ги хешира и зарежда при нужда). */
-const COURT_MASK: Record<string, string> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("./img/court-*.png", { eager: true, import: "default" })).map(
-    ([path, url]) => [path.slice("./img/court-".length, -".png".length), url],
+/** Портретите K/Q/J по масти — рендери (scripts/bake/cards), огледални половини. */
+const COURT_ART: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>("./img/court-*.webp", { eager: true, import: "default" })).map(
+    ([path, url]) => [path.slice("./img/court-".length, -".webp".length), url],
   ),
 );
+
+let courtsWarmed = false;
+/** Тегли портретите в покой, веднъж на сесия: иначе първата фигура излиза на масата
+ *  празна и лицето се появява след нея. При „пестене на данни“ — само при нужда. */
+function warmCourts(): void {
+  if (courtsWarmed || typeof window === "undefined") return;
+  courtsWarmed = true;
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (nav.connection?.saveData) return;
+  const load = () => {
+    for (const url of Object.values(COURT_ART)) new Image().src = url;
+  };
+  if ("requestIdleCallback" in window) window.requestIdleCallback(load, { timeout: 4000 });
+  else setTimeout(load, 1500);
+}
 
 export interface PlayingCardProps {
   /** Card id like "AS", "TH", "9D"; "?" for face-down. */
@@ -36,7 +51,20 @@ const SIZES = {
 } as const;
 
 /** Corner index: rank over a small suit glyph (drawn twice, rotated). */
-function CornerIndex({ rank, suit, color, glyph }: { rank: string; suit: SuitChar; color: string; glyph: number }) {
+function CornerIndex({
+  rank,
+  suit,
+  color,
+  glyph,
+  turned,
+}: {
+  rank: string;
+  suit: SuitChar;
+  color: string;
+  glyph: number;
+  /** Долният ъгъл е завъртян на 180°: семето е обърнатият рендер, завъртян обратно. */
+  turned?: boolean;
+}) {
   const label = RANK_LABEL[rank] ?? rank;
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 0.78 }}>
@@ -51,14 +79,14 @@ function CornerIndex({ rank, suit, color, glyph }: { rank: string; suit: SuitCha
       >
         {label}
       </span>
-      <SuitGlyph suit={suit} size={glyph} color={color} />
+      <SuitGlyph suit={suit} size={glyph} flip={turned} style={turned ? { transform: "rotate(180deg)" } : undefined} />
     </div>
   );
 }
 
 /**
- * A premium playing card rendered as DOM + raster masks (suits, classic pip
- * layouts, ornate court/ace treatment, brass-patterned back). Built to scale
+ * A premium playing card rendered as DOM + pre-rendered art (enamelled suits in
+ * classic pip layouts, portrait courts, jewelled aces, foil-stamped back). Built to scale
  * cleanly and animate via transforms (GSAP) without re-rendering React.
  */
 export const PlayingCard = memo(function PlayingCard({
@@ -73,7 +101,7 @@ export const PlayingCard = memo(function PlayingCard({
 }: PlayingCardProps) {
   const { t } = useTranslation();
   const { w, h } = SIZES[size];
-  const cornerGlyph = size === "lg" ? 15 : size === "md" ? 11 : 8;
+  const cornerGlyph = size === "lg" ? 17 : size === "md" ? 13 : 10;
   const { game } = useParams<{ game: string }>();
   const key = game?.toUpperCase();
   const cardBack = useEquippedCosmetic(key && isGameKey(key) ? key : null, "CARDBACK");
@@ -87,6 +115,9 @@ export const PlayingCard = memo(function PlayingCard({
   const isCourt = rank === "J" || rank === "Q" || rank === "K";
   const isAce = rank === "A";
   const pips = PIP_LAYOUTS[rank];
+  // Деветката и десетката са най-гъсти: малко по-дребни семена, за да не се допират.
+  const pipSize = (size === "lg" ? 23 : size === "md" ? 17 : 12) * (rank === "9" || rank === "T" ? 0.87 : 1);
+  useEffect(warmCourts, []);
 
   return (
     <Tag
@@ -123,17 +154,20 @@ export const PlayingCard = memo(function PlayingCard({
           <span className="aso-card__corner aso-card__corner--tl">
             <CornerIndex rank={rank} suit={suit} color={color} glyph={cornerGlyph} />
           </span>
-          <span className="aso-card__corner aso-card__corner--br">
-            <CornerIndex rank={rank} suit={suit} color={color} glyph={cornerGlyph} />
-          </span>
+          {/* при малката фигура портретът заема и дясното поле — остава само горният индекс */}
+          {isCourt && size === "sm" ? null : (
+            <span className="aso-card__corner aso-card__corner--br">
+              <CornerIndex rank={rank} suit={suit} color={color} glyph={cornerGlyph} turned />
+            </span>
+          )}
 
           {/* center */}
           {isAce ? (
             <span className="aso-card__center">
-              <SuitGlyph suit={suit} size={size === "lg" ? 62 : size === "md" ? 47 : 32} color={color} />
+              <SuitGlyph suit={suit} size={size === "lg" ? 84 : size === "md" ? 60 : 38} jewel />
             </span>
           ) : isCourt ? (
-            <CourtArt rank={rank} suit={suit} color={color} />
+            <CourtArt rank={rank} src={COURT_ART[`${rank}-${suit}`]} />
           ) : pips ? (
             <span className="aso-card__pips">
               {pips.map((pip, i) => (
@@ -143,10 +177,10 @@ export const PlayingCard = memo(function PlayingCard({
                   style={{
                     left: `${pip.x * 100}%`,
                     top: `${pip.y * 100}%`,
-                    transform: `translate(-50%,-50%) rotate(${pip.flip ? 180 : 0}deg)`,
+                    transform: "translate(-50%,-50%)",
                   }}
                 >
-                  <SuitGlyph suit={suit} size={size === "lg" ? 20 : size === "md" ? 15 : 11} color={color} />
+                  <SuitGlyph suit={suit} size={pipSize} flip={pip.flip} />
                 </span>
               ))}
             </span>
@@ -157,22 +191,14 @@ export const PlayingCard = memo(function PlayingCard({
   );
 });
 
-/** Two-headed art-deco court figure (crown/fan/halberd line art, like real
- *  mirrored courts) inside the brass frame. The figure is a PNG mask
- *  rasterised from the original line art, tinted with the suit colour. */
-function CourtArt({ rank, suit, color }: { rank: string; suit: SuitChar; color: string }) {
-  const src = COURT_MASK[`${rank}-${suit}`];
+/** Портретът на фигурата (или жокера): снимка в тънка златна рамка, вградена в картона. */
+export function CourtArt({ rank, src }: { rank: string; src: string | undefined }) {
   return (
-    <span className="aso-card__court">
-      <span className="aso-card__court-frame" aria-hidden />
-      {src ? (
-        <span
-          aria-hidden
-          data-court={rank}
-          // 84% × 92% of the frame, centred — the old vector box.
-          style={{ ...maskStyle(src, color), position: "absolute", inset: "4% 8%", zIndex: 1 }}
-        />
-      ) : null}
-    </span>
+    <span
+      aria-hidden
+      className="aso-card__court"
+      data-court={rank}
+      style={src ? { backgroundImage: `url("${src}")` } : undefined}
+    />
   );
 }

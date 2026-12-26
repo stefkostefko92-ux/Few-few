@@ -12,8 +12,8 @@ const { hashPassword } = await import('../../src/auth/password.js');
 const { recheckAccess } = await import('../../src/documents/recheck.js');
 const { submitVerification } = await import('../../src/verification/submit.js');
 const { decideVerification, releaseEik } = await import('../../src/verification/decide.js');
-const { expireUnverified, purgeVerificationRecords } =
-  await import('../../src/verification/lifecycle.js');
+const { expireUnverified } = await import('../../src/verification/deadline.js');
+const { purgeVerificationRecords } = await import('../../src/verification/lifecycle.js');
 const { decideMandate } = await import('../../src/accounts/mandates.js');
 const { revokeOwnership } = await import('../../src/accounts/ownership.js');
 const { newOrganizationVerification } = await import('../../src/verification/status.js');

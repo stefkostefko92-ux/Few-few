@@ -43,7 +43,7 @@ try {
     await p.goto(`chrome-extension://${id}/popup/popup.html`); await p.waitForTimeout(800);
     return p;
   };
-  const shown = (p) => p.evaluate(() => ["review", "help", "receipt"].filter((x) => !document.getElementById(x).hidden));
+  const shown = (p) => p.evaluate(() => ["review", "help", "receipt", "ytCard"].filter((x) => !document.getElementById(x).hidden));
 
   // review never due in this profile unless we say so
   await set({ review: { never: true }, enabled: true, pausedUntil: 0, allowlist: [], noCosmetics: [], pauseLog: [], helpCard: {}, receipt: { never: true } });
@@ -105,6 +105,23 @@ try {
   ok("…and says so (status for screen readers)", (await p.textContent("#shareStatus")) === "Link copied");
   const bottom = await p.evaluate(() => Math.ceil(document.body.getBoundingClientRect().bottom));
   ok(`popup with Share still fits 600 px (${bottom})`, bottom <= 600);
+  await p.close();
+
+  // ---- 5b) 6.5.1 YouTube bypass: never on another site; „Try again now“ ends it in the service worker ----
+  await set({ ytBypassUntil: Date.now() + 30 * 60000, ytBypassReason: "stall" });
+  p = await popup();
+  ok("a running YouTube bypass: no card over another site", (await shown(p)).length === 0);
+  await p.evaluate(() => showYtCard({ until: Date.now() + 30 * 60000, clip: false })); // what the popup does over a YouTube tab
+  ok(`…the card over a YouTube tab (${await p.textContent("#ytTitle")})`, (await shown(p)).join() === "ytCard" && /^Ads allowed on YouTube until .+\d/.test(await p.textContent("#ytTitle")));
+  await p.click("#ytRetry"); await p.waitForTimeout(800);
+  const after = await get(["ytBypassUntil", "ytBypassReason", "ytLog"]);
+  ok("„Try again now“ ends the bypass in the service worker and logs it", after.ytBypassUntil === undefined && after.ytBypassReason === undefined &&
+    Array.isArray(after.ytLog) && after.ytLog.at(-1).k === "bypass-end" && after.ytLog.at(-1).r === "user");
+  ok("…and closes the card", (await shown(p)).length === 0);
+  await p.close();
+  p = await popup();
+  await p.evaluate(() => showYtCard({ until: Date.now() + 30 * 60000, clip: true }));
+  ok(`…a bypass for one clip says so (${await p.textContent("#ytTitle")})`, /^Ads allowed on this video until .+\d/.test(await p.textContent("#ytTitle")) && /every other video/.test(await p.textContent("#ytText")));
   await p.close();
 
   // ---- 6) repair page: „Did it fix the site?“ ----

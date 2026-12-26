@@ -2,6 +2,7 @@
 // страници, „отговор отпред“ и дати. Без база и без "server-only" — тества се
 // с node:test. Данните идват от `howto-index.ts`.
 import { z } from "zod";
+import { AI_TOPIC } from "@/lib/ai-topic";
 import { slugify } from "@/lib/slug";
 
 /** Колко ръководства има на една страница от тема. */
@@ -85,6 +86,7 @@ const TOPIC_PAGES: Record<string, { href: string; label: string }> = {
   [categorySlug("Пенсии и социални помощи")]: { href: "/pomoshti", label: "Пенсии и помощи" },
   [categorySlug("Безопасност и измами")]: { href: "/izmami", label: "Пазете се от измами" },
   [categorySlug("Достъпност")]: { href: "/dostapnost", label: "Достъпност на сайта" },
+  [categorySlug(AI_TOPIC)]: { href: "/ai", label: "Изкуствен интелект на разбираем език" },
 };
 
 /** Съдържателната страница за темата (или null). Приема име или адрес. */
@@ -118,7 +120,7 @@ export function pickScamGuides<T extends Pick<GuideIndexItem, "category">>(items
 }
 
 /**
- * Разделите на /kak-da: темите (каноничните имена) в 6 смислови групи, за да
+ * Разделите на /kak-da: темите (каноничните имена) в 7 смислови групи, за да
  * не се превърта през 30 карти подред. Тема, която я няма тук (нова в базата),
  * отива в „Други теми“ — нищо не се губи.
  */
@@ -135,6 +137,11 @@ export const TOPIC_SECTIONS: readonly { id: string; title: string; topics: reado
       "Всекидневни помощници",
       "Технологии (основни понятия)",
     ],
+  },
+  {
+    id: "izkustven-intelekt",
+    title: "Изкуствен интелект",
+    topics: [AI_TOPIC],
   },
   {
     id: "saobshteniya",

@@ -25,6 +25,9 @@ const ORG_NAV_SECTIONS = new Set([
   'saf-t',
   'sobstvenost',
   'proverka',
+  // Документът и новият документ — менюто да не изчезва по средата на работата.
+  'd',
+  'nov',
 ]);
 
 /**
@@ -34,8 +37,10 @@ const ORG_NAV_SECTIONS = new Set([
 export function orgNavLocals() {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const segment = req.path.split('/')[1] ?? '';
-      if (segment !== '' && !ORG_NAV_SECTIONS.has(segment)) {
+      const [, segment = '', , file = ''] = req.path.split('/');
+      // Под /d/<id>/ са и файловете (PDF, XML) — на тях меню не трябва.
+      const isFile = segment === 'd' && file.includes('.');
+      if (isFile || (segment !== '' && !ORG_NAV_SECTIONS.has(segment))) {
         next();
         return;
       }
@@ -76,6 +81,7 @@ export function orgNavLocals() {
           members: roleCan(access.role, 'members.manage') && direct,
           billing: roleCan(access.role, 'billing.manage') && direct,
           owner: access.role === 'OWNER' && direct,
+          issue: roleCan(access.role, 'documents.issue') && !org.terminatedAt,
           parties: roleCan(access.role, 'parties.manage'),
           items: roleCan(access.role, 'items.manage'),
           series: roleCan(access.role, 'series.manage') && direct,

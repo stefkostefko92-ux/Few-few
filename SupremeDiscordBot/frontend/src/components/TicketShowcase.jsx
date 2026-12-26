@@ -1,16 +1,15 @@
 // frontend/src/components/TicketShowcase.jsx
 // Живо демо на тикет системата (основното, което продуктът прави): член отваря
-// тикет от панела → AI отговаря първи (отбелязано като AI) → екипът поема →
-// отговор → затваряне с оценка. Отляво линия на времето светва стъпка по
+// тикет от панела → екипът поема → отговор → затваряне с оценка. Отляво линия на времето светва стъпка по
 // стъпка. Пуска се веднъж при показ и после по бутон; при
 // prefers-reduced-motion се показва крайното състояние. Само opacity/transform.
 // Текстът е в i18n/landingTicket.js (собствен lazy чънк заедно с компонента).
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Sparkles, Star } from "./icons";
+import { ArrowRight, Check, Star } from "./icons";
 import { TICKET_COPY } from "../i18n/landingTicket";
 
 const STEP_MS = 900;
-const LAST = 6; // 0 панел · 1 отворен · 2 член · 3 AI · 4 поет · 5 екип · 6 затворен
+const LAST = 5; // 0 панел · 1 отворен · 2 член · 3 поет · 4 екип · 5 затворен
 const prefersReduced = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -40,7 +39,7 @@ export default function TicketShowcase({ locale = "en", href = "/features/discor
   }, []);
 
   // Стъпките отляво ↔ фазите на канала.
-  const steps = [[1, t.steps[0]], [3, t.steps[1]], [4, t.steps[2]], [5, t.steps[3]], [6, t.steps[4]]];
+  const steps = [[1, t.steps[0]], [3, t.steps[1]], [4, t.steps[2]], [5, t.steps[3]]];
   const show = (n) => `tk-item ${phase >= n ? "tk-on" : ""}`;
 
   return (
@@ -60,7 +59,6 @@ export default function TicketShowcase({ locale = "en", href = "/features/discor
               <li key={label} className={`tk-step ${phase >= at ? "tk-step-on" : ""}`}>
                 <span className="tk-dot">{phase >= at ? <Check className="w-3.5 h-3.5" /> : i + 1}</span>
                 <span className="tk-label">{label}</span>
-                {i === 1 && <span className="tk-time">{phase >= at ? t.firstReply : ""}</span>}
               </li>
             ))}
           </ol>
@@ -70,7 +68,7 @@ export default function TicketShowcase({ locale = "en", href = "/features/discor
             <div className="tk-bar">
               <span className="text-cs-cyan font-black text-lg leading-none">#</span>
               <span className="font-bold text-cs-text">{phase >= 1 ? t.channel : "support"}</span>
-              {phase >= 6 && <span className="ml-auto text-xs font-semibold text-cs-muted">{t.closedTag}</span>}
+              {phase >= 5 && <span className="ml-auto text-xs font-semibold text-cs-muted">{t.closedTag}</span>}
             </div>
             <div className="tk-feed">
               <div className={`tk-panel ${phase >= 1 ? "tk-dim" : ""}`}>
@@ -81,14 +79,11 @@ export default function TicketShowcase({ locale = "en", href = "/features/discor
               <div className={show(2)}>
                 <Msg avatar="m" name="maya_k" text={t.userMsg} />
               </div>
-              <div className={show(3)}>
-                <Msg avatar="S" bot name="Supreme Bot" tag={<span className="tk-ai"><Sparkles className="w-3 h-3" aria-hidden="true" /> {t.aiLabel}</span>} text={t.aiMsg} />
-              </div>
-              <div className={`${show(4)} tk-system`}>{t.claimed}</div>
-              <div className={show(5)}>
+              <div className={`${show(3)} tk-system`}>{t.claimed}</div>
+              <div className={show(4)}>
                 <Msg avatar="k" staff name="kai.dev" text={t.staffMsg} />
               </div>
-              <div className={`${show(6)} tk-closed`}>
+              <div className={`${show(5)} tk-closed`}>
                 <span>{t.closed}</span>
                 <span className="tk-stars" aria-label="5/5">
                   {[0, 1, 2, 3, 4].map((i) => <Star key={i} className="w-4 h-4" fill="currentColor" aria-hidden="true" />)}

@@ -1,7 +1,7 @@
 // backend/src/__tests__/premiumTiersResolution.test.js
 // getServerTier() is the single source of truth every premium gate reads from
 // (webhooks, requirePremium middleware, limits). These tests lock in how the
-// three access paths — own paid plan, active trial, Agency seat — combine,
+// access paths — own paid plan, active trial, гратис, free grant (3.18.0) — combine,
 // plus the legacy isPremium=true grandfather fallback and the raw Prisma
 // `where` fragments used by batch/cleanup queries.
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -17,9 +17,9 @@ beforeEach(() => {
 });
 
 describe("getServerTier — own paid plan", () => {
-  it("resolves the server's own plan with no trial/agency in play", async () => {
+  it("resolves the server's own plan with no trial/grant in play", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
-      isPremium: true, plan: "premium", trialEndsAt: null, agencyId: null, agency: null,
+      isPremium: true, plan: "premium", trialEndsAt: null,
     });
 
     const tier = await getServerTier("s1");
@@ -34,7 +34,7 @@ describe("getServerTier — trial", () => {
   it("an active trial grants Premium access, NEVER white-label", async () => {
     const future = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
     prismaMock.server.findUnique.mockResolvedValue({
-      isPremium: false, plan: "free", trialEndsAt: future, agencyId: null, agency: null,
+      isPremium: false, plan: "free", trialEndsAt: future,
     });
 
     const tier = await getServerTier("s1");
@@ -49,7 +49,7 @@ describe("getServerTier — trial", () => {
   it("an expired trial grants nothing", async () => {
     const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
     prismaMock.server.findUnique.mockResolvedValue({
-      isPremium: false, plan: "free", trialEndsAt: past, agencyId: null, agency: null,
+      isPremium: false, plan: "free", trialEndsAt: past,
     });
 
     const tier = await getServerTier("s1");
@@ -60,24 +60,28 @@ describe("getServerTier — trial", () => {
   });
 });
 
-describe("getServerTier — agency seat", () => {
-  it("an active agency seat raises an otherwise-free server to the agency tier", async () => {
+// 3.18.0 — безплатният грант (`grantPlan`/`grantUntil`) замества многосървърното
+// място. Подробната таблица на истинността е в agencyGrant.test.js.
+describe("getServerTier — безплатен грант", () => {
+  const DAY = 86_400_000;
+
+  it("активен грант вдига иначе безплатен сървър до whitelabel", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
       isPremium: false, plan: "free", trialEndsAt: null,
-      agencyId: "ag1", agency: { plan: "agency10", active: true, seatLimit: 10 },
+      grantPlan: "whitelabel", grantUntil: new Date(Date.now() + 30 * DAY),
     });
 
     const tier = await getServerTier("s1");
 
-    expect(tier.plan).toBe("agency10");
+    expect(tier.plan).toBe("whitelabel");
     expect(tier.hasWhiteLabel).toBe(true);
-    expect(tier.maxServers).toBe(10);
+    expect(tier.maxServers).toBe(1);
   });
 
-  it("an INACTIVE agency (lapsed billing) does not cover the seat", async () => {
+  it("изтекъл грант не покрива сървъра", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
       isPremium: false, plan: "free", trialEndsAt: null,
-      agencyId: "ag1", agency: { plan: "agency10", active: false, seatLimit: 10 },
+      grantPlan: "whitelabel", grantUntil: new Date(Date.now() - DAY),
     });
 
     const tier = await getServerTier("s1");
@@ -86,16 +90,13 @@ describe("getServerTier — agency seat", () => {
     expect(tier.hasWhiteLabel).toBe(false);
   });
 
-  it("a seat never demotes a server's own higher-ranked plan", async () => {
+  it("грантът никога не сваля собствен по-висок план", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
       isPremium: true, plan: "whitelabel", trialEndsAt: null,
-      agencyId: "ag1", agency: { plan: "agency5", active: true, seatLimit: 5 },
+      grantPlan: "premium", grantUntil: new Date(Date.now() + DAY),
     });
 
-    const tier = await getServerTier("s1");
-
-    // whitelabel (rank 2) and agency5 (rank 3) — agency5 wins (higher rank).
-    expect(tier.plan).toBe("agency5");
+    expect((await getServerTier("s1")).plan).toBe("whitelabel");
   });
 });
 
@@ -109,7 +110,7 @@ describe("getServerTier — agency seat", () => {
 describe("getServerTier — сурово isPremium без по-конкретен източник", () => {
   it("isPremium=true без колона plan → НАЙ-НИСКАТА платена тарифа", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
-      isPremium: true, plan: null, trialEndsAt: null, agencyId: null, agency: null,
+      isPremium: true, plan: null, trialEndsAt: null,
     });
 
     const tier = await getServerTier("s1");
@@ -121,7 +122,7 @@ describe("getServerTier — сурово isPremium без по-конкрете�
 
   it("isPremium=true с plan='free' → същото: premium, не white-label", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
-      isPremium: true, plan: "free", trialEndsAt: null, agencyId: null, agency: null,
+      isPremium: true, plan: "free", trialEndsAt: null,
     });
 
     const tier = await getServerTier("s1");
@@ -131,7 +132,7 @@ describe("getServerTier — сурово isPremium без по-конкрете�
 
   it("записаният plan винаги бие сурового isPremium", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
-      isPremium: true, plan: "whitelabel", trialEndsAt: null, agencyId: null, agency: null,
+      isPremium: true, plan: "whitelabel", trialEndsAt: null,
     });
 
     const tier = await getServerTier("s1");
@@ -142,7 +143,7 @@ describe("getServerTier — сурово isPremium без по-конкрете�
 });
 
 describe("effectivePremiumWhere / effectiveFreeWhere", () => {
-  it("effectivePremiumWhere ORs isPremium, active trial, гратис и active agency", () => {
+  it("effectivePremiumWhere ORs isPremium, active trial, гратис и активен грант", () => {
     const now = new Date("2026-01-01T00:00:00Z");
     expect(effectivePremiumWhere(now)).toEqual({
       OR: [
@@ -150,7 +151,8 @@ describe("effectivePremiumWhere / effectiveFreeWhere", () => {
         { trialEndsAt: { gt: now } },
         // v40 — отменен, но платен до края: суровата колона е false, достъпът не.
         { accessUntil: { gt: now } },
-        { agency: { is: { active: true } } },
+        // 3.18.0 — безплатният грант не пише в `plan`.
+        { grantPlan: { not: null }, grantUntil: { gt: now } },
       ],
     });
   });
@@ -162,7 +164,7 @@ describe("effectivePremiumWhere / effectiveFreeWhere", () => {
         { isPremium: false },
         { OR: [{ trialEndsAt: null }, { trialEndsAt: { lte: now } }] },
         { OR: [{ accessUntil: null }, { accessUntil: { lte: now } }] },
-        { OR: [{ agencyId: null }, { agency: { is: { active: false } } }] },
+        { OR: [{ grantPlan: null }, { grantUntil: null }, { grantUntil: { lte: now } }] },
       ],
     });
   });
@@ -173,7 +175,7 @@ describe("getServerTier — гратис след отмяна (v40)", () => {
 
   it("отмененият клиент пази ПЛАТЕНАТА тарифа до accessUntil, макар plan да е free", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
-      isPremium: false, plan: "free", trialEndsAt: null, agencyId: null, agency: null,
+      isPremium: false, plan: "free", trialEndsAt: null,
       accessUntil: new Date(Date.now() + 10 * DAY), gracePlan: "whitelabel",
       planSource: null, stripeStatus: "canceled",
     });
@@ -188,7 +190,7 @@ describe("getServerTier — гратис след отмяна (v40)", () => {
 
   it("изтекъл accessUntil не дава нищо", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
-      isPremium: false, plan: "free", trialEndsAt: null, agencyId: null, agency: null,
+      isPremium: false, plan: "free", trialEndsAt: null,
       accessUntil: new Date(Date.now() - DAY), gracePlan: "whitelabel",
       planSource: null, stripeStatus: "canceled",
     });
@@ -201,7 +203,7 @@ describe("getServerTier — гратис след отмяна (v40)", () => {
 
   it("липсващ gracePlan пада на premium, не на free (не наказваме стар ред)", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
-      isPremium: false, plan: "free", trialEndsAt: null, agencyId: null, agency: null,
+      isPremium: false, plan: "free", trialEndsAt: null,
       accessUntil: new Date(Date.now() + DAY), gracePlan: null,
       planSource: null, stripeStatus: "canceled",
     });
@@ -210,10 +212,10 @@ describe("getServerTier — гратис след отмяна (v40)", () => {
   });
 
   it("гратисът НИКОГА не сваля жив по-висок план", async () => {
-    // Отмени premium, после купи agency-покритие / white-label: остатъчният
+    // Отмени premium, после купи white-label: остатъчният
     // gracePlan не бива да смъква новия план.
     prismaMock.server.findUnique.mockResolvedValue({
-      isPremium: true, plan: "whitelabel", trialEndsAt: null, agencyId: null, agency: null,
+      isPremium: true, plan: "whitelabel", trialEndsAt: null,
       accessUntil: new Date(Date.now() + DAY), gracePlan: "premium",
       planSource: "stripe", stripeStatus: "active",
     });
@@ -223,7 +225,7 @@ describe("getServerTier — гратис след отмяна (v40)", () => {
 
   it("refund зануляваше accessUntil → никакъв гратис (парите са върнати)", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
-      isPremium: false, plan: "free", trialEndsAt: null, agencyId: null, agency: null,
+      isPremium: false, plan: "free", trialEndsAt: null,
       accessUntil: null, gracePlan: null, planSource: null, stripeStatus: "refunded",
     });
 

@@ -44,7 +44,8 @@ test('новините не обявяват функции, които още �
 });
 
 test('регистрирането: нова инсталация — в деня на новината; обновяване — сега', () => {
-  const now = new Date('2026-11-28T10:00:00Z');
+  // „Сега“ — денят на най-новата новина (иначе тестът се чупи от всяка следваща новина).
+  const now = new Date(dayStart(NEWS[0]!.date).getTime() + 10 * 3600 * 1000);
   const fresh = toRegister(new Set(), now);
   assert.equal(fresh.length, NEWS.length);
   assert.equal(fresh[0]!.publishedAt.getTime(), dayStart(NEWS[0]!.date).getTime());

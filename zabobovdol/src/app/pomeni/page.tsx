@@ -27,9 +27,10 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const KEYWORDS = [
   "некролози Бобов дол",
-  "помени Бобов дол",
   "възпоменания Бобов дол",
-  "тъжна вест Бобов дол",
+  "некролог Бобов дол",
+  "помен 40 дни Бобов дол",
+  "помен една година",
   "погребение Бобов дол",
   "Carbon Stealth",
 ];
@@ -45,7 +46,7 @@ export async function generateMetadata({
   const filtered = parseKindFilter(sp.vid) !== null || parsePage(sp.str) > 1;
   return {
     ...buildMetadata({
-      title: "Некролози и помени — Бобов дол",
+      title: "Некролози и възпоменания в Бобов дол",
       description:
         "Тъжни вести и възпоменания (40 дни, 6 месеца, година) от Бобов дол, подадени от близките. Кога и къде е погребението или поменът.",
       path: "/pomeni",
@@ -83,7 +84,7 @@ export default async function ObituariesPage({ searchParams }: { searchParams: S
     <>
       <PageHero
         eyebrow={SECTION.community}
-        title="Некролози и помени"
+        title="Некролози и помени в Бобов дол"
         intro="Тъжни вести и възпоменания от Бобов дол, подадени от близките. Всяка обява се преглежда, преди да се появи тук."
         crumbs={[{ name: "Некролози и помени", path: "/pomeni" }]}
       />

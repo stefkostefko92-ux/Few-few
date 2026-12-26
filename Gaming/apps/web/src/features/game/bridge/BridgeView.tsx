@@ -10,7 +10,7 @@ import { FourPlayerTrick } from "../trick/FourPlayerTrick";
 import { PlayingCard } from "../cards/PlayingCard";
 import { sortNatural } from "../cards/sortHand";
 import { TrumpIndicator } from "../cards/TrumpIndicator";
-import { type SuitChar } from "../cards/suits";
+import { SuitGlyph, type SuitChar } from "../cards/suits";
 import "./bridge.css";
 
 interface Play {
@@ -249,9 +249,10 @@ export function BridgeView({ title }: { title: string }) {
                         // deck applies here too). It used --ink-100 for ♣/♠/NT: near-white
                         // on ivory, i.e. those bids were invisible.
                         style={{ color: BID_INK[strain] }}
+                        aria-label={`${level}${STRAIN_GLYPH[strain]}`}
                       >
                         {level}
-                        {STRAIN_GLYPH[strain]}
+                        {strain === "NT" ? STRAIN_GLYPH.NT : <SuitGlyph suit={strain} size={16} className="ml-0.5" />}
                       </button>
                     );
                   }),

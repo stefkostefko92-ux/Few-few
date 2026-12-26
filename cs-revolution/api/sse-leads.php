@@ -11,6 +11,7 @@
  */
 
 require_once __DIR__.'/_auth.php';
+require_once __DIR__.'/_retention.php';
 $sessionKey = cs_check_sse_ticket((string)($_GET['ticket'] ?? ''));
 if ($sessionKey === '') {
     http_response_code(401);
@@ -36,6 +37,8 @@ sse_flush();
 
 $logPath = cs_log_dir() . '/leads.log';
 $lastSize = file_exists($logPath) ? filesize($logPath) : 0;
+$lastInode = file_exists($logPath) ? fileinode($logPath) : 0;
+$lastPoll = time();
 $lastCheck = time();
 $keepAliveInterval = 15; // seconds
 
@@ -59,6 +62,20 @@ while (time() - $startTime < $maxRuntime) {
     if (file_exists($logPath)) {
         clearstatcache(true, $logPath);
         $currentSize = filesize($logPath);
+        $inode = fileinode($logPath);
+        $now = time();
+
+        // Почистването (api/_retention.php) е заменило файла: старата позиция не важи — търсим по час.
+        // По-добре едно запитване два пъти, отколкото изпуснато.
+        if ($lastInode && $inode !== $lastInode) {
+            foreach (cs_leads_since($logPath, $lastPoll) as $lead) {
+                echo "event: new_lead\ndata: " . json_encode($lead, JSON_UNESCAPED_UNICODE) . "\n\n";
+                sse_flush();
+            }
+            $lastSize = $currentSize;
+        }
+        $lastInode = $inode;
+        $lastPoll = $now;
 
         if ($currentSize > $lastSize) {
             // New data added — read the diff

@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (koyu) veya açık renk"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Ayarları, izin verilenler listesini ve filtreleri oturum açtığınız her Chrome'da senkronize tutun"
+    "message": "Ayarları, izin verilenler listesini ve filtreleri oturum açtığınız her $1'da senkronize tutun"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "YouTube'daki video reklamlarını kaldırır. Videolar oynatılmazsa kapatın."
@@ -532,7 +532,7 @@
     "message": "Açtığınızda $1 adresinden indirilir"
   },
   "opt_lists_error": {
-    "message": "Chrome bu liste kombinasyonunu reddetti ($1). Bazılarını kapatın."
+    "message": "$2 bu liste kombinasyonunu reddetti ($1). Bazılarını kapatın."
   },
   "opt_badge_recommended": {
     "message": "diliniz için önerilir"
@@ -885,7 +885,7 @@
     "message": "Önerilen: sayfanın kendisinde tam koruma."
   },
   "modeStrictDesc": {
-    "message": "Gömülü çerçevelerin içinde de: en çok gizler, en çok bellek kullanır."
+    "message": "Gömülü çerçevelerin içinde de; Google'ın reklam ve analiz betikleri ise yerlerine bir şey konmadan doğrudan engellenir: en çok engeller, bazı siteleri bozabilir."
   },
   "opt_who": {
     "message": "Kimleri durdurduk"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google, Bing ve DuckDuckGo sonuçlarının her birinin yanında, o sitenin ortalama bir sayfada kaç izleyici yüklediğini gösterir (WhoTracks.me verileri). Bu cihazda çalışır; hiçbir şey gönderilmez."
+  },
+  "ytBypassTitle": {
+    "message": "YouTube’da reklamlara $1 saatine kadar izin verildi"
+  },
+  "ytBypassText": {
+    "message": "Engelleme açıkken bir video oynatılmadı, bu yüzden bir süre YouTube’da reklamlar oynatılacak. Engelleme kendiliğinden geri gelir."
+  },
+  "ytBypassClipTitle": {
+    "message": "Bu videoda reklamlara $1 saatine kadar izin verildi"
+  },
+  "ytBypassClipText": {
+    "message": "Engelleme açıkken oynatılmadı. Diğer tüm videolarda engelleme açık kalır."
+  },
+  "ytBypassRetry": {
+    "message": "Şimdi yeniden dene"
+  },
+  "opt_ytlog": {
+    "message": "YouTube olayları"
+  },
+  "opt_ytlog_desc": {
+    "message": "Son zamanlarda YouTube oynatmasında olanlar (son 50 olay), yalnızca bu cihazda tutulur: adres yok, video başlığı yok. Klipler yüklenmez olursa bunları bize yazdığınız mesaja kopyalayın."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopyala"
+  },
+  "opt_ytlog_empty": {
+    "message": "Henüz bir şey yok."
   }
 }

@@ -7,7 +7,7 @@ import { newsRss } from '../src/news/feed.js';
 import { dayStart, LAST_UPDATE } from '../src/news/entries.js';
 import { FEATURES } from '../src/features.js';
 import { SOFTWARE_VERSION } from '../src/version.js';
-import { ARTICLE_PUBLISHED, COMPANY } from '../src/company.js';
+import { ARTICLE_PUBLISHED, COMPANY, CONTENT_UPDATED } from '../src/company.js';
 
 /** SEO по прегледа от 16.11.2026: NAP на езика на страницата, версия и само налични функции, статия, llms.txt, RSS. */
 const BASE = 'https://fakturist.carbonstealth.eu';
@@ -56,4 +56,9 @@ test('llms.txt: резюме на двата езика, без страници
 test('RSS: lastBuildDate е денят на последната новина', () => {
   const xml = newsRss(BASE, 'bg');
   assert.ok(xml.includes(`<lastBuildDate>${dayStart(LAST_UPDATE).toUTCString()}</lastBuildDate>`));
+});
+
+test('датата на последна промяна на витрината не е по-стара от последната новина (lastmod, dateModified)', () => {
+  assert.match(CONTENT_UPDATED, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(CONTENT_UPDATED >= LAST_UPDATE, `CONTENT_UPDATED ${CONTENT_UPDATED} < ${LAST_UPDATE}`);
 });

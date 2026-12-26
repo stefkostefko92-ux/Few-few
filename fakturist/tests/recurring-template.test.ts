@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { templateOf } from '../src/recurring/recurring.js';
+import { RecurringFormSchema, templateOf } from '../src/recurring/recurring.js';
 import { domestic } from './fixtures/einvoice-samples.js';
 
 /** Шаблонът на повтарящата се фактура не пренася стария курс, датата на доставка и периода. */
@@ -22,4 +22,19 @@ test('шаблонът: без курс, дата на доставка и пе�
   });
   for (const gone of ['number', 'seller', 'issueDate', 'taxPointDate', 'dueDate', 'prepaidAmount'])
     assert.equal(template[gone], undefined, gone);
+});
+
+/** Наименованието на ред е до 200 знака в документа — мери се с най-дългото име на период. */
+test('формата отказва ред, който след „{период}“ става по-дълъг от 200 знака', () => {
+  const parse = (lineName: string) =>
+    RecurringFormSchema.safeParse({
+      name: 'Наем',
+      frequency: 'QUARTERLY',
+      nextRunOn: '2027-01-01',
+      lineName,
+    }).success;
+  assert.equal(parse('а'.repeat(200)), true);
+  assert.equal(parse('а'.repeat(201)), false);
+  assert.equal(parse(`${'а'.repeat(180)} {период}`), true);
+  assert.equal(parse(`${'а'.repeat(181)} {период}`), false);
 });

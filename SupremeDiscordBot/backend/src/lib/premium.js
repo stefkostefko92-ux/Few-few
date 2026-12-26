@@ -7,10 +7,12 @@
 //   free       — base limits, no premium features
 //   premium    — €4.99/mo · €49/yr — all premium features EXCEPT white-label
 //   whitelabel — €9.99/mo · €99/yr — premium + white-label custom bot
-//   agency5    — €19.99/mo · €199/yr — white-label tier for up to 5 servers
-//   agency10   — €39.99/mo · €399/yr — white-label tier for up to 10 servers
 //
-// `Server.isPremium` (boolean) is retained and kept in sync (true ⇔ plan≠free)
+// 3.18.0: многосървърните пакети са приключили (docs/AGENCY_REMOVAL_SPEC.md).
+// Сървърите в тях носят отделен безплатен White-label грант (`grantPlan`,
+// `grantUntil`) — втори, независим източник на права с крайна дата.
+//
+// `Server.isPremium` (boolean) is retained and kept in sync (платено ⇔ true)
 // for backward-compat; the authoritative value is the resolved plan.
 
 import { prisma } from "./prisma.js";
@@ -67,8 +69,8 @@ export const PREMIUM_FEATURES = {
   // да са налични БЕЗ допълнително заплащане. Възрастта на акаунта е основната
   // защита срещу еднократни акаунти — точно тя не бива да е зад каса.
   //
-  // Приходите остават в удобството и мащаба: бранд бот, AI, публично API,
-  // агенция, аналитика, задържане. Ако някога това се преобърне, връщането е
+  // Приходите остават в удобството и мащаба: бранд бот, публично API,
+  // аналитика, задържане. Ако някога това се преобърне, връщането е
   // един ред — но решението трябва да е съзнателно, не по инерция.
 
   // ─── Automation ────────────────────────────────────────────────────────
@@ -80,7 +82,6 @@ export const PREMIUM_FEATURES = {
   "integrations.webhooks":     { label: "Webhook Integrations",        category: "Integrations" },
   "integrations.restApi":      { label: "Public REST API",             category: "Integrations" },
   "integrations.roundRobin":   { label: "Round-Robin Assignment",      category: "Integrations" },
-  "integrations.aiReplies":    { label: "AI Auto-Replies",             category: "Integrations" },
   // White-label lives one tier above the rest.
   "integrations.whiteLabel":   { label: "White-Label Bot",             category: "Integrations", minPlan: "whitelabel" },
 
@@ -153,11 +154,7 @@ export const PLANS = {
   free:       { rank: 0, id: "free",       label: "Free",        whiteLabel: false, maxServers: 1,  limits: BASE_LIMITS },
   premium:    { rank: 1, id: "premium",    label: "Premium",     whiteLabel: false, maxServers: 1,  limits: PREMIUM_LIMITS },
   whitelabel: { rank: 2, id: "whitelabel", label: "White-label", whiteLabel: true,  maxServers: 1,  limits: PREMIUM_LIMITS },
-  agency5:    { rank: 3, id: "agency5",    label: "Agency 5",    whiteLabel: true,  maxServers: 5,  limits: PREMIUM_LIMITS },
-  agency10:   { rank: 4, id: "agency10",   label: "Agency 10",   whiteLabel: true,  maxServers: 10, limits: PREMIUM_LIMITS },
 };
-
-export const AGENCY_PLANS = ["agency5", "agency10"];
 
 /** Normalize an arbitrary plan string to a known plan config (defaults to free). */
 export function planConfig(plan) {
@@ -180,7 +177,7 @@ export function planHasFeature(plan, featureKey) {
 // ═══════════════════════════════════════════════════════════════════════════
 // Premium полетата на панела се записваха гейтнати (validatePremiumFields), но
 // ботът ги ИЗПЪЛНЯВА суров, ако са truthy — независимо от tier. Значи свален на
-// free сървър (seat detach, отмяна, дунинг) продължаваше да праща DM при отваряне,
+// free сървър (край на грант, отмяна, дунинг) продължаваше да праща DM при отваряне,
 // да добавя observer роли, да авто-затваря по неактивност и т.н. от запазените
 // стойности. Тук ги нулираме според ЕФЕКТИВНИЯ план, преди конфигът да стигне
 // до бота. Всяко поле → своя feature ключ. (Одит 07.08.2026)
@@ -225,6 +222,27 @@ function exportAnchor(server) {
   return [server?.accessUntil, server?.trialEndsAt, server?.paidAccessEndedAt]
     .filter(Boolean)
     .sort((a, b) => b - a)[0];
+}
+
+/**
+ * Стойността за `paidAccessEndedAt`, когато платеният достъп свършва (3.19.0, Д13): истинският край, а не
+ * моментът, в който сме го научили. Никога в бъдещето (прозорецът щеше да се удължи с неплатено време) и
+ * никога по-рано от вече записаното (по-късен край през друг доставчик се пази).
+ */
+export function paidAccessEnd(server, endedAt, now = new Date()) {
+  const end = endedAt instanceof Date && endedAt < now ? endedAt : now;
+  const saved = server?.paidAccessEndedAt;
+  return saved && saved > end ? saved : end;
+}
+
+/**
+ * Записът при край на платен достъп (3.19.0, Д13) — само ако е имало такъв: „deleted“ месец след „unpaid“ не
+ * отваря прозореца наново, а никога неплатен няма какво да изнася по това право. Остатъкът след отмяна
+ * (`accessUntil`) също е платен достъп: който го нулира, иначе губеше датата, от която тече прозорецът (Д18.10).
+ */
+export function accessEndPatch(server, endedAt = null) {
+  if (server.isPremium || (server.plan && server.plan !== "free")) return { paidAccessEndedAt: paidAccessEnd(server, endedAt) };
+  return server.accessUntil ? { paidAccessEndedAt: paidAccessEnd(server, server.accessUntil) } : {};
 }
 
 /** Още ли е в прозореца за експорт този сървър? Котва: край на платения период. */
@@ -335,10 +353,13 @@ function stripePriceMap() {
   add(e.STRIPE_PRICE_PREMIUM_YEAR,     "premium",    "year");
   add(e.STRIPE_PRICE_WHITELABEL_MONTH, "whitelabel", "month");
   add(e.STRIPE_PRICE_WHITELABEL_YEAR,  "whitelabel", "year");
-  add(e.STRIPE_PRICE_AGENCY5_MONTH,    "agency5",    "month");
-  add(e.STRIPE_PRICE_AGENCY5_YEAR,     "agency5",    "year");
-  add(e.STRIPE_PRICE_AGENCY10_MONTH,   "agency10",   "month");
-  add(e.STRIPE_PRICE_AGENCY10_YEAR,    "agency10",   "year");
+  // Д6 (3.18.0) — легаси маркери: многосървърните цени вече не се продават, но
+  // сървърен абонамент може да е сменен на такава цена през портала. Правата им
+  // са White-label (същият ранг), никога тихият резервен „premium“ в webhook-а.
+  add(e.STRIPE_PRICE_AGENCY5_MONTH,    "whitelabel", "month");
+  add(e.STRIPE_PRICE_AGENCY5_YEAR,     "whitelabel", "year");
+  add(e.STRIPE_PRICE_AGENCY10_MONTH,   "whitelabel", "month");
+  add(e.STRIPE_PRICE_AGENCY10_YEAR,    "whitelabel", "year");
   // Legacy single price (€9.99 which historically INCLUDED white-label) →
   // grandfather those subscribers into the white-label tier.
   add(e.STRIPE_PRICE_ID, "whitelabel", "month");
@@ -353,14 +374,14 @@ function stripePriceMap() {
  * картата. Деплой по образеца значи ЧАСТИЧНО конфигурирани цени, а частичното
  * е по-опасно от липсващото: checkout за конфигурираните тарифи работи, но
  * webhook-ът не може да върже платената цена към план и пада на резервния клон
- * (`routes/stripe.js`), който дава „premium“. Клиент плаща Agency 10 за €39.99
- * и получава Premium. Нищо не гърми, парите влизат, правата са грешни.
+ * (`routes/stripe.js`), който дава „premium“. Клиент плаща White-label и
+ * получава Premium. Нищо не гърми, парите влизат, правата са грешни.
  *
  * Затова стартът изброява липсите на глас, вместо да ги преглътне.
  */
 export function missingStripePrices() {
   const gaps = [];
-  for (const plan of ["premium", "whitelabel", "agency5", "agency10"]) {
+  for (const plan of ["premium", "whitelabel"]) {
     for (const interval of ["month", "year"]) {
       if (!stripePriceId(plan, interval)) {
         gaps.push(`STRIPE_PRICE_${plan.toUpperCase()}_${interval.toUpperCase()}`);
@@ -390,8 +411,6 @@ function discordSkuMap() {
   const add = (id, plan) => { if (id) m.set(id, plan); };
   add(e.DISCORD_SKU_PREMIUM,    "premium");
   add(e.DISCORD_SKU_WHITELABEL, "whitelabel");
-  add(e.DISCORD_SKU_AGENCY5,    "agency5");
-  add(e.DISCORD_SKU_AGENCY10,   "agency10");
   return m;
 }
 
@@ -410,9 +429,21 @@ function higherPlan(a, b) {
 }
 
 /**
+ * Активен ли е безплатният грант на сървъра (3.18.0, В)?
+ * Активен ⇔ `grantPlan` не е NULL И `grantUntil > now`. Без крайна дата грант
+ * няма — безсрочен подарък не съществува. Метлата (jobs/dunning.js) зачиства
+ * `grantPlan` след изтичане, но четецът не разчита на нея: денят след
+ * `grantUntil` вече е „неактивен“ и без метла.
+ */
+export function grantActive(server, now = new Date()) {
+  if (!server?.grantPlan || !server.grantUntil) return false;
+  return new Date(server.grantUntil).getTime() > now.getTime();
+}
+
+/**
  * Resolve a server's effective tier, combining its own subscription, a still-
  * running legacy trial (which grants the Premium tier — never white-label), and
- * any Agency seat that covers it.
+ * an active free grant (`grantPlan`/`grantUntil`, 3.18.0).
  *
  * SUNSET (v3.3, 12.09.2026): нов пробен период не се стартира по никой път —
  * `trialEndsAt` се зачита само на ЧЕТЕНЕ, докато заварените изтекат сами (≤14
@@ -427,9 +458,9 @@ export async function getServerTier(serverId) {
   const server = await prisma.server.findUnique({
     where: { id: serverId },
     select: {
-      isPremium: true, plan: true, trialEndsAt: true, agencyId: true,
+      isPremium: true, plan: true, trialEndsAt: true,
       accessUntil: true, gracePlan: true, planSource: true, stripeStatus: true,
-      agency: { select: { plan: true, active: true, seatLimit: true } },
+      grantPlan: true, grantUntil: true,
     },
   });
 
@@ -456,9 +487,10 @@ export async function getServerTier(serverId) {
     paidPlan = higherPlan(paidPlan, server.gracePlan || "premium");
   }
 
-  // Agency seat overrides when the agency is active and actually covers us.
-  if (server?.agencyId && server.agency?.active) {
-    paidPlan = higherPlan(paidPlan, server.agency.plan || "free");
+  // В1 — безплатен грант (3.18.0). Независим от собствения абонамент: никога не
+  // сваля по-висок собствен план и не се пише в `plan`/`accessUntil`/`gracePlan`.
+  if (grantActive(server, now)) {
+    paidPlan = higherPlan(paidPlan, server.grantPlan);
   }
 
   // ПОСЛЕДНА инстанция: платено е (сурово `isPremium`), но никой по-конкретен
@@ -501,20 +533,20 @@ export async function getServerTier(serverId) {
 // ═══════════════════════════════════════════════════════════════════════════
 // PRISMA WHERE FRAGMENTS — „ефективно premium“
 // ═══════════════════════════════════════════════════════════════════════════
-// Agency seat НЕ сетва Server.isPremium/plan (покритието се резолвира в
-// getServerTier през agency.active), а trial живее само в trialEndsAt. Затова
-// batch заявки, които гейтват на суровия isPremium, изпускат agency-покрити и
-// trial сървъри (напр. изтриване на транскрипти на платен agency клиент).
+// Грантът (3.18.0) НЕ пише в `plan`, trial живее само в `trialEndsAt`, а
+// суровият `isPremium` може да изостане след тих провал на синхрона. Затова
+// batch заявки, които гейтват на суровия isPremium, биха изпуснали тези
+// сървъри (напр. изтриване на транскрипти на сървър с жив грант).
 // Всички списъчни заявки трябва да минават през тези фрагменти.
 
-/** Server е ефективно premium: собствен план ИЛИ активен trial ИЛИ активна агенция. */
+/** Server е ефективно premium: собствен план ИЛИ активен trial ИЛИ гратис ИЛИ активен грант. */
 export function effectivePremiumWhere(now = new Date()) {
   return {
     OR: [
       { isPremium: true },
       { trialEndsAt: { gt: now } },
       { accessUntil: { gt: now } },   // v40 — отменен, но платен до края
-      { agency: { is: { active: true } } },
+      { grantPlan: { not: null }, grantUntil: { gt: now } },  // 3.18.0 — грант
     ],
   };
 }
@@ -526,31 +558,30 @@ export function effectiveFreeWhere(now = new Date()) {
       { isPremium: false },
       { OR: [{ trialEndsAt: null }, { trialEndsAt: { lte: now } }] },
       { OR: [{ accessUntil: null }, { accessUntil: { lte: now } }] },  // v40
-      { OR: [{ agencyId: null }, { agency: { is: { active: false } } }] },
+      { OR: [{ grantPlan: null }, { grantUntil: null }, { grantUntil: { lte: now } }] },  // 3.18.0
     ],
   };
 }
 
 /**
  * Синхронизира суровата `Server.isPremium` колона спрямо ПЛАТЕНОТО състояние:
- * собствен план (≠free) ИЛИ активен agency seat. Trial НЕ участва тук — той
- * живее в `trialEndsAt` и се OR-ва при четене (виж effectivePremiumWhere).
+ * собствен план (≠free) ИЛИ гратис ИЛИ жив собствен абонамент ИЛИ активен грант.
+ * Trial НЕ участва тук — той живее в `trialEndsAt` и се OR-ва при четене (виж
+ * effectivePremiumWhere).
  *
- * Викай след ВСЕКИ agency преход (attach/detach seat, активация/деактивация на
- * агенция). Без това колоната остава false за agency-покрит сървър, а всички
- * четци на суровата колона (bot config, dashboard, panel функции) го третират
- * като безплатен — платената функция мълчи. Идемпотентно; тихо при липсващ ред.
+ * Викай след ВСЕКИ преход на правата (покупка, отмяна, край на грант). Без това
+ * колоната изостава, а всички четци на суровата колона (bot config, dashboard,
+ * panel функции) третират платен сървър като безплатен — платената функция
+ * мълчи. Идемпотентно; тихо при липсващ ред.
  */
 // Статуси на Stripe, при които СОБСТВЕН абонамент е ЖИВ и плаща. Allowlist, не
 // denylist — това е урокът от червения екип (07.08.2026):
 //
 // Старата версия пазеше isPremium, ако статусът НЕ е в списък с „прекратени“.
 // Това е fail-OPEN: всеки статус, който не сме предвидили (`paused`,
-// `incomplete`, празен, бъдещ Stripe статус), минаваше за „още плаща“. В комбо
-// с това, че закачането на agency seat вдига isPremium, се получаваше
-// резурекция: закачи сървър с МЪРТЪВ абонамент на агенция → isPremium=true;
-// откачи го → „не е в терминалния списък“ → остава платен ЗАВИНАГИ, без никой
-// да плаща. Allowlist-ът е fail-CLOSED: пазим достъп само при ПОЛОЖИТЕЛНО
+// `incomplete`, празен, бъдещ Stripe статус), минаваше за „още плаща“. Щом
+// нещо външно вдигне isPremium на сървър с МЪРТЪВ абонамент, той оставаше
+// платен ЗАВИНАГИ, без никой да плаща. Allowlist-ът е fail-CLOSED: пазим достъп само при ПОЛОЖИТЕЛНО
 // доказателство за жив абонамент.
 //
 // `past_due` е тук нарочно: дунинг гратис (jobs/dunning.js сваля достъпа отделно
@@ -558,20 +589,113 @@ export function effectiveFreeWhere(now = new Date()) {
 // паузирано, непознато — НЕ пази достъп през тази клауза.
 export const LIVE_OWN_SUB_STATUSES = new Set(["active", "trialing", "past_due"]);
 
-export async function syncServerPaidFlag(serverId, tx = prisma) {
-  const server = await tx.server.findUnique({
-    where: { id: serverId },
-    select: {
-      isPremium: true, plan: true, planSource: true, stripeSubscriptionId: true,
-      stripeStatus: true, accessUntil: true, archiveRetentionDays: true,
-      agencyId: true, agency: { select: { active: true } },
-    },
-  });
-  if (!server) return false;
+/**
+ * К15.1 — има ли сървърът ЖИВ собствен Stripe абонамент: записан
+ * `stripeSubscriptionId` И статус от allowlist-а по-горе. Едно определение за
+ * checkout пазача (втори Checkout = двойно таксуване) и за Discord дарението
+ * (К15.2/К15.3). Мъртъв абонамент (unpaid, paused, incomplete_expired, canceled,
+ * refunded, disputed — маркерите в базата могат да останат) НЕ е жив.
+ */
+export function hasLiveStripeSubscription(server) {
+  if (!server?.stripeSubscriptionId) return false;
+  return LIVE_OWN_SUB_STATUSES.has(String(server.stripeStatus || "").toLowerCase());
+}
 
+// К15.3 — одитът за конфликт „жив Stripe + Discord покупка“.
+export const DISCORD_GRANT_BLOCKED_STRIPE = "DISCORD_GRANT_BLOCKED_STRIPE";
+// Колко дълго таблото показва конфликта след последния ред (един ред на ден →
+// 26 ч покриват деня плюс закъснял reconcile, без да остава вечно).
+export const STRIPE_CONFLICT_WINDOW_MS = 26 * 3600 * 1000;
+
+function utcDayStart(now) {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
+/**
+ * Записва конфликта точно веднъж на entitlement на UTC ден. Връща true само при
+ * НОВ ред — тогава (и само тогава) викащият праща `alertOwner`. Повторена
+ * доставка, reconcile на 6 ч и повторен Stripe webhook не плюят редове и ЛС.
+ *
+ * Детерминистичното `id` пази и от състезание (gateway събитие и reconcile
+ * едновременно): вторият `create` удря уникалния ключ (P2002) → не е нов ред.
+ * Никога не хвърля — одитът не бива да проваля entitlement-а или webhook-а.
+ */
+export async function recordStripeDiscordConflict({ serverId, entitlementId, via, stripeStatus }, client = prisma) {
   const now = new Date();
+  const dayStart = utcDayStart(now);
+  const target = String(entitlementId || serverId);
+  try {
+    const existing = await client.auditLog.findFirst({
+      where: { action: DISCORD_GRANT_BLOCKED_STRIPE, serverId, targetId: target, createdAt: { gte: dayStart } },
+      select: { id: true },
+    });
+    if (existing) return false;
+    await client.auditLog.create({
+      data: {
+        id: `dgbs_${serverId}_${target}_${dayStart.toISOString().slice(0, 10)}`,
+        actorTag: "SYSTEM",
+        serverId,
+        action: DISCORD_GRANT_BLOCKED_STRIPE,
+        targetId: target,
+        // Без лични данни: само id-та и статуса на абонамента.
+        metadata: { entitlementId: entitlementId || null, via: via || null, stripeStatus: stripeStatus || null },
+      },
+    });
+    return true;
+  } catch (err) {
+    if (err?.code === "P2002") return false;
+    console.error(`[audit] ${DISCORD_GRANT_BLOCKED_STRIPE} за ${serverId} пропадна:`, err?.code || err?.name);
+    return false;
+  }
+}
+
+/**
+ * К15.3 — последният конфликт в прозореца от 26 ч или null (за GET /api/billing).
+ */
+export async function recentStripeDiscordConflict(serverId, client = prisma) {
+  const since = new Date(Date.now() - STRIPE_CONFLICT_WINDOW_MS);
+  const row = await client.auditLog.findFirst({
+    where: { action: DISCORD_GRANT_BLOCKED_STRIPE, serverId, createdAt: { gte: since } },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true, targetId: true },
+  });
+  return row ? { at: row.createdAt, entitlementId: row.targetId ?? null } : null;
+}
+
+export async function syncServerPaidFlag(serverId, tx = prisma) {
+  const server = await tx.server.findUnique({ where: { id: serverId }, select: { ...PAID_FLAG_SELECT, archiveRetentionDays: true } });
+  if (!server) return false;
+  const shouldBe = paidFlagFor(server);
+
+  const data = {};
+  if (server.isPremium !== shouldBe) data.isPremium = shouldBe;
+  // Ретенцията на транскрипти е premium (null = безсрочно). При СВАЛЯНЕ я връщаме
+  // на базовите 30 дни ТУК, синхронно — иначе сваленият сървър пазеше транскрипти
+  // безсрочно до неделния клийнъп (до 7 дни прозорец). (Кодаджията одит 07.08.2026)
+  // 3.17.0 (Р3.4): операторът избира срока — Free {7,14,30}, платен и {90,180,365,безсрочно}.
+  // При сваляне само платеният избор (null или над 30) става 30; 7/14/30 остават.
+  if (!shouldBe && (server.archiveRetentionDays === null || server.archiveRetentionDays > 30)) data.archiveRetentionDays = 30;
+  // Преходът към платено НЕ пипа срока (K2, решение на собственика 16.12.2026): от 3.17.0
+  // операторът го избира, а „без срок“ е избор в таблото, не страничен ефект от плащането.
+  // Заварените платени сървъри с 30 (преди 3.17.0 срокът не се избираше) оправя еднократно v63.
+
+  if (Object.keys(data).length) {
+    await tx.server.update({ where: { id: serverId }, data });
+  }
+  return shouldBe;
+}
+
+export const PAID_FLAG_SELECT = Object.freeze({
+  isPremium: true, plan: true, planSource: true, stripeSubscriptionId: true,
+  stripeStatus: true, accessUntil: true, grantPlan: true, grantUntil: true,
+});
+
+/** Какво трябва да пише в `isPremium` за този ред — едно правило за синхрона и за скрипта за поправка. */
+export function paidFlagFor(server, now = new Date()) {
   const ownPaid = !!server.plan && server.plan !== "free";
-  const agencyCovered = !!(server.agencyId && server.agency?.active);
+  // В3 — активният грант е платено състояние (безплатно за клиента, но с правата
+  // на платения план): isPremium=true и ретенцията не се реже на 30.
+  const granted = grantActive(server, now);
 
   // v40 — ОТМЕНЕН, но платен до края на периода. Живият гратис Е платено
   // състояние: суровата колона трябва да го отразява, иначе четците на
@@ -588,51 +712,7 @@ export async function syncServerPaidFlag(serverId, tx = prisma) {
     && LIVE_OWN_SUB_STATUSES.has(status)
     && (!!server.stripeSubscriptionId || !!server.planSource);
 
-  const shouldBe = ownPaid || agencyCovered || graceActive || ownSubLive;
-
-  const data = {};
-  if (server.isPremium !== shouldBe) data.isPremium = shouldBe;
-  // Ретенцията на транскрипти е premium (null = безсрочно). При СВАЛЯНЕ я връщаме
-  // на базовите 30 дни ТУК, синхронно — иначе сваленият сървър пазеше транскрипти
-  // безсрочно до неделния клийнъп (до 7 дни прозорец). Пипаме само когато е била
-  // „безсрочно“ (null) — не разваляме друга стойност. (Кодаджията одит 07.08.2026)
-  if (!shouldBe && server.archiveRetentionDays === null) data.archiveRetentionDays = 30;
-
-  if (Object.keys(data).length) {
-    await tx.server.update({ where: { id: serverId }, data });
-  }
-  return shouldBe;
-}
-
-/** Синхронизира всички сървъри, покрити от дадена агенция (при активация/край). */
-export async function syncAgencyServersPaidFlag(agencyId, tx = prisma) {
-  const servers = await tx.server.findMany({ where: { agencyId }, select: { id: true } });
-
-  // ВСЕКИ сървър се синхронизира НЕЗАВИСИМО. Първата версия беше гол
-  // `for … await` без улавяне: един проблемен ред (изчезнал между findMany и
-  // update → P2025, или мигновена DB грешка) прекъсваше цикъла и ОСТАНАЛИТЕ
-  // сървъри на агенцията оставаха със стар `isPremium`. А всичките шест
-  // повиквания са обвити в `.catch(() => {})`, значи провалът беше и ТИХ:
-  // промяна по ЕДИН сървър оставяше ДРУГИ наематели в грешно състояние, без
-  // следа. Точно класът „едно действие чупи чужд сървър“. (Одит 07.08.2026)
-  const failed = [];
-  for (const s of servers) {
-    try {
-      await syncServerPaidFlag(s.id, tx);
-    } catch (err) {
-      failed.push({ serverId: s.id, error: err?.message });
-    }
-  }
-
-  if (failed.length) {
-    // НЕ хвърляме: частичният синхрон не бива да отменя вече записания паричен
-    // ефект на webhook-а. Но мълчанието е по-лошо от шума — казваме кои.
-    console.error(
-      `[premium] syncAgencyServersPaidFlag(${agencyId}): ${failed.length}/${servers.length} се провалиха —`,
-      failed.map((f) => `${f.serverId}: ${f.error}`).join(" · "),
-    );
-  }
-  return { total: servers.length, synced: servers.length - failed.length, failed };
+  return ownPaid || granted || graceActive || ownSubLive;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -643,7 +723,7 @@ export async function syncAgencyServersPaidFlag(agencyId, tx = prisma) {
  * Express middleware — blocks servers whose tier doesn't include `featureKey`.
  *   router.post("/foo", requirePremium("automation.sticky"), handler);
  * White-label endpoints use requirePremium("integrations.whiteLabel") and now
- * correctly require the White-label (or Agency) tier.
+ * correctly require the White-label tier.
  */
 export function requirePremium(featureKey) {
   return async function premiumGate(req, res, next) {

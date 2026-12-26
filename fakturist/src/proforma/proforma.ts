@@ -4,6 +4,7 @@ import { audit } from '../audit.js';
 import { buildEInvoice } from '../einvoice/index.js';
 import { toCents } from '../einvoice/decimal.js';
 import type { OrgAccess } from '../auth/guards.js';
+import { assertIssuable, rejectFutureDate } from '../documents/issue-checks.js';
 import { recheckAccess } from '../documents/recheck.js';
 import { IssueRejected, IssueRequestSchema, issueSettings, sellerOf } from '../documents/issue.js';
 import { formatNumber } from '../documents/numbering.js';
@@ -27,13 +28,24 @@ export async function createProforma(
   actorId: string,
   request: ProformaRequest,
   pdfLanguage: PdfLanguage,
+  /** Еднократният ключ на формата: повторена заявка връща вече създадената проформа. */
+  token: string | null = null,
 ): Promise<{ id: string; number: string }> {
+  rejectFutureDate(request.issueDate);
   const settings = await issueSettings();
   return prisma.$transaction(async (tx) => {
     const orgs = await tx.$queryRaw<Array<{ id: string }>>`
       SELECT "id" FROM "Organization" WHERE "id" = ${access.organizationId} FOR NO KEY UPDATE`;
     if (orgs.length !== 1) throw new ProformaError('notFound');
     await recheckAccess(tx, access, actorId);
+    // Под заключването на фирмата — втората едновременна заявка вижда проформата на първата.
+    const earlier = token
+      ? await tx.proforma.findFirst({
+          where: { organizationId: access.organizationId, submissionToken: token },
+          select: { id: true, number: true },
+        })
+      : null;
+    if (earlier) return earlier;
     const org = await tx.organization.findUniqueOrThrow({ where: { id: access.organizationId } });
     const allocated = await tx.$queryRaw<Array<{ next: number }>>`
       UPDATE "Organization" SET "proformaNext" = "proformaNext" + 1
@@ -50,6 +62,7 @@ export async function createProforma(
     );
     // Грешка → rollback: броячът се връща, номерата на проформите остават без пропуски.
     if (!built.ok) throw new IssueRejected(built.issues);
+    assertIssuable(built.input, built.calc);
     const t = built.calc.totals;
     const number = `${PROFORMA_PREFIX}${digits}`;
     const proforma = await tx.proforma.create({
@@ -69,6 +82,7 @@ export async function createProforma(
         pdfLanguage,
         createdById: actorId,
         firmId: access.viaFirmId,
+        submissionToken: token,
       },
       select: { id: true },
     });

@@ -9,10 +9,15 @@ import { WARNING, MUTED } from "../utils/colors.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 
 const COOLDOWN_SECONDS = 10;
+// Заглавието е „🎉 “ (3 UTF-16 знака) + наградата и Discord го ограничава до 256, а описанието — до 4096
+// (проверява се с пробно изграждане). Проверката е ПРЕДИ api.post — иначе backend записва подаръка,
+// публикуването пада и остава осиротял ред.
+const PRIZE_MAX = 253;
 
 export default {
   data: new SlashCommandBuilder()
     .setName("giveaway")
+    .setDMPermission(false)
     .setDescription("Manage giveaways")
     .setDescriptionLocalizations(CMD_DESC_L10N.giveaway)
     // Проверката за ManageGuild беше САМО в execute(). autocomplete() обаче е
@@ -24,7 +29,7 @@ export default {
     .addSubcommand((s) =>
       s.setName("start")
         .setDescription("Start a new giveaway")
-        .addStringOption((o) => o.setName("prize").setDescription("What's being given away").setRequired(true).setMaxLength(256))
+        .addStringOption((o) => o.setName("prize").setDescription("What's being given away").setRequired(true).setMaxLength(PRIZE_MAX))
         .addIntegerOption((o) => o.setName("duration_minutes").setDescription("Duration in minutes").setRequired(true).setMinValue(1).setMaxValue(60 * 24 * 30))
         .addIntegerOption((o) => o.setName("winners").setDescription("Number of winners").setRequired(false).setMinValue(1).setMaxValue(20))
         .addStringOption((o) => o.setName("required_roles").setDescription("Comma-separated role IDs required to enter").setRequired(false))
@@ -81,6 +86,16 @@ export default {
       const description = interaction.options.getString("description");
       const requiredRoleIds = requiredRolesRaw.split(",").map((s) => s.trim()).filter(Boolean);
       const endsAt = new Date(Date.now() + durationMinutes * 60 * 1000);
+
+      if (prize.length > PRIZE_MAX) {
+        return interaction.reply({ content: `❌ The prize is too long (max ${PRIZE_MAX} characters).`, flags: MessageFlags.Ephemeral });
+      }
+      // Пробно изграждане с реалния builder: EmbedBuilder хвърля при описание >4096 или заглавие >256.
+      try {
+        buildGiveawayMessage({ id: "preview", prize, description, winnerCount, endsAt, requiredRoleIds }, 0);
+      } catch {
+        return interaction.reply({ content: "❌ The giveaway is too long. Shorten the description or the required roles.", flags: MessageFlags.Ephemeral });
+      }
 
       await interaction.deferReply();
 

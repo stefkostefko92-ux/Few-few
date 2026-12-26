@@ -59,7 +59,7 @@ const manifest = JSON.parse(readFileSync(join(ROOT, "manifest.json"), "utf8"));
 const staticCss = manifest.content_scripts.flatMap((c) => c.css || []);
 ok("the ad-hiding YouTube stylesheet is registered by the SW (sa-youtube-css), not in the manifest",
   /id: YT_CSS_ID, matches: YT_PATTERNS, css: \["youtube_ads\.css"\]/.test(bgSrc) && !staticCss.includes("youtube_ads.css") && staticCss.includes("youtube.css"));
-const regBlock = (bgSrc.match(/if \(features\.youtube !== false && !ytBypass\) \{[\s\S]*?\n {2}\}/) || [""])[0];
+const regBlock = (bgSrc.match(/if \(features\.youtube !== false && \(!ytBypass \|\| ytBypassed\.length\)\) \{[\s\S]*?\n {2}\}/) || [""])[0];
 ok("…in the same block as youtube_main.js: off with the YouTube feature, on an allowed site and for the bypass", /YT_MAIN_SCRIPT_ID/.test(regBlock) && /YT_CSS_ID/.test(regBlock) && /excludeMatches/.test(regBlock));
 const staticYt = readFileSync(join(ROOT, "youtube.css"), "utf8");
 ok("the manifest youtube.css keeps only the enforcement overlay / scroll rules (they stay during a bypass)",

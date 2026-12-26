@@ -16,6 +16,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
+import HelpTip from "../components/HelpTip";
 
 export default function TagsPage() {
   const { serverId } = useParams();
@@ -108,14 +109,13 @@ export default function TagsPage() {
         <Modal open title={editing === "new" ? t("tags.new") : t("tags.edit")} onClose={() => setEditing(null)}>
           <div className="space-y-3">
             <label className="block">
-              <span className="cs-label">{t("tags.name")}</span>
+              <span className="cs-label">{t("tags.name")}<HelpTip k="help.tags.name" /></span>
               <input className="cs-input font-mono" value={form.name} maxLength={32}
                      onChange={(e) => setForm((f) => ({ ...f, name: e.target.value.toLowerCase() }))}
                      placeholder="welcome-info" />
-              <p className="text-xs text-cs-dim mt-1">{t("tags.nameHint")}</p>
             </label>
             <label className="block">
-              <span className="cs-label">{t("tags.content")}</span>
+              <span className="cs-label">{t("tags.content")}<HelpTip k="help.tags.content" /></span>
               <textarea className="cs-textarea" rows={5} value={form.content} maxLength={1500}
                         onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))} />
               <p className="text-xs text-cs-dim mt-1">{form.content.length}/1500</p>

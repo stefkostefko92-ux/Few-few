@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { tooMany } from '../http/too-many.js';
 import { prisma } from '../db.js';
 import { requireOrg } from '../auth/guards.js';
 import { endSession } from '../auth/sessions.js';
@@ -24,6 +25,7 @@ const exportLimiter = rateLimit({
   limit: 5,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  handler: tooMany,
   keyGenerator: (req) => req.principal?.user.id ?? 'anonymous',
 });
 
@@ -43,12 +45,13 @@ export function appExportRouter(): Router {
     // Един ZIP (без ZIP64) събира до 65 535 файла: проверката е преди първия байт — иначе клиентът
     // получава прекъснат архив, след като главите вече са пратени.
     const where = { organizationId: access.organizationId };
-    const [documents, proformas, incoming] = await Promise.all([
+    const [documents, proformas, incoming, inbox] = await Promise.all([
       prisma.document.count({ where: { ...where, status: { not: 'DRAFT' } } }),
       prisma.proforma.count({ where }),
       prisma.incomingInvoice.count({ where }),
+      prisma.inboxEntry.count({ where: { recipientOrgId: access.organizationId } }),
     ]);
-    if (documents * 3 + proformas + incoming + 20 > MAX_ZIP_ENTRIES) {
+    if (documents * 3 + proformas + incoming + inbox + 20 > MAX_ZIP_ENTRIES) {
       return res.status(413).type('text/plain; charset=utf-8').send(tooBig(config().CONTACT_EMAIL));
     }
     await prisma.$transaction((tx) =>

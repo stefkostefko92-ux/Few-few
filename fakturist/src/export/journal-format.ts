@@ -1,4 +1,5 @@
 import { toCents, type Dec } from '../einvoice/decimal.js';
+import { cp1251Ready } from './cp1251.js';
 
 /**
  * Общото на дневниците по ДДС (Приложение № 12 към чл. 113, ал. 4 ППЗДДС) — PRODAGBI.TXT и POKUPKI.TXT:
@@ -13,7 +14,6 @@ export const ZERO_RATE_SPECIAL = /чл\.\s*(140|146|173)(?![0-9а-яА-Яa-zA-Z]
 
 /** Обратно начисляване при услуги по чл. 21, ал. 2 ЗДДС — поле 02-17, код 100217 (SAF-T). */
 export const EU_SERVICES_ART_21_2 = /чл\.\s*21,?\s*ал\.\s*2(?![0-9])/i;
-/** Доставки по чл. 69, ал. 2 ЗДДС (място на изпълнение в друга държава) — поле 02-18, код 100218. */
 /**
  * Другите държави членки (ISO 3166-1; Гърция е GR, не EL). Поле 02-17 / код 100217 е само за услуги по чл. 21,
  * ал. 2 „с място на изпълнение на територията на друга държава членка“ (Прил. № 12 към ППЗДДС) — получател
@@ -47,6 +47,9 @@ export const EU_OTHER_COUNTRIES: ReadonlySet<string> = new Set([
   'SI',
   'SK',
 ]);
+/** Държавата е извън ЕС (и не е България). */
+export const outsideEu = (country: string) => country !== 'BG' && !EU_OTHER_COUNTRIES.has(country);
+/** Доставки по чл. 69, ал. 2 ЗДДС (място на изпълнение извън страната) — поле 02-18, код 100218. */
 export const PLACE_ABROAD_ART_69_2 = /чл\.\s*69,?\s*ал\.\s*2(?![0-9])/i;
 /** Обратно начисляване по чл. 163а ЗДДС — в PRODAGBI има само кодово поле 02-27 (сумата — за ръчно). */
 export const DOMESTIC_REVERSE_163A = /чл\.\s*163[аa](?![0-9а-яА-Яa-zA-Z])/i;
@@ -82,7 +85,7 @@ export const DOCUMENT_KIND: Record<string, string> = {
 
 /** По знаци (code points), не по UTF-16 единици: знак извън BMP е един байт в cp1251 („?“), не два. */
 export const text = (value: string, length: number) => {
-  const chars = [...value.replace(/[\r\n\t]+/g, ' ')].slice(0, length);
+  const chars = [...cp1251Ready(value).replace(/[\r\n\t]+/g, ' ')].slice(0, length);
   return chars.join('') + ' '.repeat(length - chars.length);
 };
 export const digits = (value: number | bigint | string, length: number) =>

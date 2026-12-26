@@ -39,9 +39,15 @@
   display: grid;
   grid-template-columns: repeat(10, 1fr);
   width: min(44vw, 42vh, 420px);
+  /* Боядисана стоманена плоча (матов морски син): петно от лампата, фина шлифовка и тъмни
+     ръбове — мрежата е гравирана, а във всяко поле има отвор за колче. */
   background:
-    radial-gradient(120% 120% at 50% 0%, rgba(120, 180, 210, 0.12), transparent 60%),
-    linear-gradient(180deg, #0e3247, #07202e);
+    radial-gradient(110% 90% at 35% 10%, rgba(170, 210, 235, 0.16), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #164560, #0a2637 70%, #071c29);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 230, 250, 0.18),
+    inset 0 0 24px rgba(0, 0, 0, 0.45);
 }
 /* Телефон: мрежите са една под друга, така че всяка взема цялата ширина на
    сукното (без релсата с цифрите и отстъпите) — при 44vw клетките бяха 17px и
@@ -56,9 +62,12 @@
   }
 }
 .bs-cell {
+  position: relative;
   aspect-ratio: 1;
-  border: 0.5px solid rgba(180, 210, 230, 0.18);
-  background: transparent;
+  /* Гравирана линия: тъмен жлеб с осветен долен ръб. */
+  border: 0.5px solid rgba(2, 12, 20, 0.55);
+  box-shadow: inset -0.5px -0.5px 0 rgba(170, 210, 235, 0.12);
+  background: radial-gradient(circle at 50% 50%, rgba(0, 6, 12, 0.7) 0 10%, rgba(170, 210, 235, 0.14) 12.5%, transparent 15%);
   color: var(--ink-100);
   font-size: 0.8rem;
   display: grid;
@@ -73,23 +82,54 @@
   box-shadow: inset 0 0 0 1px var(--brass-300);
 }
 .bs-cell--ship {
-  background: linear-gradient(180deg, #4a5560, #2c343c);
-  box-shadow: inset 0 0 0 1px rgba(217, 178, 95, 0.3);
+  /* Корпус от боядисана стомана: отблясък отгоре, нитове по ъглите, сянка отдолу. */
+  background:
+    radial-gradient(circle at 18% 22%, rgba(230, 236, 240, 0.55) 0 4%, transparent 6%),
+    radial-gradient(circle at 82% 22%, rgba(230, 236, 240, 0.55) 0 4%, transparent 6%),
+    radial-gradient(circle at 18% 78%, rgba(20, 24, 28, 0.6) 0 4%, transparent 6%),
+    radial-gradient(circle at 82% 78%, rgba(20, 24, 28, 0.6) 0 4%, transparent 6%),
+    linear-gradient(180deg, #9aa4ac 0%, #66707a 42%, #3e464e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.45);
 }
-.bs-cell--miss {
-  color: rgba(180, 210, 230, 0.6);
-}
+/* Колчетата: бяло за пропуск, червено за попадение — лъскава пластмаса с отблясък от лампата
+   и сянка в отвора. Глифът остава в DOM-а (за четците), но не се рисува. */
+.bs-cell--miss,
 .bs-cell--hit {
-  color: var(--suit-red);
-  background: radial-gradient(circle, rgba(194, 54, 47, 0.4), transparent 70%);
-  text-shadow: 0 0 8px var(--loss);
+  color: transparent;
+  text-shadow: none;
+}
+.bs-cell--miss::after,
+.bs-cell--hit::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46%;
+  height: 46%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.6),
+    1.5px 3px 4px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.bs-cell--miss::after {
+  background: radial-gradient(circle at 34% 28%, #ffffff 0 9%, #ecebe4 38%, #a7a69e 92%);
+}
+.bs-cell--hit::after {
+  background: radial-gradient(circle at 34% 28%, #ffd9d2 0 8%, #e5362c 32%, #7e0d09 90%);
 }
 /* Hit cells of a fully sunk ship go dark — the kill is visually settled. */
 .bs-cell--sunk,
 .bs-cell--ship.bs-cell--sunk {
-  color: rgba(240, 200, 190, 0.85);
-  background: linear-gradient(180deg, #3a1210, #1c0806);
-  box-shadow: inset 0 0 0 1px rgba(194, 54, 47, 0.45);
+  color: transparent;
+  /* Потънал: обгорял корпус — сажди и потъмняла боя. */
+  background:
+    radial-gradient(70% 60% at 50% 55%, rgba(0, 0, 0, 0.55), transparent 80%),
+    linear-gradient(180deg, #4a3a34, #251713 60%, #140b08);
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.6);
   text-shadow: none;
 }
 /* Pop animations run only on the freshly struck cell (event-driven), so a

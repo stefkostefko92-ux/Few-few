@@ -45,6 +45,17 @@ export async function inviteMember(input: {
       select: { id: true },
     });
     if (member) throw new MemberError('alreadyMember');
+    // Нова покана за същия имейл отменя старата — валидна е само последната връзка. Преди броенето:
+    // замяната не заема ново място (одит 3, №17); при отказ транзакцията връща старата.
+    await tx.memberInvite.updateMany({
+      where: {
+        organizationId: input.organizationId,
+        email: input.email,
+        acceptedAt: null,
+        revokedAt: null,
+      },
+      data: { revokedAt: now },
+    });
     // Таванът на потребителите от плана: членовете и отворените покани (под заключването на фирмата).
     const { maxUsers } = await planLimits(tx, input.organizationId);
     if (maxUsers !== null && (await seatsTaken(tx, input.organizationId, now)) >= maxUsers) {
@@ -57,16 +68,6 @@ export async function inviteMember(input: {
       },
     });
     if (today >= MEMBER_INVITES_PER_DAY) throw new MemberError('rateLimited');
-    // Нова покана за същия имейл отменя старата — валидна е само последната връзка.
-    await tx.memberInvite.updateMany({
-      where: {
-        organizationId: input.organizationId,
-        email: input.email,
-        acceptedAt: null,
-        revokedAt: null,
-      },
-      data: { revokedAt: now },
-    });
     const token = randomToken(32);
     const invite = await tx.memberInvite.create({
       data: {

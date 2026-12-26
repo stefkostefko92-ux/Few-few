@@ -8,6 +8,7 @@ export const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 export type TransferErrorCode =
   | 'notFound'
+  | 'terminated'
   | 'hasOwner'
   | 'invalid'
   | 'invalidEmail'

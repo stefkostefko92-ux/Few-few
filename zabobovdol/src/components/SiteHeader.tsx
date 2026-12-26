@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { FestiveLights } from "@/components/festive/FestiveLights";
 import { SITE, NAV_GROUPS, QUICK_NAV, TOP_NAV, isDangerNav, type NavGroup, type NavItem } from "@/lib/site";
 import { SearchBar } from "@/components/SearchBar";
 import { ChevronDown } from "@/components/icons";
@@ -82,7 +83,7 @@ function SectionLink({
  * клиентският хедър не внася nav-icons/icons.tsx и на всяка страница не се
  * тегли общ чънк с ~25 SVG пътя (~20 kB JS), които се ползват само тук.
  */
-export function SiteHeader({ icons }: { icons: Record<string, ReactNode> }) {
+export function SiteHeader({ icons, festive = false }: { icons: Record<string, ReactNode>; festive?: boolean }) {
   const pathname = usePathname();
   // Мобилното меню (под lg) и панелът „Всички раздели“ (от lg).
   const [open, setOpen] = useState(false);
@@ -445,6 +446,9 @@ export function SiteHeader({ icons }: { icons: Record<string, ReactNode> }) {
           </div>
         </div>
       )}
+      {/* Празничните светлини висят под долния ръб; при отворено меню ги
+          няма — иначе легнат върху горния край на панела. */}
+      {festive && !open && !allOpen && <FestiveLights />}
     </header>
   );
 }

@@ -8,9 +8,7 @@
   // празния модул: следва източника си, докато човекът не пише в него (moduli.js, collegati.js);
   // data-scritto — поле от огледа, изпразнено от човека в записания модул: остава празно (form.ts). Под
   // всяка група — разминаванията на нейните свързани данни; редът с надпис („Norme di riferimento“) е
-  // група за четеца на екрана. data-gemelli — колоната и модулът: два слота с един и същ модул в една
-  // колона (2SG на окачванията и на оператора) са един лист на две места — moduli-gemelli.js пренася
-  // писаното, когато на екрана се смени кое от тях се вижда.
+  // група за четеца на екрана.
   const name = (key) => slot.prefix + '-' + key;
   // Изборите на картата за модула: марката, после моделът или видът на уредбата — обвивка за всеки. Модул
   // без марка (листът за аргано, 2SG) е отворен при всяка марка — обвивката е без условие. Видът на
@@ -21,17 +19,15 @@
     const v = values[c.field];
     return !(Array.isArray(v) ? v.includes(c.value) : v === c.value);
   };
-  // Отворен само ако и въпросът се вижда — иначе „Sì“ е остатък от друга марка; и ако слотът с
-  // предимство в колоната не е отворен (2SG при автоматични: „Sospensioni: Sì“ — листът е неговият).
-  const ceduto = slot.cede && active.has(slot.cede) && values[slot.cede] === 'si';
+  // Отворен само ако и въпросът се вижда — иначе „Sì“ е остатък от друга марка.
   // Отваря го „Sì“ на въпроса, а AMI 100 Mono RTBS — отметката в списъка на ямата или на горното
   // пространство (`apertura`, registry.ts): стига едното видимо поле с нея.
   const apre = slot.apertura ? slot.apertura.valore : 'si';
   const campiApre = [slot.question].concat(slot.apertura ? slot.apertura.anche : []);
   const on = campiApre.some((f) => active.has(f) && (Array.isArray(values[f]) ? values[f].includes(apre) : values[f] === apre));
-%><% if (slot.cede) { %><div class="field--wide" data-when="<%= slot.cede %>" data-when-values="si" data-when-not<% if (ceduto) { %> data-off<% } %>><% } %><div class="field--wide"<% if (marca) { %> data-when="<%= marca.field %>" data-when-values="<%= marca.value %>"<% } %><% if (off(marca)) { %> data-off<% } %>>
+%><div class="field--wide"<% if (marca) { %> data-when="<%= marca.field %>" data-when-values="<%= marca.value %>"<% } %><% if (off(marca)) { %> data-off<% } %>>
 <% for (const c of [modello, impianto]) if (c) { %><div data-when="<%= c.field %>" data-when-values="<%= c.value %>"<% if (off(c)) { %> data-off<% } %>><% } %>
-<div class="modulo" id="f-<%= slot.prefix %>" data-when="<%= slot.question %>"<% if (slot.apertura && slot.apertura.anche.length) { %> data-when-also="<%= slot.apertura.anche.join(' ') %>"<% } %> data-when-values="<%= apre %>"<% if (!on) { %> data-off<% } %> data-modulo data-gemelli="<%= slot.column %>:<%= slot.modulo.id %>">
+<div class="modulo" id="f-<%= slot.prefix %>" data-when="<%= slot.question %>"<% if (slot.apertura && slot.apertura.anche.length) { %> data-when-also="<%= slot.apertura.anche.join(' ') %>"<% } %> data-when-values="<%= apre %>"<% if (!on) { %> data-off<% } %> data-modulo>
   <input type="hidden" name="<%= slot.prefix %>-_" value="1">
   <div class="modulo__head">
     <p class="modulo__title"><strong><%= slot.modulo.titolo %></strong><% if (slot.modulo.fornitore) { %> · <%= slot.modulo.fornitore %><% } %></p>
@@ -55,7 +51,11 @@
            const prefill = field.prefill
              ? ' data-prefill="' + field.prefill + '"' + (collegati.scritti.has(name(field.key)) ? ' data-scritto' : '')
              : '';
-           const aria = errText ? ' aria-invalid="true" aria-describedby="' + errId + '"' : '';
+           // Текстът, отрязан до полето на модула (collegati.ts, `tagliatiDi`): бележка под полето; taglio.js я сменя на живо.
+           const tagliato = collegati.tagliati ? collegati.tagliati.get(name(field.key)) : undefined;
+           const taglioId = 'taglio-' + id;
+           const descritto = [errText ? errId : '', tagliato ? taglioId : ''].filter(Boolean).join(' ');
+           const aria = (errText ? ' aria-invalid="true"' : '') + (descritto ? ' aria-describedby="' + descritto + '"' : '');
            const auto = collegati.auto.has(name(field.key));
       %><% if (row.freccia && i === row.freccia) { %><span class="modulo__arrow" aria-hidden="true">→</span><% } %><% if (field.kind === 'check') { %><label class="tick tick--sm"><input type="checkbox" id="<%= id %>" name="<%= name(field.key) %>" value="si"<% if (value === 'si') { %> checked<% } %><% if (auto && value === 'si') { %> data-auto="si"<% } %><%- prefill %>><span class="tick__box" aria-hidden="true"></span><span><%= field.label %></span></label><% } else if (field.kind === 'radio') { %><fieldset class="modulo__radio" id="<%= id %>"<% if (errText) { %> aria-describedby="<%= errId %>"<% } %>>
         <legend class="<%= field.labelNascosta ? 'visually-hidden' : 'field__label' %>"><%= field.label %></legend>
@@ -70,7 +70,7 @@
           <% } %>
         </select>
         <% } else { %><input class="input" id="<%= id %>" name="<%= name(field.key) %>" type="text" maxlength="<%= field.maxLength %>" autocomplete="off" value="<%= text %>"<% if (auto) { %> data-auto="<%= text %>"<% } %><%- prefill %><%- aria %>>
-        <% } %><% if (errText) { %><p class="field__error" id="<%= errId %>"><%= errText %></p><% } %>
+        <% } %><% if (tagliato) { %><p class="field__hint field__hint--taglio" id="<%= taglioId %>" data-taglio="<%= name(field.key) %>"><%= t('ordini.taglio', { n: tagliato.max, testo: tagliato.testo }) %></p><% } %><% if (errText) { %><p class="field__error" id="<%= errId %>"><%= errText %></p><% } %>
       </div><% } %><% }) %>
     </div>
     <% }) %>
@@ -85,4 +85,3 @@
 </div>
 <% for (const c of [modello, impianto]) if (c) { %></div><% } %>
 </div>
-<% if (slot.cede) { %></div><% } %>

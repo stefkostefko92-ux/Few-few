@@ -1,17 +1,18 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { dayFromDate } from '../time.js';
 import { firmaSalvata, type Firma } from './firma.js';
-import { valoriVoci } from './voci.js';
+import { lavoriSalvati } from './lavori.js';
 
 /**
  * Подписът е за съдържанието (собственикът, 30 октомври 2026). Отпечатъкът (`impronta`) е SHA-256 на
- * всичко, което листът казва — фирмата, номерът, главата, точките, „Altro“, пробите и часовете — в
- * постоянен ред; показва се на страницата за подписа и в PDF-а. Печатът (`sigillo`) е HMAC-SHA256 с
- * INTERVENTI_SEAL_KEY над отпечатъка, двата подписа, имената, часа и кой е потвърдил: промяна на който
- * и да е от тях след подписа (в базата, на ръка) не минава проверката и листът не излиза навън.
- * Канонът е част от формата: смяна в него (или в начина, по който voci.ts чете точките) обезсилва всички
- * стари печати — тестът с еталонните стойности пада първи. Нов канон = нов етикет (`v2`) и старият за
- * проверка.
+ * всичко, което листът казва — фирмата, номерът, денят и часовете, техниците, уредбата, поводът, заварената
+ * уредба, редовете с работата, изходът, пробите, часовете на труда и бележката — в постоянен ред; показва се на
+ * страницата за подписа и в PDF-а. Печатът (`sigillo`) е HMAC-SHA256 с INTERVENTI_SEAL_KEY над отпечатъка, двата
+ * подписа, имената, часа и кой е потвърдил: промяна на който и да е от тях след подписа (в базата, на ръка) не
+ * минава проверката и листът не излиза навън. Канонът е част от формата: смяна в него (или в начина, по който
+ * lavori.ts чете редовете) обезсилва всички стари печати — тестът с еталонните стойности пада първи. `v2` — новият
+ * „Rapporto di intervento“ (30 ноември 2026); листовете с `v1` (точките 01–97) са изтрити с миграцията
+ * `20261130150000_documenti_nuovi`.
  */
 
 /** Съдържанието на листа — без подписите (те са в печата). */
@@ -20,16 +21,22 @@ export interface ContenutoIntervento {
   aziendaId: string;
   numero: number;
   data: Date;
-  turno: string | null;
+  oraArrivo: string | null;
+  oraFine: string | null;
+  tecnici: string | null;
   indirizzo: string | null;
   citta: string | null;
-  tecnici: string | null;
   matricola: string | null;
-  voci: unknown;
-  altro: string | null;
+  numeroImpianto: string | null;
+  motivo: string | null;
+  segnalazione: string | null;
+  trovato: string | null;
+  lavori: unknown;
+  esito: string | null;
   prove: boolean;
   oreTecnico: { toString(): string } | null;
   oreTotali: { toString(): string } | null;
+  note: string | null;
 }
 
 /** Това, което печатът затваря заедно с отпечатъка. */
@@ -48,29 +55,32 @@ const ore = (value: { toString(): string } | null): string | null =>
   value === null ? null : Number(value.toString()).toFixed(2);
 
 /**
- * Отпечатъкът на съдържанието. Масив, не обект — редът е част от формата; точките — по номер, и само
- * каквото листът показва (valoriVoci): непознатото в базата не се показва и не се подписва.
+ * Отпечатъкът на съдържанието. Масив, не обект — редът е част от формата; редовете с работата — в реда им и само
+ * каквото листът показва (`lavoriSalvati`): непознатото в базата не се показва и не се подписва.
  */
 export function improntaContenuto(row: ContenutoIntervento): string {
-  const voci = valoriVoci(row.voci);
   const canon = [
-    'rilievi/intervento/v1',
+    'rilievi/intervento/v2',
     row.id,
     row.aziendaId,
     row.numero,
     dayFromDate(row.data),
-    row.turno,
+    row.oraArrivo,
+    row.oraFine,
+    row.tecnici,
     row.indirizzo,
     row.citta,
-    row.tecnici,
     row.matricola,
-    Object.keys(voci)
-      .sort()
-      .map((key) => [key, voci[key]?.x === true, voci[key]?.q ?? null, voci[key]?.c ?? null]),
-    row.altro,
+    row.numeroImpianto,
+    row.motivo,
+    row.segnalazione,
+    row.trovato,
+    lavoriSalvati(row.lavori).map((l) => [l.parte, l.azione, l.descrizione, l.quantita]),
+    row.esito,
     row.prove,
     ore(row.oreTecnico),
     ore(row.oreTotali),
+    row.note,
   ];
   return createHash('sha256').update(JSON.stringify(canon)).digest('hex');
 }

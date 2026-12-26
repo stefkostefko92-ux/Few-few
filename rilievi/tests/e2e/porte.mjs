@@ -1,8 +1,8 @@
 // The doors, the argano that stays, the panel that stays and the notes in a real browser
 // (public/js/app.js): one kind of doors at a time (radio); the locks and the retiring cam come with
-// manual or semi-automatic doors, the operator (and on "Sì" its 2SG sheet, the doors ticked in it) with
-// semi-automatic and automatic ones, the suspensions only with automatic ones — with both "Sì" one 2SG
-// sheet, the suspensions' (what was written in one goes on in the other), the whole row wide; the kind of the argano that stays, the type of the cam, the kind of the shoe
+// manual or semi-automatic doors, the operator with semi-automatic and automatic ones, the suspensions
+// only with automatic ones — one order form for both and on "2SG" one 2SG sheet (the doors ticked in
+// it), the whole row wide; the kind of the argano that stays, the type of the cam, the kind of the shoe
 // check, the check on a panel that stays and the lighting note come with their answer; the print carries
 // the new names and what was written.
 import { fail, tick } from './helpers.mjs';
@@ -66,27 +66,34 @@ export async function fillDoorsAndChecks(page) {
     fail('cabin door contacts asked with automatic doors');
   if (!(await page.locator('#f-sospensioni').isVisible()))
     fail('suspensions not shown with automatic doors');
-  // The operator with automatic doors too (24 October 2026): its 2SG sheet on "Sì" — and with the
-  // suspensions also on "Sì" only theirs (one sheet in the column).
+  // The suspensions and the operator share one order form (19 December 2026): either "Sì" asks "Vuoi
+  // compilare il modulo d'ordine?", "2SG" opens the one sheet — never two, nothing written lost.
   if (!(await page.locator('#f-operatore').isVisible()))
     fail('operator not asked with automatic doors');
-  await tick(page, 'operatore', 'si');
+  await tick(page, 'operatore', 'no');
+  await tick(page, 'sospensioni', 'no');
+  if (await page.locator('#f-operatoreOrdine').isVisible())
+    fail('order form asked with neither the operator nor the suspensions to change');
+  if (await page.locator('#f-so').isVisible()) fail('2SG sheet with nothing to change');
+  if (await page.locator('#f-sg').count()) fail('the suspensions’ own 2SG sheet is still there');
+  await tick(page, 'sospensioni', 'si');
+  if (!(await page.locator('#f-operatoreOrdine').isVisible()))
+    fail('no order form with the suspensions to change');
   await tick(page, 'operatoreOrdine', 'si');
   await tick(page, 'operatoreModulo', 'MODULO_2SG');
-  if (!(await page.locator('#f-so').isVisible())) fail('no 2SG sheet of the operator on "2SG"');
-  // One sheet, one order: what was written in the one on screen goes on in the other — both ways.
+  if (!(await page.locator('#f-so').isVisible())) fail('no 2SG sheet for the suspensions on "2SG"');
+  if (!(await page.isChecked('#f-so-automatico')))
+    fail('the 2SG sheet without the automatic doors');
   await page.fill('#f-so-ordNo', '78');
-  await tick(page, 'sospensioni', 'si');
-  if (!(await page.locator('#f-sg').isVisible())) fail('no 2SG sheet of the suspensions on "Sì"');
-  if (await page.locator('#f-so').isVisible()) fail('two 2SG sheets with both "Sì"');
-  if ((await page.inputValue('#f-sg-ordNo')) !== '78')
-    fail('what was written in the operator sheet lost with "Sospensioni: Sì"');
-  await page.fill('#f-sg-ordNo', '79');
+  // The operator too, then the operator alone: the same sheet, with what was written.
+  await tick(page, 'operatore', 'si');
   await tick(page, 'sospensioni', 'no');
-  if (!(await page.locator('#f-so').isVisible())) fail('the operator sheet did not come back');
-  if ((await page.inputValue('#f-so-ordNo')) !== '79')
-    fail('what was written in the suspensions sheet lost with "Sospensioni: No"');
+  if (!(await page.locator('#f-so').isVisible()))
+    fail('the 2SG sheet gone with the operator alone');
+  if ((await page.inputValue('#f-so-ordNo')) !== '78') fail('what was written in the sheet lost');
   await tick(page, 'operatore', 'no');
+  if (await page.locator('#f-operatoreOrdine').isVisible()) fail('order form left after both "No"');
+  if (await page.locator('#f-so').isVisible()) fail('2SG sheet left after both "No"');
   // The argano that stays: its kind, the shoe check kit with its kind on "Sì"; no brake contacts, no
   // brake shoes (24 October 2026); the stop of the argano always.
   await tick(page, 'arganoPreventivo', 'no');

@@ -10,43 +10,47 @@
   const can = n.can;
   const groups = [
     { id: 'documents', items: [
-      { slug: 'shkafche', icon: 'inbox', label: t('app.inbox.title'), badge: n.unread > 0 ? t('app.inbox.unread', { count: n.unread }) : '', show: true },
-      { slug: 'vhodyashti', icon: 'incoming', label: t('app.incoming.title'), show: true },
-      { slug: 'proformi', icon: 'proforma', label: t('app.proforma.title'), show: true },
-      { slug: 'peppol', icon: 'network', label: t('app.peppol.title'), show: true },
-      { slug: 'dnevnik', icon: 'documents', label: t('app.journal.title'), show: true },
-      { slug: 'saf-t', icon: 'documents', label: t('app.saft.title'), show: true },
+      { slug: 'shkafche', icon: 'inbox', label: t('app.inbox.title'), key: 'app.inbox.title', badge: n.unread > 0 ? t('app.inbox.unread', { count: n.unread }) : '', show: true },
+      { slug: 'vhodyashti', icon: 'incoming', label: t('app.incoming.title'), key: 'app.incoming.title', show: true },
+      { slug: 'proformi', icon: 'proforma', label: t('app.proforma.title'), key: 'app.proforma.title', show: true },
+      { slug: 'peppol', icon: 'network', label: t('app.peppol.title'), key: 'app.peppol.title', show: true },
+      { slug: 'dnevnik', icon: 'documents', label: t('app.journal.title'), key: 'app.journal.title', show: true },
+      { slug: 'saf-t', icon: 'documents', label: t('app.saft.title'), key: 'app.saft.title', show: true },
     ] },
     { id: 'catalog', items: [
-      { slug: 'kontragenti', icon: 'parties', label: t('app.catalog.parties'), show: can.parties },
-      { slug: 'artikuli', icon: 'items', label: t('app.catalog.items'), show: can.items },
-      { slug: 'serii', icon: 'series', label: t('app.catalog.series'), show: can.series },
+      { slug: 'kontragenti', icon: 'parties', label: t('app.catalog.parties'), key: 'app.catalog.parties', show: can.parties },
+      { slug: 'artikuli', icon: 'items', label: t('app.catalog.items'), key: 'app.catalog.items', show: can.items },
+      { slug: 'serii', icon: 'series', label: t('app.catalog.series'), key: 'app.catalog.series', show: can.series },
     ] },
     { id: 'payments', items: [
-      { slug: 'banka', icon: 'bank', label: t('app.bank.title'), show: true },
-      { slug: 'plan', icon: 'plan', label: t('app.plan.title'), show: can.billing },
+      { slug: 'banka', icon: 'bank', label: t('app.bank.title'), key: 'app.bank.title', show: true },
+      { slug: 'plan', icon: 'plan', label: t('app.plan.title'), key: 'app.plan.title', show: can.billing },
     ] },
     { id: 'automation', items: [
-      { slug: 'povtaryashti', icon: 'recurring', label: t('app.recurring.title'), show: true },
-      { slug: 'api', icon: 'api', label: t('app.api.title'), show: can.settings },
-      { slug: 'iznos.zip', icon: 'export', label: t('app.export.link'), show: can.settings, download: true },
+      { slug: 'povtaryashti', icon: 'recurring', label: t('app.recurring.title'), key: 'app.recurring.title', show: true },
+      { slug: 'api', icon: 'api', label: t('app.api.title'), key: 'app.api.title', show: can.settings },
+      { slug: 'iznos.zip', icon: 'export', label: t('app.export.link'), key: 'app.export.link', show: can.settings, download: true },
     ] },
     { id: 'team', items: [
-      { slug: 'chlenove', icon: 'members', label: t('app.members.title'), show: can.members },
-      { slug: 'palnomoshtni', icon: 'mandates', label: t('app.mandates.title'), badge: n.pendingMandates > 0 ? String(n.pendingMandates) : '', pending: true, show: can.mandates && n.org.kind === 'COMPANY' },
-      { slug: 'nastroyki', icon: 'settings', label: t('app.settings.title'), show: can.settings },
-      { slug: 'proverka', icon: 'shieldCheck', label: t('app.verification.title'), badge: n.verification ? t('app.verification.status.' + n.verification) : '', pending: true, show: true },
-      { slug: 'sobstvenost', icon: 'crown', label: t('app.ownership.title'), show: can.owner },
-      { slug: 'prekratyavane', icon: 'close', label: t('app.termination.title'), show: can.billing || Boolean(n.org.terminatedAt) },
+      { slug: 'chlenove', icon: 'members', label: t('app.members.title'), key: 'app.members.title', show: can.members },
+      { slug: 'palnomoshtni', icon: 'mandates', label: t('app.mandates.title'), key: 'app.mandates.title', badge: n.pendingMandates > 0 ? String(n.pendingMandates) : '', pending: true, show: can.mandates && n.org.kind === 'COMPANY' },
+      { slug: 'nastroyki', icon: 'settings', label: t('app.settings.title'), key: 'app.settings.title', show: can.settings },
+      { slug: 'proverka', icon: 'shieldCheck', label: t('app.verification.title'), key: 'app.verification.title', badge: n.verification ? t('app.verification.status.' + n.verification) : '', pending: true, show: true },
+      { slug: 'sobstvenost', icon: 'crown', label: t('app.ownership.title'), key: 'app.ownership.title', show: can.owner },
+      { slug: 'prekratyavane', icon: 'close', label: t('app.termination.title'), key: 'app.termination.title', show: can.billing || Boolean(n.org.terminatedAt) },
     ] },
   ];
   const overviewActive = path === '/app/o/' + n.org.id || path === '/app/o/' + n.org.id + '/';
   let current = null;
   groups.forEach((g) => g.items.forEach((i) => { if (!i.download && path.startsWith(base + '/' + i.slug)) current = i; }));
   const isCurrent = (i) => current === i;
-  const currentLabel = overviewActive ? t('app.orgNav.overview') : (current ? current.label : t('app.orgNav.menu'));
+  const currentLabel = overviewActive ? t('app.orgNav.overview') : (current ? current.label : t('app.orgNav.groups.documents'));
 -%>
 <nav class="org-nav" aria-label="<%= t('app.orgNav.label') %>">
+<%# На началото на фирмата бутонът е в главата на страницата; тук — на всички останали. %>
+<% if (can.issue && !overviewActive && path !== base + '/nov') { -%>
+  <a class="button org-new" href="<%= base %>/nov"><%= t('app.org.new') %></a>
+<% } -%>
   <details class="org-menu">
     <summary>
       <%- icon('menu') %>
@@ -60,7 +64,7 @@
         <p class="org-group-title" id="og-<%= g.id %>"><%= t('app.orgNav.groups.' + g.id) %></p>
         <ul aria-labelledby="og-<%= g.id %>">
 <% items.forEach((i) => { -%>
-          <li><a href="<%= base %>/<%= i.slug %>"<%- isCurrent(i) ? ' aria-current="page"' : '' %><%- i.download ? ' download target="_blank" rel="noopener"' : '' %>><%- icon(i.icon) %><span><%= i.label %></span><% if (i.badge) { %> <span class="tag <%= i.pending ? 'tag-pending' : 'tag-active' %>"><%= i.badge %></span><% } %></a></li>
+          <li><a href="<%= base %>/<%= i.slug %>"<%- isCurrent(i) ? ' aria-current="page"' : '' %><%- i.download ? ' download target="_blank" rel="noopener"' : '' %>><%- icon(i.icon) %><span><%= i.label %></span><% if (i.badge) { %> <span class="tag <%= i.pending ? 'tag-pending' : 'tag-active' %>"><%= i.badge %></span><% } %></a><%- tip(i.key) %></li>
 <% }) -%>
         </ul>
       </div>

@@ -1,18 +1,17 @@
-// The intervention forms against the real app (the owner, 30 October 2026): a number per company from 1,
-// and once signed and confirmed nothing changes any more — only the PDF and the email. Signing itself and
-// the seal: interventi-firma.test.ts. Also the new side bar with its groups.
+// The intervention reports against the real app ("Rapporto di intervento", the owner, 30 November 2026): a
+// number per company from 1, the rows of work, and once signed and confirmed nothing changes any more — only
+// the PDF and the email. Signing itself and the seal: interventi-firma.test.ts. Also the side bar with its groups.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { PDFDocument } from 'pdf-lib';
 import { improntaLeggibile } from '../../src/interventi/sigillo.js';
-import { CAMBI_TESTO_VOCI } from '../../src/interventi/voci.js';
 import { makeAzienda, outbox, prisma, signedIn, startApp, stopApp } from './harness.js';
 import { create, firma, FORM } from './interventi-helpers.js';
 
 before(startApp);
 after(stopApp);
 
-describe('the intervention forms', () => {
+describe('the intervention reports', () => {
   it('number each company from 1, without gaps, whoever writes', async () => {
     const [a, b] = [await makeAzienda(), await makeAzienda()];
     const tecnicoA = await signedIn('TECNICO', a.id);
@@ -32,38 +31,78 @@ describe('the intervention forms', () => {
     assert.deepEqual(numeri(a.id), [1, 2]);
     assert.deepEqual(numeri(b.id), [1]);
     const row = rows.find((r) => r.id === ids[2])!;
-    assert.deepEqual(row.voci, {
-      '05': { x: true, q: '2' },
-      '84': { x: true, q: 'piano 3', c: ['P'] },
-    });
+    assert.deepEqual(row.lavori, [
+      {
+        parte: 'portePiano',
+        azione: 'regolazione',
+        descrizione: 'Serratura del piano 3',
+        quantita: '',
+      },
+      {
+        parte: 'bottoniere',
+        azione: 'sostituzione',
+        descrizione: 'Pulsante di piano',
+        quantita: '1',
+      },
+    ]);
+    assert.deepEqual(
+      [row.oraArrivo, row.oraFine, row.motivo, row.trovato, row.esito, row.numeroImpianto],
+      ['08:30', '10:15', 'guasto', 'fermo', 'servizio', '0042'],
+    );
     assert.equal(String(row.oreTecnico), '1.5');
     const page = await tecnicoB.browser.get(`/interventi/${ids[2]}`);
-    assert.match(
-      page.body,
-      /Modulo di pronto intervento <span class="intervento__num">n\. 000001<\/span>/,
-    );
+    assert.match(page.body, /Rapporto di intervento <span class="intervento__num">n\. 1<\/span>/);
+    assert.match(page.body, /Porte di piano e serrature/);
+    assert.match(page.body, /Pulsante di piano/);
+    assert.match(page.body, /Guasto segnalato/);
     const list = await tecnicoA.browser.get('/interventi');
-    assert.match(list.body, />000002<\/a>/);
+    assert.match(list.body, />2<\/a>/);
+    assert.match(list.body, /In servizio/, 'the outcome in the list');
     assert.doesNotMatch(list.body, new RegExp(ids[2]!), 'the other company is not listed');
   });
 
-  it('draw item 90 of a confirmed sheet with the words of the day it was confirmed', async () => {
+  it('keeps the rows written when the form comes back with an error, and saves only started rows', async () => {
     const { browser } = await signedIn('TECNICO');
-    const id = await create(browser, FORM);
-    assert.equal((await firma(browser, id)).status, 303);
-    const cambio = CAMBI_TESTO_VOCI.find((c) => c.n === 90)!;
-    const html = (testo: string) => testo.replaceAll("'", '&#39;');
-    await prisma.intervento.update({
-      where: { id },
-      data: { confermatoAt: new Date(cambio.dal.getTime() - 60_000) },
+    const csrf = await browser.csrf('/interventi/nuovo');
+    const bad = await browser.post('/interventi', {
+      _csrf: csrf,
+      ...FORM,
+      oraFine: '7:00',
+      'l-2-descrizione': 'Senza parte',
+      'l-5-parte': 'vano',
+      'l-5-azione': 'pulizia',
     });
-    const prima = (await browser.get(`/interventi/${id}`)).body;
-    assert.ok(prima.includes(html(cambio.prima)), 'the old words before the change');
-    assert.ok(!prima.includes('soggetto verificatore'));
-    await prisma.intervento.update({ where: { id }, data: { confermatoAt: cambio.dal } });
-    const dopo = (await browser.get(`/interventi/${id}`)).body;
-    assert.ok(!dopo.includes(html(cambio.prima)));
-    assert.ok(dopo.includes('soggetto verificatore'), 'the new words from the change on');
+    assert.equal(bad.status, 422);
+    assert.match(bad.body, /id="f-l-2-parte"[^>]*aria-invalid="true"/);
+    assert.match(bad.body, /Lavoro 3 — Parte dell&#39;impianto/, 'the summary names the row');
+    assert.match(bad.body, /id="f-oraFine"[^>]*aria-invalid="true"/);
+    assert.match(bad.body, /value="Senza parte"/, 'the text written stays');
+    // Rows 0, 1, 5 and three empty ones after the last.
+    assert.match(bad.body, /id="f-l-8-parte"/);
+    assert.doesNotMatch(bad.body, /id="f-l-9-parte"/);
+    const ok = await browser.submit('/interventi/nuovo', '/interventi', {
+      ...FORM,
+      'l-5-parte': 'vano',
+      'l-5-azione': 'pulizia',
+    });
+    assert.equal(ok.status, 303);
+    const row = await prisma.intervento.findUniqueOrThrow({
+      where: { id: ok.location.split('/').pop()! },
+    });
+    assert.deepEqual(
+      (row.lavori as Array<{ parte: string }>).map((l) => l.parte),
+      ['portePiano', 'bottoniere', 'vano'],
+    );
+    // The database refuses what the form never sends.
+    await assert.rejects(
+      prisma.$executeRaw`UPDATE "Intervento" SET "esito" = 'rotto' WHERE "id" = ${row.id}`,
+    );
+    await assert.rejects(
+      prisma.$executeRaw`UPDATE "Intervento" SET "oraArrivo" = '25:00' WHERE "id" = ${row.id}`,
+    );
+    await assert.rejects(
+      prisma.$executeRaw`UPDATE "Intervento" SET "lavori" = '{}'::jsonb WHERE "id" = ${row.id}`,
+    );
   });
 
   it('after the confirmation: no change by any way — only the PDF and the email', async () => {
@@ -74,13 +113,10 @@ describe('the intervention forms', () => {
     assert.equal((await firma(browser, id)).status, 303);
     const row = await prisma.intervento.findUniqueOrThrow({ where: { id } });
     assert.ok(row.confermatoAt);
-    const file = `modulo-intervento-${String(row.numero).padStart(6, '0')}-2026-10-30.pdf`;
+    const file = `rapporto-intervento-${row.numero}-2026-10-30.pdf`;
 
     const page = await browser.get(`/interventi/${id}`);
-    assert.match(
-      page.body,
-      /Foglio di intervento firmato e confermato: non si può più modificare\./,
-    );
+    assert.match(page.body, /Rapporto firmato e confermato: non si può più modificare\./);
     assert.match(page.body, /Sigillo verificato: il contenuto è quello firmato\./);
     assert.match(page.body, new RegExp(improntaLeggibile(row.impronta!)));
     assert.doesNotMatch(page.body, new RegExp(`href="/interventi/${id}/modifica"`));
@@ -119,7 +155,7 @@ describe('the intervention forms', () => {
     assert.equal(sent.status, 303);
     const mail = outbox.at(-1)!;
     assert.equal(mail.to, 'cliente@esempio.test');
-    assert.match(mail.subject, /^Foglio di intervento n\. \d{6} — /);
+    assert.match(mail.subject, /^Rapporto di intervento n\. \d+ — /);
     assert.equal(mail.attachments?.[0]?.filename, file);
     assert.equal(mail.attachments?.[0]?.contentType, 'application/pdf');
     // Here the server has no SMTP: the page says so instead of "sent".

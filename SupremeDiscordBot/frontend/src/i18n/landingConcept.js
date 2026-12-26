@@ -6,8 +6,8 @@
 //
 // Концепцията съдържаше и твърдения, които НЕ са верни за продукта — те не са
 // пренесени: „1.2M+ Servers“ (измислено число), „24/7 Support“ (поддръжката е
-// best-effort, EULA §12.3), „Most popular“ (нямаме данни за популярност) и
-// „Your data is safe with us“ в смисъл „не напуска ЕС“ (Discord, Google и
+// best-effort, EULA §11.3), „Most popular“ (нямаме данни за популярност) и
+// „Your data is safe with us“ в смисъл „не напуска ЕС“ (Discord и
 // Sentry са получатели в САЩ по СДК — PrivacyPage §5-6). marketingTruth.test.js
 // пази тези граници.
 //

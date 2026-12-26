@@ -1,5 +1,6 @@
 import type { SaftAccounts } from './model.js';
 import type { SaftBundle } from './bundle.js';
+import type { ManualReason } from './sales.js';
 
 /** README.txt в архива: какво има, по какво е съставено и какво трябва да сверите преди внос. */
 export function saftReadme(input: {
@@ -40,13 +41,15 @@ export function saftReadme(input: {
     '- Свързаните лица са по списъка, въведен във Фактурист („Данни за SAF-T“).',
   ];
   if (bundle.manual.length > 0) {
-    const reasons: Record<string, string> = {
+    const reasons: Record<ManualReason, string> = {
       category: 'обратно начисляване, извън обхвата или друга ставка — кодът зависи от основанието',
       type: 'вид документ, който не влиза в продажбите',
+      currency:
+        'валута с висок курс към еврото — курсът в SAF-T е до 4 знака и сумите не биха се сверили',
       cancelled: 'анулиран — отразява се според указанията на счетоводителя',
     };
     lines.push('', 'Не са във файловете — за ръчно въвеждане:');
-    for (const m of bundle.manual) lines.push(`  ${m.number} — ${reasons[m.reason] ?? m.reason}`);
+    for (const m of bundle.manual) lines.push(`  ${m.number} — ${reasons[m.reason]}`);
   }
   return `${lines.join('\r\n')}\r\n`;
 }

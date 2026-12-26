@@ -7,6 +7,7 @@ import {
   recordPayment,
   removePayment,
 } from '../documents/payments.js';
+import { submissionToken } from '../documents/submission.js';
 import { param } from './app-shared.js';
 
 /**
@@ -31,6 +32,7 @@ export function appDocPaymentsRouter(): Router {
         source: 'MANUAL',
         note: parsed.data.note,
         actorId: req.principal!.user.id,
+        token: submissionToken((req.body as { payToken?: unknown }).payToken),
       });
     } catch (error) {
       if (error instanceof DocumentPaymentError) {

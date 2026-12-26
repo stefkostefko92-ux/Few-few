@@ -5,15 +5,31 @@
 import { useEffect, useRef, useId } from "react";
 import { X } from "./icons";
 import { useT } from "../contexts/I18nContext";
+import { closeIntent } from "./modalIntent";
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),textarea,input,select,[tabindex]:not([tabindex="-1"])';
+const FIELDS = "input:not([type=hidden]),select,textarea";
 
 export default function Modal({ open, onClose, title, children, maxWidth = "max-w-lg" }) {
   const { t } = useT();
   const dialogRef = useRef(null);
   const previouslyFocused = useRef(null);
+  // Има ли промяна от отварянето насам. Ref, не state: не трябва да рендерира.
+  const dirty = useRef(false);
   const titleId = useId();
+
+  // Тестер (15.12.2026): клик извън прозореца губеше попълнения редактор.
+  // Правилото е в modalIntent.js; тук само питаме и действаме.
+  const tryClose = (via) => {
+    const hasFields = !!dialogRef.current?.querySelector(FIELDS);
+    const intent = closeIntent({ via, hasFields, dirty: dirty.current });
+    if (intent === "keep") return;
+    if (intent === "confirm" && !window.confirm(t("common.discardChanges"))) return;
+    onClose?.();
+  };
+  const tryCloseRef = useRef(tryClose);
+  tryCloseRef.current = tryClose;
 
   // Фокусът се мести в диалога САМО при отваряне. Държим го в отделен ефект
   // с deps [open]: старият комбиниран ефект зависеше и от onClose, който
@@ -22,6 +38,7 @@ export default function Modal({ open, onClose, title, children, maxWidth = "max-
   // клавиш в контролиран input (бъг: „пиша 1 символ и губя фокуса").
   useEffect(() => {
     if (!open) return undefined;
+    dirty.current = false;
     previouslyFocused.current = document.activeElement;
     const node = dialogRef.current;
     const focusables = node?.querySelectorAll(FOCUSABLE);
@@ -35,8 +52,15 @@ export default function Modal({ open, onClose, title, children, maxWidth = "max-
 
     function onKeyDown(e) {
       if (e.key === "Escape") {
+        // Отворен вътрешен избор (емоджи, канал, роля) е поел клавиша — той
+        // затваря само себе си. Затова модалът слуша в bubble фаза: преди
+        // слушаше в capture и, закачен по-рано, печелеше → Escape в избора на
+        // емоджи затваряше целия редактор с всичко попълнено.
+        // Синтетичен Escape (разширение в браузъра) не е човекът: затваряше редактора
+        // точно когато се появи търсачката в избора на роля (mobile-proof, 15.12.2026).
+        if (e.defaultPrevented || !e.isTrusted) return;
         e.stopPropagation();
-        onClose?.();
+        tryCloseRef.current("escape");
         return;
       }
       if (e.key === "Tab" && node) {
@@ -54,12 +78,12 @@ export default function Modal({ open, onClose, title, children, maxWidth = "max-
       }
     }
 
-    document.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("keydown", onKeyDown);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     return () => {
-      document.removeEventListener("keydown", onKeyDown, true);
+      document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
     };
   }, [open, onClose]);
@@ -69,7 +93,7 @@ export default function Modal({ open, onClose, title, children, maxWidth = "max-
   return (
     <div
       className="cs-overlay"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget && e.nativeEvent.isTrusted) tryClose("backdrop"); }}
     >
       <div
         ref={dialogRef}
@@ -78,6 +102,8 @@ export default function Modal({ open, onClose, title, children, maxWidth = "max-
         aria-labelledby={titleId}
         tabIndex={-1}
         className={`cs-modal ${maxWidth} w-full outline-none`}
+        onInputCapture={() => { dirty.current = true; }}
+        onChangeCapture={() => { dirty.current = true; }}
       >
         <div className="flex items-center justify-between gap-4 mb-4">
           <h2 id={titleId} className="font-display text-xl font-bold text-cs-text">{title}</h2>

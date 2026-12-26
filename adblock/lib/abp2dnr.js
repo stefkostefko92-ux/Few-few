@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Carbon Stealth VCC
 // abp2dnr.js — ONE converter from ABP / uBlock Origin filter syntax to
 // declarativeNetRequest rules + cosmetic data. Classic script, shared exactly like
 // scriptlets/policy.js: the build (tools/build_filters.mjs, via node:vm) compiles
@@ -22,16 +24,48 @@ const TYPE_MAP = {
   websocket: "websocket", media: "media", font: "font", other: "other",
 };
 
-// Опции, при които правилото се пропуска (не се превеждат към DNR).
+// Опции, при които правилото се пропуска (не се превеждат към DNR). Само онези, които
+// parseNetLine не обработва по-рано (all/method/to/from/removeparam/denyallow са там).
 const SKIP_OPTS = new Set([
   "generichide", "elemhide", "ghide", "ehide", "genericblock",
-  "rewrite", "redirect-rule", "removeparam", "replace",
-  "header", "cookie", "cname", "denyallow", "strict1p", "strict3p",
+  "rewrite", "redirect-rule", "replace",
+  "header", "cookie", "cname", "strict1p", "strict3p",
   "inline-script", "inline-font", "mp4", "empty", "webrtc", "object-subrequest",
-  "badfilter", "all", "urlskip", "ipaddress", "method", "to", "from", "permissions",
+  "badfilter", "urlskip", "ipaddress", "permissions",
 ]);
 
 const isAscii = (s) => /^[\x20-\x7e]+$/.test(s);
+
+// Козметичен селектор: ASCII, освен вътре в аргумента на :has-text(...) (текстът на
+// реклама е на всички езици — „Реклама“, „プロモーション“, „광고“). Там са позволени само
+// видими знаци: букви/знаци/цифри/пунктуация/символи/интервал. Cf/Cc/Co/Cn (ZWJ, word
+// joiner, bidi, управляващи), Zl/Zp и несдвоени сурогати падат — невидим текст е вектор
+// за подвеждане и в селектор, и в журнала. Скобите се балансират (с \-ескейп); всичко
+// извън аргументите остава строго ASCII (клас/атрибут с не-ASCII пак пада).
+const VISIBLE_TEXT = /^[\x20-\x7e\p{L}\p{M}\p{N}\p{P}\p{S}\p{Zs}]*$/u;
+function selectorTextOk(sel) {
+  if (isAscii(sel)) return true;
+  let rest = "", i = 0;
+  const OPEN = ":has-text(";
+  for (;;) {
+    const at = sel.indexOf(OPEN, i);
+    if (at < 0) { rest += sel.slice(i); break; }
+    rest += sel.slice(i, at + OPEN.length);
+    let j = at + OPEN.length, depth = 1;
+    for (; j < sel.length && depth; j++) {
+      const ch = sel[j];
+      if (ch === "\\") j++;
+      else if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+    }
+    if (depth) return false; // незатворена скоба
+    const arg = sel.slice(at + OPEN.length, j - 1);
+    if (!VISIBLE_TEXT.test(arg) || /\p{Zl}|\p{Zp}/u.test(arg)) return false;
+    rest += ")";
+    i = j;
+  }
+  return isAscii(rest);
+}
 
 // $redirect=<resource> → our bundled surrogate (web_accessible resources/*). Unknown
 // resource names are skipped (never a broken redirect). $redirect-rule stays
@@ -396,8 +430,9 @@ function convertCosmetic(text) {
     else continue;
     const i = line.indexOf(sep);
     const domPart = line.slice(0, i);
-    const sel = line.slice(i + sep.length).trim();
-    if (!cssSafe(sel) || !isAscii(sel)) continue;
+    // `:contains(…)` is uBO's (and AdGuard's) older name for `:has-text(…)` — the same test, regexes included
+    const sel = line.slice(i + sep.length).trim().replace(/:contains\(/g, ":has-text(");
+    if (!cssSafe(sel) || !selectorTextOk(sel)) continue;
     if (target === "proc" && !PROC_OK.test(sel)) continue;
     if (sel.includes("+js(") || sel.includes("#$#")) continue;
 

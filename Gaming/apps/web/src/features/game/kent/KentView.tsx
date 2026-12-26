@@ -75,11 +75,13 @@ export function KentView({ title }: { title: string }) {
   const tableRef = useRef<HTMLDivElement>(null);
   const flight = useCardFlight(tableRef);
   // The popup sits in the top third; scrolled down to „Пас“ under the table,
-  // the partner's sign and the centre cards slid under it — bring them below.
+  // the partner's sign and the centre cards slid under it — bring them below,
+  // and never leave it over the indices of my own hand.
   useClearOfDecision(
-    () =>
-      tableRef.current?.querySelector<HTMLElement>('[data-testid="partner-signal"]') ??
-      tableRef.current?.querySelector<HTMLElement>('[data-zone="center"]'),
+    () => {
+      const part = (sel: string) => tableRef.current?.querySelector<HTMLElement>(sel);
+      return [part('[data-testid="partner-signal"]') ?? part('[data-zone="center"]'), part('[data-zone="hand"]')];
+    },
     callsInPrompt,
     callKey,
     "below",

@@ -4,13 +4,25 @@
 -%>
 <%- include('../partials/app-head', { title: t('app.verification.title') }) %>
 <% const s = org.verificationStatus; const base = mode === 'firm' ? '/app/o/' + firm.id + '/klienti/' + org.id + '/palnomoshtno' : '/app/o/' + org.id + '/proverka'; -%>
-<p><a href="/app/o/<%= mode === 'firm' ? firm.id + '/klienti' : org.id %>">← <%= mode === 'firm' ? firm.legalName : org.legalName %></a></p>
-<h1><%= mode === 'firm' ? t('app.verification.firmTitle', { name: org.legalName }) : t('app.verification.title') %></h1>
+<%- include('../partials/page-head', {
+  back: mode === 'firm' ? { href: '/app', label: firm.legalName } : { href: '/app/o/' + org.id, label: org.legalName },
+  key: 'app.verification.firmTitle', params: { name: org.legalName },
+  title: mode === 'firm' ? t('app.verification.firmTitle', { name: org.legalName }) : t('app.verification.title'),
+  lead: t('app.verification.lead'),
+}) %>
+<%
+  const at = s === 'REQUIRED' ? 0 : s === 'SUBMITTED' ? 1 : s === 'REJECTED' ? 1 : 2;
+  const stepState = (i) => s === 'REJECTED' && i === 1 ? 'failed' : i < at || issuable ? 'done' : i === at ? 'now' : 'next';
+%>
+<ol class="progress-steps">
+  <% ['submit', 'review', 'done'].forEach((key, i) => { %><li data-state="<%= stepState(i) %>"<%- stepState(i) === 'now' ? ' aria-current="step"' : '' %>><strong><%= t('app.verification.progress.' + key) %></strong><span><%= t('app.verification.progressState.' + stepState(i)) %></span></li>
+  <% }) %>
+</ol>
 <% if (sent) { %><p class="callout" role="status"><%= t('app.verification.sent') %></p><% } %>
-<% if (err) { %><p class="error" role="alert"><%= tOr('app.verification.err.' + err, t('auth.errors.invalid')) %></p><% } %>
+<% if (err) { %><p class="error" role="alert"><%= tOr('app.verification.err.' + err, t('auth.errors.invalid')) %><% if (canSubmit && s === 'REQUIRED') { %> <%= t('app.verification.filesAgain') %><% } %></p><% } %>
 
 <section class="panel" aria-labelledby="verification-state">
-  <h2 id="verification-state"><%= t('app.verification.stateTitle') %></h2>
+  <div class="ht"><h2 id="verification-state"><%= t('app.verification.stateTitle') %></h2><%- tip('app.verification.stateTitle') %></div>
   <p><span class="verification-state<%= issuable ? ' is-ok' : '' %>"><%= t('app.verification.status.' + s) %></span></p>
   <p><%= t('app.verification.explain.' + s) %></p>
   <% if (org.verificationCode && !issuable) { %>
@@ -20,7 +32,7 @@
 
 <% if (canSubmit && s === 'REQUIRED') { %>
 <section class="panel" aria-labelledby="verification-how">
-  <h2 id="verification-how"><%= t('app.verification.howTitle') %></h2>
+  <div class="ht"><h2 id="verification-how"><%= t('app.verification.howTitle') %></h2><%- tip('app.verification.howTitle') %></div>
   <ol class="steps">
     <li><%= mode === 'firm' ? t('app.verification.firmStep1') : t('app.verification.step1') %></li>
     <li><%= t('app.verification.step2') %></li>
@@ -35,36 +47,37 @@
     <% } %>
   </p>
   <p class="hint"><%= t('app.verification.noId') %></p>
+  <p><%= t('app.verification.refusal') %></p>
 </section>
 
 <form method="post" action="<%= base %>" enctype="multipart/form-data" class="panel stack narrow-form">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <h2><%= t('app.verification.formTitle') %></h2>
+  <div class="ht"><h2><%= t('app.verification.formTitle') %></h2><%- tip('app.verification.formTitle') %></div>
   <% if (mode === 'owner') { %>
-  <fieldset class="choice">
-    <legend><%= t('app.verification.applicant') %></legend>
-    <label class="radio"><input type="radio" name="applicant" value="REPRESENTATIVE" checked> <span><%= t('app.verification.applicantRepresentative') %></span></label>
-    <label class="radio"><input type="radio" name="applicant" value="PROXY"> <span><%= t('app.verification.applicantProxy') %></span></label>
+  <fieldset class="choice" aria-label="<%= t('app.verification.applicant') %>">
+    <legend><%= t('app.verification.applicant') %><%- tip('app.verification.applicant') %></legend>
+    <div class="tf tf-check"><label class="radio"><input type="radio" name="applicant" value="REPRESENTATIVE"<%- values.applicant === 'REPRESENTATIVE' ? ' checked' : '' %>> <span><%= t('app.verification.applicantRepresentative') %></span></label><%- tip('app.verification.applicantRepresentative') %></div>
+    <div class="tf tf-check"><label class="radio"><input type="radio" name="applicant" value="PROXY"<%- values.applicant === 'PROXY' ? ' checked' : '' %>> <span><%= t('app.verification.applicantProxy') %></span></label><%- tip('app.verification.applicantProxy') %></div>
   </fieldset>
   <% } %>
-  <label><span><%= t('app.verification.representative') %></span>
-    <input name="representative" autocomplete="off" minlength="3" maxlength="200" required aria-describedby="representative-help">
+  <div class="tf"><label><span><%= t('app.verification.representative') %></span>
+    <input name="representative" value="<%= values.representative %>" autocomplete="off" minlength="3" maxlength="200" required aria-describedby="representative-help">
     <span class="hint" id="representative-help"><%= t('app.verification.representativeHint') %></span>
-  </label>
-  <fieldset class="choice">
-    <legend><%= t('app.verification.signing') %></legend>
-    <label class="radio"><input type="radio" name="signing" value="QES" checked> <span><strong><%= t('app.verification.signingQes') %></strong><br><span class="hint"><%= t('app.verification.signingQesHint') %></span></span></label>
-    <label class="radio"><input type="radio" name="signing" value="HANDWRITTEN"> <span><strong><%= t('app.verification.signingScan') %></strong><br><span class="hint"><%= t('app.verification.signingScanHint') %></span></span></label>
+  </label><%- tip('app.verification.representative') %></div>
+  <fieldset class="choice" aria-label="<%= t('app.verification.signing') %>">
+    <legend><%= t('app.verification.signing') %><%- tip('app.verification.signing') %></legend>
+    <div class="tf tf-check"><label class="radio"><input type="radio" name="signing" value="QES"<%- values.signing === 'QES' ? ' checked' : '' %>> <span><strong><%= t('app.verification.signingQes') %></strong><br><span class="hint"><%= t('app.verification.signingQesHint') %></span></span></label><%- tip('app.verification.signingQes') %></div>
+    <div class="tf tf-check"><label class="radio"><input type="radio" name="signing" value="HANDWRITTEN"<%- values.signing === 'HANDWRITTEN' ? ' checked' : '' %>> <span><strong><%= t('app.verification.signingScan') %></strong><br><span class="hint"><%= t('app.verification.signingScanHint') %></span></span></label><%- tip('app.verification.signingScan') %></div>
   </fieldset>
-  <label class="file-pick"><span><%= t('app.verification.files') %></span>
+  <div class="tf"><label class="file-pick"><span><%= t('app.verification.files') %></span>
     <span class="file-pick-row">
       <input type="file" class="sr-only" name="files" accept="application/pdf,image/jpeg,image/png" multiple required aria-describedby="files-help">
       <span class="button-secondary file-pick-button" aria-hidden="true"><%= t('app.file.choose') %></span>
       <span class="file-pick-name" aria-hidden="true" data-file-name><%= t('app.file.none') %></span>
     </span>
     <span class="hint" id="files-help"><%= t('app.verification.filesHint') %></span>
-  </label>
-  <label class="check"><input type="checkbox" name="declaration" required> <span><%= t('app.verification.declaration') %></span></label>
+  </label><%- tip('app.verification.files') %></div>
+  <div class="tf tf-check"><label class="check"><input type="checkbox" name="declaration" required<%- values.declaration ? ' checked' : '' %>> <span><%= t('app.verification.declaration') %></span></label><%- tip('app.verification.declaration') %></div>
   <p><button type="submit"><%= t('app.verification.submit') %></button></p>
   <p class="hint"><%= t('app.verification.privacy') %> <a href="/<%= lang === 'bg' ? 'poveritelnost' : 'en/privacy' %>"><%= t('app.verification.privacyLink') %></a></p>
 </form>
@@ -72,11 +85,11 @@
 
 <% if (requests.length > 0) { %>
 <section class="panel" aria-labelledby="verification-history">
-  <h2 id="verification-history"><%= t('app.verification.history') %></h2>
+  <div class="ht"><h2 id="verification-history"><%= t('app.verification.history') %></h2><%- tip('app.verification.history') %></div>
   <ul class="plain">
   <% requests.forEach((r) => { %>
     <li>
-      <strong><%= bgDate(r.createdAt) %></strong> · <span class="tag"><%= t('app.verification.request.' + r.status) %></span>
+      <strong><%= bgDate(r.createdAt) %></strong> · <span class="tag<%= r.status === 'APPROVED' ? ' tag-active' : r.status === 'REJECTED' ? ' tag-revoked' : r.status === 'CLOSED' ? '' : ' tag-pending' %>"><%= t('app.verification.request.' + r.status) %></span>
       <% if (r.decisionNote && r.status !== 'APPROVED') { %><br><span class="muted"><%= r.decisionNote %></span><% } %>
       <br><span class="hint"><%= r.files.map((f) => f.deletedAt ? t('app.verification.fileDeleted') : f.fileName).join(' · ') %></span>
     </li>

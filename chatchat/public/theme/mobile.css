@@ -1,0 +1,92 @@
+/* Telefono e schermo stretto (direzione C): bersagli da 52 px, testo da 17 px, contorno da 2 px sui
+   blocchi di pericolo. Barra superiore con "Elenco" e "Passa a…" in primo piano. */
+@media (max-width: 1099px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.3rem 0.5rem;
+    min-height: 3.5rem;
+  }
+  .topbar-sub {
+    display: none;
+  }
+  .topbar .btn {
+    min-height: 2.75rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+  .topbar .btn-secondary.only-narrow {
+    margin-left: auto;
+  }
+  .pane-side {
+    border-right: 0;
+  }
+  .ctx-toggle {
+    min-height: 3.25rem;
+  }
+  .disclaimer {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+}
+@media (max-width: 699px) {
+  /* Barra compatta: Inbox, Account ed Esci diventano icone (il testo resta il nome accessibile) */
+  :is(#btn-inbox, #btn-security, #btn-logout) > [data-i18n] {
+    font-size: 0;
+  }
+  .topbar-tools {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  html {
+    font-size: 17px;
+  }
+  .btn,
+  .nav-item {
+    min-height: 3.25rem;
+  }
+  .btn-sm {
+    min-height: 2.75rem;
+  }
+  .side-actions .btn {
+    min-height: 3.25rem;
+  }
+  .case-item,
+  .conv-item {
+    min-height: 3.25rem;
+    padding: 0.5rem 0.6rem;
+  }
+  .safety-caution,
+  .safety-blocked {
+    border-width: 2px;
+    border-left-width: 10px;
+  }
+  .msg-ai {
+    padding: 0 0.8rem 0.8rem;
+  }
+  .blk-outcome {
+    margin: 0 -0.8rem;
+    padding: 0.5rem 0.8rem;
+  }
+  .outcome-status {
+    font-size: 1.15rem;
+  }
+  .conf-meter {
+    display: none;
+  }
+  .sources {
+    grid-template-columns: 1fr;
+  }
+  .ref-badge {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .btn-step,
+  .btn-fb {
+    min-height: 3rem;
+  }
+  .step-buttons {
+    grid-template-columns: 1fr;
+  }
+}

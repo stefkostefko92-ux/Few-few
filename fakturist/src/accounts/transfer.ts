@@ -57,7 +57,8 @@ async function inviteOwnerTx(
     select: { deletedAt: true, terminatedAt: true },
   });
   // Прекратена фирма не получава собственик: новият би отменил прекратяването, заявено от мастъра.
-  if (org.deletedAt || org.terminatedAt) throw new TransferError('notFound');
+  if (org.deletedAt) throw new TransferError('notFound');
+  if (org.terminatedAt) throw new TransferError('terminated');
   if ((await ownerCount(tx, input.organizationId)) > 0) throw new TransferError('hasOwner');
   // Кантората заменя само своя покана; поканата на мастъра или на друга кантора остава.
   if (input.mandateId !== null) {

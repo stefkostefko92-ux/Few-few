@@ -5,25 +5,26 @@ import { OPZIONI_PDFA } from '../legale/pdfa.js';
 import type { BuonoData } from './form.js';
 import { Foglio, M, PAGE, W, type BuonoPdfOptions, type Doc } from './pdf-foglio.js';
 import {
+  cantiere,
   chiusura,
-  controlli,
-  datiGenerali,
   firmeFinali,
+  lavori,
+  materiali,
   resoconto,
-  sequenze,
   testata,
+  verifiche,
 } from './pdf-sezioni.js';
 import { VERSIONE_SOFTWARE } from '../versione.js';
 
 export type { BuonoPdfOptions, FirmaPdf } from './pdf-foglio.js';
 
 /**
- * PDF-ът на „Buono di lavoro“ — A4 като хартиения лист: горе логото на фирмата, заглавието и кодът на
- * модула от настройките; „Dati generali“, „Sequenze di lavoro“ (поне `RIGHE_STAMPA` реда — празните за
- * писане на ръка), „Controlli“ с групата при смяна на таблото, бележките, „Resoconto attività“ и подписите
- * долу; най-долу клаузата на фирмата. Подпис, който го няма, е празно място (подписва се на ръка);
- * невалиден — с думи, без щрихите. Дълъг лист продължава на следваща страница с главата на таблицата.
- * PDF/A-2b, DejaVu Sans вграден.
+ * PDF-ът на „Buono di lavoro“ (30 ноември 2026, наш облик — като „Rapporto di intervento“): горе логото на
+ * фирмата, вдясно заглавието, номерът и кодът на модула от настройките; „Cantiere“, „Lavori“ (поне няколко реда —
+ * празните за писане на ръка), „Materiali“, „Verifiche alla riconsegna“, безопасността и спиранията, времената и
+ * екипът, бележките, двата подписа долу; най-долу клаузата на фирмата. Подпис, който го няма, е празно място
+ * (подписва се на ръка); невалиден — с думи, без щрихите. Дълъг лист продължава на следваща страница с главата на
+ * таблицата. PDF/A-2b, DejaVu Sans вграден.
  */
 
 /** Номерът на страницата и редът „Generato con…“ — под долното поле, на всяка страница. */
@@ -65,7 +66,7 @@ export function renderBuonoPdf(d: BuonoData, o: BuonoPdfOptions): Promise<Buffer
     margin: M,
     bufferPages: true,
     info: {
-      Title: `${o.t('buoni.titolo')}${d.numero ? ` ${d.numero}` : ''}`,
+      Title: `${o.t('buoni.titolo')}${d.numero ? ` n. ${d.numero}` : ''}`,
       Author: o.azienda.name,
       Creator: 'Rilievi Impianti — Carbon Stealth VCC',
     },
@@ -75,11 +76,12 @@ export function renderBuonoPdf(d: BuonoData, o: BuonoPdfOptions): Promise<Buffer
   doc.font('Sans');
   const f = new Foglio(doc, o);
   testata(f, d);
-  datiGenerali(f, d);
-  sequenze(f, d);
-  controlli(f, d);
+  cantiere(f, d);
+  lavori(f, d);
+  materiali(f, d);
+  verifiche(f, d);
   resoconto(f, d);
-  firmeFinali(f, d);
+  firmeFinali(f);
   chiusura(f);
   const stati = [...o.firme.values()];
   piedi(doc, o, {

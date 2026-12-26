@@ -3,7 +3,10 @@ import { calculate } from '../einvoice/calculate.js';
 import { InvoiceInputSchema } from '../einvoice/model.js';
 import { toFixed } from '../einvoice/decimal.js';
 import type { Issue } from '../einvoice/rules.js';
+import { advanceUse } from './advance-use.js';
 import { IssueRejected } from './issue-parts.js';
+import { ADVANCE_LINE_PREFIX, advanceLineNumber } from './references.js';
+import { sameBuyer } from './same-buyer.js';
 import type { IssueRequest } from './issue.js';
 
 /**
@@ -14,23 +17,43 @@ import type { IssueRequest } from './issue.js';
  * BT-113 („предплатено“) не става: не намалява основата и ДДС-ът би се начислил втори път.
  *
  * Под заключването на фирмата (issueInTx): авансът е издадена фактура 386 на същата фирма, за същия
- * получател и валута, и не е приспадната в друга издадена фактура.
+ * получател и валута, и не е приспадната в друга издадена фактура (освен ако тя е изцяло кредитирана).
  */
-/** Началото на текста на реда — по него шаблонът на повтаряща се фактура го познава и маха. */
-export const ADVANCE_LINE_PREFIX = 'Приспадане на аванс по фактура №';
-
-const reject = (bg: string, en: string): never => {
-  const issue: Issue = {
-    rule: 'BG-ADV',
-    severity: 'fatal',
-    path: 'advance.number',
-    message: { bg, en },
-  };
-  throw new IssueRejected([issue]);
+const advanceIssue = (bg: string, en: string): Issue => ({
+  rule: 'BG-ADV',
+  severity: 'fatal',
+  path: 'advance.number',
+  message: { bg, en },
+});
+export const reject = (bg: string, en: string): never => {
+  throw new IssueRejected([advanceIssue(bg, en)]);
 };
+export const notIssuedAdvance = () =>
+  reject(
+    'Няма издадена авансова фактура с този номер.',
+    'There is no issued prepayment invoice with this number.',
+  );
+export const onlyInFinal = () =>
+  reject(
+    'Аванс се приспада само в окончателна фактура.',
+    'An advance is deducted only in a final invoice.',
+  );
+export const otherBuyer = () =>
+  reject(
+    'Авансовата фактура е за друг получател.',
+    'The prepayment invoice is for a different buyer.',
+  );
+export const otherCurrency = () =>
+  reject(
+    'Авансовата фактура е в друга валута.',
+    'The prepayment invoice is in a different currency.',
+  );
 
-const sameParty = (a: string | null | undefined, b: string | undefined) =>
-  Boolean(a && b && a.replace(/\D/g, '') === b.replace(/\D/g, ''));
+/** Проформата не е данъчен документ — в нея няма какво да се приспадне. */
+export const ADVANCE_IN_PROFORMA = advanceIssue(
+  'Аванс се приспада само във фактура. Издайте фактура или изчистете номера на авансовата фактура.',
+  'An advance is deducted only in an invoice. Issue an invoice or clear the prepayment invoice number.',
+);
 
 function day(date: Date): string {
   const [y, m, d] = date.toISOString().slice(0, 10).split('-');
@@ -45,12 +68,7 @@ export async function deductAdvance(
   /** „Анулирай и издай нов“: заменяната фактура още е издадена, но приспадането минава в новата. */
   replacing?: string,
 ): Promise<IssueRequest> {
-  if (request.typeCode !== '380') {
-    reject(
-      'Аванс се приспада само в окончателна фактура.',
-      'An advance is deducted only in a final invoice.',
-    );
-  }
+  if (request.typeCode !== '380') onlyInFinal();
   const number = /^\d{1,10}$/.test(advanceNumber) ? advanceNumber.padStart(10, '0') : advanceNumber;
   const advance = await tx.document.findFirst({
     where: { organizationId, number },
@@ -60,34 +78,20 @@ export async function deductAdvance(
       typeCode: true,
       status: true,
       issueDate: true,
-      buyerEik: true,
       input: true,
     },
   });
-  if (!advance || advance.typeCode !== '386' || advance.status !== 'ISSUED') {
-    reject(
-      'Няма издадена авансова фактура с този номер.',
-      'There is no issued prepayment invoice with this number.',
-    );
-  }
+  if (!advance || advance.typeCode !== '386' || advance.status !== 'ISSUED') notIssuedAdvance();
   const found = advance!;
-  const buyer = request.buyer;
-  if (!sameParty(found.buyerEik, buyer.legalId) && !sameParty(found.buyerEik, buyer.vatId)) {
-    reject(
-      'Авансовата фактура е за друг получател.',
-      'The prepayment invoice is for a different buyer.',
-    );
-  }
-  const used = await tx.document.count({
-    where: {
-      organizationId,
-      precedingId: found.id,
-      typeCode: '380',
-      status: 'ISSUED',
-      ...(replacing ? { id: { not: replacing } } : {}),
-    },
-  });
-  if (used > 0) {
+  const input = InvoiceInputSchema.parse(found.input);
+  if (!sameBuyer(input.buyer, request.buyer)) otherBuyer();
+  const use = await advanceUse(
+    tx,
+    organizationId,
+    { id: found.id, number: found.number!, input: found.input },
+    replacing,
+  );
+  if (use.deducted) {
     reject(
       'Този аванс вече е приспаднат в друга фактура.',
       'This advance is already deducted in another invoice.',
@@ -95,30 +99,18 @@ export async function deductAdvance(
   }
   // Аванс, коригиран с известие: основата му вече не е тази от авансовата фактура — без автоматично
   // приспадане (редът се въвежда ръчно по сумите след известието).
-  const notes = await tx.document.count({
-    where: {
-      organizationId,
-      precedingId: found.id,
-      typeCode: { in: ['381', '383'] },
-      status: 'ISSUED',
-    },
-  });
-  if (notes > 0) {
+  if (use.corrected) {
     reject(
       'Към авансовата фактура има издадено известие — приспадането не се смята автоматично; въведете реда за приспадане ръчно.',
       'The prepayment invoice has an issued note — the deduction is not computed automatically; enter the deduction line by hand.',
     );
   }
-  const input = InvoiceInputSchema.parse(found.input);
-  if (input.currency !== request.currency) {
-    reject(
-      'Авансовата фактура е в друга валута.',
-      'The prepayment invoice is in a different currency.',
-    );
-  }
+  if (input.currency !== request.currency) otherCurrency();
   const name = `${ADVANCE_LINE_PREFIX} ${found.number} от ${day(found.issueDate)}`;
+  // „Анулирай и издай нов“ носи реда за приспадане от стария документ — един аванс се приспада веднъж.
+  const lines = request.lines.filter((line) => advanceLineNumber(line.name) !== found.number);
   const deductions = calculate(input).breakdown.map((group, i) => ({
-    id: String(request.lines.length + i + 1),
+    id: String(lines.length + i + 1),
     name,
     quantity: '-1',
     unitCode: 'C62',
@@ -142,7 +134,7 @@ export async function deductAdvance(
   };
   return {
     ...request,
-    lines: [...request.lines, ...deductions],
+    lines: [...lines.map((line, i) => ({ ...line, id: String(i + 1) })), ...deductions],
     vatExemptions: exemptions,
     precedingInvoices: [
       reference,

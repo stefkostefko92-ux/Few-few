@@ -77,16 +77,25 @@ services:
         max-size: "10m"
         max-file: "3"
     # REDIS_PASSWORD е ЗАДЪЛЖИТЕЛЕН (без несигурен подразбиращ се). Redis без
-    # `requirepass` приема всеки, който стигне до порта — а на споделен VPS това
-    # е всеки друг контейнер в мрежата и всеки локален процес през 127.0.0.1:6381.
-    # `--save ""` не се ползва: appendonly пази състоянието при рестарт.
-    # Паролата в argv НЕ се вижда в `ps` на хоста: redis-server пренаписва името
-    # на процеса („redis-server *:6379“) веднага след старта — измерено на
-    # redis:7-alpine (23.10.2026). `docker inspect` я показва и през environment,
-    # така че конфигурационен файл не би скрил нищо повече.
-    command: >
-      redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru
-      --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in SupremeDiscordBot/.env (no insecure default)}
+    # `requirepass` приема всеки, който стигне до порта — а това е
+    # всеки друг контейнер в мрежата supremebot (host порт няма от 23.10.2026).
+    # Redis е САМО кеш (3.18.0, К6.1): `--save ""` и `--appendonly no` — формите
+    # в процес и броячите не стигат до диска и се губят при рестарт (приемливо,
+    # описано в Политиката). Преди всеки старт трием остатъците от старата
+    # настройка (appendonly на постоянния том): иначе Redis зарежда стария AOF.
+    # Стартът минава пак през docker-entrypoint.sh, който пада до потребителя
+    # `redis` (su-exec); `exec redis-server` направо от shell-а би останал root.
+    # Паролата се взима от средата на контейнера ($$ → `$` за shell-а), не се
+    # вгражда от compose в конфигурацията. В argv на redis-server тя НЕ се вижда
+    # в `ps` на хоста: redis-server пренаписва името на процеса („redis-server
+    # *:6379“) веднага след старта — измерено на redis:7-alpine (23.10.2026).
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        rm -rf /data/appendonlydir /data/appendonly.aof /data/dump.rdb
+        && exec docker-entrypoint.sh redis-server --save "" --appendonly no
+        --maxmemory 128mb --maxmemory-policy allkeys-lru
+        --requirepass "$$REDIS_PASSWORD"
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
     volumes:

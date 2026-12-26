@@ -134,6 +134,25 @@ test("motion-a11y не обхожда агентските работни коп
   }
 });
 
+// Регресия (2026-12-12): шаблонът за вграден <script> беше квадратичен — върху agents-dashboard/docs.js
+// (текстът на всички CLAUDE.md, много „<script“ без затварящ таг) вземаше 96,9 s от 100 s и тестът горе „увисна“.
+test("motion-a11y: много отворени <script без затварящ таг — линейно, без фалшива находка; истинският inline се хваща", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ma-scr-"));
+  try {
+    writeFileSync(join(dir, "docs.js"), ("текст за <script> таг в документация, без затваряне; ").repeat(20000));
+    const t0 = Date.now();
+    const clean = run("tools/design/motion-a11y.mjs", [dir]);
+    assert.ok(Date.now() - t0 < 15000, `бавно: ${Date.now() - t0} ms`);
+    assert.doesNotMatch(clean.stdout || "", /inline-script-csp/);
+    writeFileSync(join(dir, "page.html"), "<html><script src=\"/a.js\"></script><script>\n  boot();\n</script></html>\n");
+    assert.match(run("tools/design/motion-a11y.mjs", [dir]).stdout || "", /inline-script-csp/);
+    writeFileSync(join(dir, "page.html"), "<html><script src=\"/a.js\"></script><script nonce=\"x\">boot()</script></html>\n");
+    assert.doesNotMatch(run("tools/design/motion-a11y.mjs", [dir]).stdout || "", /inline-script-csp/, "с nonce е изрядно");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("quarantine-review не променя нищо (докладва, не промотира)", () => {
   const before = run("tools/memory/quarantine-review.mjs", ["--json"]);
   const after = run("tools/memory/quarantine-review.mjs", ["--json"]);

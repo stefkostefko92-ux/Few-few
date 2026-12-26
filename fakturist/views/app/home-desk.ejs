@@ -1,0 +1,63 @@
+<%#
+  Работният панел на кантората: търсене, „какво чака работа“ (src/accounts/client-desk.ts) и по един ред на
+  клиент — състоянието и какво да се направи.
+-%>
+<% const groupHref = (g) => { const p = new URLSearchParams(); if (query) p.set('q', query); if (g) p.set('s', g); const s = p.toString(); return s ? '/app?' + s : '/app'; }; %>
+<% const found = groups.reduce((n, g) => n + desk.counts[g], 0); %>
+<section class="desk" aria-labelledby="desk-h">
+  <div class="desk-head">
+    <div class="ht"><h2 id="desk-h"><%= t('app.home.clients') %></h2><%- tip('app.home.clients') %></div>
+    <div class="page-actions">
+      <% manageable.forEach((f) => { %><a class="button" href="/app/o/<%= f.id %>/klienti/nov"><%= manageable.length > 1 ? t('app.home.addClientFor', { firm: f.legalName }) : t('app.home.addClient') %></a><% }) %>
+    </div>
+  </div>
+  <% if (deskTotal === 0) { %>
+    <%- include('../partials/empty', { iconName: 'building', text: t('app.home.noClients'), detail: t('app.home.noClientsDetail') }) %>
+  <% } else { %>
+  <form method="get" action="/app" class="desk-search" role="search">
+    <% if (group) { %><input type="hidden" name="s" value="<%= group %>"><% } %>
+    <div class="tf tf-inline"><label><span class="sr-only"><%= t('app.home.desk.search') %></span><input type="search" name="q" value="<%= query %>" maxlength="100" placeholder="<%= t('app.home.desk.searchPlaceholder') %>"></label><%- tip('app.home.desk.search') %></div>
+    <button type="submit" class="button-secondary"><%= t('app.home.desk.find') %></button>
+    <% if (query) { %><a href="<%= group ? '/app?s=' + group : '/app' %>"><%= t('app.home.desk.clear') %></a><% } %>
+  </form>
+  <nav class="desk-tabs" aria-label="<%= t('app.home.desk.filter') %>">
+    <a href="<%= groupHref(null) %>"<%- group ? '' : ' aria-current="true"' %>><strong><%= found %></strong> <span><%= t('app.home.desk.all') %></span></a>
+    <% groups.forEach((g) => { %><a href="<%= groupHref(g) %>" data-group="<%= g %>"<%- group === g ? ' aria-current="true"' : '' %>><strong><%= desk.counts[g] %></strong> <span><%= t('app.home.desk.group.' + g) %></span></a>
+    <% }) %>
+  </nav>
+  <% if (desk.items.length === 0) { %>
+    <%- include('../partials/empty', { text: t('app.home.desk.nothing'), next: { href: '/app', label: t('app.home.desk.showAll') } }) %>
+  <% } else { %>
+  <div class="table-wrap"><table class="stack-table desk-table">
+    <thead><tr><th scope="col" aria-label="<%= t('app.home.desk.company') %>"><%= t('app.home.desk.company') %><%- tip('app.home.desk.company') %></th><th scope="col" aria-label="<%= t('app.home.mandate') %>"><%= t('app.home.mandate') %><%- tip('app.home.mandate') %></th><th scope="col" aria-label="<%= t('app.home.desk.verification') %>"><%= t('app.home.desk.verification') %><%- tip('app.home.desk.verification') %></th><th scope="col" aria-label="<%= t('app.home.desk.next') %>"><%= t('app.home.desk.next') %><%- tip('app.home.desk.next') %></th></tr></thead>
+    <tbody>
+    <% desk.items.forEach((m) => { %>
+      <tr data-group="<%= m.group %>">
+        <td data-label="<%= t('app.home.desk.company') %>"><% if (m.status === 'ACTIVE') { %><a href="/app/o/<%= m.client.id %>"><strong><%= m.client.legalName %></strong></a><% } else { %><strong><%= m.client.legalName %></strong><% } %><% if (m.client.terminatedAt) { %> <span class="tag tag-pending"><%= t('app.termination.tag') %></span><% } %><br><span class="mono muted"><%= lang === 'bg' ? 'ЕИК' : 'EIK' %> <%= m.client.eik %></span></td>
+        <td data-label="<%= t('app.home.mandate') %>"><span class="tag tag-<%= m.status.toLowerCase() %>"><%= t('app.home.status.' + m.status) %></span><br><span class="muted"><%= m.documentRef %></span></td>
+        <td data-label="<%= t('app.home.desk.verification') %>"><% if (verificationShown(m.client.verificationStatus)) { %><span class="tag<%= m.client.verificationStatus === 'REJECTED' ? ' tag-revoked' : ' tag-pending' %>"><%= t('app.verification.status.' + m.client.verificationStatus) %></span><% } else { %><% if (['APPROVED', 'EXEMPT'].includes(m.client.verificationStatus)) { %><span class="tag tag-active"><%= t('app.verification.status.APPROVED') %></span><% } else { %><span class="muted">—</span><% } %><% } %></td>
+        <td data-label="<%= t('app.home.desk.next') %>" class="desk-next">
+          <p><%= t('app.home.desk.step.' + m.step) %></p>
+          <% if (m.step === 'upload') { %><a class="button" href="/app/o/<%= m.firmId %>/klienti/<%= m.client.id %>/palnomoshtno"><%= t('app.verification.firmUpload') %></a>
+          <% } else if (m.step === 'inReview') { %><% if (m.manages) { %><a href="/app/o/<%= m.firmId %>/klienti/<%= m.client.id %>/palnomoshtno"><%= t('app.verification.bar.open') %></a><% } %>
+          <% } else if (m.step === 'ready') { %><a href="/app/o/<%= m.client.id %>"><%= t('app.home.desk.open') %></a><% } %>
+          <% if (m.owner && m.owner.invite) { %><p class="muted"><%= m.owner.invite.email ? t('app.home.invitedEmail', { email: m.owner.invite.email, date: bgDate(m.owner.invite.expiresAt) }) : t('app.home.invited', { date: bgDate(m.owner.invite.expiresAt) }) %></p><% } %>
+          <% if (m.manages && m.status !== 'REVOKED' && !(m.owner && m.owner.hasOwner)) { %>
+            <% if (m.step !== 'invite') { %><details class="desk-invite"><summary><%= m.owner && m.owner.invite ? t('app.home.reinvite') : t('app.home.inviteOwner') %></summary><% } %>
+            <form method="post" action="/app/o/<%= m.firmId %>/klienti/<%= m.id %>/pokana" class="invite-row">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <label class="sr-only" for="owner-<%= m.id %>"><%= t('app.client.ownerEmail') %></label>
+              <input type="email" id="owner-<%= m.id %>" name="email" maxlength="254" required autocomplete="off" spellcheck="false" placeholder="<%= t('app.home.ownerPlaceholder') %>">
+              <button type="submit" class="button-secondary"><%= m.owner && m.owner.invite ? t('app.home.reinvite') : t('app.home.inviteOwner') %></button>
+            </form>
+            <% if (m.step !== 'invite') { %></details><% } %>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <%- include('../partials/pager', { pager, alpha: true }) %>
+  <% } %>
+  <% } %>
+</section>

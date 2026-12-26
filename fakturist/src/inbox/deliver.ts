@@ -1,8 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { audit } from '../audit.js';
-
-/** Ролите, които получават писмо за нов документ в шкафчето (и счетоводителите на кантората по пълномощно). */
-const NOTIFY_ROLES = ['OWNER', 'ADMIN', 'ACCOUNTANT'] as const;
+import { INBOX_PEOPLE, inboxEmails } from './recipients.js';
 
 /** ЕИК на получателя от фактурата: BT-47, иначе от българския ДДС номер BT-48 (BG + 9 цифри). */
 export function recipientEik(buyer: {
@@ -47,23 +45,7 @@ export async function deliverToInbox(
       deletedAt: true,
       terminatedAt: true,
       verifiedAt: true,
-      memberships: {
-        where: { role: { in: [...NOTIFY_ROLES] }, user: { disabledAt: null } },
-        select: { user: { select: { email: true } } },
-      },
-      clientMandates: {
-        where: { status: 'ACTIVE' },
-        select: {
-          firm: {
-            select: {
-              memberships: {
-                where: { role: { in: [...NOTIFY_ROLES] }, user: { disabledAt: null } },
-                select: { user: { select: { email: true } } },
-              },
-            },
-          },
-        },
-      },
+      ...INBOX_PEOPLE,
     },
   });
   // Прекратена фирма не получава: данните ѝ се изтриват, а изпращачът пази своя документ.
@@ -81,10 +63,7 @@ export async function deliverToInbox(
     },
     select: { id: true },
   });
-  const emails = new Set<string>([
-    ...recipient.memberships.map((m) => m.user.email),
-    ...recipient.clientMandates.flatMap((m) => m.firm.memberships.map((fm) => fm.user.email)),
-  ]);
+  const emails = inboxEmails(recipient);
   for (const toEmail of emails) {
     await tx.notification.create({
       data: {

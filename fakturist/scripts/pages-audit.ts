@@ -20,13 +20,19 @@ const OUT = process.env['AUDIT_OUT'] ?? '.tmp/pages-audit';
 const SCHEME = process.env['AUDIT_SCHEME'] === 'dark' ? 'dark' : 'light';
 /** Само адресите, които съдържат този низ (бърза проверка на една страница). */
 const ONLY = process.env['AUDIT_ONLY'] ?? '';
-/** `en` — само английският проход (проверката на превода е там). */
-const LOCALES: readonly Locale[] = process.env['AUDIT_LOCALES'] === 'en' ? ['en'] : ['bg', 'en'];
 type Locale = 'bg' | 'en';
-const VIEWPORTS = [
-  { name: 'm', width: 390, height: 844 },
-  { name: 'd', width: 1280, height: 800 },
-] as const;
+/** `bg` или `en` — само единият език; `AUDIT_VIEWPORT=m|d` — само единият размер (части в паралел, всяка на своя база). */
+const LOCALES = (['bg', 'en'] as const).filter(
+  (l) => (process.env['AUDIT_LOCALES'] ?? l) === l,
+) satisfies readonly Locale[];
+const VIEWPORTS = (
+  [
+    { name: 'm', width: 390, height: 844 },
+    { name: 'd', width: 1280, height: 800 },
+  ] as const
+).filter((v) => (process.env['AUDIT_VIEWPORT'] ?? v.name) === v.name);
+/** Път до `axe.min.js` извън репото (axe-core не е зависимост на продукта) — WCAG 2.2 AA на всяка страница. */
+const AXE = process.env['AUDIT_AXE'] ? readFileSync(process.env['AUDIT_AXE'], 'utf8') : null;
 
 interface Finding {
   url: string;
@@ -39,6 +45,10 @@ interface Finding {
   console: string[];
   brokenImages: number;
   cyrillic: string[];
+  /** „?“, паднал сам на нов ред — без думата, която обяснява, или застъпил съседа си. */
+  lonelyTips: string[];
+  /** Нарушенията от axe: `правило × брой: селектор`. */
+  axe: string[];
 }
 
 interface Session {
@@ -469,7 +479,9 @@ function urls(s: Seeded): Record<'public' | 'owner' | 'firm' | 'master', string[
 async function inspect(
   page: Page,
   locale: Locale,
-): Promise<Omit<Finding, 'url' | 'role' | 'locale' | 'viewport' | 'status' | 'file' | 'console'>> {
+): Promise<
+  Omit<Finding, 'url' | 'role' | 'locale' | 'viewport' | 'status' | 'file' | 'console' | 'axe'>
+> {
   return page.evaluate((loc) => {
     const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
     const brokenImages = [...document.images].filter(
@@ -509,8 +521,80 @@ async function inspect(
       if (description && cyr.test(description)) found.push(`<meta description>: ${description}`);
     }
     const cyrillic = [...new Set(found)].slice(0, 80);
-    return { overflow, brokenImages, cyrillic };
+    // Краят на текста преди „?“ и самият „?“ — на един ред: припокриват се по височина.
+    const lonely: string[] = [];
+    for (const tip of document.querySelectorAll<HTMLElement>('.tip')) {
+      const box = tip.getBoundingClientRect();
+      const before = tip.previousSibling;
+      const next = tip.nextElementSibling?.getBoundingClientRect();
+      if (
+        box.width > 0 &&
+        next &&
+        next.width > 0 &&
+        next.left < box.right - 1 &&
+        next.right > box.left + 1 &&
+        next.top < box.bottom - 1 &&
+        next.bottom > box.top + 1
+      )
+        lonely.push(`застъпва: ${tip.getAttribute('aria-label') ?? ''}`);
+      const placed = getComputedStyle(tip).display === 'grid';
+      const line = /flex|grid/.test(getComputedStyle(tip.parentElement ?? tip).display);
+      if (placed && !line) continue; // нарочно на свой ред
+      if (box.width === 0 || !before || !(before.textContent ?? '').trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(before);
+      const lines = [...range.getClientRects()].filter((line) => line.width > 1);
+      if (lines.length > 0 && lines.every((line) => line.bottom <= box.top + 1))
+        lonely.push(tip.getAttribute('aria-label') ?? '');
+    }
+    const lonelyTips = [...new Set(lonely)];
+    return { overflow, brokenImages, cyrillic, lonelyTips };
   }, locale);
+}
+
+async function runAxe(page: Page): Promise<string[]> {
+  if (!AXE) return [];
+  await page.evaluate(AXE);
+  return page.evaluate(async () => {
+    // Контрастът се мери, след като появяването на секциите е свършило, не по средата му.
+    const finite = document
+      .getAnimations()
+      .filter(
+        (a) => a.effect?.getComputedTiming().endTime !== Infinity && a.playState === 'running',
+      );
+    await Promise.race([
+      Promise.allSettled(finite.map((a) => a.finished)),
+      new Promise((resolve) => setTimeout(resolve, 3000)),
+    ]);
+    // На широк екран менютата са затворен `<details>`, показан през `::details-content` — axe го смята за скрит и не
+    // проверява връзките вътре. Отворени изглеждат същите.
+    if (innerWidth >= 960) {
+      for (const menu of document.querySelectorAll<HTMLDetailsElement>('.org-menu, .admin-menu'))
+        menu.open = true;
+    }
+    interface Violation {
+      id: string;
+      impact: string | null;
+      nodes: { target: unknown[]; failureSummary?: string }[];
+    }
+    const { axe } = window as unknown as {
+      axe: { run: (root: object, options: object) => Promise<{ violations: Violation[] }> };
+    };
+    const { violations } = await axe.run(
+      { exclude: ['.micro'] },
+      {
+        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
+        resultTypes: ['violations'],
+      },
+    );
+    return violations.map(
+      (v) =>
+        `${v.id} [${v.impact}] × ${v.nodes.length}: ${v.nodes
+          .slice(0, 3)
+          .map((n) => n.target.join(' '))
+          .join(' | ')} — ${(v.nodes[0]?.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 220)}`,
+    );
+  });
 }
 
 async function visit(
@@ -527,10 +611,24 @@ async function visit(
   page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message.slice(0, 200)}`));
   const response = await page.goto(`${origin}${url}`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
+  // Отложеното съдържание (гилошните ленти и печати, разкриването на секциите) се рисува при скрол —
+  // минаваме страницата, преди да я снимаме цялата.
+  const lazy = await page.evaluate(async () => {
+    if (!document.querySelector('[data-rv], canvas.ribbon, canvas.seal')) return false;
+    for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) {
+      scrollTo(0, y);
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    }
+    scrollTo(0, 0);
+    return true;
+  });
+  // Преходът на разкритите секции свършва, преди снимката.
+  if (lazy) await page.waitForTimeout(700);
   const safe = url.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 80) || 'root';
   const file = `${meta.role}-${meta.locale}-${meta.viewport}-${safe}.png`;
   await page.screenshot({ path: join(OUT, 'shots', file), fullPage: true });
   const found = await inspect(page, meta.locale);
+  const axe = await runAxe(page);
   await page.close();
   return {
     url,
@@ -539,6 +637,7 @@ async function visit(
     file,
     console: consoleErrors,
     ...found,
+    axe,
   };
 }
 
@@ -586,9 +685,15 @@ async function errorStates(app: E2eApp, s: Seeded): Promise<Finding[]> {
     ['public', guest, '/registraciya?lang=en', { email: 'x' }],
     ['public', guest, '/zabravena-parola?lang=en', { email: 'nobody@example.test' }],
   ];
-  const context = await app.browser.newContext({ locale: 'en-GB', colorScheme: SCHEME });
+  const context = await app.browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    locale: 'en-GB',
+    colorScheme: SCHEME,
+    // Service worker-ът би поел заявката преди `page.route` и би показал входа вместо отказаната форма.
+    serviceWorkers: 'block',
+  });
   const out: Finding[] = [];
-  for (const [role, session, path, fields] of cases) {
+  for (const [index, [role, session, path, fields]] of cases.entries()) {
     if (!path.includes(ONLY)) continue;
     const res = await fetch(`${app.origin}${path}`, {
       method: 'POST',
@@ -617,9 +722,20 @@ async function errorStates(app: E2eApp, s: Seeded): Promise<Finding[]> {
         (await page.goto(`${app.origin}${shown}`, { waitUntil: 'networkidle' }))?.status() ?? 0;
       await context.clearCookies();
     } else {
-      await page.setContent(await res.text(), { waitUntil: 'domcontentloaded' });
+      // Отговорът на истинския си адрес и със заглавията си — така стиловете и скриптовете (CSP) са като на живо.
+      const body = await res.text();
+      const headers = Object.fromEntries(
+        [...res.headers].filter(
+          ([name]) => !/^(content-length|content-encoding|set-cookie)$/.test(name),
+        ),
+      );
+      await page.route(`${app.origin}${path}`, (route) => route.fulfill({ status, headers, body }));
+      await page.goto(`${app.origin}${path}`, { waitUntil: 'networkidle' });
     }
+    const file = `form-${String(index).padStart(2, '0')}-${path.replace(/[^a-zA-Z0-9]+/g, '_').slice(-40)}.png`;
+    await page.screenshot({ path: join(OUT, 'shots', file), fullPage: true });
     const found = await inspect(page, 'en');
+    const axe = await runAxe(page);
     await page.close();
     out.push({
       url: `POST ${path} → ${shown}`,
@@ -627,11 +743,10 @@ async function errorStates(app: E2eApp, s: Seeded): Promise<Finding[]> {
       locale: 'en',
       viewport: 'form',
       status,
-      file: '',
+      file,
       console: [],
       ...found,
-      overflow: 0,
-      brokenImages: 0,
+      axe,
     });
   }
   await context.close();
@@ -692,7 +807,10 @@ async function main() {
         }
       }
     }
-    findings.push(...(await errorStates(app, s)));
+    // Състоянията с грешка са само на английски и на един размер — веднъж, в частта „en, d“.
+    if (LOCALES.includes('en') && VIEWPORTS.some((v) => v.name === 'd')) {
+      findings.push(...(await errorStates(app, s)));
+    }
     writeFileSync(join(OUT, 'report.json'), JSON.stringify(findings, null, 2));
     const problems = findings.filter(
       (f) =>
@@ -700,7 +818,9 @@ async function main() {
         f.console.length ||
         f.overflow > 0 ||
         f.brokenImages ||
-        f.cyrillic.length,
+        f.cyrillic.length ||
+        f.lonelyTips.length ||
+        f.axe.length,
     );
     console.log(`страници: ${findings.length} · с находки: ${problems.length} · ${OUT}`);
   } catch (error) {

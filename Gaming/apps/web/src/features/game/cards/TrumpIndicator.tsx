@@ -15,14 +15,12 @@ export function TrumpIndicator({
   /** Shown on the card face when there is no trump suit (e.g. Bridge NT). */
   noTrumpText?: string;
 }) {
-  const red = suit === "H" || suit === "D";
-  const color = red ? "var(--suit-red)" : "var(--suit-black)";
   return (
     <div className="aso-trump">
       <span className="aso-trump__label">{label}</span>
       <span className="aso-trump__card">
         {suit ? (
-          <SuitGlyph suit={suit} size={34} color={color} />
+          <SuitGlyph suit={suit} size={38} jewel />
         ) : (
           <span className="aso-trump__nt">{noTrumpText ?? "NT"}</span>
         )}

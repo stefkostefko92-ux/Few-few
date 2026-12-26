@@ -79,6 +79,7 @@ async function composeInboxMail(toEmail: string, payload: unknown): Promise<Mail
           inputSha256: true,
           ublXml: true,
           firm: { select: { legalName: true } },
+          mandateRef: true,
           mandate: { select: { documentRef: true } },
         },
       },
@@ -132,7 +133,9 @@ async function composeInviteMail(toEmail: string, payload: unknown): Promise<Mai
       fromUser: { select: { name: true } },
     },
   });
-  if (invite.acceptedAt || invite.revokedAt) throw new Error('Поканата вече не е отворена');
+  if (invite.acceptedAt || invite.revokedAt || invite.expiresAt <= new Date()) {
+    throw new Error('Поканата вече не е отворена');
+  }
   const token = decryptInviteToken(tokenEnc, inviteId);
   // На профила на поканения, ако има; иначе на поканилия — и страницата на поканата се отваря на него.
   const locale = await recipientLocale(toEmail, invite.createdBy?.locale === 'en' ? 'en' : 'bg');

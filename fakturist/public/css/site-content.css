@@ -215,7 +215,7 @@
 
 @media (min-width: 30rem) {
   .roles > div {
-    grid-template-columns: 9rem 1fr;
+    grid-template-columns: 11rem 1fr;
   }
 }
 

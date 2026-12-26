@@ -1,0 +1,19 @@
+<%#
+  Един ред от „Чака Вас“: броят, какво чака (връзка към цялата опашка), срокът и първите няколко — направо
+  към работата. row = { key, title, help, count, href, tone, note, items: [{ href, text, meta, late }] }
+-%>
+<li class="q-row<%= row.tone ? ' q-' + row.tone : '' %>">
+  <span class="q-count" aria-hidden="true"><%= row.count %></span>
+  <div class="q-body">
+    <div class="ht"><h3><a href="<%= row.href %>"><%= row.title %><span class="sr-only">: <%= row.count %></span></a></h3><%- tip(row.key) %></div>
+<% if (row.note) { %>    <p class="q-note"><%= row.note %></p>
+<% } -%>
+    <ul class="q-items">
+<% row.items.forEach((item) => { -%>
+      <li><a href="<%= item.href %>"><%= item.text %></a><% if (item.meta) { %> <span class="<%= item.late ? 'tag tag-revoked' : 'q-meta' %>"><%= item.meta %></span><% } %></li>
+<% }) -%>
+<% if (row.count > row.items.length) { %>      <li class="q-meta"><%= t('admin.panel.more', { count: row.count - row.items.length }) %></li>
+<% } -%>
+    </ul>
+  </div>
+</li>

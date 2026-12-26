@@ -1,0 +1,47 @@
+<%
+  // Страницата на „Scheda presa impianto“: листът и действията според състоянието — чернова: „Modifica“ и
+  // „Firma e conferma“ (подписите — на отделна страница, върху окончателния лист); потвърден: печатът и само при
+  // непокътнат печат — PDF-ът и имейлът.
+  const r = presa;
+%><%- include('../partials/top', { titleKey: 'prese.titolo', scripts: [] }) %>
+<div class="page-head">
+  <div>
+    <a href="/prese"><%= t('prese.indietro') %></a>
+    <h1><%= t('prese.titolo') %></h1>
+    <p class="page-head__sub"><%= r.azienda.name %> · <span class="stato<%= r.confermatoAt ? ' stato--chiuso' : '' %>"><%= t(r.confermatoAt ? 'prese.statoPresa.chiusa' : 'prese.statoPresa.bozza') %></span><% if (r.scheda && !r.scheda.deletedAt) { %> · <a href="/schede/<%= r.scheda.id %>"><%= t('cartelli.daScheda.apri') %></a><% } %></p>
+  </div>
+  <div class="toolbar">
+    <% if (modifica) { %><a class="btn" href="/prese/<%= r.id %>/modifica"><%- include('../partials/icon', { name: 'edit' }) %><%= t('prese.modifica') %></a><% } %>
+    <% if (sigillo === true) { %><a class="btn btn--primary" data-pdf href="/prese/<%= r.id %>/pdf"><%- include('../partials/icon', { name: 'download' }) %><%= t('prese.pdf') %></a><% } %>
+  </div>
+</div>
+<div class="stack-gap">
+<% if (r.confermatoAt && sigillo === true) { %>
+  <p class="notice"><%= t('prese.chiusa') %> <%= t('prese.sigillo.valido') %></p>
+<% } else if (r.confermatoAt) { %>
+  <div class="errors intervento-sigillo" role="alert"><p><strong><%= t('prese.sigillo.alterato') %></strong></p></div>
+<% } else if (modifica) { %>
+  <div class="panel intervento-conferma">
+    <h2><%= t('prese.conferma.titolo') %></h2>
+    <p><%= t('prese.conferma.testo') %></p>
+    <% if (r.esito === null) { %><p class="muted"><%= t('prese.esitoMancante') %></p><% } %>
+    <a class="btn btn--primary" href="/prese/<%= r.id %>/firma"><%- include('../partials/icon', { name: 'sign' }) %><%= t('prese.conferma.pulsante') %></a>
+  </div>
+<% } %>
+<% if (invia) { %>
+  <form class="panel intervento-email" method="post" action="/prese/<%= r.id %>/invia">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2><%= t('prese.invio.titolo') %></h2>
+    <div class="field">
+      <label class="field__label" for="f-email"><%= t('prese.invio.email') %></label>
+      <div class="intervento-email__row">
+        <input class="input" id="f-email" name="email" type="email" required maxlength="254" autocomplete="email" aria-describedby="h-email">
+        <button class="btn btn--primary" type="submit"><%- include('../partials/icon', { name: 'mail' }) %><%= t('prese.invio.pulsante') %></button>
+      </div>
+      <p class="field__hint" id="h-email"><%= t('prese.invio.aiuto') %></p>
+    </div>
+  </form>
+<% } %>
+<%- include('_foglio') %>
+</div>
+<%- include('../partials/bottom') %>

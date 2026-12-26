@@ -12,6 +12,7 @@ import { useT } from "../../contexts/I18nContext";
 import { useToast } from "../../contexts/ToastContext";
 import EmojiPicker from "../EmojiPicker";
 import { Empty, ErrorCard } from "./shared";
+import HelpTip from "../HelpTip";
 
 const defaultRrmPair = () => ({ emoji: "", roleId: "", label: "" });
 const defaultRrmForm = () => ({
@@ -143,7 +144,7 @@ export default function ReactionRolesTab() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   <div className="flex-1 min-w-[11rem] sm:flex-none sm:w-44">
                     <DiscordChannelSelect
                       kind="text"
@@ -158,6 +159,7 @@ export default function ReactionRolesTab() {
                   >
                     <Send className="w-3 h-3" /> {m.messageId ? t("common.repost") : t("common.postToChannel")}
                   </button>
+                  <HelpTip k="help.rr.post" />
                 </div>
                 <button
                   aria-label={t("auto.rr.edit")}
@@ -195,32 +197,32 @@ export default function ReactionRolesTab() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="block col-span-2">
-              <span className="cs-label">{t("ui.titleReq")}</span>
+              <span className="cs-label">{t("ui.titleReq")}<HelpTip k="help.rr.title" /></span>
               <input className="cs-input" required value={form.title}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                 placeholder={t("ui.ph.pickYourRoles")} />
             </label>
             <label className="block">
-              <span className="cs-label">{t("ui.color")}</span>
+              <span className="cs-label">{t("ui.color")}<HelpTip k="help.rr.color" /></span>
               <input type="color" className="cs-input h-10 p-1" value={form.color}
                 onChange={(e) => setForm((f) => ({ ...f, color: e.target.value }))} />
             </label>
           </div>
           <label className="block">
-            <span className="cs-label">{t("ui.description")}</span>
+            <span className="cs-label">{t("ui.description")}<HelpTip k="help.rr.description" /></span>
             <textarea className="cs-textarea" rows={2} value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               placeholder={t("ui.ph.reactForRole")} />
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex flex-wrap items-center gap-2">
             <input type="checkbox" className="accent-cs-cyan" checked={form.exclusive}
               onChange={(e) => setForm((f) => ({ ...f, exclusive: e.target.checked }))} />
-            <span className="text-sm text-cs-text">{t("auto.rr.exclusiveHint")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("auto.rr.exclusiveHint")}<HelpTip k="help.rr.exclusive" /></span>
           </label>
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold text-cs-text">{t("auto.rr.pairs", { n: form.pairs.length })}</h3>
+              <h3 className="font-semibold text-cs-text">{t("auto.rr.pairs", { n: form.pairs.length })}<HelpTip k="help.rr.pairs" /></h3>
               <button type="button" disabled={form.pairs.length >= 20}
                 onClick={() => setForm((f) => ({ ...f, pairs: [...f.pairs, defaultRrmPair()] }))}
                 className="text-cs-cyan text-sm flex items-center gap-1 disabled:opacity-40">
@@ -233,7 +235,7 @@ export default function ReactionRolesTab() {
                   <input className="cs-input text-center" placeholder="🎮" aria-label={t("auto.rr.emojiFor", { n: i + 1 })}
                     value={p.emoji} onChange={(e) => updatePair(i, "emoji", e.target.value)} />
                   <EmojiPicker buttonLabel={t("emoji.pickForPair", { n: i + 1 })} onSelect={(e) => updatePair(i, "emoji", e)} />
-                  <DiscordRoleSelect value={p.roleId} onChange={(v) => updatePair(i, "roleId", v)} />
+                  <DiscordRoleSelect value={p.roleId} onChange={(v) => updatePair(i, "roleId", v)} ariaLabel={t("auto.rr.roleFor", { n: i + 1 })} />
                   <input className="cs-input text-xs" placeholder={t("ui.labelOpt")} aria-label={t("auto.rr.labelFor", { n: i + 1 })}
                     value={p.label} onChange={(e) => updatePair(i, "label", e.target.value)} />
                   <button type="button" aria-label={t("auto.rr.removePair", { n: i + 1 })}
@@ -245,9 +247,6 @@ export default function ReactionRolesTab() {
                 </div>
               ))}
             </div>
-            <p className="text-xs text-cs-dim mt-2">{t("ui.hint.emojiCustom")}<code>name:id</code>.{" "}
-              {t("auto.rr.roleIdHint")}
-            </p>
           </div>
 
           <div className="flex justify-end gap-3">

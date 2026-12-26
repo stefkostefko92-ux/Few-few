@@ -1,0 +1,139 @@
+/* Console: indicatori (KPI), pannello master, etichette di stato, avvisi. */
+
+/* ---- indicatori (KPI) ---- */
+.kpi-tiles {
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.kpi-tile {
+  padding: 0.8rem 1rem;
+  background: var(--surface);
+  border: 0;
+  border-radius: 0;
+}
+.kpi-label {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  line-height: 1.25;
+}
+.kpi-value {
+  margin: 0.3rem 0;
+  font: 500 1.9rem/1.1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.kpi-figure {
+  padding: 0.8rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.kpi-figcap {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.kpi-series-wrap,
+.kpi-xaxis {
+  background: transparent;
+  border: 0;
+}
+.kpi-hbar {
+  border-radius: 1px;
+}
+
+/* ---- pannello master ---- */
+.platform-grid {
+  gap: 1rem;
+}
+.platform-card {
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+}
+.platform-card h2 {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.4rem;
+  font-size: 1.05rem;
+  border-bottom: 1px solid var(--line);
+}
+.platform-card h3 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.platform-status {
+  font-size: 0.875rem;
+}
+.brand-logo-preview {
+  padding: 0.5rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* ---- dialoghi, avvisi, "visibile una volta sola" (resta l'unico blocco forte) ---- */
+.toast {
+  border-radius: var(--radius);
+}
+dialog.dlg {
+  border-radius: var(--radius);
+}
+.once {
+  border-radius: var(--radius);
+}
+
+/* Etichette di stato: neutre di base, con variante e icona per ok/attenzione/stop. */
+.badge {
+  min-width: 0;
+  height: auto;
+  padding: 0.1rem 0.45rem;
+  gap: 0.3rem;
+  background: var(--surface-2);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  font: 600 0.75rem var(--mono);
+}
+.badge-ok {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  border-color: var(--ok-ink);
+}
+.badge-warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border-color: var(--warn-line);
+}
+.badge-stop {
+  background: var(--stop-bg);
+  color: var(--stop-ink);
+  border-color: var(--stop-line);
+}
+.badge-info {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.topbar-tools {
+  gap: 0.5rem 0.75rem;
+}
+.shell .topbar .who {
+  color: var(--bar-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.kpi-tiles {
+  gap: 0;
+  background: var(--surface);
+}
+.kpi-tile {
+  box-shadow:
+    1px 0 0 var(--line),
+    0 1px 0 var(--line);
+}

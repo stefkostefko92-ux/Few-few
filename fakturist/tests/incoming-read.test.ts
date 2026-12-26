@@ -72,3 +72,75 @@ test('само разчитане (за дневника): същият вход
   assert.equal(parseIncoming('<не е xml'), null);
   assert.equal(parseIncoming('<?xml version="1.0"?><Order/>'), null);
 });
+
+/** Одитът от 22.12.2026 (№18–21): валиден чужд файл, който четецът отказваше. */
+const DOMESTIC = toUbl(SAMPLES.domestic, calculate(SAMPLES.domestic));
+const fatal = (xml: string) =>
+  checkIncoming(xml).issues.filter((i) => i.severity === 'fatal' && i.rule !== 'TOTALS');
+
+test('одит №18: дата с часова зона („2026-11-12+02:00“) е валидна xs:date', () => {
+  const result = checkIncoming(
+    DOMESTIC.replace(
+      /(<cbc:(?:IssueDate|DueDate|TaxPointDate|ActualDeliveryDate)>)([^<]+)</g,
+      '$1$2+02:00<',
+    ),
+  );
+  assert.equal(result.parsed?.issueDate, SAMPLES.domestic.issueDate, JSON.stringify(result.issues));
+  assert.equal(result.parsed?.dueDate, SAMPLES.domestic.dueDate);
+});
+
+test('одит №19: единична цена с 8 знака след запетаята — сумата на реда е точна', () => {
+  const input = {
+    ...SAMPLES.domestic,
+    allowanceCharges: [],
+    lines: [
+      { ...SAMPLES.domestic.lines[0]!, quantity: '1000', netPrice: '1.12', allowanceCharges: [] },
+    ],
+  };
+  for (const [write, price] of [
+    [toUbl, /(<cbc:PriceAmount[^>]*>)1\.12</],
+    [toCii, /(<ram:NetPriceProductTradePrice>\s*<ram:ChargeAmount[^>]*>)1\.12</],
+  ] as const) {
+    const xml = write(input, calculate(input)).replace(price, '$11.12345678<');
+    assert.match(xml, /1\.12345678/);
+    const result = checkIncoming(xml);
+    assert.ok(result.parsed, JSON.stringify(result.issues));
+    // 1000 × 1.12345678 = 1123.45678 → 1123.46
+    assert.equal(toPlain(calculate(result.parsed).totals.lineExtension), '1123.46');
+  }
+});
+
+test('одит №20: препратка към кредитно известие (CreditNoteDocumentReference) се чете', () => {
+  const reference =
+    '<cac:BillingReference><cac:CreditNoteDocumentReference><cbc:ID>0000000005</cbc:ID><cbc:IssueDate>2026-11-01</cbc:IssueDate></cac:CreditNoteDocumentReference></cac:BillingReference><cac:BillingReference/>';
+  const result = checkIncoming(
+    DOMESTIC.replace('<cac:AccountingSupplierParty>', `${reference}<cac:AccountingSupplierParty>`),
+  );
+  assert.deepEqual(
+    result.parsed?.precedingInvoices,
+    [{ number: '0000000005', issueDate: '2026-11-01' }],
+    JSON.stringify(result.issues),
+  );
+});
+
+test('одит №21: ChargeIndicator „1“/„0“ е true/false — надбавката не става отстъпка', () => {
+  const input = {
+    ...SAMPLES.domestic,
+    allowanceCharges: [
+      { isCharge: true, amount: '10', reason: 'Транспорт', vat: { category: 'S', rate: '20' } },
+    ],
+  } as typeof SAMPLES.domestic;
+  for (const write of [toUbl, toCii]) {
+    const xml = write(input, calculate(input))
+      .replace(/(Indicator>)true</g, '$11<')
+      .replace(/(Indicator>)false</g, '$10<');
+    assert.match(xml, /Indicator>1</);
+    const result = checkIncoming(xml);
+    assert.equal(result.parsed?.allowanceCharges[0]?.isCharge, true);
+    assert.deepEqual(
+      result.issues.filter((i) => i.rule === 'TOTALS'),
+      [],
+    );
+    assert.deepEqual(fatal(xml), []);
+  }
+});

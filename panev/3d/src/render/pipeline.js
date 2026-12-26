@@ -29,6 +29,18 @@ export const toDisplay = (hdr, P) =>
     return vec4(clamp(srgb, 0, 1), 1);
   })();
 
+// GTAO walks up to a radius away from the pixel, past the edge of the image too. There the depth
+// texture repeats its last row while the walk goes on, which reads as a wall and drew a dark band
+// along the top of every image. Off-image samples answer "far away" instead, and GTAO skips them.
+function insideOnly(depth) {
+  const guarded = Object.create(depth);
+  guarded.sample = (st) => {
+    const inside = st.x.greaterThanEqual(0).and(st.x.lessThanEqual(1)).and(st.y.greaterThanEqual(0)).and(st.y.lessThanEqual(1));
+    return vec4(inside.select(depth.sample(st).r, float(1)));
+  };
+  return guarded;
+}
+
 // Scene pass with the G-buffer the screen-space passes need; returns the AO-lit HDR image. Stills
 // skip the velocity target (TRAA only) and take half the AO samples per frame: the accumulation
 // averages the rotating AO noise over its frames anyway.
@@ -41,7 +53,7 @@ function sceneGraph(scene, camera, P, keep, { still = false } = {}) {
   const depth = scenePass.getTextureNode('depth');
   const packed = scenePass.getTextureNode('normal');
   const normalAt = sample((st) => unpackRGBToNormal(packed.sample(st).rgb));
-  const occ = keep(ao(depth, normalAt, camera));
+  const occ = keep(ao(insideOnly(depth), normalAt, camera));
   occ.radius.value = 0.07;
   occ.distanceExponent.value = 1;
   occ.thickness.value = 1;

@@ -103,6 +103,19 @@ main {
   text-transform: uppercase;
   letter-spacing: 1.2px;
 }
+/* 6.5.1: a second heading inside a card (Engine health → YouTube events) */
+.card .sub-h {
+  font-size: 13px;
+  margin-block: 22px 6px;
+  color: var(--text);
+}
+/* a long list in its own scroll box (it is focusable: keyboard users can scroll it) */
+.scroll-list {
+  max-block-size: 320px;
+  overflow-y: auto;
+  margin-block-end: 10px;
+  padding-inline-end: 4px;
+}
 
 .stat-grid {
   display: flex;

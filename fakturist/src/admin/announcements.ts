@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { audit } from '../audit.js';
 import { consumeTotpCode } from '../auth/step-up.js';
-import { DAY, sofiaToday } from '../time.js';
+import { DAY, isIsoDate, sofiaToday } from '../time.js';
 
 /**
  * Съобщение до клиентите от мастъра (одитът на правния, M4): промяна в условията (общите условия т. 15 —
@@ -21,7 +21,7 @@ export const AnnouncementSchema = z.object({
   kind: z.enum(ANNOUNCEMENT_KINDS),
   subject: z.string().trim().min(3).max(150),
   body: z.string().trim().min(10).max(5000),
-  effectiveOn: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).default(''),
+  effectiveOn: z.union([z.literal(''), z.string().refine(isIsoDate)]).default(''),
   confirm: z.literal('on'),
   code: z
     .string()

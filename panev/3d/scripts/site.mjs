@@ -14,13 +14,13 @@ const VIEWER = path.join(SITE, '3d-viewer');
 const IMAGES = path.join(SITE, 'img', '3d');
 // Parts shown on their own on the site (the home page's SG family card, the custom-brackets page).
 const PARTS = ['SG-80-190', 'BRACCIO-160-190'];
-// Renders shown wide (the home page's 3D poster) get a 1600 px WebP as well.
-const LARGE = ['SU-220-160+SG-80-150'];
 // Cuts of a render, [left, top, width, height] in its pixels: the home page's hero shows the tall
 // door assembly closer, at 4:5; the SX render made for catalogue p. 06 is cut to 4:3 like the rest.
+// The home page's 3D poster has its own wide render (16:9), sharp on a high-density desktop screen.
 const CUTS = [
   { id: 'A-65-170-7+B-65-320', name: 'a-65-170-7_b-65-320-hero', box: [360, 55, 880, 1100] },
   { id: 'A-65-170-7+B-65-320-SX', dir: 'catalogo', name: 'a-65-170-7_b-65-320-sx', box: [0, 38, 1600, 1200] },
+  { id: 'SU-220-160+SG-80-150', dir: 'poster', name: 'su-220-160_sg-80-150-poster', box: [0, 0, 2240, 1260], widths: [480, 960, 1600, 2240] },
 ];
 const OG = 'A-65-170-7+B-65-320';
 const WIDTHS = [480, 960];
@@ -38,9 +38,9 @@ let files = 0;
 async function publish(input, name, widths) {
   const out = path.join(IMAGES, name);
   for (const w of widths) {
-    await input().resize({ width: w }).webp({ quality: 82, effort: 6 }).toFile(`${out}-${w}.webp`);
+    await input().resize({ width: w }).webp({ quality: 92, effort: 6 }).toFile(`${out}-${w}.webp`);
   }
-  await input().resize({ width: 960 }).jpeg({ quality: 82, mozjpeg: true }).toFile(`${out}-960.jpg`);
+  await input().resize({ width: 960 }).jpeg({ quality: 88, mozjpeg: true }).toFile(`${out}-960.jpg`);
   files += widths.length + 1;
 }
 
@@ -56,10 +56,10 @@ const ids = [...assemblies, ...PARTS];
 rmSync(IMAGES, { recursive: true, force: true });
 mkdirSync(IMAGES, { recursive: true });
 for (const id of ids) {
-  await publish(() => sharp(source(id)), slug(id), LARGE.includes(id) ? [...WIDTHS, 1600] : WIDTHS);
+  await publish(() => sharp(source(id)), slug(id), WIDTHS);
 }
-for (const { id, dir, name, box: [left, top, width, height] } of CUTS) {
-  await publish(() => sharp(source(id, dir)).extract({ left, top, width, height }), name, WIDTHS);
+for (const { id, dir, name, box: [left, top, width, height], widths = WIDTHS } of CUTS) {
+  await publish(() => sharp(source(id, dir)).extract({ left, top, width, height }), name, widths);
 }
 
 // Share image at the 1.91:1 of og:image: the whole height of the part, the studio carried on

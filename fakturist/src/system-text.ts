@@ -13,6 +13,7 @@ export const AP_BAD_CREDENTIALS = 'eConnect отказа данните на к�
 export const AP_NO_TOKEN = 'eConnect identity: няма access_token';
 export const AP_TOO_LARGE = 'Полученият документ е над 2 MB';
 export const AP_NO_UBL = 'Документът няма UBL';
+export const AP_ANNULLED = 'Документът е анулиран преди изпращането';
 export const UNKNOWN_ERROR = 'Неизвестна грешка';
 export const GENERIC_ERROR = 'Грешка';
 export const BANK_NOTE = 'Извлечение';
@@ -25,6 +26,7 @@ export const SYSTEM_TEXT_EN: Readonly<Record<string, string>> = {
   [AP_NO_TOKEN]: 'eConnect identity: no access_token',
   [AP_TOO_LARGE]: 'The received document is over 2 MB',
   [AP_NO_UBL]: 'The document has no UBL',
+  [AP_ANNULLED]: 'The document was cancelled before sending',
   [UNKNOWN_ERROR]: 'Unknown error',
   [GENERIC_ERROR]: 'Error',
   [BANK_NOTE]: 'Bank statement',

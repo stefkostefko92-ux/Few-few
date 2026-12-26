@@ -6,7 +6,8 @@
       <h1 id="h1"><%= t('errors.serverError.title') %></h1>
       <p class="lead"><%= t('errors.serverError.text', { email: company.email }) %></p>
       <div class="actions">
-        <a class="btn" href="<%= urls.home %>"><%= t('errors.serverError.home') %></a>
+        <% if (locals.signedIn) { %><a class="btn" href="/app"><%= t('errors.toApp') %></a>
+        <% } %><a class="btn<%= locals.signedIn ? ' btn-ghost' : '' %>" href="<%= urls.home %>"><%= t('errors.serverError.home') %></a>
       </div>
     </div>
   </section>

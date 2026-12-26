@@ -198,3 +198,9 @@ export function textAt(node: XmlNode | undefined, path: string): string | undefi
   const value = at(node, path)?.text.trim();
   return value ? value : undefined;
 }
+
+/** `xs:boolean`: „true“ или „1“. */
+export function trueAt(node: XmlNode | undefined, path: string): boolean {
+  const value = textAt(node, path);
+  return value === 'true' || value === '1';
+}

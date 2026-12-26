@@ -1,12 +1,16 @@
 // frontend/src/components/settings/ServerCards.jsx
 // Картите на страницата „Настройки“: канали за тикетите, език на бота,
-// разпределяне на тикети и собствен бот. Всичко друго, което живееше тук до
-// 12.11.2026, има своя страница (Посрещане и роли, Дневник, AI отговори).
-import { Hash, Globe, RefreshCw, Bot } from "../icons";
-import DiscordChannelSelect, { DiscordRoleSelect } from "../DiscordPicker";
+// разпределяне на тикети, срок на транскриптите и собствен бот. Всичко друго,
+// което живееше тук до 12.11.2026, има своя страница (Посрещане и роли, Дневник).
+import { Hash, Globe, RefreshCw, Bot, Clock, ChevronUp, ChevronDown, X } from "../icons";
+import DiscordChannelSelect from "../DiscordPicker";
 import SettingsCard from "./SettingsCard";
 import { useT } from "../../contexts/I18nContext";
 import { LANGUAGE_OPTIONS } from "../../i18n/dashboard";
+import HelpTip from "../HelpTip";
+import MemberName, { useMemberNames } from "../MemberName";
+import MemberSearch from "../MemberSearch";
+import { RETENTION_FREE, RETENTION_PAID_EXTRA, RETENTION_FOREVER, ROUND_ROBIN_MAX, isStandardRetention } from "./fields";
 
 export function TicketChannelsCard({ form, set }) {
   const { t } = useT();
@@ -14,14 +18,12 @@ export function TicketChannelsCard({ form, set }) {
     <SettingsCard icon={Hash} title={t("settings.general")} description={t("settings.general.desc")}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="block">
-          <span className="cs-label">{t("settings.logChannel")}</span>
+          <span className="cs-label">{t("settings.logChannel")}<HelpTip k="help.server.logChannel" /></span>
           <DiscordChannelSelect kind="text" value={form.logChannelId} onChange={(v) => set("logChannelId", v)} />
-          <p className="text-xs text-cs-dim mt-1">{t("settings.logChannel.hint")}</p>
         </label>
         <label className="block">
-          <span className="cs-label">{t("settings.archiveChannel")}</span>
+          <span className="cs-label">{t("settings.archiveChannel")}<HelpTip k="help.server.archiveChannel" /></span>
           <DiscordChannelSelect kind="text" value={form.archiveChannelId} onChange={(v) => set("archiveChannelId", v)} />
-          <p className="text-xs text-cs-dim mt-1">{t("settings.archiveChannel.hint")}</p>
         </label>
       </div>
     </SettingsCard>
@@ -33,7 +35,7 @@ export function BotLanguageCard({ form, set }) {
   return (
     <SettingsCard icon={Globe} title={t("language.botForServer")} description={t("language.botForServer.hint")}>
       <label className="block max-w-xs">
-        <span className="cs-label">{t("language.label")}</span>
+        <span className="cs-label">{t("language.label")}<HelpTip k="help.server.language" /></span>
         <select className="cs-input" value={form.language} onChange={(e) => set("language", e.target.value)}>
           {LANGUAGE_OPTIONS.map((o) => (
             <option key={o.code} value={o.code}>{o.label}</option>
@@ -53,7 +55,7 @@ export function RoundRobinCard({ form, set, isPremium }) {
       title={t("settings.rr.title")}
       lockedLabel={isPremium ? null : t("verify.premiumOnly")}
     >
-      <label className="flex items-center gap-3 cursor-pointer">
+      <label className="flex flex-wrap items-center gap-3 cursor-pointer">
         <input
           type="checkbox"
           className="w-4 h-4 rounded accent-discord-500"
@@ -62,16 +64,86 @@ export function RoundRobinCard({ form, set, isPremium }) {
           disabled={!isPremium}
           tabIndex={isPremium ? undefined : -1}
         />
-        <span className="text-sm text-cs-text">{t("settings.rr.toggle")}</span>
+        <span className="flex-1 min-w-0 text-sm text-cs-text">{t("settings.rr.toggle")}<HelpTip k="help.server.roundRobin" /></span>
       </label>
 
       {form.roundRobinEnabled && (
-        <label className="block max-w-md">
-          <span className="cs-label">{t("ui.supportRole")}</span>
-          <DiscordRoleSelect value={form.roundRobinRoleId} onChange={(v) => set("roundRobinRoleId", v)} requireAssignable={false} />
-          <p className="text-xs text-cs-muted mt-1">{t("settings.rr.hint")}</p>
-        </label>
+        <StaffList ids={form.roundRobinStaffIds} legacyRole={form.roundRobinLegacyRole} onChange={(v) => set("roundRobinStaffIds", v)} disabled={!isPremium} />
       )}
+    </SettingsCard>
+  );
+}
+
+// Р3.2 (3.17.0): хората, които поемат тикетите на ред. Търсене по име през
+// бота (до 10 резултата), без списък на всички членове; пазят се само ID-та.
+function StaffList({ ids, legacyRole, onChange, disabled }) {
+  const { t } = useT();
+  const names = useMemberNames(ids);
+  const full = ids.length >= ROUND_ROBIN_MAX;
+  const add = (id) => { if (!ids.includes(id) && !full) onChange([...ids, id]); };
+  const remove = (id) => onChange(ids.filter((x) => x !== id));
+  const move = (i, d) => {
+    const j = i + d;
+    if (j < 0 || j >= ids.length) return;
+    const next = [...ids];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+
+  return (
+    <div className="space-y-3">
+      <span className="cs-label">{t("settings.rr.staff")}<HelpTip k="help.server.roundRobinRole" /></span>
+      {/* К10.3: тикети получават само хора с поддръжна роля на панела/формата. */}
+      <p className="text-xs text-cs-muted">{t("settings.rr.supportOnly")}</p>
+      {legacyRole && ids.length === 0 && (
+        <p role="status" className="text-sm text-warning bg-warning/10 border border-warning/30 rounded-lg p-3">{t("settings.rr.migrate")}</p>
+      )}
+      {ids.length === 0 ? (
+        <p className="text-sm text-cs-muted">{t("settings.rr.empty")}</p>
+      ) : (
+        <ol className="space-y-1.5">
+          {ids.map((id, i) => (
+            <li key={id} className="flex items-center gap-2 rounded-lg border border-cs-border px-3 py-2 min-w-0">
+              <span className="text-xs text-cs-dim w-6 flex-none tabular-nums">{i + 1}.</span>
+              <MemberName id={id} names={names} className="flex-1 min-w-0 truncate text-sm text-cs-text" />
+              <button type="button" className="cs-btn-ghost !p-1.5" onClick={() => move(i, -1)} disabled={disabled || i === 0} aria-label={`${t("settings.rr.up")} ${names[id] || id}`}><ChevronUp className="w-4 h-4" aria-hidden="true" /></button>
+              <button type="button" className="cs-btn-ghost !p-1.5" onClick={() => move(i, 1)} disabled={disabled || i === ids.length - 1} aria-label={`${t("settings.rr.down")} ${names[id] || id}`}><ChevronDown className="w-4 h-4" aria-hidden="true" /></button>
+              <button type="button" className="cs-btn-ghost !p-1.5 text-danger" onClick={() => remove(id)} disabled={disabled} aria-label={`${t("tickets.manage.remove")} ${names[id] || id}`}><X className="w-4 h-4" aria-hidden="true" /></button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {full ? (
+        <p className="text-xs text-cs-muted">{t("settings.rr.full")}</p>
+      ) : (
+        <MemberSearch onPick={(m) => add(m.id)} isTaken={(id) => ids.includes(id)} disabled={disabled} />
+      )}
+    </div>
+  );
+}
+
+// Р3.3 (3.17.0): колко дълго затворените тикети пазят транскрипта си.
+export function TranscriptRetentionCard({ form, set, isPremium }) {
+  const { t } = useT();
+  const days = (n) => t("settings.retention.days", { n });
+  const paid = [...RETENTION_PAID_EXTRA.map((n) => ({ value: String(n), label: days(n) })), { value: RETENTION_FOREVER, label: t("settings.retention.forever") }];
+  return (
+    <SettingsCard icon={Clock} title={t("settings.retention.title")} description={t("settings.retention.desc")}>
+      <label className="block max-w-xs">
+        <span className="cs-label">{t("settings.retention.label")}<HelpTip k="help.server.retention" /></span>
+        <select className="cs-input" value={form.archiveRetentionDays} onChange={(e) => set("archiveRetentionDays", e.target.value)}>
+          {/* KD2: срок, зададен от поддръжката (напр. 60), се вижда както е, вместо „7 дни“. */}
+          {!isStandardRetention(form.archiveRetentionDays) && (
+            <option value={form.archiveRetentionDays}>{days(form.archiveRetentionDays)}</option>
+          )}
+          {RETENTION_FREE.map((n) => <option key={n} value={String(n)}>{days(n)}</option>)}
+          {paid.map((o) => (
+            <option key={o.value} value={o.value} disabled={!isPremium}>
+              {isPremium ? o.label : t("settings.retention.premium", { label: o.label })}
+            </option>
+          ))}
+        </select>
+      </label>
     </SettingsCard>
   );
 }
@@ -92,7 +164,7 @@ export function WhiteLabelCard({ form, set, hasWhiteLabel }) {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="block">
-          <span className="cs-label">{t("settings.customBotName")}</span>
+          <span className="cs-label">{t("settings.customBotName")}<HelpTip k="help.server.botName" /></span>
           <input
             className="cs-input"
             placeholder={t("ui.ph.botName")}
@@ -103,7 +175,7 @@ export function WhiteLabelCard({ form, set, hasWhiteLabel }) {
           />
         </label>
         <label className="block">
-          <span className="cs-label">{t("settings.customBotAvatar")}</span>
+          <span className="cs-label">{t("settings.customBotAvatar")}<HelpTip k="help.server.botAvatar" /></span>
           <input
             className="cs-input"
             placeholder="https://example.com/avatar.png"
@@ -115,7 +187,7 @@ export function WhiteLabelCard({ form, set, hasWhiteLabel }) {
         </label>
       </div>
       <label className="block">
-        <span className="cs-label">{t("settings.customBotToken")}</span>
+        <span className="cs-label">{t("settings.customBotToken")}<HelpTip k="help.server.botToken" /></span>
         <input
           className="cs-input font-mono text-sm"
           type="password"
@@ -126,7 +198,6 @@ export function WhiteLabelCard({ form, set, hasWhiteLabel }) {
           disabled={off}
           tabIndex={off ? -1 : undefined}
         />
-        <p className="text-xs text-cs-muted mt-1">{t("settings.wl.tokenHint")}</p>
       </label>
     </SettingsCard>
   );

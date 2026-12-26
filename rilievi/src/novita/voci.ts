@@ -22,6 +22,21 @@ export interface VoceNovita {
 
 /** Най-новите отгоре; в един ден — по важност. */
 export const VOCI: readonly VoceNovita[] = [
+  { id: '2026-12-23-versione-8-3', data: '2026-12-23' },
+  { id: '2026-12-22-versione-8-2', data: '2026-12-22' },
+  { id: '2026-12-20-versione-8-1', data: '2026-12-20' },
+  { id: '2026-12-20-versione-8-0', data: '2026-12-20' },
+  { id: '2026-12-20-versione-7-3', data: '2026-12-20' },
+  { id: '2026-12-19-versione-7-2', data: '2026-12-19' },
+  { id: '2026-12-19-versione-7-1', data: '2026-12-19' },
+  { id: '2026-12-19-versione-7-0', data: '2026-12-19' },
+  { id: '2026-12-16-versione-6-5', data: '2026-12-16' },
+  { id: '2026-12-02-versione-6-4', data: '2026-12-02' },
+  { id: '2026-12-02-versione-6-3', data: '2026-12-02' },
+  { id: '2026-12-01-versione-6-2', data: '2026-12-01' },
+  { id: '2026-12-01-versione-6-1', data: '2026-12-01' },
+  { id: '2026-11-30-versione-6-0', data: '2026-11-30' },
+  { id: '2026-11-30-versione-5-10', data: '2026-11-30' },
   { id: '2026-11-28-versione-5-9', data: '2026-11-28' },
   { id: '2026-11-26-versione-5-8', data: '2026-11-26' },
   { id: '2026-11-21-versione-5-7', data: '2026-11-21' },

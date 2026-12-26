@@ -51,10 +51,11 @@ export const chiuso = (row: { firme: ReadonlyArray<{ posto: string }> }): boolea
 const LIST_SELECT = {
   id: true,
   numero: true,
+  committente: true,
   matricola: true,
-  ubicazione: true,
-  dataConferma: true,
+  indirizzo: true,
   inizioPrevisto: true,
+  finePrevista: true,
   createdAt: true,
   aziendaId: true,
   azienda: { select: { name: true } },
@@ -71,7 +72,7 @@ export interface BuoniPage {
   tokens: string[];
 }
 
-/** Списъкът в обхвата — най-новите отгоре; търсенето — всяка дума някъде в номера, матрикулата, мястото… */
+/** Списъкът в обхвата — най-новите отгоре; търсенето — всяка дума някъде в номера, комитента, адреса… */
 export async function listBuoni(options: {
   scope: Scope;
   azienda?: string | null;

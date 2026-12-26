@@ -4,10 +4,12 @@
     <div class="wrap">
       <p class="err-code mono" aria-hidden="true">404</p>
       <h1 id="h1"><%= t('errors.notFound.title') %></h1>
-      <p class="lead"><%= t('errors.notFound.text') %></p>
+      <p class="lead"><%= t(locals.signedIn ? 'errors.notFound.textSignedIn' : 'errors.notFound.text') %></p>
       <div class="actions">
-        <a class="btn" href="<%= urls.home %>"><%= t('errors.notFound.home') %></a>
-        <a class="btn btn-ghost" href="<%= urls.pricing %>"><%= t('errors.notFound.pricing') %></a>
+        <% if (locals.signedIn) { %><a class="btn" href="/app"><%= t('errors.toApp') %></a>
+        <a class="btn btn-ghost" href="<%= urls.home %>"><%= t('errors.notFound.home') %></a>
+        <% } else { %><a class="btn" href="<%= urls.home %>"><%= t('errors.notFound.home') %></a>
+        <a class="btn btn-ghost" href="<%= urls.pricing %>"><%= t('errors.notFound.pricing') %></a><% } %>
       </div>
     </div>
   </section>

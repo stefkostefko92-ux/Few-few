@@ -1,0 +1,36 @@
+<%# Стъпка 2: редовете. На всяка ширина ред = карта с етикет над всяко поле (app-docs.css). %>
+  <fieldset class="step" aria-label="<%= t('app.doc.lines') %>">
+    <legend><%= t('app.doc.lines') %><%- tip('app.doc.lines') %></legend>
+    <p class="hint"><%= t('app.doc.linesHelp') %></p>
+    <% if (items.length) { %>
+    <div class="tf line-picker" data-item-picker hidden><label><%= t('app.doc.addItem') %>
+      <select data-item-select>
+        <option value=""><%= t('app.doc.addItemChoose') %></option>
+        <% items.forEach((i) => { %><option value="<%= i.name %>"><%= i.name %> · <%= i.netPrice %></option><% }) %>
+      </select>
+    </label><%- tip('app.doc.addItem') %></div>
+    <% } else { %>
+    <p class="hint"><%= t('app.doc.noItems') %> <a href="/app/o/<%= org.id %>/artikuli"><%= t('app.catalog.items') %></a></p>
+    <% } %>
+    <div class="table-wrap"><table class="lines lines-cards">
+      <thead><tr>
+        <th scope="col">#</th><th scope="col" aria-label="<%= t('app.doc.lineName') %>"><%= t('app.doc.lineName') %><%- tip('app.doc.lineName') %></th><th scope="col" aria-label="<%= t('app.doc.quantity') %>"><%= t('app.doc.quantity') %><%- tip('app.doc.quantity') %></th><th scope="col" aria-label="<%= t('app.doc.unit') %>"><%= t('app.doc.unit') %><%- tip('app.doc.unit') %></th>
+        <th scope="col" aria-label="<%= t('app.doc.price') %>"><%= t('app.doc.price') %><%- tip('app.doc.price') %></th><th scope="col" aria-label="<%= t('app.doc.category') %>"><%= t('app.doc.category') %><%- tip('app.doc.category') %></th><th scope="col" aria-label="<%= t('app.doc.vatRate') %>"><%= t('app.doc.vatRate') %><%- tip('app.doc.vatRate') %></th><th scope="col" aria-label="<%= t('app.doc.discount') %>"><%= t('app.doc.discount') %><%- tip('app.doc.discount') %></th>
+      </tr></thead>
+      <tbody data-lines>
+      <% for (let i = 0; i < lineCount; i++) { %>
+        <tr>
+          <td class="mono muted line-no"><span><%= i + 1 %></span> <output class="line-sum" aria-hidden="true"></output></td>
+          <td data-label="<%= t('app.doc.lineName') %>"><input name="lines[<%= i %>][name]" maxlength="200"<%- fa('lines[' + i + '][name]') %> aria-label="<%= t('app.doc.lineName') %> <%= i + 1 %>" value="<%= val('lines.' + i + '.name') %>"<%- items.length ? ' list="catalog-items"' : '' %> data-line="<%= i %>"><input type="hidden" name="lines[<%= i %>][itemCode]" value="<%= val('lines.' + i + '.itemCode') %>"><%- include('_doc-field', { name: 'lines[' + i + '][name]', bad }) %></td>
+          <td data-label="<%= t('app.doc.quantity') %>"><input name="lines[<%= i %>][quantity]"<%- fa('lines[' + i + '][quantity]') %> inputmode="decimal" class="mono s" aria-label="<%= t('app.doc.quantity') %> <%= i + 1 %>" value="<%= val('lines.' + i + '.quantity') %>"><%- include('_doc-field', { name: 'lines[' + i + '][quantity]', bad }) %></td>
+          <td data-label="<%= t('app.doc.unit') %>"><select name="lines[<%= i %>][unitCode]"<%- fa('lines[' + i + '][unitCode]') %> aria-label="<%= t('app.doc.unit') %> <%= i + 1 %>"><% units.forEach((u) => { %><option value="<%= u %>"<%= sel('lines.' + i + '.unitCode', u, 'C62') %>><%= t('app.units.' + u) %></option><% }) %></select><%- include('_doc-field', { name: 'lines[' + i + '][unitCode]', bad }) %></td>
+          <td data-label="<%= t('app.doc.price') %>"><input name="lines[<%= i %>][netPrice]"<%- fa('lines[' + i + '][netPrice]') %> inputmode="decimal" class="mono s" aria-label="<%= t('app.doc.price') %> <%= i + 1 %>" value="<%= val('lines.' + i + '.netPrice') %>"><%- include('_doc-field', { name: 'lines[' + i + '][netPrice]', bad }) %></td>
+          <td data-label="<%= t('app.doc.category') %>"><select name="lines[<%= i %>][category]"<%- fa('lines[' + i + '][category]') %> aria-label="<%= t('app.doc.category') %> <%= i + 1 %>"><% categories.forEach((c) => { %><option value="<%= c %>"<%= sel('lines.' + i + '.category', c, 'S') %>><%= t('app.vatCategories.' + c) %></option><% }) %></select><%- include('_doc-field', { name: 'lines[' + i + '][category]', bad }) %></td>
+          <td data-label="<%= t('app.doc.vatRate') %>"><input name="lines[<%= i %>][rate]"<%- fa('lines[' + i + '][rate]') %> inputmode="decimal" class="mono xs" aria-label="<%= t('app.doc.vatRate') %> <%= i + 1 %>" value="<%= val('lines.' + i + '.rate', '20') %>"><%- include('_doc-field', { name: 'lines[' + i + '][rate]', bad }) %></td>
+          <td data-label="<%= t('app.doc.discount') %>"><input name="lines[<%= i %>][discount]"<%- fa('lines[' + i + '][discount]') %> inputmode="decimal" class="mono xs" aria-label="<%= t('app.doc.discount') %> <%= i + 1 %>" value="<%= val('lines.' + i + '.discount') %>"><%- include('_doc-field', { name: 'lines[' + i + '][discount]', bad }) %></td>
+        </tr>
+      <% } %>
+      </tbody>
+    </table></div>
+    <p><button type="button" class="button-secondary" data-add-line hidden><%= t('app.doc.addLine') %></button></p>
+  </fieldset>

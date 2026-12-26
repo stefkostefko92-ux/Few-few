@@ -104,6 +104,7 @@ export function resolveLangSync(interaction) {
 // the language in the dashboard takes up to TTL to be picked up by the bot.
 const serverLangCache = new Map(); // guildId → { language, expiresAt }
 const SERVER_LANG_CACHE_TTL = 5 * 60 * 1000; // 5 минути
+const LANG_WAIT_MS = 800;
 
 /**
  * Resolve a guild's configured language (Server.language via the backend),
@@ -150,5 +151,9 @@ setInterval(() => {
 export async function resolveLang(interaction) {
   const fromLocale = mapDiscordLocale(interaction?.locale);
   if (fromLocale) return fromLocale;
-  return resolveLangForGuild(interaction?.guildId);
+  // Често стои ПРЕДИ първия отговор, а Discord чака 3 s: бавен бекенд → английски, не провален бутон.
+  // Заявката довършва и пълни кеша за следващия път.
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve("en"), LANG_WAIT_MS); });
+  return Promise.race([resolveLangForGuild(interaction?.guildId), late]).finally(() => clearTimeout(timer));
 }

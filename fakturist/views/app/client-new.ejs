@@ -1,29 +1,28 @@
 <%- include('../partials/app-head', { title: t('app.client.title') }) %>
 <% const v = (n) => (values && typeof values[n] === 'string' ? values[n] : ''); %>
-<p><a href="/app">← <%= firm.legalName %></a></p>
+<%- include('../partials/page-head', { back: { href: '/app', label: firm.legalName }, key: 'app.client.title', lead: t('app.client.lead') }) %>
 <section class="narrow wide-ish">
-  <h1><%= t('app.client.title') %></h1>
   <p class="muted"><%= t('app.client.help') %></p>
-  <% if (Object.keys(errors).length) { %><div class="error-box" role="alert"><ul><% Object.entries(errors).forEach(([f, code]) => { %><li><% if (f === 'form' && code === 'clientLimit') { %><%= t('app.client.errors.clientLimit') %> <a href="/app/o/<%= firm.id %>/plan"><%= t('app.client.errors.clientLimitLink') %></a><% } else if (f === 'processorDeclaration') { %><%= t('auth.errors.processorDeclaration') %><% } else if (f === 'ownerEmail') { %><%= t('app.client.ownerEmail') %>: <%= tOr('app.client.errors.' + code, t('auth.errors.invalid')) %><% } else { %><%= tOr('auth.' + f, f) %>: <%= tOr('auth.errors.' + code, t('auth.errors.invalid')) %><% } %></li><% }) %></ul></div><% } %>
+  <% if (Object.keys(errors).length) { %><div class="error-box" role="alert"><ul><% Object.entries(errors).forEach(([f, code]) => { %><li><% if (f === 'form' && code === 'clientLimit') { %><%= t('app.client.errors.clientLimit') %> <a href="/app/o/<%= firm.id %>/plan"><%= t('app.client.errors.clientLimitLink') %></a><% } else if (['duplicate', 'ownEik', 'validDate'].includes(code)) { %><%= t('app.client.errors.' + code) %><% } else if (f === 'processorDeclaration') { %><%= t('auth.errors.processorDeclaration') %><% } else if (f === 'ownerEmail') { %><%= t('app.client.ownerEmail') %>: <%= tOr('app.client.errors.' + code, t('auth.errors.invalid')) %><% } else { %><%= f === 'documentRef' || f === 'validFrom' ? t('app.client.' + f) : tOr('auth.' + f, f) %>: <%= tOr('auth.errors.' + code, t('auth.errors.invalid')) %><% } %></li><% }) %></ul></div><% } %>
   <form method="post" action="/app/o/<%= firm.id %>/klienti/nov" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <label><%= t('auth.legalName') %><input name="legalName" required value="<%= v('legalName') %>"></label>
+    <div class="tf"><label><%= t('auth.legalName') %><input name="legalName" maxlength="200" required value="<%= v('legalName') %>"></label><%- tip('auth.legalName') %></div>
     <div class="row">
-      <label><%= t('auth.eik') %><input name="eik" class="mono" required value="<%= v('eik') %>"></label>
-      <label><%= t('auth.vatNumber') %><input name="vatNumber" class="mono" value="<%= v('vatNumber') %>"></label>
+      <div class="tf"><label><%= t('auth.eik') %><input name="eik" maxlength="13" class="mono" required value="<%= v('eik') %>"></label><%- tip('auth.eik') %></div>
+      <div class="tf"><label><%= t('app.client.vatNumber') %><input name="vatNumber" maxlength="20" class="mono" value="<%= v('vatNumber') %>"></label><%- tip('app.client.vatNumber') %></div>
     </div>
-    <label><%= t('auth.addressStreet') %><input name="addressStreet" required value="<%= v('addressStreet') %>"></label>
+    <div class="tf"><label><%= t('auth.addressStreet') %><input name="addressStreet" maxlength="200" required value="<%= v('addressStreet') %>"></label><%- tip('auth.addressStreet') %></div>
     <div class="row">
-      <label><%= t('auth.addressCity') %><input name="addressCity" required value="<%= v('addressCity') %>"></label>
-      <label><%= t('auth.postalCode') %><input name="postalCode" class="mono" required value="<%= v('postalCode') %>"></label>
+      <div class="tf"><label><%= t('auth.addressCity') %><input name="addressCity" maxlength="100" required value="<%= v('addressCity') %>"></label><%- tip('auth.addressCity') %></div>
+      <div class="tf"><label><%= t('auth.postalCode') %><input name="postalCode" maxlength="4" class="mono" required value="<%= v('postalCode') %>"></label><%- tip('auth.postalCode') %></div>
     </div>
-    <label><%= t('auth.iban') %><input name="iban" class="mono" value="<%= v('iban') %>"></label>
+    <div class="tf"><label><%= t('auth.iban') %><input name="iban" maxlength="42" class="mono" value="<%= v('iban') %>"></label><%- tip('auth.iban') %></div>
     <div class="row">
-      <label><%= t('app.client.documentRef') %><input name="documentRef" required value="<%= v('documentRef') %>"></label>
-      <label><%= t('app.client.validFrom') %><input type="date" name="validFrom" required value="<%= v('validFrom') %>"></label>
+      <div class="tf"><label><%= t('app.client.documentRef') %><input name="documentRef" maxlength="100" required value="<%= v('documentRef') %>"></label><%- tip('app.client.documentRef') %></div>
+      <div class="tf"><label><%= t('app.client.validFrom') %><input type="date" name="validFrom" required value="<%= v('validFrom') %>"></label><%- tip('app.client.validFrom') %></div>
     </div>
-    <label<%- errors.ownerEmail ? ' class="has-error"' : '' %>><%= t('app.client.ownerEmail') %><input type="email" name="ownerEmail" autocomplete="off" spellcheck="false" value="<%= v('ownerEmail') %>" aria-describedby="owner-help"<%- errors.ownerEmail ? ' aria-invalid="true"' : '' %>><span class="hint" id="owner-help"><%= t('app.client.ownerEmailHelp') %></span></label>
-    <label class="check<%= errors.processorDeclaration ? ' has-error' : '' %>"><input type="checkbox" name="processorDeclaration" required<%- errors.processorDeclaration ? ' aria-invalid="true"' : '' %>> <span><%= t('app.client.processorDeclaration') %> <a href="<%= legalUrl('dpa') %>#kantori" target="_blank" rel="noopener"><%= t('app.client.processorDeclarationLink') %></a></span></label>
+    <div class="tf"><label<%- errors.ownerEmail ? ' class="has-error"' : '' %>><%= t('app.client.ownerEmail') %><input type="email" name="ownerEmail" maxlength="254" autocomplete="off" spellcheck="false" value="<%= v('ownerEmail') %>" aria-describedby="owner-help"<%- errors.ownerEmail ? ' aria-invalid="true"' : '' %>><span class="hint" id="owner-help"><%= t('app.client.ownerEmailHelp') %></span></label><%- tip('app.client.ownerEmail') %></div>
+    <div class="tf tf-check"><label class="check<%= errors.processorDeclaration ? ' has-error' : '' %>"><input type="checkbox" name="processorDeclaration" required<%- errors.processorDeclaration ? ' aria-invalid="true"' : '' %>> <span><%= t('app.client.processorDeclaration') %> <a href="<%= legalUrl('dpa') %>#kantori" target="_blank" rel="noopener"><%= t('app.client.processorDeclarationLink') %></a></span></label><%- tip('app.client.processorDeclaration') %></div>
     <button type="submit"><%= t('app.client.save') %></button>
   </form>
 </section>

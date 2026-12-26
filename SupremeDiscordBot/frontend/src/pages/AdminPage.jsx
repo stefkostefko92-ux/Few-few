@@ -17,8 +17,9 @@ import api, {
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useToast } from "../contexts/ToastContext";
-import { SystemTab, SecurityTab, BillingTab, FleetTab, ComplianceTab, SeasonTab, LoadError } from "./AdminOpsTabs";
+import { SystemTab, SecurityTab, BillingTab, FleetTab, ComplianceTab, SeasonTab, LoadError, fitLen } from "./AdminOpsTabs";
 import { ConfirmModal, Pager } from "./adminShared";
+import { dateTime } from "../utils/timeAgo";
 import { GameAdminTab, SupportTab } from "./AdminManageTabs";
 import { Activity, ShieldCheck, CreditCard, Bot, FileCheck } from "../components/icons";
 
@@ -165,7 +166,7 @@ function Stat({ label, value, accent }) {
   return (
     <div className="cs-stat">
       <div className="cs-stat-label">{label}</div>
-      <div className={`cs-stat-value ${accent ? "text-cs-cyan" : ""}`}>{value}</div>
+      <div className={`cs-stat-value ${accent ? "text-cs-cyan" : ""}`} style={fitLen(value)}>{value}</div>
     </div>
   );
 }
@@ -242,7 +243,7 @@ function RevenueTab() {
         <RevStat label="Stripe MRR (gross, VAT incl.)" value={eur(d.mrrGross)} sub={`legacy · net ≈ ${eur(d.mrrNet)}`} />
         <RevStat label="Stripe ARR (gross)"     value={eur(d.arrGross)} sub={`legacy · net ≈ ${eur(d.arrNet)}`} />
         <RevStat label="Active subscriptions"   value={d.paidSubscriptions ?? 0}
-                 sub={`${d.paidServers ?? 0} server · ${d.paidAgencies ?? 0} agency`} />
+                 sub={`${d.paidServers ?? 0} server`} />
         <RevStat label="ARPU (gross)"           value={eur(d.arpuGross)} sub={`net ≈ ${eur(d.arpuNet)} · per paid subscription`} />
         <RevStat label={`Churn ${d.churn?.windowDays ?? 30}d`} value={pct(d.churn?.rate)}
                  sub={`${d.churn?.canceled ?? 0} canceled / ${(d.churn?.activeNow ?? 0) + (d.churn?.canceled ?? 0)} base`} />
@@ -317,6 +318,7 @@ function RevenueTab() {
           <div className="">⚠ Data gaps affecting the numbers</div>
           {diag.unknownInterval > 0 && <div>{diag.unknownInterval} active subscription(s) without a billing interval — counted as monthly.</div>}
           {diag.unknownPlan > 0 && <div>{diag.unknownPlan} subscription(s) on an unpriced plan — excluded entirely.</div>}
+          {ex.transition?.count > 0 && <div>{ex.transition.count} server(s) on a free White-label grant (ended Agency plan) — list value {eur(ex.transition.listValue)}/mo, not in MRR.</div>}
           {ex.other?.count > 0 && <div>{ex.other.count} row(s) in another Stripe status (unpaid / disputed / refunded / unknown) — excluded.</div>}
           {diag.grandfathered > 0 && <div>{diag.grandfathered} grandfathered row(s) without a plan, priced as White-label.</div>}
         </div>
@@ -326,14 +328,14 @@ function RevenueTab() {
       <div className="cs-card text-xs text-cs-muted leading-relaxed space-y-2">
         <h2 className="cs-heading font-display font-bold text-cs-text text-xl">Methodology</h2>
         <p>
-          MRR is derived from <strong className="text-cs-text">subscription state</strong> (Server + Agency), not from
+          MRR is derived from <strong className="text-cs-text">subscription state</strong> (per server), not from
           the payment log: monthly plans at full list price, annual plans at price ÷ 12. Only
           <code className="font-mono text-cs-cyan"> stripeStatus = active</code> counts.
         </p>
         <p>
           Trialing, manually gifted, past-due and Discord-billed subscriptions are reported separately and are
-          <strong className="text-cs-text"> not</strong> in MRR. Agency-covered servers stay on plan
-          <code className="font-mono"> free</code>, so a seat is never billed twice — the agency subscription carries it.
+          <strong className="text-cs-text"> not</strong> in MRR. Servers on a free White-label grant
+          (the ended Agency plan) are counted separately as <code className="font-mono">transition</code>, never as revenue.
         </p>
         <p>
           Prices are list prices in <strong className="text-cs-text">EUR with VAT included</strong>; net is an
@@ -346,7 +348,7 @@ function RevenueTab() {
           (ever-trialed vs. premium now), not cohort-based.
         </p>
         <p className="text-cs-dim">
-          Generated {d.generatedAt ? new Date(d.generatedAt).toLocaleString() : "—"} · authoritative figures live in the
+          Generated {d.generatedAt ? dateTime(d.generatedAt) : "—"} · authoritative figures live in the
           Stripe Dashboard.
         </p>
       </div>
@@ -358,7 +360,7 @@ function RevStat({ label, value, sub, accent }) {
   return (
     <div className="cs-stat">
       <div className="cs-stat-label">{label}</div>
-      <div className={`cs-stat-value ${accent ? "text-cs-cyan" : ""}`}>{value}</div>
+      <div className={`cs-stat-value ${accent ? "text-cs-cyan" : ""}`} style={fitLen(value)}>{value}</div>
       {sub && <div className="text-xs text-cs-dim tabular-nums mt-1">{sub}</div>}
     </div>
   );
@@ -584,7 +586,7 @@ function UserDetailModal({ userId, onClose }) {
                 <div className="font-bold text-cs-text text-lg">{user.username}</div>
                 <div className="font-mono text-xs text-cs-dim">{user.id}</div>
                 <div className="font-mono text-[11px] text-cs-dim mt-1">
-                  Joined: {new Date(user.createdAt).toLocaleString()}
+                  Joined: {dateTime(user.createdAt)}
                 </div>
               </div>
             </div>
@@ -615,8 +617,8 @@ function UserDetailModal({ userId, onClose }) {
                     <div className="space-y-2">
                       <p className="text-sm text-cs-muted">
                         {banActive ? <span className="text-danger">Blacklisted</span> : <span>Ban expired</span>}
-                        {user.blacklistedAt && <> since {new Date(user.blacklistedAt).toLocaleString()}</>}
-                        {user.blacklistedUntil ? <> · until {new Date(user.blacklistedUntil).toLocaleString()}</> : <> · no end date</>}
+                        {user.blacklistedAt && <> since {dateTime(user.blacklistedAt)}</>}
+                        {user.blacklistedUntil ? <> · until {dateTime(user.blacklistedUntil)}</> : <> · no end date</>}
                         {user.blacklistReason && <><br />Reason: {user.blacklistReason}</>}
                       </p>
                       <button className="cs-btn-secondary cs-btn-sm" onClick={() => setBlacklist.mutate({ blacklisted: false })} disabled={setBlacklist.isPending}>
@@ -681,14 +683,12 @@ function UserDetailModal({ userId, onClose }) {
 // Всички ръчно задаваеми планове (PLANS в backend/src/lib/premium.js).
 const PLAN_OPTIONS = [
   { value: "free",       label: "Free",        note: "Revokes all premium features (base limits)." },
-  { value: "premium",    label: "Premium",     note: "Up to 50 panels and 50 forms, AI replies, round-robin, webhooks, API." },
+  { value: "premium",    label: "Premium",     note: "Up to 50 panels and 50 forms, round-robin, webhooks, API." },
   { value: "whitelabel", label: "White-label", note: "Premium + custom bot under the customer's own brand." },
-  { value: "agency5",    label: "Agency 5",    note: "White-label for up to 5 servers — creates a manual Agency owned by the server owner; they attach the other servers themselves." },
-  { value: "agency10",   label: "Agency 10",   note: "White-label for up to 10 servers — creates a manual Agency owned by the server owner; they attach the other servers themselves." },
 ];
 
 // Кратък етикет за Plan колоната.
-const PLAN_BADGE = { premium: "Premium", whitelabel: "White-label", agency5: "Agency 5", agency10: "Agency 10" };
+const PLAN_BADGE = { premium: "Premium", whitelabel: "White-label" };
 
 function ServersTab() {
   const qc = useQueryClient();
@@ -780,12 +780,12 @@ function ServersTab() {
                   </div>
                 </td>
                 <td>
-                  {s.agencyId
-                    ? <span className="cs-badge-premium"><Star className="w-3 h-3" aria-hidden="true" /> Agency seat</span>
-                    : s.plan && s.plan !== "free"
+                  {s.plan && s.plan !== "free"
                       ? s.planSource === "manual"
                         ? <span className="cs-badge-manual"><Sparkles className="w-3 h-3" aria-hidden="true" /> {PLAN_BADGE[s.plan] || s.plan} · manual</span>
                         : <span className="cs-badge-premium"><Star className="w-3 h-3" aria-hidden="true" /> {PLAN_BADGE[s.plan] || s.plan}</span>
+                      : s.grantPlan && s.grantUntil && new Date(s.grantUntil) > new Date()
+                        ? <span className="cs-badge-manual"><Sparkles className="w-3 h-3" aria-hidden="true" /> {PLAN_BADGE[s.grantPlan] || s.grantPlan} · grant</span>
                       : s.isPremium
                         ? <span className="cs-badge-premium"><Star className="w-3 h-3" aria-hidden="true" /> Premium</span>
                         : <span className="cs-badge-muted">Base</span>}
@@ -799,7 +799,7 @@ function ServersTab() {
                     <Link to={`/dashboard/${s.id}`} className="cs-btn-ghost cs-btn-sm" title="Open this server's dashboard as a platform admin" aria-label={`Open dashboard of ${s.name}`}><ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /></Link>
                     <button
                       onClick={() => {
-                        setSelectedPlan(s.agencyId ? (s.agency?.plan || "agency5") : (s.plan && s.plan !== "free" ? s.plan : "premium"));
+                        setSelectedPlan(s.plan && s.plan !== "free" ? s.plan : "premium");
                         setConfirmPlan({ server: s });
                       }}
                       className="cs-btn-sm text-premium hover:bg-premium/10 border border-premium/30 px-2 py-1 text-xs"
@@ -929,7 +929,7 @@ function EditServerModal({ server, onClose }) {
             <label className="cs-label">Archive retention (days)</label>
             <input className="cs-input" type="number" min="1" max="3650" placeholder="Forever" aria-invalid={retentionInvalid || undefined} {...field("archiveRetentionDays")} />
             <p className={`text-xs mt-1 ${retentionInvalid ? "text-danger" : "text-cs-dim"}`}>
-              {retentionInvalid ? "Use a whole number from 1 to 3650, or leave empty." : "Empty = keep forever (Premium default). Closed-ticket transcripts older than this are deleted nightly."}
+              {retentionInvalid ? "Use a whole number from 1 to 3650, or leave empty." : "Empty = keep forever. Closed-ticket transcripts older than this are deleted nightly. A plan change never sets this; the server owner chooses it."}
             </p>
           </div>
           <div>
@@ -1059,7 +1059,7 @@ function PaymentsTab() {
               Array.from({ length: 8 }).map((_, i) => <tr key={i}><td colSpan={7}><div className="h-8 bg-cs-panel/50 animate-pulse"/></td></tr>)
             ) : payments.map((p) => (
               <tr key={p.id}>
-                <td className="text-xs text-cs-muted">{new Date(p.createdAt).toLocaleString()}</td>
+                <td className="text-xs text-cs-muted">{dateTime(p.createdAt)}</td>
                 <td className="font-mono text-[11px] text-cs-dim">{p.serverId}</td>
                 <td className="font-display font-bold">{(p.amount / 100).toFixed(2)} <span className="text-xs text-cs-dim">{p.currency}</span></td>
                 <td>
@@ -1160,7 +1160,7 @@ function AuditTab() {
               Array.from({ length: 12 }).map((_, i) => <tr key={i}><td colSpan={5}><div className="h-6 bg-cs-panel/50 animate-pulse"/></td></tr>)
             ) : logs.map((log) => (
               <tr key={log.id}>
-                <td className="text-xs tabular-nums text-cs-dim whitespace-nowrap">{new Date(log.createdAt).toLocaleString()}</td>
+                <td className="text-xs tabular-nums text-cs-dim whitespace-nowrap">{dateTime(log.createdAt)}</td>
                 <td className="text-xs">{log.actor?.username || log.actorTag || <span className="text-cs-dim italic">—</span>}</td>
                 <td><span className="text-xs text-cs-cyan">{log.action}</span></td>
                 <td className="font-mono text-[11px] text-cs-dim">{log.targetId || "—"}</td>

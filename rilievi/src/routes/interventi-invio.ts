@@ -43,7 +43,7 @@ export async function pdfDi(
     fontDir: config().PDF_FONT_DIR,
     logo: logo?.data ?? null,
   });
-  const filename = `modulo-intervento-${numeroModulo(row.numero)}-${dayFromDate(row.data)}.pdf`;
+  const filename = `rapporto-intervento-${numeroModulo(row.numero)}-${dayFromDate(row.data)}.pdf`;
   return { pdf, filename };
 }
 

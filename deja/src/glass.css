@@ -1,0 +1,840 @@
+/* Déjà — liquid glass материал + слоят на живия фон. Зарежда се ПОСЛЕДЕН на всяка
+   страница: стъклото надписва плоските плочки от страничните стилове.
+
+   Анатомия на стъклото: оцветено полупрозрачно тяло (tint) → размазване + наситеност
+   на фона (backdrop-filter) → светъл горен ръб и каустика долу (inset сенки) → блик,
+   който следва курсора (::before с --mx/--my). Без SVG (правилото на собственика) —
+   затова и без SVG филтър за пречупване. Без JS стъклото остава четимо, без блик. */
+
+:root {
+  --glass-tint: rgba(24, 20, 44, 0.46);
+  --glass-tint-strong: rgba(22, 18, 40, 0.68);
+  --glass-edge: rgba(255, 255, 255, 0.13);
+  --glass-rim: rgba(255, 255, 255, 0.42);
+  --glass-shine: rgba(255, 255, 255, 0.16);
+  --glass-caustic: rgba(167, 150, 255, 0.4);
+  --glass-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.85);
+  --glass-blur: 18px;
+  --accent-glass: rgba(139, 124, 246, 0.42);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --glass-tint: rgba(255, 255, 255, 0.5);
+    --glass-tint-strong: rgba(255, 255, 255, 0.72);
+    --glass-edge: rgba(255, 255, 255, 0.75);
+    --glass-rim: rgba(255, 255, 255, 1);
+    --glass-shine: rgba(255, 255, 255, 0.6);
+    --glass-caustic: rgba(106, 90, 224, 0.28);
+    --glass-shadow: 0 16px 36px -20px rgba(76, 61, 170, 0.45);
+    --accent-glass: rgba(88, 70, 210, 0.9);
+  }
+}
+
+/* --- живият фон --- */
+.nebula {
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  width: 100%;
+  z-index: 0;
+}
+
+.wrap,
+.pop {
+  position: relative;
+  z-index: 1;
+}
+
+/* лого: хромирано мастило, точката остава виолетова и пулсира. Марката е винаги
+   LTR — иначе в RTL неутралната точка отива вляво („.Déjà“) */
+.logo {
+  direction: ltr;
+  unicode-bidi: isolate;
+  background: linear-gradient(180deg, #ffffff 0%, #e4dfff 42%, #a99bff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 24px rgba(139, 124, 246, 0.45));
+}
+
+.logo .dot {
+  -webkit-text-fill-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (prefers-color-scheme: light) {
+  .logo {
+    background-image: linear-gradient(180deg, #1b1a2b 0%, #3a2f8f 60%, #6a5ae0 100%);
+    filter: drop-shadow(0 6px 18px rgba(106, 90, 224, 0.25));
+  }
+}
+
+/* --- стъклени повърхности --- */
+.lg,
+.result,
+.card,
+.page-row,
+.block,
+.welcome .points li,
+.pill,
+.chip,
+.tool,
+.forget,
+.secondary,
+.danger,
+#query,
+.memfilter,
+select,
+textarea,
+input[type='url'] {
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  background:
+    linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.1) 0%,
+      rgba(255, 255, 255, 0.02) 42%,
+      rgba(255, 255, 255, 0.05) 100%
+    ),
+    var(--glass-tint);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 1px 0 0 rgba(255, 255, 255, 0.05),
+    inset 0 -14px 26px -22px var(--glass-caustic),
+    var(--glass-shadow);
+}
+
+/* блик: статичен отблясък отгоре + петно светлина, което следва курсора */
+.lg,
+.result,
+.card,
+.page-row,
+.block,
+.welcome .points li,
+.pill {
+  isolation: isolate;
+  position: relative;
+}
+
+.lg::before,
+.result::before,
+.card::before,
+.page-row::before,
+.block::before,
+.welcome .points li::before,
+.pill::before {
+  background:
+    radial-gradient(
+      260px circle at var(--mx, 18%) var(--my, -40%),
+      var(--glass-shine),
+      transparent 62%
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 38%);
+  border-radius: inherit;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+
+/* силата на спомена остава видима през стъклото */
+.result {
+  border-inline-start: 3px solid rgba(167, 150, 255, calc(0.22 + var(--recall, 0) * 0.78));
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 -14px 26px -22px var(--glass-caustic),
+    0 0 calc(var(--recall, 0) * 30px) rgba(139, 124, 246, calc(var(--recall, 0) * 0.28)),
+    var(--glass-shadow);
+}
+
+.welcome .points li {
+  border-inline-start: 3px solid var(--accent);
+}
+
+.block {
+  border-radius: 16px;
+  padding: 12px 12px 6px;
+}
+
+.pill {
+  border-radius: 999px;
+  display: inline-block;
+  padding: 4px 12px;
+}
+
+/* полета: по-плътно стъкло за четимост на въведения текст */
+#query,
+.memfilter,
+select,
+textarea,
+input[type='url'] {
+  background: var(--glass-tint-strong);
+}
+
+#query:focus,
+.memfilter:focus,
+select:focus,
+textarea:focus,
+input[type='url']:focus {
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    0 0 0 3px var(--accent-soft, rgba(139, 124, 246, 0.14)),
+    0 0 28px -6px var(--accent-glass);
+}
+
+/* --- бутони: оцветено стъкло с „гел“ отскок --- */
+.lg-accent,
+#go,
+#save,
+.welcome .cta button,
+.primary {
+  -webkit-backdrop-filter: blur(12px) saturate(190%);
+  backdrop-filter: blur(12px) saturate(190%);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%),
+    var(--accent-glass);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -10px 20px -14px rgba(255, 255, 255, 0.5),
+    0 10px 30px -10px var(--accent-glass),
+    0 0 0 1px rgba(139, 124, 246, 0.25);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(20, 10, 60, 0.45);
+}
+
+:is(
+  .lg-accent,
+  #go,
+  #save,
+  .welcome .cta button,
+  .primary,
+  .chip,
+  .tool,
+  .forget,
+  .secondary,
+  .danger
+) {
+  transition:
+    transform 0.45s var(--spring),
+    box-shadow 0.3s ease,
+    border-color 0.3s ease,
+    filter 0.3s ease;
+}
+
+:is(
+  .lg-accent,
+  #go,
+  #save,
+  .welcome .cta button,
+  .primary,
+  .chip,
+  .tool,
+  .forget,
+  .secondary,
+  .danger
+):hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+:is(
+  .lg-accent,
+  #go,
+  #save,
+  .welcome .cta button,
+  .primary,
+  .chip,
+  .tool,
+  .forget,
+  .secondary,
+  .danger
+):active {
+  transform: scale(0.96);
+  transition-duration: 0.12s;
+}
+
+:is(
+  .lg-accent,
+  #go,
+  #save,
+  .welcome .cta button,
+  .primary,
+  .chip,
+  .tool,
+  .forget,
+  .secondary,
+  .danger
+):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.chip.active {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%),
+    var(--accent-glass);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+
+/* резултатите се движат леко при посочване — течно, не механично */
+.result,
+.page-row {
+  transition:
+    transform 0.5s var(--spring),
+    border-color 0.3s ease;
+}
+
+.result:hover,
+.page-row:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .lg-accent,
+    #go,
+    #save,
+    .welcome .cta button,
+    .primary,
+    .chip,
+    .tool,
+    .forget,
+    .secondary,
+    .danger,
+    .result,
+    .page-row
+  ) {
+    transition: none;
+  }
+
+  :is(.result, .page-row):hover,
+  :is(
+    .lg-accent,
+    #go,
+    #save,
+    .welcome .cta button,
+    .primary,
+    .chip,
+    .tool,
+    .forget,
+    .secondary,
+    .danger
+  ):hover,
+  :is(
+    .lg-accent,
+    #go,
+    #save,
+    .welcome .cta button,
+    .primary,
+    .chip,
+    .tool,
+    .forget,
+    .secondary,
+    .danger
+  ):active {
+    transform: none;
+  }
+}
+
+/* --- общи компоненти (всички страници) --- */
+
+/* hidden печели винаги — иначе display: flex на компонент го надписва */
+[hidden] {
+  display: none !important;
+}
+
+/* линейни икони от lib/icons.js — PNG маска, оцветена с цвета на текста (без SVG) */
+.icon {
+  background-color: currentColor;
+  display: inline-block;
+  flex: none;
+  height: 1.05em;
+  -webkit-mask: var(--ico) center / contain no-repeat;
+  mask: var(--ico) center / contain no-repeat;
+  vertical-align: -0.16em;
+  width: 1.05em;
+}
+
+/* знак „Отметка · папка“ в резултат/ред от паметта */
+.bm-tag {
+  align-items: center;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.bm-tag .icon {
+  color: #5eead4;
+}
+
+.bm-folder {
+  border: 1px solid color-mix(in oklab, var(--muted) 40%, transparent);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+/* --- картата „Направи отметките си търсими“ --- */
+.bm {
+  border-radius: 20px;
+  display: flex;
+  gap: 16px;
+  margin: 26px 0 8px;
+  padding: 20px 22px;
+}
+
+.bm-mark {
+  align-items: center;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 60%),
+    var(--accent-glass);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 8px 24px -10px var(--accent-glass);
+  color: #fff;
+  display: flex;
+  flex: none;
+  font-size: 22px;
+  height: 46px;
+  justify-content: center;
+  width: 46px;
+}
+
+.bm[data-state='done'] .bm-mark {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 60%),
+    rgba(20, 184, 166, 0.55);
+}
+
+.bm-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.bm-title {
+  color: var(--text);
+  font-size: 17px;
+  margin: 2px 0 6px;
+}
+
+.bm-text {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.bm-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 14px;
+}
+
+.bm-go {
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 650;
+  padding: 10px 18px;
+}
+
+.bm-go:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.bm-note {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.bm-progress {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  height: 8px;
+  margin-top: 14px;
+  overflow: hidden;
+}
+
+/* лентата тече като течност: преливащ градиент, плавно нарастване */
+.bm-bar {
+  background: linear-gradient(90deg, #8b7cf6, #5eead4, #f48cc8, #8b7cf6);
+  background-size: 300% 100%;
+  border-radius: inherit;
+  box-shadow: 0 0 14px rgba(139, 124, 246, 0.6);
+  height: 100%;
+  transition: width 0.6s var(--spring);
+  width: 4%;
+  animation: bmFlow 3s linear infinite;
+}
+
+@keyframes bmFlow {
+  to {
+    background-position: 300% 0;
+  }
+}
+
+.bm-status {
+  color: var(--text);
+  font-size: 13.5px;
+  margin: 10px 0 0;
+  min-height: 1em;
+}
+
+.bm-status:empty {
+  display: none;
+}
+
+.bm-try {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.bm-try:empty {
+  display: none;
+}
+
+.bm-try-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.bm-try .chip {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.bm-compact {
+  margin: 18px 0 4px;
+  padding: 16px 18px;
+}
+
+.bm-compact .bm-title {
+  font-size: 15.5px;
+}
+
+.bm-compact .bm-mark {
+  font-size: 18px;
+  height: 38px;
+  width: 38px;
+}
+
+@media (max-width: 520px) {
+  .bm {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bm-bar {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  .bm-tag .icon {
+    color: #0f8f84;
+  }
+
+  .bm-progress {
+    background: rgba(27, 26, 43, 0.08);
+  }
+}
+
+/* --- молбата за отзив: тиха стъклена бележка, не модален прозорец --- */
+.nudge {
+  border-radius: 18px;
+  display: flex;
+  gap: 14px;
+  margin: 0 0 16px;
+  padding-block: 16px;
+  padding-inline: 18px 44px; /* мястото за × е в края на реда — в RTL отляво */
+  position: relative;
+}
+
+.nudge-mark {
+  align-items: center;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 60%),
+    rgba(244, 140, 200, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  color: #fff;
+  display: flex;
+  flex: none;
+  font-size: 18px;
+  height: 38px;
+  justify-content: center;
+  width: 38px;
+}
+
+.nudge-body {
+  min-width: 0;
+}
+
+.nudge-title {
+  color: var(--text);
+  font-size: 15.5px;
+  margin: 1px 0 5px;
+}
+
+.nudge-text,
+.nudge-thanks {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.nudge-thanks {
+  color: var(--text);
+  padding: 8px 0;
+}
+
+.nudge-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-top: 12px;
+}
+
+.nudge-rate,
+.nudge-feedback {
+  align-items: center;
+  border-radius: 11px;
+  display: inline-flex;
+  font-size: 13.5px;
+  font-weight: 650;
+  gap: 7px;
+  padding: 8px 14px;
+  text-decoration: none;
+}
+
+.nudge-feedback {
+  color: var(--text);
+  font-weight: 550;
+}
+
+.nudge-later,
+.nudge-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 4px;
+}
+
+.nudge-later:hover,
+.nudge-close:hover {
+  color: var(--text);
+}
+
+.nudge-close {
+  font-size: 16px;
+  inset-inline-end: 10px;
+  position: absolute;
+  top: 8px;
+}
+
+:is(.nudge-later, .nudge-close, .nudge-feedback, .nudge-rate):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* в тесния панел бутоните застават един под друг */
+.panel .nudge {
+  flex-direction: column;
+}
+
+/* --- „Отговор от паметта ти“ --- */
+.answer {
+  border-radius: 18px;
+  margin: 0 0 16px;
+  padding: 16px 18px 14px;
+}
+
+/* дъга от светлина отгоре — отговорът е „над“ резултатите */
+.answer:not(.answer-compact) {
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 -1px 0 var(--glass-caustic),
+    0 0 0 1px rgba(139, 124, 246, 0.28),
+    0 18px 50px -24px rgba(139, 124, 246, 0.75),
+    var(--glass-shadow);
+}
+
+.answer-compact {
+  padding: 0;
+}
+
+.answer-head {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.answer-mark {
+  color: #f48cc8;
+  display: inline-flex;
+  font-size: 19px;
+}
+
+.answer-title {
+  color: var(--text);
+  flex: 1;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.3px;
+  margin: 0;
+}
+
+.answer-text {
+  color: var(--text);
+  font-size: 15.5px;
+  line-height: 1.65;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.answer-text:empty {
+  display: none;
+}
+
+.answer-explain {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.answer-status,
+.answer-foot {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin: 4px 0 0;
+}
+
+.answer-foot {
+  border-top: 1px solid var(--glass-edge);
+  margin-top: 12px;
+  padding-top: 9px;
+}
+
+/* цитат [n] → малка стъклена „перла“, линк към източника */
+.cite {
+  align-items: center;
+  background: var(--accent-glass);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 11px;
+  font-weight: 700;
+  height: 18px;
+  justify-content: center;
+  margin-block: 0;
+  margin-inline: 2px 1px;
+  min-width: 18px;
+  padding: 0 5px;
+  text-decoration: none;
+  vertical-align: 2px;
+}
+
+.cite:hover,
+.cite:focus-visible {
+  filter: brightness(1.2);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.answer-stop,
+.answer-no {
+  background: none;
+  border: 1px solid var(--glass-edge);
+  border-radius: 9px;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 4px 10px;
+}
+
+.answer-no {
+  border: none;
+}
+
+.answer-stop:hover,
+.answer-no:hover {
+  color: var(--text);
+}
+
+.answer-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.answer-enable,
+.answer-ask {
+  align-items: center;
+  border-radius: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  gap: 8px;
+  padding: 9px 16px;
+  width: auto;
+}
+
+.answer-ask {
+  color: var(--text);
+}
+
+.answer-ask .icon {
+  color: #f48cc8;
+}
+
+/* перлата на цитирана карта — в горния десен ъгъл */
+.result {
+  position: relative;
+}
+
+.cite-badge {
+  inset-inline-end: 12px;
+  position: absolute;
+  top: 12px;
+}
+
+:is(.answer-stop, .answer-no, .answer-ask, .answer-enable):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

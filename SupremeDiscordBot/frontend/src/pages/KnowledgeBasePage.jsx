@@ -5,33 +5,28 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Pencil, Lightbulb, CheckCircle2, XCircle, X as XIcon, Zap } from "../components/icons";
+import { Plus, Trash2, Pencil, Lightbulb, CheckCircle2, XCircle, X as XIcon } from "../components/icons";
 import {
   getKbArticles, createKbArticle, updateKbArticle, toggleKbArticle, deleteKbArticle,
 } from "../api";
 import { useToast } from "../contexts/ToastContext";
 import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
-import PageTabs, { TabPanel, useTab } from "../components/PageTabs";
-import { AiRepliesForm } from "../components/settings/AiRepliesCard";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import EmptyState from "../components/EmptyState";
+import HelpTip from "../components/HelpTip";
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 4000;
 const KEYWORDS_MAX = 10;
 
 const defaultForm = () => ({ title: "", content: "", keywords: [], enabled: true });
-// Двата автоматични първи отговора в нов тикет: предложена статия и отговор от AI.
-const TAB_IDS = ["articles", "ai"];
-
 export default function KnowledgeBasePage() {
   const { t } = useT();
   const { serverId } = useParams();
   const qc = useQueryClient();
   const toast = useToast();
-  const [tab, setTab] = useTab(TAB_IDS);
 
   const [editing, setEditing] = useState(null); // null | "new" | id
   const [form, setForm] = useState(defaultForm());
@@ -115,25 +110,13 @@ export default function KnowledgeBasePage() {
       <PageHeader
         title={t("nav.knowledgeBase")}
         subtitle={t("kb.intro")}
-        actions={tab === "articles" ? (
+        actions={
           <button onClick={openNew} className="cs-btn-primary cs-btn-sm flex items-center gap-2">
             <Plus className="w-4 h-4" aria-hidden="true" /> {t("kb.new")}
           </button>
-        ) : null}
-      />
-      <PageTabs
-        tabs={[
-          { id: "articles", label: t("kb.tab.articles"), icon: Lightbulb },
-          { id: "ai", label: t("settings.ai.title"), icon: Zap },
-        ]}
-        value={tab}
-        onChange={setTab}
-        label={t("nav.knowledgeBase")}
+        }
       />
 
-      {tab === "ai" && <TabPanel id="ai"><div className="max-w-3xl"><AiRepliesForm /></div></TabPanel>}
-
-      {tab === "articles" && <TabPanel id="articles">
       {isLoading && <div className="cs-card h-32 animate-pulse" />}
 
       {!isLoading && isError && (
@@ -197,7 +180,6 @@ export default function KnowledgeBasePage() {
           </div>
         ))}
       </div>
-      </TabPanel>}
 
       <Modal
         open={!!editing}
@@ -207,14 +189,14 @@ export default function KnowledgeBasePage() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <label className="block">
-            <span className="cs-label">{t("ui.title")}</span>
+            <span className="cs-label">{t("ui.title")}<HelpTip k="help.kb.title" /></span>
             <input className="cs-input" required maxLength={TITLE_MAX} value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               placeholder={t("kb.ph.title")} />
           </label>
 
           <label className="block">
-            <span className="cs-label">{t("ui.content")}</span>
+            <span className="cs-label">{t("ui.content")}<HelpTip k="help.kb.content" /></span>
             <textarea className="cs-input min-h-[140px]" required maxLength={CONTENT_MAX} value={form.content}
               onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
               placeholder={t("kb.ph.content")} />
@@ -222,7 +204,7 @@ export default function KnowledgeBasePage() {
           </label>
 
           <div className="block">
-            <span className="cs-label" id="kb-keywords-label">{t("kb.keywords", { n: KEYWORDS_MAX })}</span>
+            <span className="cs-label" id="kb-keywords-label">{t("kb.keywords", { n: KEYWORDS_MAX })}<HelpTip k="help.kb.keywords" /></span>
             <div className="flex flex-wrap gap-2 mt-2 mb-2">
               {form.keywords.map((kw) => (
                 <span key={kw} className="cs-badge flex items-center gap-1">
@@ -243,14 +225,13 @@ export default function KnowledgeBasePage() {
               aria-labelledby="kb-keywords-label"
               placeholder={t("kb.ph.keyword")}
             />
-            <p className="text-xs text-cs-dim mt-1">{t("ui.hint.kbMatch")}</p>
           </div>
 
-          <label className="flex items-center gap-2">
+          <label className="flex flex-wrap items-center gap-2">
             <input type="checkbox" checked={form.enabled}
               onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
               className="accent-cs-cyan" />
-            <span className="text-sm text-cs-text">{t("common.enabled")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("common.enabled")}<HelpTip k="help.kb.enabled" /></span>
           </label>
 
           {formError && (

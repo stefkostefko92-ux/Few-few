@@ -20,7 +20,7 @@ import request from "supertest";
 import {
   check, checkSync, recordFailure, recordSuccess, bruteForceGuard, subnetOf, wideNetOf,
   _resetBruteForceState, _stateSize,
-  BRUTE_FORCE_STEPS, BRUTE_FORCE_SUBNET_STEPS, BRUTE_FORCE_WIDE_STEPS, BRUTE_FORCE_MAX_ENTRIES,
+  unblock, BRUTE_FORCE_STEPS, BRUTE_FORCE_SUBNET_STEPS, BRUTE_FORCE_WIDE_STEPS, BRUTE_FORCE_MAX_ENTRIES,
   BRUTE_FORCE_GLOBAL_THRESHOLD, BRUTE_FORCE_TIGHTENED_STEP,
 } from "../lib/bruteForce.js";
 import { _setRedisForTests } from "../lib/redisClient.js";
@@ -293,6 +293,18 @@ describe("слой 4 — Redis трайност и поведение при о�
     const keys = [...redis.store.keys()];
     expect(keys.some((k) => k.startsWith("bf:blk:apikey:4.4.4.4"))).toBe(true);
   });
+
+  it.each([["адрес", "ip", "4.4.4.6"], ["подмрежа", "net", subnetOf("4.4.4.6")], ["широка мрежа", "wide", wideNetOf("4.4.4.6")]])(
+    "3.19.0: ръчното отблокиране на %s чисти и брояча — следващият провал не блокира пак",
+    async (_n, kind, key) => {
+      const redis = fakeRedis();
+      _setRedisForTests(redis);
+      for (let i = 0; i < IP_STEP.failures; i++) await recordFailure("apikey", "4.4.4.6");
+      expect(redis.store.has(`bf:${kind}:apikey:${key}`), "санити: броячът го има").toBe(true);
+      await unblock("apikey", key);
+      expect([...redis.store.keys()].filter((k) => k.endsWith(`:apikey:${key}`))).toEqual([]);
+    },
+  );
 
   it("след „рестарт“ (празна памет) блокировката от Redis важи", async () => {
     const redis = fakeRedis();

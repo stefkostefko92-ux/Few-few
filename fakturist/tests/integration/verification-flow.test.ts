@@ -201,7 +201,10 @@ test('качване: без декларация, без файл, с JavaScrip
     content: fixture('signed-rsa.pdf'),
   };
   const noDecl = await upload(owner, path, fields, [signed]);
-  assert.match(noDecl.headers.get('location') ?? '', /greshka=declaration/);
+  assert.equal(noDecl.status, 400);
+  const kept = await noDecl.text();
+  assert.match(kept, /Потвърдете декларацията/);
+  assert.match(kept, /name="representative" value="Иван Петров"/, 'въведеното е запазено');
   const evil = Buffer.from(
     '%PDF-1.7\n1 0 obj << /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\n%%EOF\n',
     'latin1',
@@ -209,11 +212,11 @@ test('качване: без декларация, без файл, с JavaScrip
   const js = await upload(owner, path, { ...fields, declaration: 'on' }, [
     { name: 'x.pdf', type: 'application/pdf', content: evil },
   ]);
-  assert.match(js.headers.get('location') ?? '', /greshka=activeContent/);
+  assert.match(await js.text(), /активно съдържание/);
   const html = await upload(owner, path, { ...fields, declaration: 'on' }, [
     { name: 'x.pdf', type: 'application/pdf', content: Buffer.from('<html><script>') },
   ]);
-  assert.match(html.headers.get('location') ?? '', /greshka=badType/);
+  assert.match(await html.text(), /Приемаме само PDF, JPG и PNG/);
   const ok = await upload(owner, path, { ...fields, declaration: 'on' }, [
     signed,
     { name: '../../скан<script>.png', type: 'image/png', content: PNG },
@@ -244,7 +247,8 @@ test('качване: без декларация, без файл, с JavaScrip
   assert.deepEqual(kinds, ['master.verification', 'verification.received']);
   // Втора заявка, докато първата се проверява — отказ.
   const again = await upload(owner, path, { ...fields, declaration: 'on' }, [signed]);
-  assert.match(again.headers.get('location') ?? '', /greshka=state/);
+  assert.equal(again.status, 400);
+  assert.match(await again.text(), /Сега не може да се подаде/);
   assert.equal(await canIssueNow(), false);
 });
 

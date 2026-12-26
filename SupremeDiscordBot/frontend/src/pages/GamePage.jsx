@@ -8,10 +8,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Gamepad2, Trophy, ShoppingBag, Layers, Save, Plus, Trash2, Pencil, Sparkles, Target } from "../components/icons";
 import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
+import HelpTip from "../components/HelpTip";
 import PageTabs, { TabPanel, useTab } from "../components/PageTabs";
 import { useToast } from "../contexts/ToastContext";
 import { PremiumBadge } from "../components/PremiumBadge";
-import DiscordChannelSelect, { DiscordRoleSelect, ChannelName } from "../components/DiscordPicker";
+import DiscordChannelSelect, { DiscordRoleSelect, RoleField, ChannelName } from "../components/DiscordPicker";
 import MemberName, { useMemberNames } from "../components/MemberName";
 import RunNowCard from "../components/game/RunNowCard";
 import {
@@ -117,31 +118,29 @@ function OverviewTab({ data }) {
       </div>
 
       <form className="cs-card space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-        <label className="flex items-center gap-3">
+        <label className="flex flex-wrap items-center gap-3">
           <input type="checkbox" className="accent-cs-cyan w-5 h-5" checked={!!form.enabled} onChange={set("enabled")} />
-          <span className="font-semibold text-cs-text">{t("game.enabled")}</span>
+          <span className="flex-1 min-w-0 font-semibold text-cs-text">{t("game.enabled")}<HelpTip k="help.game.enabled" /></span>
         </label>
-        <p className="text-xs text-cs-dim">{t("game.enabledHint")}</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Field label={t("game.xpPerMessage")}><input className="cs-input" type="number" min={1} max={100} value={form.xpPerMessage} onChange={set("xpPerMessage")} /></Field>
-          <Field label={t("game.messageCooldownSec")}><input className="cs-input" type="number" min={10} max={3600} value={form.messageCooldownSec} onChange={set("messageCooldownSec")} /></Field>
-          <Field label={t("game.xpPerVoiceMinute")}><input className="cs-input" type="number" min={0} max={50} value={form.xpPerVoiceMinute} onChange={set("xpPerVoiceMinute")} /></Field>
-          <Field label={t("game.dailySparks")}><input className="cs-input" type="number" min={1} max={1000} value={form.dailySparks} onChange={set("dailySparks")} /></Field>
-          <Field label={t("game.announceChannelId")} hint={t("game.announceHint")}><DiscordChannelSelect kind="text" value={form.announceChannelId} onChange={(v) => setForm((f) => ({ ...f, announceChannelId: v || "" }))} /></Field>
-          <label className="flex items-center gap-3 mt-6">
+          <Field label={t("game.xpPerMessage")} help="help.game.xpPerMessage"><input className="cs-input" type="number" min={1} max={100} value={form.xpPerMessage} onChange={set("xpPerMessage")} /></Field>
+          <Field label={t("game.messageCooldownSec")} help="help.game.messageCooldown"><input className="cs-input" type="number" min={10} max={3600} value={form.messageCooldownSec} onChange={set("messageCooldownSec")} /></Field>
+          <Field label={t("game.xpPerVoiceMinute")} help="help.game.xpPerVoiceMinute"><input className="cs-input" type="number" min={0} max={50} value={form.xpPerVoiceMinute} onChange={set("xpPerVoiceMinute")} /></Field>
+          <Field label={t("game.dailySparks")} help="help.game.dailySparks"><input className="cs-input" type="number" min={1} max={1000} value={form.dailySparks} onChange={set("dailySparks")} /></Field>
+          <Field label={t("game.announceChannelId")} help="help.game.announceChannel"><DiscordChannelSelect kind="text" value={form.announceChannelId} onChange={(v) => setForm((f) => ({ ...f, announceChannelId: v || "" }))} /></Field>
+          <label className="flex flex-wrap items-center gap-3 mt-6">
             <input type="checkbox" className="accent-cs-cyan w-5 h-5" checked={!!form.levelUpMessage} onChange={set("levelUpMessage")} />
-            <span className="text-sm text-cs-text">{t("game.levelUpMessage")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("game.levelUpMessage")}<HelpTip k="help.game.levelUp" /></span>
           </label>
         </div>
 
-        <h2 className="text-lg font-semibold text-cs-text pt-2">{t("game.minigames.title")}</h2>
-        <p className="text-xs text-cs-dim">{t("game.minigames.hint")}</p>
+        <h2 className="text-lg font-semibold text-cs-text pt-2">{t("game.minigames.title")}<HelpTip k="help.game.minigames" /></h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <label className="flex items-center gap-3">
+          <label className="flex flex-wrap items-center gap-3">
             <input type="checkbox" className="accent-cs-cyan w-5 h-5" checked={!!form.spawnEnabled} onChange={set("spawnEnabled")} />
-            <span className="text-sm text-cs-text">{t("game.spawn.enabled")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("game.spawn.enabled")}<HelpTip k="help.game.spawnEnabled" /></span>
           </label>
-          <Field label={t("game.spawn.channels")} hint={t("game.spawn.channelsHint")}>
+          <Field label={t("game.spawn.channels")} help="help.game.spawnChannels">
             <DiscordChannelSelect kind="text" value="" onChange={(v) => { if (v && !form.spawnChannelIds.includes(v)) setForm((f) => ({ ...f, spawnChannelIds: [...f.spawnChannelIds, v] })); }} />
             {form.spawnChannelIds.length > 0 && (
               <ul className="flex flex-wrap gap-2 mt-2">
@@ -153,9 +152,9 @@ function OverviewTab({ data }) {
               </ul>
             )}
           </Field>
-          <Field label={t("game.counting.channel")}><DiscordChannelSelect kind="text" value={form.countingChannelId} onChange={(v) => setForm((f) => ({ ...f, countingChannelId: v || "" }))} /></Field>
-          <Field label={t("game.trivia.channel")}><DiscordChannelSelect kind="text" value={form.triviaChannelId} onChange={(v) => setForm((f) => ({ ...f, triviaChannelId: v || "" }))} /></Field>
-          <Field label={t("game.trivia.schedule")}>
+          <Field label={t("game.counting.channel")} help="help.game.countingChannel"><DiscordChannelSelect kind="text" value={form.countingChannelId} onChange={(v) => setForm((f) => ({ ...f, countingChannelId: v || "" }))} /></Field>
+          <Field label={t("game.trivia.channel")} help="help.game.triviaChannel"><DiscordChannelSelect kind="text" value={form.triviaChannelId} onChange={(v) => setForm((f) => ({ ...f, triviaChannelId: v || "" }))} /></Field>
+          <Field label={t("game.trivia.schedule")} help="help.game.triviaSchedule">
             <select className="cs-select" value={form.triviaSchedule} onChange={set("triviaSchedule")}>
               <option value="">{t("game.trivia.off")}</option>
               {/* Дневната trivia е Premium (backend връща 403) — заключена предварително,
@@ -164,18 +163,15 @@ function OverviewTab({ data }) {
               <option value="weekly">{t("game.trivia.weekly")}</option>
             </select>
           </Field>
-          <Field label={t("game.quest.channel")}><DiscordChannelSelect kind="text" value={form.questChannelId} onChange={(v) => setForm((f) => ({ ...f, questChannelId: v || "" }))} /></Field>
-          <label className="flex items-center gap-3">
+          <Field label={t("game.quest.channel")} help="help.game.questChannel"><DiscordChannelSelect kind="text" value={form.questChannelId} onChange={(v) => setForm((f) => ({ ...f, questChannelId: v || "" }))} /></Field>
+          <label className="flex flex-wrap items-center gap-3">
             <input type="checkbox" className="accent-cs-cyan w-5 h-5" checked={!!form.questEnabled} onChange={set("questEnabled")} />
-            <span className="text-sm text-cs-text">{t("game.quest.enabled")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("game.quest.enabled")}<HelpTip k="help.game.questEnabled" /></span>
           </label>
           {/* v53 — битките между спътници (/companion attack); по подразбиране включени. */}
-          <label className="flex items-start gap-3 md:col-span-2">
+          <label className="flex flex-wrap items-start gap-3 md:col-span-2">
             <input type="checkbox" className="accent-cs-cyan w-5 h-5 mt-0.5 flex-none" checked={!!form.battlesEnabled} onChange={set("battlesEnabled")} />
-            <span>
-              <span className="text-sm text-cs-text">{t("game.battles.enabled")}</span>
-              <span className="block text-xs text-cs-dim mt-1">{t("game.battles.hint")}</span>
-            </span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("game.battles.enabled")}<HelpTip k="help.game.battles" /></span>
           </label>
         </div>
         <div className="flex justify-end">
@@ -188,10 +184,14 @@ function OverviewTab({ data }) {
           <h2 className="text-lg font-semibold text-cs-text mb-3">{t("game.stats.top")}</h2>
           <ol className="space-y-1 text-sm">
             {st.top.map((r, i) => (
-              <li key={r.userId} className="flex items-center gap-3">
-                <span className="tabular-nums text-cs-dim w-6">{i + 1}.</span>
-                <MemberName id={r.userId} names={topNames} className="text-cs-text" />
-                <span className="text-cs-muted">{t("game.lb.level")} {r.level} · {r.xp} XP · ✨ {r.sparks} · 🔥 {r.streak}</span>
+              <li key={r.userId} className="flex items-baseline gap-x-3">
+                <span className="tabular-nums text-cs-dim w-6 flex-none">{i + 1}.</span>
+                {/* Името и показателите се пренасят като цяло, не дума по дума (на таблет името
+                    падаше по дума на ред — одит на устройствата, 16.12.2026). */}
+                <span className="flex flex-wrap items-baseline gap-x-3 min-w-0">
+                  <MemberName id={r.userId} names={topNames} className="text-cs-text font-medium" />
+                  <span className="text-cs-muted">{t("game.lb.level")} {r.level} · {r.xp} XP · ✨ {r.sparks} · 🔥 {r.streak}</span>
+                </span>
               </li>
             ))}
           </ol>
@@ -210,12 +210,11 @@ function Stat({ label, value }) {
   );
 }
 
-function Field({ label, hint, children }) {
+function Field({ label, help, children }) {
   return (
     <label className="block">
-      <span className="cs-label">{label}</span>
+      <span className="cs-label">{label}{help && <HelpTip k={help} />}</span>
       {children}
-      {hint && <span className="block text-xs text-cs-dim mt-1">{hint}</span>}
     </label>
   );
 }
@@ -243,15 +242,14 @@ function LevelsTab({ data }) {
     <div className="space-y-4">
       <div className="cs-card">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h2 className="text-lg font-semibold text-cs-text">{t("game.levels.title")}</h2>
+          <h2 className="text-lg font-semibold text-cs-text">{t("game.levels.title")}<HelpTip k="help.game.levels" /></h2>
           <span className="cs-badge">{rows.length} / {limit}{!data.isPremium && <PremiumBadge small />}</span>
         </div>
-        <p className="text-xs text-cs-dim mt-1">{t("game.levels.hint")}</p>
         <div className="mt-4 space-y-2">
           {rows.map((r, i) => (
             <div key={i} className="grid grid-cols-[6rem_1fr_auto] gap-2 items-center">
               <input className="cs-input" type="number" min={1} max={200} aria-label={t("game.levels.level")} value={r.level} onChange={(e) => setRows((rs) => rs.map((x, j) => j === i ? { ...x, level: e.target.value } : x))} />
-              <DiscordRoleSelect value={r.roleId} onChange={(v) => setRows((rs) => rs.map((x, j) => j === i ? { ...x, roleId: v || "" } : x))} />
+              <DiscordRoleSelect value={r.roleId} onChange={(v) => setRows((rs) => rs.map((x, j) => j === i ? { ...x, roleId: v || "" } : x))} ariaLabel={t("game.levels.roleId")} />
               <button type="button" className="cs-btn-ghost" aria-label={t("game.levels.remove")} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
             </div>
           ))}
@@ -308,13 +306,12 @@ function ShopTab({ data }) {
     <div className="space-y-4">
       <div className="cs-card">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h2 className="text-lg font-semibold text-cs-text">{t("game.shop.title")}</h2>
+          <h2 className="text-lg font-semibold text-cs-text">{t("game.shop.title")}<HelpTip k="help.game.shop" /></h2>
           <div className="flex items-center gap-2">
             <span className="cs-badge">{items.length} / {limit}{!data.isPremium && <PremiumBadge small />}</span>
             <button type="button" className="cs-btn-primary" disabled={shopLoading || shopError || items.length >= limit} onClick={() => { setForm(emptyItem()); setEditing("new"); }}><Plus className="w-4 h-4" aria-hidden="true" /> {t("game.shop.new")}</button>
           </div>
         </div>
-        <p className="text-xs text-cs-dim mt-1">{t("game.shop.hint")}</p>
         {items.length >= limit && <p className="text-xs text-warning mt-2">{t("game.shop.limit", { n: limit })}</p>}
         {shopLoading && <p className="text-sm text-cs-muted mt-4" role="status">{t("game.loading")}</p>}
         {shopError && <p className="text-sm text-danger mt-4" role="alert">{t("common.operationFailed")}</p>}
@@ -328,7 +325,7 @@ function ShopTab({ data }) {
                   <span className="cs-badge">{i.type === "ROLE" ? t("game.shop.typeRole") : t("game.shop.typeCustom")}</span>
                   {!i.enabled && <span className="cs-badge">{t("game.shop.disabled")}</span>}
                 </div>
-                <div className="text-xs text-cs-dim mt-1 break-all">
+                <div className="text-xs text-cs-dim mt-1 [overflow-wrap:anywhere]">
                   {i.description}{i.roleId ? ` · role ${i.roleId}` : ""}{i.durationDays ? ` · ${i.durationDays}d` : ""}{i.stock != null ? ` · ${t("game.shop.sold")} ${i.sold}/${i.stock}` : ` · ${t("game.shop.sold")} ${i.sold}`}
                 </div>
               </div>
@@ -345,21 +342,21 @@ function ShopTab({ data }) {
         <form className="cs-card space-y-4" onSubmit={(e) => { e.preventDefault(); (editing === "new" ? createM : updateM).mutate(); }}>
           <h3 className="font-semibold text-cs-text">{editing === "new" ? t("game.shop.new") : t("game.shop.update")}</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Field label={t("game.shop.name")}><input className="cs-input" required maxLength={80} value={form.name} onChange={set("name")} /></Field>
-            <Field label={t("game.shop.price")}><input className="cs-input" type="number" min={1} required value={form.priceSparks} onChange={set("priceSparks")} /></Field>
-            <Field label={t("game.shop.description")}><input className="cs-input" maxLength={300} value={form.description} onChange={set("description")} /></Field>
-            <Field label={t("game.shop.type")}>
+            <Field label={t("game.shop.name")} help="help.game.shopName"><input className="cs-input" required maxLength={80} value={form.name} onChange={set("name")} /></Field>
+            <Field label={t("game.shop.price")} help="help.game.shopPrice"><input className="cs-input" type="number" min={1} required value={form.priceSparks} onChange={set("priceSparks")} /></Field>
+            <Field label={t("game.shop.description")} help="help.game.shopDescription"><input className="cs-input" maxLength={300} value={form.description} onChange={set("description")} /></Field>
+            <Field label={t("game.shop.type")} help="help.game.shopType">
               <select className="cs-select" value={form.type} onChange={set("type")}>
                 <option value="ROLE">{t("game.shop.typeRole")}</option>
                 <option value="CUSTOM">{t("game.shop.typeCustom")}</option>
               </select>
             </Field>
-            {form.type === "ROLE" && <Field label={t("game.shop.roleId")}><DiscordRoleSelect value={form.roleId} onChange={(v) => setForm((f) => ({ ...f, roleId: v || "" }))} /></Field>}
-            <Field label={t("game.shop.durationDays")}><input className="cs-input" type="number" min={1} max={365} value={form.durationDays} onChange={set("durationDays")} /></Field>
-            <Field label={t("game.shop.stock")}><input className="cs-input" type="number" min={1} value={form.stock} onChange={set("stock")} /></Field>
-            <label className="flex items-center gap-3 mt-6">
+            {form.type === "ROLE" && <RoleField label={t("game.shop.roleId")} help="help.game.shopRole" value={form.roleId} onChange={(v) => setForm((f) => ({ ...f, roleId: v || "" }))} />}
+            <Field label={t("game.shop.durationDays")} help="help.game.shopDuration"><input className="cs-input" type="number" min={1} max={365} value={form.durationDays} onChange={set("durationDays")} /></Field>
+            <Field label={t("game.shop.stock")} help="help.game.shopStock"><input className="cs-input" type="number" min={1} value={form.stock} onChange={set("stock")} /></Field>
+            <label className="flex flex-wrap items-center gap-3 mt-6">
               <input type="checkbox" className="accent-cs-cyan w-5 h-5" checked={!!form.enabled} onChange={set("enabled")} />
-              <span className="text-sm text-cs-text">{t("game.shop.enabled")}</span>
+              <span className="flex-1 min-w-0 text-sm text-cs-text">{t("game.shop.enabled")}<HelpTip k="help.game.shopVisible" /></span>
             </label>
           </div>
           <div className="flex gap-2 justify-end">
@@ -411,7 +408,7 @@ function LeaderboardTab() {
         <div className="overflow-x-auto"><table className="cs-table w-full text-sm min-w-[40rem]">
           <thead><tr><th>#</th><th>{t("game.lb.user")}</th><th>{t("game.lb.level")}</th><th>XP</th><th>{t("game.lb.seasonXp")}</th><th>✨</th><th>🔥</th><th>{t("game.lb.messages")}</th><th>{t("game.lb.voice")}</th></tr></thead>
           <tbody>{rows.map((r, i) => (
-            <tr key={r.userId}><td>{i + 1}</td><td><MemberName id={r.userId} names={lbNames} /></td><td>{r.level}</td><td>{r.xp}</td><td>{r.seasonXp}</td><td>{r.sparks}</td><td>{r.streak}</td><td>{r.messages}</td><td>{r.voiceMinutes}</td></tr>
+            <tr key={r.userId}><td>{i + 1}</td><td className="min-w-[15rem]"><MemberName id={r.userId} names={lbNames} /></td><td>{r.level}</td><td>{r.xp}</td><td>{r.seasonXp}</td><td>{r.sparks}</td><td>{r.streak}</td><td>{r.messages}</td><td>{r.voiceMinutes}</td></tr>
           ))}</tbody>
         </table></div>
       )}
@@ -508,14 +505,14 @@ function QuestsTab({ data }) {
         {!data.settings.questChannelId && <p className="text-xs text-warning">{t("game.quests.needChannel")}</p>}
         {open && !atLimit && (
           <form className="grid grid-cols-1 md:grid-cols-4 gap-3 border-t border-cs-border pt-3" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
-            <Field label={t("game.quests.type")}>
+            <Field label={t("game.quests.type")} help="help.game.questType">
               <select className="cs-select" value={form.type} onChange={(e) => { const k = e.target.value; setForm((f) => ({ ...f, type: k, rewardSparks: typeMeta(k).reward || f.rewardSparks })); }}>
                 {q.types.map((x) => <option key={x.key} value={x.key}>{x.emoji} {t(`game.quests.type.${x.key}`)}</option>)}
               </select>
             </Field>
-            <Field label={t("game.quests.target")}><input className="cs-input" type="number" min={1} max={1000000} value={form.target} onChange={(e) => setForm((f) => ({ ...f, target: e.target.value }))} required /></Field>
-            <Field label={t("game.quests.reward")}><input className="cs-input" type="number" min={1} max={10000} value={form.rewardSparks} onChange={(e) => setForm((f) => ({ ...f, rewardSparks: e.target.value }))} required /></Field>
-            <Field label={t("game.quests.days")}><input className="cs-input" type="number" min={1} max={30} value={form.days} onChange={(e) => setForm((f) => ({ ...f, days: e.target.value }))} required /></Field>
+            <Field label={t("game.quests.target")} help="help.game.questTarget"><input className="cs-input" type="number" min={1} max={1000000} value={form.target} onChange={(e) => setForm((f) => ({ ...f, target: e.target.value }))} required /></Field>
+            <Field label={t("game.quests.reward")} help="help.game.questReward"><input className="cs-input" type="number" min={1} max={10000} value={form.rewardSparks} onChange={(e) => setForm((f) => ({ ...f, rewardSparks: e.target.value }))} required /></Field>
+            <Field label={t("game.quests.days")} help="help.game.questDays"><input className="cs-input" type="number" min={1} max={30} value={form.days} onChange={(e) => setForm((f) => ({ ...f, days: e.target.value }))} required /></Field>
             <div className="md:col-span-4 flex justify-end"><button type="submit" className="cs-btn-primary" disabled={create.isPending}>{t("game.quests.create")}</button></div>
           </form>
         )}

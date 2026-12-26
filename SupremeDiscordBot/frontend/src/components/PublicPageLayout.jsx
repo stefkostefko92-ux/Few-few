@@ -13,13 +13,15 @@ export default function PublicPageLayout({ crumb, children, maxWidth = "max-w-4x
   return (
     <div className="min-h-screen bg-transparent flex flex-col">
       <div className={`${maxWidth} mx-auto py-12 px-6 w-full flex-1`}>
-        <div className="flex items-center justify-between mb-8">
-          <a href="/" className="flex items-center gap-3 group">
+        {/* На тесен телефон (320px) бутоните слизат на следващ ред, вместо да смачкат пътя до
+            дума на ред („features / ticket / system“ — одит на устройствата, 16.12.2026). */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
+          <a href="/" className="flex items-center gap-3 group min-w-0">
             <SupremeLogo size={36} />
             <div className="flex flex-col leading-tight">
               <SupremeWordmark className="text-base" />
               {crumb && (
-                <span className="text-cs-dim text-xs">
+                <span className="text-cs-dim text-xs whitespace-nowrap">
                   / {crumb}
                 </span>
               )}
@@ -53,14 +55,14 @@ export default function PublicPageLayout({ crumb, children, maxWidth = "max-w-4x
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-4 text-xs text-cs-dim">
+          <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-cs-dim">
             <a href="/"          className="hover:text-cs-cyan transition-colors">Home</a>
             <a href="/features"  className="hover:text-cs-cyan transition-colors">Features</a>
             <a href="/docs"      className="hover:text-cs-cyan transition-colors">Docs</a>
             <a href="/commands"  className="hover:text-cs-cyan transition-colors">Commands</a>
             <a href="/terms"     className="hover:text-cs-cyan transition-colors">Terms</a>
             <a href="/privacy"   className="hover:text-cs-cyan transition-colors">Privacy</a>
-          </div>
+          </nav>
         </div>
       </footer>
     </div>

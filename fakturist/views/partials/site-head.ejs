@@ -67,6 +67,17 @@
 <% for (const css of ['tokens', 'icons', 'site-base', 'site-buttons', 'site-top', 'site-sections', 'site-content', 'site-process', 'site-article', 'site-foot', 'site-legal']) { -%>
 <link rel="stylesheet" href="/css/<%= css %>.css?v=<%= v %>">
 <% } -%>
+<% if (!isErr) { -%>
+<link rel="stylesheet" href="/css/tip.css?v=<%= v %>">
+<link rel="stylesheet" href="/css/site-clarity.css?v=<%= v %>">
+<%# „?“ има само на страниците на продукта, не и в новините и правните документи. -%>
+<% if (['home', 'pricing', 'accountants', 'einvoicing2028', 'freeInvoicing', 'proforma', 'vatLedgers', 'saft', 'help'].includes(page)) { -%>
+<script src="/js/tip.js?v=<%= v %>" defer nonce="<%= cspNonce %>"></script>
+<% } -%>
+<% if (['help', 'news'].includes(page)) { -%>
+<script src="/js/site-filter.js?v=<%= v %>" defer nonce="<%= cspNonce %>"></script>
+<% } -%>
+<% } -%>
 <% if (!isErr && ['home', 'accountants', 'einvoicing2028'].includes(page)) { -%>
 <link rel="stylesheet" href="/css/site-reg.css?v=<%= v %>">
 <% } -%>

@@ -2,7 +2,7 @@
 // Реализира само API-тата, които тестовете наблюдават; всичко друго е no-op.
 // Storage е in-memory Map; поддържа и callback, и Promise стил (background ползва двата).
 export function makeChrome(opts = {}) {
-  const calls = { alarms: [], rulesets: [], registered: [], unregistered: [], badge: [], uninstallUrl: [] };
+  const calls = { alarms: [], rulesets: [], registered: [], unregistered: [], updated: [], badge: [], uninstallUrl: [] };
   const listeners = { message: [], alarm: [], installed: [], startup: [] };
   let dynamic = [];
   let enabledRulesets = new Set(opts.enabledRulesets || ["ad_rules", "youtube_rules", "easylist", "easyprivacy", "removeparam", "surrogates", "headers", "privacy"]);
@@ -59,6 +59,15 @@ export function makeChrome(opts = {}) {
       registerContentScripts: async (arr) => {
         if (opts.registerThrows) throw new Error(opts.registerThrows);
         for (const s of arr) { calls.registered.push(structuredClone(s)); registeredScripts.push(structuredClone(s)); }
+      },
+      // as in Chrome: a field left out keeps its registered value
+      updateContentScripts: async (arr) => {
+        for (const s of arr) {
+          const i = registeredScripts.findIndex((r) => r.id === s.id);
+          if (i < 0) throw new Error(`Content script with ID '${s.id}' does not exist`);
+          registeredScripts[i] = Object.assign({}, registeredScripts[i], structuredClone(s));
+        }
+        calls.updated.push(arr.map((s) => s.id));
       },
       unregisterContentScripts: async ({ ids }) => { calls.unregistered.push([...ids]); registeredScripts = registeredScripts.filter((s) => !ids.includes(s.id)); },
     },

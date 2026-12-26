@@ -8,7 +8,8 @@
 // ЗАЩО ТОВА Е ИЗКЛЮЧЕНИЕ ОТ ПРАВИЛОТО „без масово теглене на членове“ (GDPR, виж
 // backend/src/__tests__/discordCompliance.test.js): теглим списъка САМО на сървър, чийто собственик
 // е включил запазването на роли (тоест е възложил обработката на ролите на членовете), един път на
-// процес и сървър, последователно и с пауза — не за всички сървъри и не за други цели.
+// връзка с Discord (нова връзка или срив изчистват списъка — ВР8.9), последователно и с пауза — не за
+// всички сървъри и не за други цели.
 // Това е ЕДИНСТВЕНОТО място в бота с `members.fetch()` без аргумент (гейтът го пази).
 import api from "./api.js";
 
@@ -30,30 +31,40 @@ export function createMemberCacheWarmer({
   isEnabled = isEnabledFromBackend,
   pauseMs = DEFAULT_PAUSE_MS,
 } = {}) {
-  const warmed = new Set();
-  const inflight = new Set();
+  // Ключът е ОБЕКТЪТ на сървъра, не ID-то: кешът на членовете е отделен за всеки клиент. С ID главният
+  // бот „затопляше“ и бранд бота, а след смяна на токена новият клиент никога не се затопляше —
+  // запазването на роли спираше мълчаливо (3.19.0).
+  const warmed = new WeakSet();
+  const inflight = new WeakMap(); // сървър → обещанието на тегленето, което върви
+  const cleared = new WeakSet(); // изчистени, докато се теглят: отговорът може да е от старата връзка
 
-  async function fetchOne(guild) {
-    if (warmed.has(guild.id) || inflight.has(guild.id)) return false;
-    inflight.add(guild.id);
+  function fetchOne(guild) {
+    if (!inflight.has(guild)) inflight.set(guild, fetchAll(guild).finally(() => inflight.delete(guild)));
+    return inflight.get(guild);
+  }
+  async function fetchAll(guild) {
+    cleared.delete(guild);
     try {
       await guild.members.fetch(); // ← единственото разрешено извикване без аргумент (виж горе)
-      warmed.add(guild.id);
+      if (cleared.has(guild)) return false;
+      warmed.add(guild);
       return true;
     } catch (err) {
       console.warn(`[member-cache] ${guild.id}: ${err?.message} — ще опитам при следващия обход`);
       return false;
-    } finally {
-      inflight.delete(guild.id);
     }
   }
 
   return {
     warmed,
+    /** Пълен ли е списъкът; ако не е — тегли го. Само за сървър със запазване на роли (roleCatchUp.js). */
+    ensure: async (guild) => warmed.has(guild) || fetchOne(guild),
+    /** Discord е изчистил членовете на сървъра (roleGaps.js) → следващият обход ги тегли пак. */
+    forget(guild) { warmed.delete(guild); cleared.add(guild); },
     /** Един сървър (guildCreate / „настройката се включи“): само ако запазването на роли е включено. */
     async warmGuild(guild) {
       try {
-        if (!guild?.id || warmed.has(guild.id) || !(await isEnabled(guild.id))) return false;
+        if (!guild?.id || warmed.has(guild) || !(await isEnabled(guild.id))) return false;
       } catch { return false; }
       return fetchOne(guild);
     },
@@ -66,22 +77,21 @@ export function createMemberCacheWarmer({
       }
       let n = 0;
       for (const guild of client.guilds.cache.values()) {
-        if (!ids.has(guild.id) || warmed.has(guild.id)) continue;
+        if (!ids.has(guild.id) || warmed.has(guild) || guild.available === false) continue;
         if (await fetchOne(guild)) n++;
         if (pauseMs) await sleep(pauseMs);
       }
       return n;
     },
-    /** При ready + периодично (хваща включване на настройката). */
-    start(client) {
+    /** При ready + периодично (хваща включване на настройката и паднало теглене). `others` → бранд ботовете. */
+    start(client, others = () => []) {
       this.warmAll(client).catch(() => {});
-      const timer = setInterval(() => this.warmAll(client).catch(() => {}), RESCAN_MS);
+      const timer = setInterval(() => { for (const c of [client, ...others()]) this.warmAll(c).catch(() => {}); }, RESCAN_MS);
       timer.unref?.();
       return timer;
     },
-    forget(guildId) { warmed.delete(guildId); },
   };
 }
 
-// Общ екземпляр за главния бот и white-label клиентите (кешът е на guild, не на клиент).
+// Общ екземпляр за главния бот и white-label клиентите.
 export const memberCacheWarmer = createMemberCacheWarmer();

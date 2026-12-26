@@ -1,0 +1,98 @@
+{
+  "pricing": {
+    "table": {
+      "monthly": "The price if you pay month by month. Each period is paid separately; there is no automatic renewal.",
+      "yearly": "The price for a whole year, paid at once. The amount with 20% VAT is shown below it.",
+      "users": "How many people can have access to the company. Each signs in with their own email and password.",
+      "documents": "How many invoices and notes a month the plan covers. A soft limit means the document is still issued and you are offered a paid plan.",
+      "clients": "For accounting firms: the companies you issue for under a mandate. A set number is included; each further one is paid."
+    }
+  },
+  "plan": {
+    "free": "The plan with no monthly fee, for one company with few documents. VAT checks and EN 16931 XML are included.",
+    "pro": "For a company with more documents and a few people: no document limit, recurring invoices and reminders.",
+    "business": "For a larger team: roles, an API for your software, bank payment matching and priority support.",
+    "firm": "For an accounting firm: one dashboard for client companies and issuing under mandates. Priced by the number of companies.",
+    "enterprise": "For organisations that outgrow the limits of the other plans. The price is agreed in a contract."
+  },
+  "home": {
+    "rules": {
+      "1": {
+        "name": "The sequential invoice number. The law requires ten digits; the app assigns it so there are no gaps or repeats."
+      },
+      "2": {
+        "name": "The wording on the invoice that says why there is no VAT, such as an unregistered business or an exempt supply. Without it issuing stops."
+      },
+      "3": {
+        "name": "If the invoice is in dollars or another currency, the tax must also appear in euro, at the rate you enter."
+      },
+      "4": {
+        "name": "A credit or debit note corrects the value of an issued invoice, down or up, and points back to it."
+      },
+      "5": {
+        "name": "The assurance that an issued document has not been changed afterwards. Here it is checked with a hash and a chain of earlier documents."
+      }
+    },
+    "security": {
+      "1": {
+        "name": "Besides the password you enter a code from an app on your phone. It protects the account if the password leaks."
+      },
+      "2": {
+        "name": "A role sets what each team member can do, such as only viewing or also issuing. Actions are recorded in an audit trail."
+      },
+      "3": {
+        "name": "Where your data physically lives: on servers in the European Union, under GDPR rules."
+      }
+    }
+  },
+  "term": {
+    "en16931": "The European standard for what data an electronic invoice carries and what the fields are called, so accounting software can read it.",
+    "xml": "A text file with named fields. People read the PDF; software reads the XML without scanning or retyping.",
+    "ubl": "One of the two XML formats of an EN 16931 e-invoice. Fakturist writes every issued document in it.",
+    "cii": "The second XML format of an EN 16931 e-invoice: different tag names, the same data.",
+    "peppol": "A European network that carries e-invoices from one program to another. Sending over it is still planned in Fakturist.",
+    "saft": "A monthly accounting data file filed with the revenue agency. Fakturist does not file it; the sales export is still under review.",
+    "ledgers": "The monthly lists of sales and purchases a VAT business files. The feature is still being checked with the revenue agency tools.",
+    "vod": "Intra-Community supply: a sale of goods to a VAT business in another EU country. It is usually zero-rated.",
+    "kep": "Qualified electronic signature, legally equal to a handwritten one. You can use it to show that you represent the company.",
+    "mandate": "Written permission from a company for someone else, such as an accounting firm, to issue invoices in its name (art. 113(7) VAT Act).",
+    "chain": "Each document remembers the hash of the one before it. If an old one is changed, the hashes stop matching and it shows.",
+    "proforma": "A request for payment sent before the invoice. It is not a tax document; once the client pays, an invoice is made from it.",
+    "hash": "A SHA-256 hash: a short string computed from the document content. Even the smallest change gives a completely different one.",
+    "bt": "BT numbers are the EN 16931 field names: BT-1 is the invoice number, BT-115 the amount due.",
+    "br": "Codes of the e-invoice validation rules (BR means business rule). They show which condition of the standard is met.",
+    "cef": "How the law expects e-invoices to travel between programs: a secured European network or the revenue agency portal."
+  },
+  "trial": {
+    "date": "The date the document was issued. It is part of the hash.",
+    "amount": "The total of the document. Change it in the middle link and see what happens to the chain.",
+    "prevRecorded": "The hash of the previous document, stored in this one when it was issued.",
+    "prevNow": "The hash the previous document gives now. If it differs from the stored one, something was touched.",
+    "issued": "The hash recorded at the moment this document was issued.",
+    "now": "The hash computed again in your browser from the current values."
+  },
+  "accountants": {
+    "roles": {
+      "owner": {
+        "name": "The person who owns the company or firm: everything, including the plan and payment."
+      },
+      "admin": {
+        "name": "Manages people, settings and documents, but not the plan or payment."
+      },
+      "accountant": {
+        "name": "Issues and cancels documents, keeps clients and items and sets the accounting settings."
+      },
+      "issuer": {
+        "name": "Issues documents and keeps clients and items. Cannot cancel documents or manage access."
+      },
+      "viewer": {
+        "name": "Only views documents, without issuing or changing anything."
+      }
+    },
+    "price": {
+      "clients": "How many client companies the firm serves in a month. The rows are examples.",
+      "net": "The monthly amount without VAT for that number of companies at today’s price.",
+      "gross": "The same amount with 20% VAT added; this is what you pay."
+    }
+  }
+}

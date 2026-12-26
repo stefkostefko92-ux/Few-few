@@ -6,6 +6,7 @@ import DiscordChannelSelect from "../DiscordPicker";
 import { startTriviaNow, spawnCompanionNow } from "../../api";
 import { useT } from "../../contexts/I18nContext";
 import { useToast } from "../../contexts/ToastContext";
+import HelpTip from "../HelpTip";
 
 const KNOWN = new Set(["GAME_DISABLED", "ROUND_OPEN", "SPAWN_ACTIVE", "BOT_ACTION_FAILED"]);
 
@@ -27,12 +28,12 @@ export default function RunNowCard({ serverId, kind, isPremium }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="min-w-0 flex-1 basis-56">
-        <label className="cs-label" htmlFor={id}>{t(kind === "trivia" ? "game.runNow.triviaLabel" : "game.runNow.spawnLabel")}</label>
+        <label className="cs-label" htmlFor={id}>{t(kind === "trivia" ? "game.runNow.triviaLabel" : "game.runNow.spawnLabel")}<HelpTip k={kind === "trivia" ? "help.game.runTrivia" : "help.game.runSpawn"} /></label>
         <DiscordChannelSelect id={id} kind="text" ariaLabel={t("game.runNow.channel")} value={channelId} onChange={(v) => setChannelId(v || "")} />
       </div>
       {kind === "trivia" && (
         <div>
-          <label className="cs-label" htmlFor="run-now-source">{t("game.runNow.source")}</label>
+          <label className="cs-label" htmlFor="run-now-source">{t("game.runNow.source")}<HelpTip k="help.game.runSource" /></label>
           <select id="run-now-source" className="cs-select" value={source} onChange={(e) => setSource(e.target.value)}>
             <option value="BANK">{t("game.runNow.sourceBank")}</option>
             <option value="KB" disabled={!isPremium}>{t("game.runNow.sourceKb")}{isPremium ? "" : " · Premium"}</option>

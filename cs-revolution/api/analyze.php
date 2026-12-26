@@ -12,6 +12,7 @@ header('X-Content-Type-Options: nosniff');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') exit(0);
 require_once __DIR__.'/_auth.php';
+require_once __DIR__.'/_retention.php';
 
 // ═══ UTILS ═══
 function jsonOut($data, $code = 200) {
@@ -423,21 +424,17 @@ if ($action === 'analyze') {
     $consent = !empty($input['consent']) && $input['consent'] === true;
     if ($consent) {
         $logPath = cs_log_dir() . '/scans.log';
-        if (!file_exists(dirname($logPath))) @mkdir(dirname($logPath), 0755, true);
         $logEntry = [
             'ts' => date('c'),
-            'url' => $url,
+            'url' => substr($url, 0, 500),
             'host' => $host,
             'perf_mobile' => $result['psi_mobile']['performance'] ?? null,
             'seo_mobile' => $result['psi_mobile']['seo'] ?? null,
-            'ip' => cs_client_ip(),
-            'ua' => substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 200),
             'consent' => true,
-            'ab_variant' => $input['ab_variant'] ?? null,
+            'ab_variant' => is_string($input['ab_variant'] ?? null) ? substr($input['ab_variant'], 0, 20) : null,
         ];
-        $sNew = !file_exists($logPath);
-        @file_put_contents($logPath, json_encode($logEntry) . "\n", FILE_APPEND | LOCK_EX);
-        if ($sNew) @chmod($logPath, 0600);   // IP + UA — owner only
+        cs_log_append($logPath, $logEntry);   // без IP и браузър — така пише до отметката за съгласие
+        cs_retention_daily();
     }
 
     jsonOut($result);
@@ -449,11 +446,11 @@ if ($action === 'lead') {
     if (trim($input['_gotcha'] ?? '') !== '') jsonOut(['ok' => true]);
     if (!cs_rate_limit('lead', 6, 3600)) jsonOut(['ok' => false, 'error' => 'Too many requests. Try again later.'], 429);
     $email = trim($input['email'] ?? '');
-    $phone = trim($input['phone'] ?? '');
+    $phone = mb_substr(trim($input['phone'] ?? ''), 0, 60, 'UTF-8');
     $testedUrl = trim($input['tested_url'] ?? '');
     if ($testedUrl !== '' && !(filter_var($testedUrl, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $testedUrl))) $testedUrl = '';
     $testedUrl = substr($testedUrl, 0, 500);
-    $name = trim(strip_tags($input['name'] ?? ''));
+    $name = mb_substr(trim(strip_tags($input['name'] ?? '')), 0, 200, 'UTF-8');
     $message = trim(strip_tags($input['message'] ?? ''));
 
     if (!$email && !$phone) jsonOut(['ok' => false, 'error' => 'Email or phone required'], 400);
@@ -467,13 +464,9 @@ if ($action === 'lead') {
         'email' => $email,
         'phone' => $phone,
         'tested_url' => $testedUrl,
-        'message' => substr($message, 0, 500),
-        'ip' => cs_client_ip(),
-        'ua' => substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 200),
+        'message' => mb_substr($message, 0, 500, 'UTF-8'),
     ];
-    $lNew = !file_exists($leadsPath);
-    @file_put_contents($leadsPath, json_encode($leadEntry) . "\n", FILE_APPEND | LOCK_EX);
-    if ($lNew) @chmod($leadsPath, 0600);   // lead PII — owner only
+    cs_log_append($leadsPath, $leadEntry);
 
     // Send email notification to info@carbonstealth.eu
     require_once __DIR__ . '/email-templates.php';
@@ -494,6 +487,7 @@ if ($action === 'lead') {
         sendHtmlEmail($email, $autoResp['subject'], $autoResp['body']);
     }
 
+    cs_retention_daily();                  // срокът за пазене (политика, т. 5) — след писмата, за да не ги спре
     jsonOut(['ok' => true, 'message' => 'Lead saved']);
 }
 

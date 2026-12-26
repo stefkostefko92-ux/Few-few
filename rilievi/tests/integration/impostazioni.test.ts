@@ -195,9 +195,9 @@ describe('the sheet form, laid out like the printed sheet', () => {
     for (const [question, last, modulo, note] of [
       ['quadroOrdine', 'quadroOrdine', 'mq', 'quadroNote'],
       ['arganoPreventivo', 'kitControlloGanasceTipo', 'pa', 'arganoNote'],
-      ['sospensioni', 'sospensioniNumero', 'sg', 'serratureNote'],
-      // The operator's sheet after "2SG o altro" and its "Altro" field (10 November 2026).
-      ['operatoreModulo', 'operatoreModuloAltro', 'so', 'serratureNote'],
+      // The one 2SG sheet after "2SG o altro" and its "Altro" field, before the locks (10 November,
+      // 19 December 2026).
+      ['operatoreModulo', 'operatoreModuloAltro', 'so', 'serrature'],
     ] as const) {
       const ids = [...new Set([question, last, modulo, note])].map((key) => `id="f-${key}"`);
       assert.ok(ascending(positions(form.body, ids)), question);

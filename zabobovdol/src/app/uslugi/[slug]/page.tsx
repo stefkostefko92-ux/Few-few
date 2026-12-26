@@ -1,4 +1,6 @@
+import { cache } from "react";
 import type { Metadata } from "next";
+import type { ServiceCategory } from "@prisma/client";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
@@ -16,6 +18,8 @@ import {
 import { Clock, ExternalLink, Mail, MapPin } from "@/components/icons";
 import { JsonLd } from "@/components/JsonLd";
 import { buildMetadata, localBusinessLd } from "@/lib/seo";
+import { directoryDescription, directoryTitle, isTaxi, serviceSchemaType } from "@/lib/seo-directory";
+import { RelatedPlaces, type HelpfulLink } from "@/components/RelatedPlaces";
 import { renderMarkdown } from "@/lib/markdown";
 import { SERVICE_CATEGORY_LABELS, labelFor } from "@/lib/categories";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -26,19 +30,30 @@ import { formatPhoneBg } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
 
-// Правилен schema.org тип според категорията на услугата (за GEO/богати
-// резултати). Държавните/общинските служби НЕ са „бизнес".
-const SERVICE_SCHEMA_TYPE: Record<string, string> = {
-  ADMIN: "GovernmentOffice",
-  SOCIAL: "GovernmentOffice",
-  EMERGENCY: "GovernmentOffice",
-  HEALTH: "MedicalClinic",
-  EDUCATION: "School",
-  UTILITY: "Organization",
-  TRANSPORT: "Organization",
-  OTHER: "LocalBusiness",
+// Полезни страници според вида на услугата — човек, който търси телефона на
+// данъците, обикновено иска и сроковете.
+const HELPFUL: Record<string, HelpfulLink[]> = {
+  HEALTH: [
+    { href: "/dezhurna-apteka", label: "Аптеки и лекари в Бобов дол" },
+    { href: "/kak-da/kategoriya/zdrave", label: "Ръководства за здраве" },
+  ],
+  ADMIN: [
+    { href: "/danaci-srokove", label: "Местни данъци: срокове и плащане" },
+    { href: "/signali", label: "Сигнал до общината" },
+    { href: "/kak-da", label: "Как да… за документи и е‑услуги" },
+  ],
+  SOCIAL: [
+    { href: "/pomoshti", label: "Помощ за отопление, пенсии и ТЕЛК" },
+    { href: "/zov-za-pomosht", label: "Зов за помощ" },
+  ],
+  UTILITY: [{ href: "/prekysvaniya", label: "Спиране на ток и вода" }],
+  TRANSPORT: [
+    { href: "/transport", label: "Автобус Бобов дол – Дупница: разписание" },
+    { href: "/spodeleno-patuvane", label: "Споделено пътуване" },
+  ],
+  EMERGENCY: [{ href: "/izmami", label: "Телефонни измами: как да ги познаете" }],
+  EDUCATION: [{ href: "/sabitiya", label: "Събития в Бобов дол" }],
 };
-
 
 /** „а“, „а или б“, „а, б или в“. */
 function joinOr(parts: string[]): string {
@@ -46,8 +61,19 @@ function joinOr(parts: string[]): string {
   return `${parts.slice(0, -1).join(", ")} или ${parts[parts.length - 1]}`;
 }
 
-async function getService(slug: string) {
-  return prisma.service.findFirst({ where: { slug, published: true } });
+const getService = cache(async (slug: string) =>
+  prisma.service.findFirst({ where: { slug, published: true } }),
+);
+
+// Другите от същия вид; такситата са отделно от БДЖ и автогарата.
+async function getSiblings(s: { id: string; category: ServiceCategory; name: string }) {
+  const rows = await prisma.service.findMany({
+    where: { published: true, category: s.category, id: { not: s.id } },
+    orderBy: [{ order: "asc" }, { name: "asc" }],
+    select: { slug: true, name: true, phone: true },
+  });
+  const taxi = isTaxi(s.name);
+  return rows.filter((r) => isTaxi(r.name) === taxi).slice(0, 8);
 }
 
 export async function generateMetadata({
@@ -60,10 +86,8 @@ export async function generateMetadata({
   if (!s) return buildMetadata({ title: "Не е намерено", noindex: true });
   return {
     ...buildMetadata({
-      title: s.seoTitle || `${s.name} — телефон и информация`,
-      description:
-        s.seoDescription ||
-        `${s.name} в Бобов дол. ${s.address ? "Адрес: " + s.address + ". " : ""}${s.phone ? "Телефон: " + formatPhoneBg(s.phone) + "." : ""}`,
+      title: s.seoTitle || directoryTitle(s),
+      description: s.seoDescription || directoryDescription(s),
       path: `/uslugi/${s.slug}`,
     }),
     keywords: [
@@ -85,6 +109,8 @@ export default async function ServicePage({
   const { slug } = await params;
   const s = await getService(slug);
   if (!s) notFound();
+  const siblings = await getSiblings(s);
+  const category = labelFor(SERVICE_CATEGORY_LABELS, s.category);
   const website = safeHttpUrl(s.website) ? s.website : "";
   const hasFacts = Boolean(s.address || s.hours || s.email || website || (s.lat && s.lng));
   // Другите начини за връзка за хора, които не чуват добре по телефона.
@@ -106,7 +132,8 @@ export default async function ServicePage({
           lat: s.lat,
           lng: s.lng,
           hours: s.hours,
-          schemaType: SERVICE_SCHEMA_TYPE[s.category] ?? "Organization",
+          schemaType: serviceSchemaType(s.category, s.name),
+          path: `/uslugi/${s.slug}`,
         })}
       />
       <PageHero
@@ -159,6 +186,12 @@ export default async function ServicePage({
             shareTitle={`${s.name} — За Бобов дол`}
             shareText={`${s.name}${s.phone ? ` — телефон ${formatPhoneBg(s.phone)}` : ""}`}
             sharePath={`/uslugi/${s.slug}`}
+          />
+          <RelatedPlaces
+            title={isTaxi(s.name) ? "Други таксита в Бобов дол" : `Още телефони: ${category}`}
+            base="/uslugi"
+            places={siblings}
+            links={HELPFUL[s.category] ?? []}
           />
         </div>
         <aside className="space-y-4">

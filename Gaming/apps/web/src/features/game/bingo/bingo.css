@@ -22,9 +22,20 @@
   font-family: var(--font-display, serif);
   font-size: 1.9rem; /* fits the lettered call, e.g. "G-75" */
   font-weight: 700;
-  color: var(--charcoal-900);
-  background: radial-gradient(circle at 35% 30%, var(--brass-100), var(--brass-400));
-  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.7), inset 0 -6px 12px rgba(0, 0, 0, 0.25);
+  color: #1a1410;
+  /* Лотарийна топка от лакирана смола: огледален отблясък от лампата, отражение на
+     прозорец, бял печатен кръг за числото, сферично засенчване (и на кръга), Френелов ръб. */
+  background:
+    radial-gradient(circle at 31% 25%, rgba(255, 255, 255, 0.95) 0 3.5%, rgba(255, 255, 255, 0.45) 8%, transparent 17%),
+    radial-gradient(30% 16% at 62% 16%, rgba(255, 255, 255, 0.28), transparent 75%),
+    radial-gradient(circle at 38% 32%, transparent 34%, rgba(40, 0, 4, 0.38) 100%),
+    radial-gradient(circle at 50% 50%, #fbf8f0 0 35%, rgba(60, 10, 12, 0.35) 36%, transparent 37.5%),
+    radial-gradient(circle at 38% 32%, #ec4d55 0%, #b8161f 45%, #560509 100%);
+  box-shadow:
+    inset -8px -10px 18px rgba(0, 0, 0, 0.35),
+    inset 3px 4px 8px rgba(255, 255, 255, 0.12),
+    0 2px 3px rgba(0, 0, 0, 0.55),
+    6px 16px 26px -8px rgba(0, 0, 0, 0.7);
   animation: bingo-ball-in 240ms var(--ease-snap, cubic-bezier(0.2, 0.9, 0.25, 1.15)) backwards;
 }
 @keyframes bingo-ball-in {
@@ -48,9 +59,16 @@
   display: grid;
   place-items: center;
   font-size: 0.75rem;
-  background: var(--felt-700);
-  color: var(--ink-300);
-  border: 1px solid rgba(217, 178, 95, 0.25);
+  font-weight: 700;
+  /* Малките изтеглени топки — същата смола, слонова кост. */
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.9) 0 6%, transparent 22%),
+    radial-gradient(circle at 40% 34%, #fbf6e8 0%, #e2d6bb 55%, #9c8c6c 100%);
+  color: #2a1f15;
+  box-shadow:
+    inset -2px -3px 5px rgba(0, 0, 0, 0.25),
+    0 1px 1px rgba(0, 0, 0, 0.5),
+    2px 5px 8px -3px rgba(0, 0, 0, 0.6);
   animation: bingo-recent-in 180ms ease-out backwards;
 }
 @keyframes bingo-recent-in {
@@ -73,12 +91,24 @@
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   width: 260px;
+  /* Горната част на печатната карта; затваря празнината на флекса към мрежата. */
+  margin-bottom: -10px;
+  padding: 8px 8px 4px;
+  border-radius: 5px 5px 0 0;
+}
+/* Печатната бинго карта (заглавие + мрежа): картон с ленен релеф под лампата. */
+.bingo-head,
+.bingo-grid {
+  background:
+    url("../gl/tex/linen_lit.webp") 0 0 / 34px 34px,
+    linear-gradient(170deg, #fffdf6 0%, #f2ebda 60%, #e4d9c2 100%);
+  background-blend-mode: overlay, normal;
 }
 .bingo-letter {
   text-align: center;
   font-family: var(--font-display, serif);
   font-weight: 700;
-  color: var(--brass-300);
+  color: #b0141c;
   font-size: 1.3rem;
 }
 .bingo-grid {
@@ -86,24 +116,33 @@
   grid-template-columns: repeat(5, 1fr);
   gap: 4px;
   width: 260px;
+  padding: 4px 8px 8px;
+  border-radius: 0 0 5px 5px;
+  box-shadow:
+    0 1px 0 rgba(70, 55, 30, 0.5),
+    0 2px 3px rgba(0, 0, 0, 0.4),
+    4px 14px 26px -10px rgba(0, 0, 0, 0.65);
 }
 .bingo-cell {
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  border-radius: 8px;
-  background: var(--felt-800);
-  color: var(--ink-100);
-  font-weight: 600;
-  border: 1px solid rgba(217, 178, 95, 0.15);
+  border-radius: 2px;
+  background: transparent;
+  color: #1d1712;
+  font-weight: 700;
+  /* Печатна мрежа с тънко мастило. */
+  border: 1px solid rgba(120, 30, 34, 0.35);
   transition:
     background var(--dur-fast, 140ms) ease,
     color var(--dur-fast, 140ms) ease;
 }
 .bingo-cell--marked {
-  background: linear-gradient(180deg, var(--brass-300), var(--brass-400));
-  color: var(--charcoal-900);
-  box-shadow: 0 0 12px var(--brass-glow);
+  /* Следа от маркер (дабер): полупрозрачно мастило, по-плътно по ръба, където изсъхва,
+     числото прозира отдолу. */
+  background:
+    radial-gradient(circle at 50% 52%, rgba(214, 30, 110, 0.42) 0 52%, rgba(160, 10, 80, 0.62) 62%, rgba(160, 10, 80, 0) 66%);
+  color: #1d1712;
   animation: bingo-mark 260ms var(--ease-snap, cubic-bezier(0.2, 0.9, 0.25, 1.15));
 }
 @keyframes bingo-mark {
@@ -112,8 +151,8 @@
   }
 }
 .bingo-cell--free {
-  background: var(--felt-700);
-  color: var(--brass-300);
+  background: radial-gradient(circle at 50% 52%, rgba(214, 30, 110, 0.42) 0 52%, rgba(160, 10, 80, 0.62) 62%, rgba(160, 10, 80, 0) 66%);
+  color: #b0141c;
 }
 /* Opponents' progress — cards are public, show how close each rival is. */
 .bingo-rivals {
@@ -157,7 +196,7 @@ button.bingo-cell {
 }
 .bingo-cell--markable {
   cursor: pointer;
-  box-shadow: inset 0 0 0 2px var(--brass-300);
+  box-shadow: inset 0 0 0 2px #c08a1e;
   animation: bingo-nudge 1.4s ease-in-out infinite;
 }
 .bingo-cell--void {

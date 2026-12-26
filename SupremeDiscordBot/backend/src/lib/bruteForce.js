@@ -135,7 +135,7 @@ export function wideNetOf(ip) {
 }
 
 /** Съкратен адрес за одита — GDPR съобр. 30: мащабът се вижда, човекът не. */
-function keyLabel(key) {
+export function keyLabel(key) {
   const s = String(key);
   if (s.includes("/")) return s;                       // подмрежата вече е обобщена
   if (s.includes(":")) return s.split(":").slice(0, 3).join(":") + ":…";
@@ -442,15 +442,15 @@ export function snapshot() {
 
 /**
  * Ръчно отблокиране (админ действие, одитирано от повикващия): чисти паметта
- * И Redis за точно този ключ в този обхват. Не пипа подмрежите — те се
- * отблокират отделно, ако са били блокирани.
+ * И Redis за точно този ключ в този обхват. Ключът може да е адрес или подмрежа:
+ * броячът в Redis е под различно име и ако остане, следващият провал пак блокира.
  */
 export async function unblock(scope, key) {
   const k = entryKey(scope, key);
   const had = state.delete(k);
   const redis = getRedis();
   if (redis) {
-    try { await redis.del(`bf:blk:${scope}:${key}`, `bf:ip:${scope}:${key}`); } catch { /* fail-open */ }
+    try { await redis.del(...["blk", "ip", "net", "wide"].map((k) => `bf:${k}:${scope}:${key}`)); } catch { /* fail-open */ }
   }
   return { removed: had };
 }

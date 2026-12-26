@@ -18,6 +18,7 @@ import {
   foreignCurrency,
   notRegistered,
   reverseCharge,
+  serviceAbroad,
   zeroRated,
 } from './fixtures/einvoice-samples.js';
 
@@ -196,6 +197,28 @@ test('основанието решава: чл. 69, ал. 2 — 02-18; чл. 16
   assert.equal(result.manual[0]!.reason, 'category');
 });
 
+test('услуга с място извън страната (G, чл. 69, ал. 2) — 02-18; към България или ЕС — за ръчно', () => {
+  const to = (countryCode: string) => ({
+    ...serviceAbroad,
+    number: `G-${countryCode}`,
+    buyer: {
+      ...serviceAbroad.buyer,
+      address: { ...serviceAbroad.buyer.address, countryCode },
+    },
+  });
+  const result = salesJournal({
+    vatNumber: 'BG208725180',
+    period: '202611',
+    documents: [doc(serviceAbroad), doc(to('BG')), doc(to('IT'))],
+  });
+  assert.equal(result.totals['02-18'], 550_00n);
+  assert.equal(result.totals['02-14'], 0n, 'не е износ');
+  assert.deepEqual(result.manual, [
+    { number: 'G-BG', reason: 'category' },
+    { number: 'G-IT', reason: 'category' },
+  ]);
+});
+
 test('знак извън BMP (емоджи) в името: един байт „?“, записът остава 424 байта', () => {
   const emoji = { ...domestic, buyer: { ...domestic.buyer, name: 'Пекарна 😀 Зора ЕООД' } };
   const result = salesJournal({
@@ -300,4 +323,34 @@ test('ВОД (K): месецът е на изискуемостта (чл. 51 З
     { number: 'VOD-5', reason: 'period' },
     { number: 'VOD-6', reason: 'period' },
   ]);
+});
+
+test('одит №6: документ с бъдеща дата на издаване, анулиран преди нея — без сторно, което не е вписвано', () => {
+  const january = doc(
+    { ...domestic, issueDate: '2027-01-05' },
+    { status: 'CANCELLED', cancelledAt: new Date('2026-12-22T10:00:00Z') },
+  );
+  const journal = (period: string) =>
+    salesJournal({ vatNumber: 'BG208725180', period, documents: [january] });
+  assert.equal(journal('202612').records, 0, 'в месеца на анулирането няма какво да се обръща');
+  const own = journal('202701');
+  assert.equal(own.records, 1);
+  assert.equal(at(decode(own.file), 168, 422), ' '.repeat(255), 'в своя месец — без стойности');
+  assert.equal(own.totals['02-10'], 0n);
+});
+
+test('одит №16: „Ѝ“ и разложено „й“ се четат; за знак извън windows-1251 има предупреждение', () => {
+  const named = (name: string) =>
+    salesJournal({
+      vatNumber: 'BG208725180',
+      period: '202611',
+      documents: [doc({ ...domestic, buyer: { ...domestic.buyer, name } })],
+    });
+  const fixed = named(`Ѝва и ѝ ${'Най'.normalize('NFD')} ООД`);
+  assert.equal(at(decode(fixed.file), 88, 137).trimEnd(), 'Ива и и Най ООД');
+  assert.equal(fixed.file.length, RECORD_LENGTH + 2);
+  assert.deepEqual(fixed.unreadable, []);
+  const lossy = named('Ő ООД');
+  assert.equal(at(decode(lossy.file), 88, 137).trimEnd(), '? ООД');
+  assert.deepEqual(lossy.unreadable, [domestic.number]);
 });

@@ -1,0 +1,243 @@
+/* Guscio del workspace: accesso, barra scura, tre colonne (navigazione · conversazione · contesto). */
+
+/* ---- accesso, 2FA, reset ---- */
+.login {
+  background: var(--bg);
+}
+.login-card {
+  width: min(25rem, 100%);
+  padding: 1.75rem 1.6rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+}
+.brand-lg {
+  font-size: 1.6rem;
+  margin-bottom: 0.25rem;
+}
+.brand-lg::before {
+  width: 2rem;
+  height: 2rem;
+}
+.login-sub {
+  color: var(--ink-2);
+  margin-bottom: 0.5rem;
+}
+.login-ai {
+  padding: 0.5rem 0.7rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.login-card .btn-block {
+  min-height: 2.75rem;
+}
+.login-or {
+  margin: 0.9rem 0 0.5rem;
+  text-align: center;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+.login-lang {
+  margin-top: 1.25rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+/* ---- tre colonne ---- */
+.foot {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.foot a {
+  min-height: 2rem;
+}
+.pane-side {
+  padding: 0.75rem 0.6rem 1rem;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+.side-actions {
+  grid-template-columns: 1fr;
+  gap: 0.4rem;
+}
+.side-actions .btn-secondary {
+  justify-content: flex-start;
+}
+.side-nav {
+  gap: 1px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+.nav-item .badge {
+  margin-left: auto;
+}
+.nav-item:hover {
+  background: var(--surface-2);
+}
+.nav-item.is-active,
+.nav-item[aria-current='true'],
+.nav-item[aria-current='page'] {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+.side-group {
+  margin-top: 0.5rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--line);
+}
+.side-group > summary {
+  min-height: 2rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  justify-content: space-between;
+}
+.count {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+.side-empty {
+  font-size: 0.8125rem;
+}
+.cases-list,
+.side-list {
+  gap: 2px;
+}
+.case-item,
+.conv-item {
+  min-height: 0;
+  padding: 0.4rem 0.5rem;
+  gap: 0 0.5rem;
+  background: none;
+  border: 1px solid transparent;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+}
+.case-item:hover,
+.conv-item:hover {
+  background: var(--surface-2);
+  border-color: transparent;
+  border-left-color: transparent;
+}
+.case-item.is-active,
+.conv-item.is-active {
+  background: var(--accent-soft);
+  border-color: transparent;
+  border-left-color: var(--accent);
+}
+.case-number {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+.case-model {
+  font-weight: 600;
+}
+.case-error {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+.case-meta,
+.case-status {
+  font-size: 0.8125rem;
+}
+.conv-head {
+  padding: 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.conv-title {
+  font-size: 1.05rem;
+}
+
+/* ---- contesto tecnico (colonna destra) ---- */
+.ctx {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.ctx-title {
+  font-weight: 600;
+}
+.ctx-summary {
+  font-size: 0.875rem;
+}
+.ctx-body .field {
+  margin-bottom: 0.7rem;
+}
+.actions {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+.case-facts div {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.case-facts dt {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.case-facts dd {
+  font-weight: 600;
+}
+.btn-pair .btn {
+  font-size: 0.85rem;
+  padding: 0.3rem 0.4rem;
+}
+.sub {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+@media (min-width: 1100px) {
+  .workspace {
+    grid-template-columns: var(--side) minmax(0, 1fr) 18.5rem;
+  }
+  .pane-side {
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .ctx {
+    border-left: 1px solid var(--line);
+  }
+  .ctx-toggle {
+    padding: 1rem 1rem 0.25rem;
+  }
+  .ctx-title {
+    font-size: 0.9375rem;
+  }
+  .ctx-body {
+    padding: 0.5rem 1rem 1.25rem;
+  }
+  .disclaimer {
+    padding: 0.5rem 1.25rem;
+  }
+}
+
+.nav-item {
+  justify-content: flex-start;
+  text-align: left;
+}
+.topbar .user-name {
+  padding: 0 0.5rem;
+}

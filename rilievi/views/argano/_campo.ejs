@@ -3,7 +3,8 @@
   // грешката — под него. `kind`: 'numero' | 'testo' | 'scelta' | 'spunta'; `classe` — още класове
   // (`field--riga-telefono`, `field--doppia`); `opzioni` — [{ value, label, gruppo?, attiva?, dati? }] за
   // избора (`attiva: false` — не се отмята: веригата и въжето от 8 mm имат една и съща стойност; `dati` —
-  // атрибути `data-*` на възможността, за картата на въжето).
+  // атрибути `data-*` на възможността, за картата на въжето); `soloLettura` — числото го пише сървърът (ъгълът
+  // от котите); `hintSpento` — подсказката е скрита (показва я JavaScript-ът, когато важи).
   const id = 'f-' + key;
   const text = typeof values[key] === 'string' ? values[key] : '';
   const hintText = typeof hint !== 'undefined' && hint ? t('argano.hint.' + hint) : null;
@@ -14,7 +15,8 @@
     errText = t('argano.errore.range', { min: String(min).replace('.', ','), max: String(max).replace('.', ',') });
   } else if (e) errText = t('argano.errore.' + e);
   const ammessi = /^[a-z]+$/;
-  const describedBy = [hintText ? 'hint-' + key : null, errText ? 'err-' + key : null].filter(Boolean).join(' ');
+  const spento = typeof hintSpento !== 'undefined' && hintSpento;
+  const describedBy = [hintText && !spento ? 'hint-' + key : null, errText ? 'err-' + key : null].filter(Boolean).join(' ');
 %><div class="field field--<%= key %><%= kind === 'spunta' ? ' field--wide' : '' %><%= typeof classe !== 'undefined' && classe ? ' ' + classe : '' %>">
   <% if (kind === 'spunta') { %><label class="tick"><input type="checkbox" id="<%= id %>" name="<%= key %>" value="si"<% if (text === 'si') { %> checked<% } %><% if (describedBy) { %> aria-describedby="<%= describedBy %>"<% } %>><span class="tick__box" aria-hidden="true"></span><span><%= t('argano.campo.' + key) %></span></label>
   <% } else { %><label class="field__label" for="<%= id %>"><%= t('argano.campo.' + key) %></label>
@@ -26,8 +28,8 @@
       <% } %><% if (g) { %></optgroup><% } %>
     <% } %>
   </select>
-  <% } else { %><input class="input" id="<%= id %>" name="<%= key %>" type="text"<% if (kind === 'testo') { %> maxlength="40"<% } else { %> inputmode="decimal"<% } %> autocomplete="off" value="<%= text %>"<% if (errText) { %> aria-invalid="true"<% } %><% if (describedBy) { %> aria-describedby="<%= describedBy %>"<% } %>>
+  <% } else { %><input class="input" id="<%= id %>" name="<%= key %>" type="text"<% if (kind === 'testo') { %> maxlength="40"<% } else { %> inputmode="decimal"<% } %> autocomplete="off" value="<%= text %>"<% if (typeof soloLettura !== 'undefined' && soloLettura) { %> readonly<% } %><% if (errText) { %> aria-invalid="true"<% } %><% if (describedBy) { %> aria-describedby="<%= describedBy %>"<% } %>>
   <% } %><% } %>
   <%# Подножието е винаги тук (и празно): третата линия на реда в `.grid--righe`. %>
-  <div class="field__piede"><% if (hintText) { %><p class="field__hint" id="hint-<%= key %>"><%= hintText %></p><% } %><% if (errText) { %><p class="field__error" id="err-<%= key %>"><%= errText %></p><% } %></div>
+  <div class="field__piede"><% if (hintText) { %><p class="field__hint" id="hint-<%= key %>"<% if (spento) { %> hidden<% } %>><%= hintText %></p><% } %><% if (errText) { %><p class="field__error" id="err-<%= key %>"><%= errText %></p><% } %></div>
 </div>

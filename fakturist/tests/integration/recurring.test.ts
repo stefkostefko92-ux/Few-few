@@ -126,7 +126,8 @@ test('безплатният план няма повтарящи се: отка
     nextRunOn: today,
     lineName: 'Поддръжка за {период}',
   });
-  assert.match(res.headers.get('location') ?? '', /err=feature/);
+  assert.equal(res.status, 400);
+  assert.match(await res.text(), /Функцията е в платените планове/);
   assert.equal(await prisma.recurringInvoice.count(), 0);
   await prisma.subscription.updateMany({
     where: { organizationId: orgId, status: 'ACTIVE' },
@@ -141,7 +142,8 @@ test('повтаряща се от издадена фактура: един д�
     frequency: 'MONTHLY',
     nextRunOn: addDays(today, -1),
   });
-  assert.match(past.headers.get('location') ?? '', /err=invalid/);
+  assert.equal(past.status, 400);
+  assert.match(await past.text(), /датата не може да е в миналото/);
   const denied = await http.post(viewer, `/app/o/${orgId}/d/${sourceId}/povtaryay`, {
     name: 'x',
     frequency: 'MONTHLY',
@@ -422,7 +424,8 @@ test('ревю: честотата не се сменя след първото 
     nextRunOn: addDays(today, 1),
     lineName: 'Поддръжка за {период}',
   });
-  assert.match(res.headers.get('location') ?? '', /err=frequencyLocked/);
+  assert.equal(res.status, 400);
+  assert.match(await res.text(), /Честотата не се сменя/);
   assert.equal(
     (await prisma.recurringInvoice.findUniqueOrThrow({ where: { id: templateId } })).frequency,
     'MONTHLY',

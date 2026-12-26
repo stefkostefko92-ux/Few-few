@@ -1,7 +1,7 @@
-// "Verbale di chiusura cantiere" against the real app (the owner, 5 November 2026): from the scheda of the
-// lift (the button on the scheda, the search in the form) or without one; from the scheda only the address,
-// the N° buono and today's date; the draft is written by people; signed like the intervention sheet by the
-// technician and the supervisor on the final content; after both signatures two PDFs — the company copy
+// "Verbale di chiusura cantiere" against the real app (the owner, 5 November 2026; redone on 30 November 2026):
+// from the scheda of the lift (the button on the scheda, the search in the form) or without one; from the scheda
+// only the address, the work order number and today's date; the draft is written by people; signed like the
+// intervention report for the company and for the client on the final content; after both signatures two PDFs — the company copy
 // and the installer copy — and only while the seal holds. Never a report or a scheda of another company.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
@@ -44,12 +44,13 @@ const FORM = {
   data: '2026-11-05',
   indirizzo: 'Via Monte Santo 8',
   buono: 'BL 2026/118',
-  't-quadro': 'Quadro nuovo installato',
-  'c-quadro': 'si',
-  'c-funi': 'no',
-  't-varieLocale': 'Pulizia del locale.',
-  't-imbotti': 'Verniciati',
-  positivo: 'si',
+  'p-quadro-stato': 'completo',
+  'p-quadro-nota': 'Quadro nuovo installato',
+  'p-sospensione-stato': 'nonPrevisto',
+  'p-finiture-nota': 'Pulizia del locale.',
+  'd-schemi': 'si',
+  'd-manuale': 'no',
+  esito: 'consegnato',
 };
 
 async function crea(
@@ -112,9 +113,9 @@ describe('a closing report from the scheda of the lift, or without one', () => {
       new RegExp(`id="f-buono"[^>]*value="${scheda.buonoLavoro!.replace('/', '\\/')}"`),
     );
     assert.match(form, new RegExp(`id="f-data"[^>]*value="${businessDay()}"`));
-    // Nothing else comes from the scheda: every row and every choice is empty.
-    assert.doesNotMatch(form, /name="t-[a-zA-Z]+" type="text"[^>]*value="[^"]+"/);
-    assert.doesNotMatch(form, /<textarea[^>]*name="t-[^"]+"[^>]*>[^<]+<\/textarea>/);
+    // Nothing else comes from the scheda: every part, document and choice is empty.
+    assert.doesNotMatch(form, /name="p-[a-zA-Z]+-nota" type="text"[^>]*value="[^"]+"/);
+    assert.doesNotMatch(form, /<option value="[a-zA-Z]+" selected>/);
     assert.doesNotMatch(form, /type="radio"[^>]* checked/);
 
     const id = await crea(
@@ -125,13 +126,13 @@ describe('a closing report from the scheda of the lift, or without one', () => {
     const row = await prisma.verbale.findUniqueOrThrow({ where: { id } });
     assert.equal(row.schedaId, scheda.id);
     assert.equal(row.aziendaId, azienda.id);
-    assert.deepEqual(row.voci, {
-      quadro: { t: 'Quadro nuovo installato', c: 'si' },
-      funi: { c: 'no' },
-      varieLocale: { t: 'Pulizia del locale.' },
-      imbotti: { t: 'Verniciati' },
+    assert.deepEqual(row.parti, {
+      quadro: { s: 'completo', n: 'Quadro nuovo installato' },
+      sospensione: { s: 'nonPrevisto' },
+      finiture: { n: 'Pulizia del locale.' },
     });
-    assert.equal(row.positivo, true);
+    assert.deepEqual(row.documenti, { schemi: 'si', manuale: 'no' });
+    assert.equal(row.esito, 'consegnato');
     assert.equal(row.confermatoAt, null);
     const audit = await prisma.auditLog.findFirstOrThrow({
       where: { targetId: id, action: 'VERBALE_CREATE' },
@@ -175,12 +176,12 @@ describe('a closing report from the scheda of the lift, or without one', () => {
     const before = await prisma.verbale.count({ where: { aziendaId: azienda.id } });
     const bad = await browser.submit('/verbali/nuovo', '/verbali', {
       ...FORM,
-      't-cavi': 'x'.repeat(301),
-      'c-cavi': 'si',
+      'p-vano-nota': 'x'.repeat(301),
+      'd-chiavi': 'forse',
     });
     assert.equal(bad.status, 422);
-    assert.match(bad.body, /Cavi — Vano corsa/);
-    assert.match(bad.body, /Certificato: Cavi/);
+    assert.match(bad.body, /Vano, fossa e testata — Note/);
+    assert.match(bad.body, /Chiavi e attrezzi di manovra/);
     assert.equal(await prisma.verbale.count({ where: { aziendaId: azienda.id } }), before);
   });
 
@@ -235,18 +236,18 @@ describe('a closing report from the scheda of the lift, or without one', () => {
     const base = await baseOf(browser, id);
     const saved = await browser.submit(`/verbali/${id}/modifica`, `/verbali/${id}`, {
       ...FORM,
-      't-cavi': 'Cavi nuovi',
+      'p-vano-nota': 'Cavi nuovi',
       base,
     });
     assert.equal(saved.status, 303);
     assert.equal(
-      ((await prisma.verbale.findUniqueOrThrow({ where: { id } })).voci as Record<string, unknown>)
-        .cavi !== undefined,
+      ((await prisma.verbale.findUniqueOrThrow({ where: { id } })).parti as Record<string, unknown>)
+        .vano !== undefined,
       true,
     );
     const stale = await browser.submit(`/verbali/${id}/modifica`, `/verbali/${id}`, {
       ...FORM,
-      't-cavi': 'Vecchio',
+      'p-vano-nota': 'Vecchio',
       base,
     });
     assert.equal(stale.status, 409);
@@ -256,15 +257,19 @@ describe('a closing report from the scheda of the lift, or without one', () => {
 });
 
 describe('signing the closing report and its two PDFs', () => {
-  it('asks "Verbale positivo" before signing', async () => {
+  it('asks the outcome of the hand-over before signing', async () => {
     const azienda = await makeAzienda();
     const { browser } = await signedIn('TECNICO', azienda.id);
-    const id = await crea(browser, { ...FORM, positivo: '' });
+    const id = await crea(browser, { ...FORM, esito: '' });
     const page = await browser.get(`/verbali/${id}/firma`);
     assert.equal(page.status, 303);
     assert.equal(page.location, `/verbali/${id}/modifica`);
     const show = await browser.get(`/verbali/${id}`);
-    assert.match(show.body, /Prima di firmare indica se il verbale è positivo/);
+    assert.match(show.body, /Prima di firmare indica l&#39;esito della riconsegna/);
+    // The database refuses a signed report without its outcome (CHECK "Verbale_esito_check").
+    await assert.rejects(
+      prisma.$executeRaw`UPDATE "Verbale" SET "esito" = 'positivo' WHERE "id" = ${id}`,
+    );
   });
 
   it('signs exactly the content shown, seals it, and then gives the company copy and the installer copy', async () => {
@@ -282,8 +287,8 @@ describe('signing the closing report and its two PDFs', () => {
     const row = await prisma.verbale.findUniqueOrThrow({ where: { id } });
     assert.equal(vista.impronta, improntaVerbale(row));
     assert.match(vista.body, new RegExp(improntaLeggibile(vista.impronta)));
-    assert.match(vista.body, /Firma tecnico esecutore/);
-    assert.match(vista.body, /Firma supervisore/);
+    assert.match(vista.body, /Per l&#39;impresa/);
+    assert.match(vista.body, /Per il committente/);
     assert.match(vista.body, /data-firma-canvas/);
 
     const empty = await browser.submit(`/verbali/${id}/firma`, `/verbali/${id}/conferma`, {
@@ -300,7 +305,7 @@ describe('signing the closing report and its two PDFs', () => {
       firmaSupervisore: f.firmaTecnico!,
     });
     assert.equal(same.status, 422);
-    assert.match(same.body, /il supervisore deve firmare nel proprio riquadro/);
+    assert.match(same.body, /il committente deve firmare nel proprio riquadro/);
 
     // Changed after the page was opened: the signatures were for the old content.
     const colleague = (await signedIn('OPERATORE', azienda.id)).browser;
@@ -368,8 +373,9 @@ describe('signing the closing report and its two PDFs', () => {
     const { browser } = await signedIn('TECNICO', azienda.id);
     for (const tamper of [
       Prisma.sql`"buono" = 'BL Falso'`,
-      Prisma.sql`"positivo" = false`,
-      Prisma.sql`"voci" = '{}'::jsonb`,
+      Prisma.sql`"esito" = 'nonConsegnato'`,
+      Prisma.sql`"parti" = '{}'::jsonb`,
+      Prisma.sql`"documenti" = '{"schemi":"no"}'::jsonb`,
       Prisma.sql`"firmaSupervisoreNome" = 'Altra Persona'`,
     ]) {
       const id = await crea(browser);

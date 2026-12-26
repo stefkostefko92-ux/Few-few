@@ -1,0 +1,183 @@
+/* „Scheda presa impianto“: формата — групите в раздела, редовете за контрол (изборът от скалата и бележката до
+   него), регистърът на аномалиите; листът само за четене е в облика на рапорта (rapporto.css), тук — неговите
+   групи, двойки и колони. */
+
+.presa-gruppo + .presa-gruppo {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.presa-gruppo__titolo {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.presa-legenda {
+  margin-top: 8px;
+}
+
+/* Редът за контрол: надписът и изборът, бележката под тях; от 900 px — бележката вдясно. */
+.presa-controlli {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.presa-controllo {
+  display: grid;
+  gap: 4px 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (min-width: 900px) {
+  .presa-controllo {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.presa-controllo__scelta {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.presa-controllo__nome {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.presa-controllo__aiuto {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+
+.presa-controllo__scelta .choice__opts {
+  clear: both;
+}
+
+.presa-controllo__nota {
+  margin: 0;
+}
+
+/* Регистърът на аномалиите: ред с черта, номерът е в заглавието му. */
+.presa-anomalie {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.presa-anomalia {
+  padding: 8px 0 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.presa-anomalia > fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.presa-anomalia__nome {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.presa-altre {
+  margin-top: 10px;
+}
+
+.presa-altre > summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+/* Листът: групите, двойките в две колони от 640 px, бележките на цял ред. */
+.presa-foglio__gruppo + .presa-foglio__gruppo {
+  margin-top: 8px;
+}
+
+.presa-foglio__gruppo-titolo {
+  margin: 6px 0 2px;
+  color: #4a4a4a;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.presa-foglio__coppie {
+  display: grid;
+  gap: 0 24px;
+}
+
+@media (min-width: 640px) {
+  .presa-foglio__coppie {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.presa-foglio__vuota {
+  color: #6b6b6b;
+}
+
+.presa-foglio__controlli th:nth-child(1) {
+  width: 42%;
+}
+
+.presa-foglio__controlli th:nth-child(2) {
+  width: 14%;
+}
+
+.presa-foglio__controlli tbody th {
+  font-weight: 400;
+  color: #000000;
+}
+
+/* На телефон таблиците на листа превъртат себе си (.table-scorre), не се свиват до сричка („Compo/nente“). */
+.presa-foglio__controlli {
+  min-width: 440px;
+}
+
+.presa-foglio__anomalie {
+  min-width: 600px;
+}
+
+.presa-foglio__anomalie th:nth-child(1) {
+  width: 6%;
+}
+
+.presa-foglio__anomalie th:nth-child(2) {
+  width: 17%;
+}
+
+.presa-foglio__anomalie th:nth-child(3) {
+  width: 30%;
+}
+
+.presa-foglio__anomalie th:nth-child(4) {
+  width: 13%;
+}
+
+.presa-foglio__dichiarazione {
+  margin-top: 16px;
+  font-size: 0.75rem;
+}
+
+.presa-foglio__avvertenza {
+  margin-top: 10px;
+  color: #444444;
+  font-size: 0.6875rem;
+}

@@ -9,7 +9,8 @@
 //                          после опит да се изтегли <siteUrl>/indexnow-key.txt)
 //     --key-file PATH      локален файл, съдържащ само ключа
 //     --key-location URL   публичният адрес на ключовия файл (по подразбиране
-//                          <siteUrl>/<key>.txt — стандартът на IndexNow)
+//                          <siteUrl>/indexnow-key.txt — стандартът на репото; IndexNow
+//                          приема и <siteUrl>/<key>.txt, тогава го подай изрично)
 //     --sitemap URL|PATH   източник на URL-ите (по подразбиране <siteUrl>/sitemap.xml)
 //     --url U              изрично подаване само на конкретни адреси (може повторено)
 //     --dry-run            само покажи какво ще подадеш, без да пращаш

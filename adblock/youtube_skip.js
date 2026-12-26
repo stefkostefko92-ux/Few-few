@@ -10,8 +10,10 @@
   let prevMuted = false;
   let prevRate = 1;
   let bypassReloaded = false; // this page already asked for a bypass reload
-  let bgBypass = false; // service worker has the YouTube allow-all bypass rule active
+  let bgBypass = false; // the bypass is on for the clip this document was loaded with (or for all of YouTube)
   let attrForced = false; // dialog made visible because a bypass could not be armed
+  // sessionStorage is the page's too: the keys (ytps_*) carry no name of ours. Until 6.5.1 they began with tbab_,
+  // one Object.keys() away from "this is an ad blocker".
   // Loop guard for the enforcement reload: never two bypass reloads in one tab
   // within this window. The AUTHORITATIVE bypass state is the service worker's
   // ytBypassUntil (storage); sessionStorage only remembers WHEN this tab last
@@ -21,23 +23,47 @@
   // enforcement path saw "already bypassing" → no reload, dialog hidden by CSS,
   // dead player with no way out. That is the "clips stop loading" report.)
   const RELOAD_GUARD_MS = 90 * 1000;
+
+  // ---- which clip (6.6.0) ----------------------------------------------------
+  // The bypass is for the clip that failed, not for every YouTube tab: the service worker takes our scripts and
+  // rules off that clip's PAGES (by address), so what counts is the clip the document was loaded with. YouTube
+  // then opens the next clip inside the same document — see leftCleanPage().
+  const clipOf = (href) => {
+    const m = /[?&]v=([\w-]{11})(?:[&#]|$)/.exec(href) || /^https?:\/\/[^/]+\/(?:embed|shorts|live)\/([\w-]{11})(?:[/?&#]|$)/.exec(href);
+    return m ? m[1] : "";
+  };
+  const clipNow = () => { try { return clipOf(String(location.href || "")); } catch { return ""; } };
+  const loadedClip = clipNow();
+  let bypassUntil = 0, bypassClips = []; // the service worker's state (storage); no clips = all of YouTube
+  const bypassed = (clip) => bypassUntil > Date.now() && (!bypassClips.length || bypassClips.includes(clip));
+  let loadedClean = false; // this document was loaded under the bypass: nothing of ours is in it
   // Attempts are BOUNDED per bypass window, not just spaced: bypassReloaded is
   // per document and the timestamp is refreshed by every reload, so a time
   // guard alone would reload every 90s for as long as an enforcement node sits
   // in the DOM (review finding: 5 reloads in 400s, each extending the window).
   const BYPASS_WINDOW_MS = 6 * 60 * 60 * 1000; // = background.js YT_BYPASS_MS
   const MAX_BYPASS_RELOADS = 2;                // first strike + ONE second chance
+  // 6.2.3: a bypass that comes from a STALL (the weakest signal: a slow network looks the same) lasts only
+  // 30 min in the service worker (YT_BYPASS_STALL_MS), so one tab may need several over the 6 h window:
+  // its own counter and cap (12 x 30 min = the 6 h). The enforcement dialog and a repeated Playback ID error
+  // keep the full window and the cap of two.
+  const MAX_STALL_BYPASS_RELOADS = 12;
+  const KEY_N = "ytps_n", KEY_STALL_N = "ytps_sn";
+  // Both counters and the 90 s are per clip (6.6.0): the next clip that fails is a new story, and waiting out the
+  // guard of the last one was 90 s of a dead player.
+  const KEY_CLIP = "ytps_c";
+  const sameClip = (clip) => { try { return (sessionStorage.getItem(KEY_CLIP) || "") === clip; } catch { return true; } };
   function lastBypassReload() {
     try {
-      const v = Number(sessionStorage.getItem("tbab_yt_bypass_at") || 0);
+      const v = Number(sessionStorage.getItem("ytps_at") || 0);
       return Number.isFinite(v) ? v : 0;
     } catch { return 0; }
   }
-  function bypassReloadCount(now) {
+  function bypassReloadCount(now, key = KEY_N) {
     try {
       const at = lastBypassReload();
       if (!at || now - at > BYPASS_WINDOW_MS) return 0; // new window → new counter
-      return Number(sessionStorage.getItem("tbab_yt_bypass_n") || 0) || 0;
+      return Number(sessionStorage.getItem(key) || 0) || 0;
     } catch { return 0; }
   }
   // A bypassed (clean-client) page must not keep hiding ad containers — YouTube can
@@ -50,6 +76,19 @@
     try {
       if (attrForced) document.documentElement.setAttribute("data-tbab-yt-bypass", "1");
       else document.documentElement.removeAttribute("data-tbab-yt-bypass");
+    } catch {}
+  }
+
+  // 6.5.1: what happened to playback goes to the local log (Settings → Engine health): a kind and a number,
+  // never the address or the error text (it holds the Playback ID). At most MAX_PAGE_EVENTS per page (the service
+  // worker has its own budget); an old content script after an extension update has no runtime — never throw.
+  const MAX_PAGE_EVENTS = 40;
+  let pageEvents = 0;
+  function logEvent(k, n) {
+    if (pageEvents >= MAX_PAGE_EVENTS) return;
+    pageEvents++;
+    try {
+      chrome.runtime.sendMessage(typeof n === "number" ? { type: "ytEvent", k, n } : { type: "ytEvent", k }, () => void chrome.runtime.lastError);
     } catch {}
   }
 
@@ -101,14 +140,17 @@
   // a few seconds cost nothing on a dead player, a false positive costs 6h of ads.
   const ERROR_STABLE_MS = 8000;
   let errSeenAt = 0;
+  let errLogged = false; // the stable error went to the log (once per page)
   function playbackIdError() {
-    if (bgBypass) return null;
+    if (bgBypass || !clipNow()) return null; // no clip in the address (home, a channel's trailer): nothing to let through
     try {
       const el = document.querySelector(".ytp-error");
       if (!el || !/playback id/i.test(el.textContent || "")) { errSeenAt = 0; return null; }
       const now = Date.now();
       if (!errSeenAt) { errSeenAt = now; return null; }
-      return now - errSeenAt >= ERROR_STABLE_MS ? el : null;
+      if (now - errSeenAt < ERROR_STABLE_MS) return null;
+      if (!errLogged) { errLogged = true; logEvent("error"); }
+      return el;
     } catch {}
     return null;
   }
@@ -119,17 +161,24 @@
   // got flagged — one more try with a fresh window). Bounded per window
   // (MAX_BYPASS_RELOADS) and spaced (RELOAD_GUARD_MS); a hidden dialog is
   // never the answer. Returns true when a reload has been initiated.
-  function tryBypass(now) {
-    const recentlyReloaded = now - lastBypassReload() < RELOAD_GUARD_MS;
-    const attempts = bypassReloadCount(now);
-    if (bypassReloaded || recentlyReloaded || attempts >= MAX_BYPASS_RELOADS) return false;
+  function tryBypass(now, reason) {
+    const stall = reason === "stall";
+    const key = stall ? KEY_STALL_N : KEY_N;
+    const clip = clipNow(), same = sameClip(clip);
+    const recentlyReloaded = same && now - lastBypassReload() < RELOAD_GUARD_MS;
+    const attempts = same || stall ? bypassReloadCount(now, key) : 0;
+    if (bypassReloaded || recentlyReloaded || attempts >= (stall ? MAX_STALL_BYPASS_RELOADS : MAX_BYPASS_RELOADS)) return false;
     try {
-      sessionStorage.setItem("tbab_yt_bypass_at", String(now));
-      sessionStorage.setItem("tbab_yt_bypass_n", String(attempts + 1));
+      sessionStorage.setItem("ytps_at", String(now));
+      sessionStorage.setItem(key, String(attempts + 1));
+      sessionStorage.setItem(KEY_CLIP, clip);
     } catch { return false; } // cannot persist the guard → never reload (loop risk)
     bypassReloaded = true;
     try {
-      chrome.runtime.sendMessage({ type: "ytBypass" }, (res) => {
+      // 6.5.1: every request says why ("stall" | "playback" | "enforcement") — the service worker keeps a stall
+      // bypass short and the popup names the reason. 6.6.0: and for which clip — it opens only that one, until
+      // others fail too
+      chrome.runtime.sendMessage({ type: "ytBypass", reason, clip }, (res) => {
         // Reload only once the service worker confirmed the allow-all rule is
         // in place; otherwise the reload would land on a page that is still
         // blocked (a pointless reload).
@@ -141,6 +190,32 @@
       });
     } catch { return false; }
     return true;
+  }
+
+  // Two strikes, not one (stall and Playback ID error): the first is ONE plain reload — what F5 does, and it
+  // clears most of what a refresh clears — and only the same failure again within STAGE2_WINDOW_MS asks for a
+  // bypass. `stall` marks the reload for the loader (no request flags) and the bypass for the short window.
+  const STAGE2_WINDOW_MS = 3 * 60 * 1000;
+  let stage1Reloaded = false; // this document already started its stage-1 reload (it keeps running until it unloads)
+  function twoStrikes(now, stall) {
+    if (stage1Reloaded) return true;
+    let stage1At = 0;
+    try { stage1At = Number(sessionStorage.getItem("ytps_s1") || 0) || 0; } catch {}
+    if (!stage1At || now - stage1At > STAGE2_WINDOW_MS) {
+      try {
+        if (stall) sessionStorage.setItem("ytps_nf", "1"); // youtube_loader: next load without request flags
+        // youtube_main went through all its request shapes on this clip: the next document need not
+        if (spentAt) sessionStorage.setItem("ytps_sp", clipNow() + ":" + now);
+        sessionStorage.setItem("ytps_s1", String(now));
+      } catch { return false; } // cannot remember the stage → never reload (loop risk)
+      try { console.warn(stall ? "Supreme AdBlock: YouTube clip did not start — reloading once" : "Supreme AdBlock: YouTube playback error (Playback ID) — reloading once"); } catch {}
+      stage1Reloaded = true;
+      logEvent(stall ? "reload-stall" : "reload-error");
+      try { location.reload(); } catch {}
+      return true;
+    }
+    try { console.warn(stall ? "Supreme AdBlock: YouTube clip still did not start — reloading it as a clean client (bypass)" : "Supreme AdBlock: YouTube playback error again — reloading as a clean client (bypass)"); } catch {}
+    return tryBypass(now, stall ? "stall" : "playback");
   }
 
   // ---- Stall watchdog -------------------------------------------------------
@@ -160,8 +235,12 @@
   // ended (nothing was asked to play), not offline. Stage 2 fires only if the
   // stall comes back within STAGE2_WINDOW_MS of a stage-1 reload, i.e. when the
   // flag-free client did not help either; a later incident starts at stage 1.
+  // 6.6.0: 25 s is for a stall youtube_main cannot judge. When it has tried every request shape it says so
+  // ("tbab-yt-spent"): the last answer gets SPENT_MS more, then the stages above.
   const STALL_MS = 25 * 1000;
-  const STAGE2_WINDOW_MS = 3 * 60 * 1000;
+  const SPENT_MS = 4 * 1000;
+  let spentAt = 0;
+  let refusedAt = 0; // youtube_main: refused after every try, with YouTube's ad-blocker help page ("tbab-yt-refused")
   let stallSince = 0;
   let lastSeenTime = -1;
   let lastSrc = "";
@@ -178,49 +257,110 @@
       const now = Date.now();
       if (retryResets >= 20 || now - retryResetAt < 1000) return;
       retryResets++; retryResetAt = now;
-      stallSince = 0; errSeenAt = 0;
+      stallSince = 0; errSeenAt = 0; spentAt = 0;
+      logEvent(adActive ? "ad-retry" : "retry"); // an ad got through and the clip was loaded again, or a stuck/refused one
     }, true);
+    document.addEventListener("tbab-yt-spent", () => { if (!spentAt) spentAt = Date.now(); }, true);
+    document.addEventListener("tbab-yt-refused", () => { if (!refusedAt) refusedAt = Date.now(); }, true);
   } catch {}
   function isLive(video, player) {
     if (!isFinite(Number(video.duration))) return true;
     try { if (player && player.classList.contains("ytp-live")) return true; } catch {}
     return false;
   }
+  // The clip does not start for a clean client either: it was never us. The bypass goes (it would only let ads into
+  // whatever is watched next) and this clip is left alone for a while — no reload, no new bypass.
+  const NOT_US_MS = 30 * 60 * 1000;
+  const KEY_NOT_US = "ytps_nu";
+  function notUs(clip) {
+    try {
+      const [c, at] = String(sessionStorage.getItem(KEY_NOT_US) || "").split(":");
+      return !!at && c === clip && Date.now() - Number(at) < NOT_US_MS;
+    } catch { return false; }
+  }
+  function giveUpBypass() {
+    const clip = clipNow();
+    try { sessionStorage.setItem(KEY_NOT_US, clip + ":" + Date.now()); } catch { return; }
+    try { chrome.runtime.sendMessage({ type: "ytBypassFailed", clip }, () => void chrome.runtime.lastError); } catch {}
+  }
   function stallWatch(video, player) {
     if (!video) { stallSince = 0; return; }
     const src = String(video.currentSrc || video.src || "");
-    if (src !== lastSrc) { lastSrc = src; advanced = false; lastSeenTime = -1; stallSince = 0; }
+    if (src !== lastSrc) { lastSrc = src; advanced = false; lastSeenTime = -1; stallSince = 0; spentAt = 0; }
     const t = Number(video.currentTime) || 0;
     const progressing = lastSeenTime >= 0 && t !== lastSeenTime;
     lastSeenTime = t;
     if (progressing && video.paused === false) advanced = true;
-    if (bgBypass || bypassReloaded || advanced || isLive(video, player)) { stallSince = 0; return; }
+    // during a bypass only a document that was loaded clean can say anything about it
+    // 6.6.0: a clip page only — a hover preview on the home page that did not load reloaded it, then opened all of YouTube
+    const clip = clipNow();
+    if (!clip || (bgBypass && !loadedClean) || bypassReloaded || advanced || isLive(video, player) || notUs(clip)) { stallSince = 0; return; }
     const now = Date.now();
+    // 6.2.3: a hidden tab (opened in the background) does not play until it is shown — not a stall
+    // (youtube_main's own guard ignores hidden tabs the same way)
+    let hidden = false;
+    try { hidden = document.visibilityState === "hidden"; } catch {}
+    if (hidden) { stallSince = 0; return; }
     const wantsPlay = video.paused === false && video.ended !== true;
     const starved = (video.readyState | 0) < 3; // below HAVE_FUTURE_DATA
     let online = true;
     try { online = typeof navigator === "undefined" || navigator.onLine !== false; } catch {}
     if (!wantsPlay || !starved || progressing || !online) { stallSince = 0; return; }
     if (!stallSince) { stallSince = now; return; }
-    if (now - stallSince < STALL_MS) return;
+    if (now - stallSince < STALL_MS && !(spentAt && now - spentAt >= SPENT_MS)) return;
     stallSince = 0;
-    let stage1At = 0;
-    try { stage1At = Number(sessionStorage.getItem("tbab_yt_stage1_at") || 0) || 0; } catch {}
-    if (!stage1At || now - stage1At > STAGE2_WINDOW_MS) {
-      try {
-        sessionStorage.setItem("tbab_yt_noflags", "1"); // youtube_loader: next load without request flags
-        sessionStorage.setItem("tbab_yt_stage1_at", String(now));
-      } catch { return; } // cannot remember the stage → never reload (loop risk)
-      try { console.warn("Supreme AdBlock: YouTube clip did not start for 25s — reloading without request flags"); } catch {}
-      try { location.reload(); } catch {}
-      return;
-    }
-    try { console.warn("Supreme AdBlock: YouTube clip still did not start — reloading as a clean client (bypass)"); } catch {}
-    tryBypass(now);
+    if (bgBypass) giveUpBypass();
+    else twoStrikes(now, true);
   }
+
+  // 6.5.1: a clip that took SLOW_START_S or more to show its first frame goes to the log as "slow" with the
+  // seconds, once per clip (address without the hash). Only time while a play was asked for counts: not a paused
+  // clip (autoplay off), not a hidden tab (opened in the background). Watch, embed, Shorts and live pages only.
+  const SLOW_START_S = 3;
+  let slowKey = "", slowSince = 0, slowDone = false, slowLastT = -1;
+  function slowWatch(video) {
+    let key = "";
+    try { key = String(location.href || "").split("#")[0]; } catch {}
+    const now = Date.now();
+    if (key !== slowKey) { slowKey = key; slowSince = now; slowLastT = -1; slowDone = !/\/(watch|embed\/|shorts\/|live\/)/.test(key); }
+    if (slowDone || !video) return;
+    let hidden = false;
+    try { hidden = document.visibilityState === "hidden"; } catch {}
+    const t = Number(video.currentTime) || 0;
+    if (hidden || video.paused !== false) { slowSince = now; slowLastT = t; return; }
+    const moved = slowLastT >= 0 && t !== slowLastT;
+    slowLastT = t;
+    if (!moved) return;
+    slowDone = true;
+    const s = Math.round((now - slowSince) / 1000);
+    if (s >= SLOW_START_S) logEvent("slow", s);
+  }
+
+  // A document loaded under the bypass has nothing of ours in it, and YouTube opens the next clip inside the same
+  // document: without this the tab went on with ads for as long as it stayed open. The next clip that the bypass
+  // does not cover (it was for the last one, or its time is over) loads the page once more, protected. And the other
+  // way round: back to the clip that is bypassed, in a protected document, where it was already refused once.
+  let clipSeen = loadedClip;
+  let leaving = false; // reloading for this clip: until the document unloads, nothing here may judge it (a second bypass)
+  function leftCleanPage() {
+    const clip = clipNow();
+    if (!clip || clip === clipSeen) return leaving;
+    clipSeen = clip; leaving = false;
+    refusedAt = 0; spentAt = 0; // said about the last clip
+    const open = bypassed(clip);
+    if (loadedClean ? open : !(open && bypassClips.length)) return false;
+    leaving = true;
+    try { location.reload(); } catch {}
+    return true;
+  }
+
+  let adStartedAt = 0;  // the muted ad began (log: "ad" with its seconds)
+  let bypassAdAt = 0;   // an ad shown during a bypass began — left alone, logged as "ad-bypass"
+  let enforceLogged = false;
 
   function run() {
     if (!enabled) return;
+    if (leftCleanPage()) return;
 
     const player = document.querySelector(".html5-video-player");
     const video = document.querySelector("video.html5-main-video, video");
@@ -228,11 +368,16 @@
     // playbackRate 16) — that manipulation is exactly what YouTube detects and
     // would re-trip enforcement. Let ads play; the native "Skip" button below is
     // still clicked (user-equivalent, undetectable). See background.js bypass.
-    const showing = !bgBypass && !!player?.classList.contains("ad-showing");
+    const adUi = !!player?.classList.contains("ad-showing");
+    const showing = !bgBypass && adUi;
+    if (bgBypass && adUi) { if (!bypassAdAt) bypassAdAt = Date.now(); }
+    else if (bypassAdAt) { logEvent("ad-bypass", Math.round((Date.now() - bypassAdAt) / 1000)); bypassAdAt = 0; }
+    slowWatch(video);
 
     if (showing && video) {
       if (!adActive) {
         adActive = true;
+        adStartedAt = Date.now();
         prevMuted = video.muted;
         prevRate = video.playbackRate;
       }
@@ -249,6 +394,7 @@
       } catch {}
     } else if (adActive && video) {
       adActive = false;
+      logEvent("ad", Math.round((Date.now() - adStartedAt) / 1000));
       try {
         if (video.playbackRate !== (prevRate || 1)) video.playbackRate = prevRate || 1;
         video.muted = prevMuted;
@@ -299,9 +445,14 @@
     // enforcement dialog, and (since 2026) a bare player error with a Playback
     // ID and no dialog at all. Deleted/private videos say "Video unavailable"
     // without a Playback ID, so that text is the discriminator.
-    const enf = matchAny(ENFORCE) || playbackIdError();
+    // 6.6.0: and a refusal youtube_main could not get past — UNPLAYABLE with YouTube's page about ad blockers.
+    const dialog = matchAny(ENFORCE) || (refusedAt && !bgBypass);
+    if (dialog && !enforceLogged) { enforceLogged = true; logEvent("enforce"); }
+    const enf = dialog || playbackIdError();
     if (enf) {
-      if (tryBypass(Date.now())) return;
+      // the dialog says it outright → bypass; a bare Playback ID error may be transient → one reload first (6.2.3)
+      // (a clip that a clean client could not start either: no more attempts, YouTube's own words stay on screen)
+      if (!notUs(clipNow()) && (dialog ? tryBypass(Date.now(), "enforcement") : twoStrikes(Date.now(), false))) return;
 
       // Already reloaded for this (or a very recent) strike: don't reload again.
       // Don't touch the dialog/player (that leaves a dead player); only clear a
@@ -338,11 +489,13 @@
   const host = location.hostname.replace(/^www\./, "");
   const hostMatches = (d) => host === d || host.endsWith("." + d);
 
-  chrome.storage?.local.get(["enabled", "features", "allowlist", "liveConfig", "ytBypassUntil"], (data) => {
+  chrome.storage?.local.get(["enabled", "features", "allowlist", "liveConfig", "ytBypassUntil", "ytBypassClips"], (data) => {
     enabled = data.enabled !== false;
     const ytOn = (data.features || {}).youtube !== false;
     const allowed = (data.allowlist || []).some(hostMatches);
-    bgBypass = data.ytBypassUntil && data.ytBypassUntil > Date.now();
+    bypassUntil = Number(data.ytBypassUntil) || 0;
+    bypassClips = Array.isArray(data.ytBypassClips) ? data.ytBypassClips : [];
+    bgBypass = loadedClean = bypassed(loadedClip);
     syncBypassAttr();
     applyConfig(data.liveConfig && data.liveConfig.youtube);
     // Run even when bypassing, but hands-off on the player: during a bypass
@@ -354,8 +507,13 @@
   chrome.storage?.onChanged.addListener((c) => {
     if (c.enabled) enabled = c.enabled.newValue !== false;
     if (c.liveConfig) applyConfig(c.liveConfig.newValue && c.liveConfig.newValue.youtube);
-    if (c.ytBypassUntil) {
-      bgBypass = c.ytBypassUntil.newValue && c.ytBypassUntil.newValue > Date.now();
+    if (c.ytBypassUntil || c.ytBypassClips) {
+      if (c.ytBypassUntil) bypassUntil = Number(c.ytBypassUntil.newValue) || 0;
+      if (c.ytBypassClips) bypassClips = Array.isArray(c.ytBypassClips.newValue) ? c.ytBypassClips.newValue : [];
+      const was = bgBypass;
+      bgBypass = bypassed(loadedClip);
+      // over ("Try again now", or its time): if this clip is refused again, that is a new story, not a reload loop
+      if (was && !bgBypass) try { sessionStorage.removeItem("ytps_at"); sessionStorage.removeItem(KEY_N); } catch {}
       syncBypassAttr();
     }
   });

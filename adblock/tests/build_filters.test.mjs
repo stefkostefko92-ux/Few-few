@@ -7,6 +7,7 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT, ok, done } from "./_harness.mjs";
+import { readCosmeticSource } from "./_cosmetic.mjs";
 import { genericCss, SAFE_CSS_SELECTOR } from "../tools/generic_css.mjs";
 
 // generic_css.mjs: индексируеми списъци само от доказано валидни селектори; всичко
@@ -81,8 +82,12 @@ if (ran) {
   // Производителност: голям :is() списък не може да се индексира по id/клас → всеки
   // елемент при всеки style recalc срещу хиляди селектори (Speedtest падаше 45%).
   ok("generic cosmetic CSS has no :is() mega-list (unindexable by the style engine)", !/(^|[\s>+~,]):is\(/m.test(css));
-  const spec = read("rules", "cosmetic_specific.json");
+  const spec = readCosmeticSource(out, "base"); // 6.5: the parts in rules/cosmetic/base/
   ok("specific cosmetic + generichide collected", (spec.specific["example.com"] || []).includes(".sponsored-box") && spec.genericHide.includes("gh.example"));
+  ok("rules/cosmetic_specific.json says how many parts the base has, nothing else", JSON.stringify(Object.keys(read("rules", "cosmetic_specific.json"))) === '["parts"]' && read("rules", "cosmetic_specific.json").parts === spec.parts && spec.parts >= 1);
+  const keysBin = readFileSync(join(out, "rules", "cosmetic", "base", "keys.bin"));
+  const keyCount = new Set([...Object.keys(spec.specific), ...Object.keys(spec.unhide), ...spec.genericHide]).size;
+  ok(`the build writes the key index next to the parts (keys.bin: ${keysBin.length / 4} hashes for ${keyCount} keys)`, keysBin.length > 0 && keysBin.length === keyCount * 4);
   ok("--report prints the skip histogram", /skip reasons/.test(stdout));
   void ids;
 }

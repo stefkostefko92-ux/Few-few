@@ -401,7 +401,7 @@ test('прекратена фирма: без напомняния от нейн
       email: 'nov-sobstvenik@example.test',
       actorId: ids.master,
     }),
-    (error: unknown) => error instanceof TransferError && error.code === 'notFound',
+    (error: unknown) => error instanceof TransferError && error.code === 'terminated',
   );
 });
 

@@ -4,7 +4,9 @@ import { DAY, HOUR } from './time.js';
 import { purgeBankData } from './bank/retention.js';
 import { purgeTerminated } from './accounts/termination-purge.js';
 import { purgeLegalRecords } from './legal/retention.js';
-import { expireUnverified, purgeVerificationRecords } from './verification/lifecycle.js';
+import { expireUnverified } from './verification/deadline.js';
+import { purgeVerificationRecords } from './verification/lifecycle.js';
+import { purgeExpiredPayments } from './billing/retention.js';
 
 /**
  * Сроковете от политиката за поверителност (views/legal/privacy): изтеклите сесии и връзките по имейл
@@ -87,22 +89,38 @@ export async function purgeExpired(now: Date = new Date()): Promise<{
   };
 }
 
+/** Стъпките по сроковете — всяка поотделно: паднала само се записва и не спира следващите (одит 3, №22). */
+const STEPS: Record<string, (now: Date) => Promise<unknown>> = {
+  expired: purgeExpired,
+  // Непроверените регистрации (SPEC 107): напомняне на 23-тия ден, изтриване на 30-тия.
+  verification: expireUnverified,
+  organizations: purgeTerminated,
+  legal: purgeLegalRecords,
+  verificationRecords: purgeVerificationRecords,
+  payments: purgeExpiredPayments,
+};
+
+export async function runMaintenance(
+  now: Date = new Date(),
+  steps: Record<string, (now: Date) => Promise<unknown>> = STEPS,
+): Promise<{ results: Record<string, unknown>; failed: string[] }> {
+  const results: Record<string, unknown> = {};
+  const failed: string[] = [];
+  for (const [step, run] of Object.entries(steps)) {
+    try {
+      results[step] = await run(now);
+    } catch (error) {
+      failed.push(step);
+      logger.error({ err: errorMessage(error), step }, 'стъпка от почистването не мина');
+    }
+  }
+  return { results, failed };
+}
+
 /** При старт и на всеки 6 часа; грешка само се записва — следващият път опитва пак. */
 export function startMaintenanceLoop(): NodeJS.Timeout {
   const run = () => {
-    purgeExpired()
-      .then(async (result) => ({
-        ...result,
-        // Непроверените регистрации (SPEC 107): напомняне на 23-тия ден, изтриване на 30-тия.
-        verification: await expireUnverified(),
-        organizations: await purgeTerminated(),
-        legal: await purgeLegalRecords(),
-        verificationRecords: await purgeVerificationRecords(),
-      }))
-      .then((result) => logger.info(result, 'почистване по сроковете'))
-      .catch((error: unknown) =>
-        logger.error({ err: errorMessage(error) }, 'почистването не мина'),
-      );
+    void runMaintenance().then((result) => logger.info(result, 'почистване по сроковете'));
   };
   run();
   const timer = setInterval(run, 6 * HOUR);

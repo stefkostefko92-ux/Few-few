@@ -8,62 +8,73 @@ import {
   yesNoParser,
   type FieldErrorCode,
 } from '../schede/field-parsers.js';
-import { postoControllo, postoRiga, tipoPosto } from './posti.js';
+import { postoLavoro, postoVerifica, tipoPosto } from './posti.js';
 import {
-  CONTROLLO_KEYS,
   ID_RIGA,
   isEsito,
+  isStato,
   MAX,
   MAX_INDICE,
-  MAX_SEQUENZE,
-  type ControlloKey,
+  MAX_LAVORI,
+  MAX_MATERIALI,
+  PARTI,
+  VERIFICHE,
   type Esito,
+  type Parte,
+  type Stato,
+  type VerificaKey,
 } from './voci.js';
 
 /**
- * Формата на „Buono di lavoro“: всичко от външния свят минава оттук (zod). Датите остават низове
+ * Формата на „Buono di lavoro“ (voci.ts): всичко от външния свят минава оттук (zod). Датите остават низове
  * `YYYY-MM-DD` (същите в отпечатъка на подписите и в JSON-а на редовете), часовете — `HH:MM`.
  *
- * Имената във формата: общите полета по името на колоната; редът с работа — `seq-<i>-id|descrizione|esito|
- * data|fornitore|firma` (i — мястото във формата, не номерът на реда); проверката — `ctl-<ключ>-esito|data|
- * firma`; „Togli la firma“ — бутонът `togli` със стойност мястото на подписа (`s-<id>`, `c-<ключ>`).
- * Подписите долу на листа не са тук — слагат се на страницата на листа (routes/buoni-firme.ts).
+ * Имената във формата: общите полета по името на колоната; работата — `lav-<i>-id|parte|descrizione|stato|data|
+ * firma`; материалите — `mat-<i>-descrizione|quantita|fornitore` (i — мястото във формата, не номерът на реда);
+ * проверката — `ver-<ключ>-esito|data|firma`; „Togli la firma“ — бутонът `togli` със стойност мястото на подписа
+ * (`l-<id>`, `v-<ключ>`). Подписите долу не са тук — слагат се на страницата на листа (routes/buoni-firme.ts).
  */
 
-export interface RigaSequenza {
+export interface Lavoro {
   id: string;
-  descrizione: string | null;
-  esito: Esito | null;
+  parte: Parte | null;
+  descrizione: string;
+  stato: Stato | null;
   data: string | null;
+}
+
+export interface Materiale {
+  descrizione: string;
+  quantita: string | null;
   fornitore: string | null;
 }
 
-export interface ControlloBuono {
+export interface Verifica {
   esito: Esito | null;
   data: string | null;
 }
 
 export interface BuonoData {
   numero: string | null;
-  dataConferma: string | null;
-  geometra: string | null;
-  ordine: string | null;
-  offerta: string | null;
+  committente: string | null;
+  indirizzo: string | null;
+  matricola: string | null;
+  riferimento: string | null;
+  responsabile: string | null;
   inizioPrevisto: string | null;
   finePrevista: string | null;
-  matricola: string | null;
-  ubicazione: string | null;
+  lavori: Lavoro[];
+  materiali: Materiale[];
+  verifiche: Record<VerificaKey, Verifica>;
   pos: boolean | null;
-  note: string | null;
-  sequenze: RigaSequenza[];
-  controlli: Record<ControlloKey, ControlloBuono>;
-  noteControlli: string | null;
+  sicurezza: string | null;
+  interruzioni: string | null;
   inizioLavori: string | null;
   inizioOra: string | null;
   fineLavori: string | null;
   fineOra: string | null;
-  sospensioni: string | null;
   tecnici: string | null;
+  note: string | null;
 }
 
 /** Грешките на формата: кодовете на картата (`scheda.error.<код>`) и тези на подписите (`buoni.errore.<код>`). */
@@ -85,31 +96,27 @@ const testo = (max: number, kind: 'text' | 'textarea' = 'text') =>
 
 const headSchema = z.object({
   numero: testo(MAX.numero),
-  geometra: testo(MAX.geometra),
-  ordine: testo(MAX.ordine),
-  offerta: testo(MAX.offerta),
+  committente: testo(MAX.committente),
+  indirizzo: testo(MAX.indirizzo),
   matricola: testo(MAX.matricola),
-  ubicazione: testo(MAX.ubicazione),
+  riferimento: testo(MAX.riferimento),
+  responsabile: testo(MAX.responsabile),
   pos: yesNoParser(),
-  note: testo(MAX.note, 'textarea'),
-  noteControlli: testo(MAX.noteControlli, 'textarea'),
-  sospensioni: testo(MAX.sospensioni, 'textarea'),
+  sicurezza: testo(MAX.sicurezza, 'textarea'),
+  interruzioni: testo(MAX.interruzioni, 'textarea'),
   tecnici: testo(MAX.tecnici),
+  note: testo(MAX.note, 'textarea'),
 });
 export const HEAD_KEYS = Object.keys(headSchema.shape) as Array<keyof typeof headSchema.shape>;
-export const DATE_KEYS = [
-  'dataConferma',
-  'inizioPrevisto',
-  'finePrevista',
-  'inizioLavori',
-  'fineLavori',
-] as const;
+export const DATE_KEYS = ['inizioPrevisto', 'finePrevista', 'inizioLavori', 'fineLavori'] as const;
 export const ORE_KEYS = ['inizioOra', 'fineOra'] as const;
+export const CAMPI_LAVORO = ['id', 'parte', 'descrizione', 'stato', 'data', 'firma'] as const;
+export const CAMPI_MATERIALE = ['descrizione', 'quantita', 'fornitore'] as const;
+
+type Letto<T> = { ok: true; value: T } | { ok: false; code: FieldErrorCode };
 
 /** Денят по избор: празно — null; иначе истински ден между 1950 и 2099. */
-function giorno(
-  raw: unknown,
-): { ok: true; value: string | null } | { ok: false; code: FieldErrorCode } {
+function giorno(raw: unknown): Letto<string | null> {
   if (raw === undefined || raw === '') return { ok: true, value: null };
   if (typeof raw !== 'string') return { ok: false, code: 'invalid' };
   const value = raw.trim();
@@ -123,9 +130,7 @@ function giorno(
 }
 
 /** Часът по избор: `HH:MM` (както `<input type="time">`). */
-function ora(
-  raw: unknown,
-): { ok: true; value: string | null } | { ok: false; code: FieldErrorCode } {
+function ora(raw: unknown): Letto<string | null> {
   if (raw === undefined || raw === '') return { ok: true, value: null };
   if (typeof raw !== 'string') return { ok: false, code: 'invalid' };
   const value = raw.trim();
@@ -135,11 +140,21 @@ function ora(
     : { ok: false, code: 'invalid' };
 }
 
-function esito(
-  raw: unknown,
-): { ok: true; value: Esito | null } | { ok: false; code: FieldErrorCode } {
+/** Избор по избор от списък: празно — null, непознато — `option`. */
+function scelta<T extends string>(raw: unknown, isT: (v: unknown) => v is T): Letto<T | null> {
   if (raw === undefined || raw === '') return { ok: true, value: null };
-  return isEsito(raw) ? { ok: true, value: raw } : { ok: false, code: 'option' };
+  return isT(raw) ? { ok: true, value: raw } : { ok: false, code: 'option' };
+}
+const isParte = (v: unknown): v is Parte => typeof v === 'string' && PARTI.some((p) => p === v);
+
+/** Текст по избор на един ред/бележка: грешката — `tooLong` или `invalid`. */
+function campoTesto(raw: unknown, max: number, kind: 'text' | 'textarea' = 'text') {
+  const parsed = testo(max, kind).safeParse(raw ?? '');
+  if (parsed.success) return { ok: true as const, value: parsed.data };
+  return {
+    ok: false as const,
+    code: (parsed.error.issues[0]?.message === 'tooLong' ? 'tooLong' : 'invalid') as FieldErrorCode,
+  };
 }
 
 /** Нов постоянен id на ред. */
@@ -194,59 +209,79 @@ export function parseBuono(body: unknown, nuovoId: () => string = nuovoIdRiga): 
     if (dopo < prima) errors.fineLavori ??= 'range';
   }
 
-  // Редовете с работа: по мястото във формата; празният (нищо писано, без подпис) не е ред.
-  const sequenze: RigaSequenza[] = [];
+  // Работата: по мястото във формата; празният ред (нищо писано, без подпис) не е ред.
+  const lavori: Lavoro[] = [];
   const ids = new Set<string>();
   for (let i = 0; i < MAX_INDICE; i += 1) {
-    const p = `seq-${i}-`;
-    const campiRiga = ['descrizione', 'esito', 'data', 'fornitore', 'firma'].map((k) => raw[p + k]);
-    if (campiRiga.every(vuoto)) continue;
-    const descr = testo(MAX.descrizione, 'textarea').safeParse(raw[`${p}descrizione`] ?? '');
-    const forn = testo(MAX.fornitore).safeParse(raw[`${p}fornitore`] ?? '');
-    const e = esito(raw[`${p}esito`]);
+    const p = `lav-${i}-`;
+    if (CAMPI_LAVORO.filter((k) => k !== 'id').every((k) => vuoto(raw[p + k]))) continue;
+    const descr = campoTesto(raw[`${p}descrizione`], MAX.descrizione, 'textarea');
+    const parte = scelta(raw[`${p}parte`], isParte);
+    const stato = scelta(raw[`${p}stato`], isStato);
     const d = giorno(raw[`${p}data`]);
-    if (!descr.success)
-      errors[`${p}descrizione`] =
-        descr.error.issues[0]?.message === 'tooLong' ? 'tooLong' : 'invalid';
-    else if (descr.data === null) errors[`${p}descrizione`] = 'required';
-    if (!forn.success)
-      errors[`${p}fornitore`] = forn.error.issues[0]?.message === 'tooLong' ? 'tooLong' : 'invalid';
-    if (!e.ok) errors[`${p}esito`] = e.code;
+    if (!descr.ok) errors[`${p}descrizione`] = descr.code;
+    else if (descr.value === null) errors[`${p}descrizione`] = 'required';
+    if (!parte.ok) errors[`${p}parte`] = parte.code;
+    if (!stato.ok) errors[`${p}stato`] = stato.code;
     if (!d.ok) errors[`${p}data`] = d.code;
     const idRaw = raw[`${p}id`];
     let id =
       typeof idRaw === 'string' && ID_RIGA.test(idRaw) && !ids.has(idRaw) ? idRaw : nuovoId();
     while (ids.has(id)) id = nuovoId();
     ids.add(id);
-    campi.set(postoRiga(id), `${p}firma`);
-    const firma = firmaDalForm(raw[`${p}firma`]);
-    if (!firma.ok) errors[`${p}firma`] = 'invalid';
-    else if (firma.firma) nuove.set(postoRiga(id), firma.firma);
-    sequenze.push({
-      id,
-      descrizione: descr.success ? descr.data : null,
-      esito: e.ok ? e.value : null,
-      data: d.ok ? d.value : null,
-      fornitore: forn.success ? forn.data : null,
-    });
-  }
-  if (sequenze.length > MAX_SEQUENZE) errors.sequenze = 'range';
-
-  const controlli = {} as Record<ControlloKey, ControlloBuono>;
-  for (const key of CONTROLLO_KEYS) {
-    const p = `ctl-${key}-`;
-    const e = esito(raw[`${p}esito`]);
-    const d = giorno(raw[`${p}data`]);
-    if (!e.ok) errors[`${p}esito`] = e.code;
-    if (!d.ok) errors[`${p}data`] = d.code;
-    controlli[key] = { esito: e.ok ? e.value : null, data: d.ok ? d.value : null };
-    campi.set(postoControllo(key), `${p}firma`);
+    campi.set(postoLavoro(id), `${p}firma`);
     const firma = firmaDalForm(raw[`${p}firma`]);
     if (!firma.ok) errors[`${p}firma`] = 'invalid';
     else if (firma.firma) {
-      // Подписът на проверката е подпис на изхода ѝ: без OK / NON OK няма какво да се подпише.
+      // Подписът на реда е за докъде е стигнала работата: без състояние няма какво да се подпише.
+      if (stato.ok && stato.value === null) errors[`${p}stato`] = 'required';
+      nuove.set(postoLavoro(id), firma.firma);
+    }
+    lavori.push({
+      id,
+      parte: parte.ok ? parte.value : null,
+      descrizione: descr.ok ? (descr.value ?? '') : '',
+      stato: stato.ok ? stato.value : null,
+      data: d.ok ? d.value : null,
+    });
+  }
+  if (lavori.length > MAX_LAVORI) errors.lavori = 'range';
+
+  // Материалите: празният ред не е ред; описанието е задължително.
+  const materiali: Materiale[] = [];
+  for (let i = 0; i < MAX_INDICE; i += 1) {
+    const p = `mat-${i}-`;
+    if (CAMPI_MATERIALE.every((k) => vuoto(raw[p + k]))) continue;
+    const descr = campoTesto(raw[`${p}descrizione`], MAX.materiale);
+    const quantita = campoTesto(raw[`${p}quantita`], MAX.quantita);
+    const fornitore = campoTesto(raw[`${p}fornitore`], MAX.fornitore);
+    if (!descr.ok) errors[`${p}descrizione`] = descr.code;
+    else if (descr.value === null) errors[`${p}descrizione`] = 'required';
+    if (!quantita.ok) errors[`${p}quantita`] = quantita.code;
+    if (!fornitore.ok) errors[`${p}fornitore`] = fornitore.code;
+    materiali.push({
+      descrizione: descr.ok ? (descr.value ?? '') : '',
+      quantita: quantita.ok ? quantita.value : null,
+      fornitore: fornitore.ok ? fornitore.value : null,
+    });
+  }
+  if (materiali.length > MAX_MATERIALI) errors.materiali = 'range';
+
+  const verifiche = {} as Record<VerificaKey, Verifica>;
+  for (const key of VERIFICHE) {
+    const p = `ver-${key}-`;
+    const e = scelta(raw[`${p}esito`], isEsito);
+    const d = giorno(raw[`${p}data`]);
+    if (!e.ok) errors[`${p}esito`] = e.code;
+    if (!d.ok) errors[`${p}data`] = d.code;
+    verifiche[key] = { esito: e.ok ? e.value : null, data: d.ok ? d.value : null };
+    campi.set(postoVerifica(key), `${p}firma`);
+    const firma = firmaDalForm(raw[`${p}firma`]);
+    if (!firma.ok) errors[`${p}firma`] = 'invalid';
+    else if (firma.firma) {
+      // Подписът на проверката е подпис на изхода ѝ: без изход няма какво да се подпише.
       if (e.ok && e.value === null) errors[`${p}esito`] = 'required';
-      nuove.set(postoControllo(key), firma.firma);
+      nuove.set(postoVerifica(key), firma.firma);
     }
   }
 
@@ -254,7 +289,7 @@ export function parseBuono(body: unknown, nuovoId: () => string = nuovoIdRiga): 
   const togli = new Set(
     togliRaw.filter(
       (v): v is string =>
-        typeof v === 'string' && (tipoPosto(v) === 'riga' || tipoPosto(v) === 'controllo'),
+        typeof v === 'string' && (tipoPosto(v) === 'lavoro' || tipoPosto(v) === 'verifica'),
     ),
   );
 
@@ -263,15 +298,15 @@ export function parseBuono(body: unknown, nuovoId: () => string = nuovoIdRiga): 
     ok: true,
     data: {
       ...head.data,
-      dataConferma: giorni.dataConferma ?? null,
       inizioPrevisto: giorni.inizioPrevisto ?? null,
       finePrevista: giorni.finePrevista ?? null,
       inizioLavori: giorni.inizioLavori ?? null,
       fineLavori: giorni.fineLavori ?? null,
       inizioOra: ore.inizioOra ?? null,
       fineOra: ore.fineOra ?? null,
-      sequenze,
-      controlli,
+      lavori,
+      materiali,
+      verifiche,
     },
     firme: { nuove, togli },
     campi,

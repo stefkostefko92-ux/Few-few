@@ -204,3 +204,23 @@ test('грешка при регистрация: тайната на извес
       error.message.length <= 300,
   );
 });
+
+test('изтегляне: HTML страница с код 200 е временна грешка, XML-ът минава', async () => {
+  const body = (text: string) =>
+    new EConnectAccessPoint(
+      SETTINGS,
+      fake((call) =>
+        call.url.endsWith('/connect/token') ? token() : new Response(text, { status: 200 }),
+      ).fetchImpl,
+    ).download({ partyId: '9926:BG131063188', documentId: 'd-1' });
+  for (const page of [
+    '<html><body>502</body></html>',
+    '\uFEFF \n<!DOCTYPE html>\n<html lang="en">',
+  ])
+    await assert.rejects(
+      body(page),
+      (error: unknown) => error instanceof AccessPointError && error.retryable,
+    );
+  const xml = '<?xml version="1.0"?><Invoice xmlns="urn:x"/>';
+  assert.equal(await body(xml), xml);
+});

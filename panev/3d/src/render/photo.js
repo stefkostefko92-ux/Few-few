@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { frame, silhouette } from './framing.js';
 import { createPhoto } from './pipeline.js';
 import { aimKey, aimRoom } from './studio.js';
-import { halton } from './sampling.js';
+import { halton, r2 } from './sampling.js';
 
 // ctx: { renderer, scene, camera, controls, P, studio, state, pause } — pause() stops the live
 // view and returns the function that restarts it.
@@ -26,8 +26,8 @@ export function createStills(ctx) {
     const shadow = studio.key.shadow;
     const live = { size: shadow.mapSize.clone(), samples: shadow.blurSamples, radius: shadow.radius };
     shadow.mapSize.set(1024, 1024);
-    shadow.blurSamples = 4;
-    shadow.radius = 4;
+    shadow.blurSamples = 6;
+    shadow.radius = 9;
     let shot = null;
     try {
       renderer.setPixelRatio(1);
@@ -39,7 +39,7 @@ export function createStills(ctx) {
       return await shot.shoot(frames, async (i) => {
         const [jx, jy] = halton(i + 1);
         camera.setViewOffset(width, height, jx - 0.5, jy - 0.5, width, height);
-        const [lx, ly] = halton(i + 7, 5, 7);
+        const [lx, ly] = r2(i);
         aimKey(studio.key, center, radius, az, [(lx - 0.5) * softness * 2, (ly - 0.5) * softness]);
       });
     } finally {

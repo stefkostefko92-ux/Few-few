@@ -3,7 +3,7 @@
 export default {
   privacyPage: {
     title: 'Privacy notice',
-    updated: 'Last updated: November 2026',
+    updated: 'Last updated: December 2026',
     intro: 'Notice provided under Articles 13–14 of Regulation (EU) 2016/679 (“GDPR”) for users of panevascensori.it.',
     sections: [
       {
@@ -12,7 +12,11 @@ export default {
       },
       {
         h: 'Data processed and purposes',
-        p: 'We only process the data you voluntarily send us through the contact form or by email (name, company, email, phone, message content), solely to answer your enquiry, handle orders and quotes and fulfil contractual, accounting and tax obligations. We also record the IP address and the date/time of submission for abuse prevention and form security (Art. 6(1)(f) GDPR — legitimate interest). Legal basis: pre-contractual measures and contract performance (Art. 6(1)(b) GDPR) and legal obligations (Art. 6(1)(c) GDPR). Providing your data is optional, but necessary to receive a reply. After submitting you receive an automatic confirmation email. No automated decision-making or profiling takes place. The order list is stored only in your browser (localStorage), is not transmitted until you send the enquiry yourself, and is deleted with “Clear the list”.',
+        p: 'Apart from the browsing data described in the next section, we only process the data you voluntarily send us through the contact form or by email (name, company, email, phone, message content), solely to answer your enquiry, handle orders and quotes and fulfil contractual, accounting and tax obligations. We also record the IP address and the date/time of submission for abuse prevention and form security (Art. 6(1)(f) GDPR — legitimate interest). Legal basis: pre-contractual measures and contract performance (Art. 6(1)(b) GDPR) and legal obligations (Art. 6(1)(c) GDPR). Providing your data is optional, but necessary to receive a reply. After submitting you receive an automatic confirmation email. No automated decision-making or profiling takes place. The order list is stored only in your browser (localStorage), is not transmitted until you send the enquiry yourself, and is deleted with “Clear the list”.',
+      },
+      {
+        h: 'Browsing data (server logs)',
+        p: 'Like any website, the server hosting panevascensori.it automatically records, for the pages and files requested, the device’s IP address, the date and time, the address requested, the response code, the referring page and the browser’s technical data (user agent). This data is used only to keep the site running and secure and to detect abuse or cyber attacks (Art. 6(1)(f) GDPR — legitimate interest); it is not collected to identify you, nor used to profile you or for statistics, and it is deleted automatically after 15 days, unless it is required by the judicial authorities to investigate an offence.',
       },
       {
         id: 'video',
@@ -21,7 +25,7 @@ export default {
       },
       {
         h: 'Retention',
-        p: 'Messages are kept for a maximum of 24 months from the enquiry; the IP address recorded with a message is deleted after 30 days; in case of an order, commercial and tax documentation is kept for the statutory periods (10 years).',
+        p: 'Messages are kept for a maximum of 24 months from the enquiry; the IP address recorded with a message is deleted after 30 days; web server logs are deleted automatically after 15 days; in case of an order, commercial and tax documentation is kept for the statutory periods (10 years).',
       },
       {
         h: 'Recipients',
@@ -29,7 +33,7 @@ export default {
       },
       {
         h: 'Rights of the data subject',
-        p: 'You may exercise at any time the rights under Articles 15–22 GDPR (access, rectification, erasure, restriction, portability, objection) by writing to info@panevascensori.it. You also have the right to lodge a complaint with your local data protection supervisory authority — in Italy, the Garante per la protezione dei dati personali (www.garanteprivacy.it).',
+        p: 'You may exercise at any time the rights under Articles 15–22 GDPR (access, rectification, erasure, restriction, portability, objection) by writing to info@panevascensori.it. You may also object at any time, on grounds relating to your particular situation, to processing based on legitimate interest (Art. 21 GDPR: the form IP address and server logs); we will then stop, unless we demonstrate compelling legitimate grounds or the data is needed for the establishment, exercise or defence of legal claims. You also have the right to lodge a complaint with your local data protection supervisory authority — in Italy, the Garante per la protezione dei dati personali (www.garanteprivacy.it).',
       },
     ],
   },

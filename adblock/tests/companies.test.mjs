@@ -23,7 +23,7 @@ ok("unknown hosts get no label (img.cdn-other.org, localhost, empty)",
   companyOf("img.cdn-other.org") === "" && companyOf("localhost") === "" && companyOf("") === "" && companyOf(undefined) === "");
 
 // No licensed third-party database slipped in: the file says it is ours and names no NC source as its data.
-ok("the file is our own map (no copied NC database)", /Собствена карта \(MIT\)/.test(src) && !/require\(|import\s/.test(src));
+ok("the file is our own map (no copied NC database)", /Собствена карта \(собственически код, виж LICENSE\)/.test(src) && !/require\(|import\s/.test(src));
 
 // It is loaded before popup.js and ships in the package.
 const html = readFileSync(join(ROOT, "popup", "popup.html"), "utf8");

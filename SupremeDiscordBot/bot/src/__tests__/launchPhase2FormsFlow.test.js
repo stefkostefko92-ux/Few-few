@@ -11,7 +11,13 @@ vi.mock("axios", () => ({
 }));
 const createTicketFromPanel = vi.fn(async () => ({ ok: true }));
 const checkVerificationGate = vi.fn(() => ({ allowed: true }));
-vi.mock("../events/interactionCreate.js", () => ({ createTicketFromPanel: (...a) => createTicketFromPanel(...a), checkVerificationGate: (...a) => checkVerificationGate(...a) }));
+// Панел само с форми се насочва от routeFormOnlyPanel (3.12); тук панелът е без форма → false.
+const routeFormOnlyPanel = vi.fn(async () => false);
+vi.mock("../events/interactionCreate.js", () => ({
+  createTicketFromPanel: (...a) => createTicketFromPanel(...a),
+  checkVerificationGate: (...a) => checkVerificationGate(...a),
+  routeFormOnlyPanel: (...a) => routeFormOnlyPanel(...a),
+}));
 
 const { submitFormAnswers } = await import("../utils/formSession.js");
 const newCmd = (await import("../commands/new.js")).default;
@@ -34,7 +40,7 @@ describe("Т1 — формуляр на бутон → тикет по същи�
     expect(createTicketFromPanel).toHaveBeenCalledTimes(1);
     const [, p, answers] = createTicketFromPanel.mock.calls[0];
     expect(p).toBe(panel);
-    expect(answers).toEqual({ Problem: "It broke" });
+    expect(answers).toEqual([["Problem", "It broke"]]); // 3.19.0, Д11: двойки, не обект
     expect(post).not.toHaveBeenCalledWith("/bot/application/submit", expect.anything());
   });
   it("createTicketFromPanel отказва (напр. лимит) → opened:false, без втори опит", async () => {

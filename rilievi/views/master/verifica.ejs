@@ -1,7 +1,7 @@
 <%
   // „Verifica documento“ (routes/master-verifica.ts): една форма — кодът от листа или самият PDF; отдолу
   // намереното, всяко с проверката на печата си. Полето за файл е първо по смисъл, но кодът е по-честият.
-  const link = (r) => r.tipo === 'intervento' ? '/interventi/' + r.id : r.tipo === 'verbale' ? '/verbali/' + r.id : null;
+  const link = (r) => r.tipo === 'intervento' ? '/interventi/' + r.id : r.tipo === 'verbale' ? '/verbali/' + r.id : r.tipo === 'presa' ? '/prese/' + r.id : null;
 %><%- include('../partials/top', { titleKey: 'master.verifica.title', narrowMain: true, scripts: ['master'] }) %>
 <div class="page-head">
   <div>

@@ -81,10 +81,10 @@ ok("entity data removes itself if no engine took it (allowlisted site, protectio
 const bg = readFileSync(join(ROOT, "background.js"), "utf8");
 ok("SW: while the uBO list is off, entities-off.js runs first and drops that data", /if \(!uboOn\) \{\s*all\.unshift\(\{\s*id: UBO_ENTITIES_OFF_ID[\s\S]{0,80}scriptlets\/entities-off\.js/.test(bg) &&
   /delete document\.__tbabScriptletEntities/.test(readFileSync(join(ROOT, "scriptlets", "entities-off.js"), "utf8")));
-const meta = readFileSync(join(ROOT, "scriptlets", "ubo_index.json"), "utf8");
+const { readShippedUbo } = await import("./_ubo.mjs");
 ok("bundle: more than 9,000 uBO directives baked (6,608 in 5.1.8)", (() => {
   let n = 0;
-  for (const f of JSON.parse(meta)) { const s = readFileSync(join(ROOT, f.file), "utf8"); n += (s.match(/\],\[|\[\[/g) || []).length; }
+  for (const g of readShippedUbo().groups) for (const b of g.data.b) for (const line of b.split("\n")) if (line) n += line.split("\t")[1].split(",").length;
   return n + Object.values(entData).reduce((a, v) => a + v.length, 0) > 9000;
 })());
 

@@ -227,6 +227,37 @@ export const zeroRated: InvoiceInput = {
  * код 48 със сметката на доставчика, платената сума е BT-113 → за плащане 0.
  * 1 × 9.00 (S 20) → ДДС 1.80, общо 10.80, предплатено 10.80.
  */
+/** Услуга към получател извън ЕС: категория G, доставчикът остава с ДДС номера си (чл. 86, ал. 3 ЗДДС). */
+export const serviceAbroad: InvoiceInput = {
+  ...domestic,
+  number: '0000000132',
+  allowanceCharges: [],
+  buyer: {
+    name: 'Example Software Inc.',
+    address: { street: '1 Main Street', city: 'New York', postalCode: '10001', countryCode: 'US' },
+    electronicAddress: { scheme: '0060', value: '123456789' },
+  },
+  vatExemptions: [
+    {
+      category: 'G',
+      reason: 'Място на изпълнение извън страната — чл. 86, ал. 3 и чл. 69, ал. 2 ЗДДС',
+      reasonCode: 'VATEX-EU-G',
+    },
+  ],
+  lines: [
+    {
+      id: '1',
+      quantity: '10',
+      unitCode: 'HUR',
+      netPrice: '55',
+      name: 'Разработка на софтуер',
+      vat: { category: 'G', rate: '0' },
+      allowanceCharges: [],
+      attributes: [],
+    },
+  ],
+};
+
 export const prepaidCard: InvoiceInput = {
   number: '0000000201',
   issueDate: '2026-11-13',
@@ -297,6 +328,7 @@ export const SAMPLES = {
   creditNote,
   notRegistered,
   zeroRated,
+  serviceAbroad,
   prepaidCard,
   finalWithAdvance,
 };

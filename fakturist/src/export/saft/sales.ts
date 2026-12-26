@@ -12,7 +12,7 @@ import {
   saftExchangeRateExact,
   toEur,
 } from './amounts.js';
-import { EU_OTHER_COUNTRIES, exemptionReasonFor } from '../journal-format.js';
+import { EU_OTHER_COUNTRIES, outsideEu, exemptionReasonFor } from '../journal-format.js';
 import { clip } from './keys.js';
 import { addressXml, saftLines, type SaftLine } from './lines.js';
 import { SAFT_NAMESPACE, type SaftAccounts, type SaftCodes, type SaftDocument } from './model.js';
@@ -219,29 +219,20 @@ export function salesInvoices(input: {
     }
     const calc = calculate(doc.input);
     const lines = saftLines(doc.input, calc);
+    const country = doc.input.buyer.address.countryCode;
+    const groupCodes = calc.breakdown.map((g) => {
+      const reason = exemptionReasonFor(g.category, g.exemptionReason, doc.input.vatExemptions);
+      const code = codes.vatTaxCode(g.category, g.rate, reason);
+      // Получателят трябва да отговаря на кода, както в PRODAGBI.TXT (src/export/sales-journal.ts): 100217
+      // (чл. 21, ал. 2) — само друга държава членка; услуга с категория G и 100218 — само извън ЕС.
+      if (code === '100217' && !EU_OTHER_COUNTRIES.has(country)) return null;
+      if (code === '100218' && g.category === 'G' && !outsideEu(country)) return null;
+      return code;
+    });
     const unmapped =
-      lines.some((x) => codes.vatTaxCode(x.category, x.rate, x.exemption) === null) ||
-      calc.breakdown.some(
-        (g) =>
-          codes.vatTaxCode(
-            g.category,
-            g.rate,
-            exemptionReasonFor(g.category, g.exemptionReason, doc.input.vatExemptions),
-          ) === null,
-      );
-    // 100217 (чл. 21, ал. 2) е само за място в друга държава членка — получател извън ЕС е за ръчно,
-    // както в PRODAGBI.TXT (src/export/sales-journal.ts).
-    const art21OutsideEu =
-      !EU_OTHER_COUNTRIES.has(doc.input.buyer.address.countryCode) &&
-      calc.breakdown.some(
-        (g) =>
-          codes.vatTaxCode(
-            g.category,
-            g.rate,
-            exemptionReasonFor(g.category, g.exemptionReason, doc.input.vatExemptions),
-          ) === '100217',
-      );
-    if (unmapped || art21OutsideEu) {
+      groupCodes.includes(null) ||
+      lines.some((x) => codes.vatTaxCode(x.category, x.rate, x.exemption) === null);
+    if (unmapped) {
       manual.push({ number: doc.number, reason: 'category' });
       continue;
     }

@@ -217,13 +217,14 @@ def popup(blocked=1204, data=68, time=14 * 60, host="news.example.com", log=None
         var labels = [].slice.call(foot.querySelectorAll(".links a:not([hidden]) span"));
         if (labels.some(function (s) {{ return s.scrollWidth > s.clientWidth + 1; }})) foot.classList.add("compact");
         // body height, not scrollHeight (that one is never below the viewport)
-        var b = document.body.getBoundingClientRect().bottom; [].forEach.call(document.body.querySelectorAll("*"), function (e) {{ var r = e.getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); }});
+        var b = document.body.getBoundingClientRect().bottom; [].forEach.call(document.body.querySelectorAll("*"), function (e) {{ if (e.id === "aurora") return; var r = e.getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); }});  // the live background fills the viewport — not content
         document.title = String(Math.ceil(b));
       }});
     }});
   }})();
 </script>"""
-    src = src.replace('<script src="popup.js"></script>', seed)
+    # the live background behind the glass (popup.js loads it after first paint; here it draws its first frame)
+    src = src.replace('<script src="popup.js"></script>', f'<script src="file://{ADBLOCK}/popup/aurora.js"></script>' + seed)
     tmp = tempfile.mkdtemp(prefix="sa-popup-")
     try:
         shutil.copy(os.path.join(ADBLOCK, "popup", "popup.css"), tmp)

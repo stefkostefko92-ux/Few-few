@@ -16,7 +16,8 @@ export type RevokeReason = (typeof REVOKE_REASONS)[number];
 
 export class OwnershipError extends Error {
   constructor(
-    readonly code: 'notFound' | 'notCompany' | 'noOwner' | 'invalidReason' | 'nothingToConfirm',
+    readonly code:
+      'notFound' | 'notCompany' | 'noOwner' | 'invalidReason' | 'nothingToConfirm' | 'closed',
   ) {
     super(code);
   }
@@ -160,8 +161,18 @@ export async function confirmOwnerReview(input: {
     await lockOrThrow(tx, input.organizationId);
     const org = await tx.organization.findUniqueOrThrow({
       where: { id: input.organizationId },
-      select: { verifiedAt: true, ownerReviewPendingAt: true, verificationStatus: true },
+      select: {
+        verifiedAt: true,
+        ownerReviewPendingAt: true,
+        verificationStatus: true,
+        deletedAt: true,
+        terminatedAt: true,
+      },
     });
+    // Отказаната фирма минава само с нова заявка за проверка (SPEC 105), не с един бутон без документи.
+    if (org.deletedAt || org.terminatedAt || org.verificationStatus === 'REJECTED') {
+      throw new OwnershipError('closed');
+    }
     if (org.verifiedAt && !org.ownerReviewPendingAt) throw new OwnershipError('nothingToConfirm');
     await tx.organization.update({
       where: { id: input.organizationId },

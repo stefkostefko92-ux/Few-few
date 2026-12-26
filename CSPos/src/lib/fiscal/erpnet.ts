@@ -4,6 +4,7 @@
 // Това е препоръчаният производствен път: един JSON API покрива всички марки.
 
 import { VAT_GROUPS } from "../constants";
+import { sentNothing } from "./outcome";
 import type {
   FiscalDriver,
   FiscalReceiptData,
@@ -51,12 +52,19 @@ export class ErpNetFiscalDriver implements FiscalDriver {
         signal: AbortSignal.timeout(45_000),
       });
       const json = (await res.json()) as {
-        ok?: boolean;
+        ok?: boolean | string;
         receiptNumber?: string;
         deviceSerialNumber?: string;
+        deviceDateTime?: string;
         messages?: Array<{ type: string; text: string }>;
       };
-      if (!res.ok || json.ok === false) {
+      // успех е само изричното ok — true или "true" (PROTOCOL.md на ErpNet.FP: „The "ok" field contains
+      // "true" or "false"“); отговор без него е неизвестен изход, не успех (прегледите на #553)
+      const ok = json.ok === true || json.ok === "true" ? true : json.ok === false || json.ok === "false" ? false : undefined;
+      if (res.ok && ok === undefined) {
+        return { ok: false, uncertain: body !== undefined, error: "ErpNet.FP: отговор без потвърждение (ok)." };
+      }
+      if (!res.ok || ok === false) {
         const err =
           json.messages?.filter((m) => m.type === "error").map((m) => m.text).join("; ") ??
           `HTTP ${res.status}`;
@@ -66,21 +74,26 @@ export class ErpNetFiscalDriver implements FiscalDriver {
         ok: true,
         receiptNumber: json.receiptNumber,
         deviceSerial: json.deviceSerialNumber,
+        deviceDateTime: json.deviceDateTime,
       };
     } catch (e) {
       return {
         ok: false,
+        // пишеща команда, изпратена без отговор → бонът може да е издаден (F2, #553)
+        uncertain: body !== undefined && !sentNothing(e),
         error: `Няма връзка с ErpNet.FP на ${this.cfg.host}:${this.cfg.port} — ${e instanceof Error ? e.message : String(e)}`,
       };
     }
   }
 
   async status(): Promise<FiscalStatus> {
-    const r = await this.call(`/printers/${this.cfg.printerId}/status`, {});
+    // GET по протокола на ErpNet.FP: статус + ИН на ФУ + час на ФУ (т. 5, т. 8)
+    const r = await this.call(`/printers/${this.cfg.printerId}/status`);
     return {
       ok: r.ok,
       driver: this.id,
       deviceSerial: r.deviceSerial,
+      deviceDateTime: r.deviceDateTime,
       detail: r.ok ? "Връзката с моста е активна." : r.error ?? "Няма връзка.",
     };
   }
@@ -121,9 +134,12 @@ export class ErpNetFiscalDriver implements FiscalDriver {
     });
   }
 
-  cashInOut(amountCents: number): Promise<FiscalResult> {
-    return this.call(`/printers/${this.cfg.printerId}/deposit`, {
-      amount: amountCents / 100,
+  cashInOut(amountCents: number, operatorCode?: number): Promise<FiscalResult> {
+    // ErpNet.FP: служебно въведени → /deposit, изведени → /withdraw, и двете с положителна сума
+    const path = amountCents >= 0 ? "deposit" : "withdraw";
+    return this.call(`/printers/${this.cfg.printerId}/${path}`, {
+      amount: Math.abs(amountCents) / 100,
+      ...(operatorCode !== undefined && { operator: String(operatorCode) }),
     });
   }
 

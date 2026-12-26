@@ -1,5 +1,5 @@
 // Общите части на листовете за печат (/pechat, /pechat/sedmitsa,
-// /pechat/plakat, /pechat/avtobus): лентата с бутона над листа, заглавието
+// /pechat/plakat, /pechat/avtobus, /pechat/ai): лентата с бутона над листа, заглавието
 // на листа със знака „БД“, кутията 112, долният блок с QR кода и реда за
 // независимостта, и „Още за печат“ под листа.
 //
@@ -12,6 +12,7 @@ import {
   Bus,
   CalendarDays,
   Megaphone,
+  MessageSquare,
   Phone,
   type LucideIcon,
 } from "@/components/icons";
@@ -22,7 +23,7 @@ import { SITE } from "@/lib/site";
 /** Изречението за независимостта — на всеки лист, видимо (не дребен шрифт). */
 export const INDEPENDENT = SITE.independence;
 
-export type SheetPath = "/pechat" | "/pechat/sedmitsa" | "/pechat/plakat" | "/pechat/avtobus";
+export type SheetPath = "/pechat" | "/pechat/sedmitsa" | "/pechat/plakat" | "/pechat/avtobus" | "/pechat/ai";
 
 /**
  * Името на всеки лист — ЕДНО навсякъде: H1 на страницата, последната троха,
@@ -33,6 +34,7 @@ export const SHEET_TITLE: Record<SheetPath, string> = {
   "/pechat/sedmitsa": "Седмицата за печат",
   "/pechat/plakat": "Плакат за разпечатване",
   "/pechat/avtobus": "Автобусно разписание за печат",
+  "/pechat/ai": "Памятка за изкуствения интелект",
 };
 
 const SHEETS: { href: SheetPath; text: string; icon: LucideIcon }[] = [
@@ -55,6 +57,11 @@ const SHEETS: { href: SheetPath; text: string; icon: LucideIcon }[] = [
     href: "/pechat/avtobus",
     text: "Бобов дол ⇄ Дупница — за спирката или у дома.",
     icon: Bus,
+  },
+  {
+    href: "/pechat/ai",
+    text: "Какво никога не се казва и готови изречения — на един лист, за до телефона.",
+    icon: MessageSquare,
   },
 ];
 

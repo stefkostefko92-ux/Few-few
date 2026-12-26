@@ -5,6 +5,8 @@ import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
 import PDFDocument from "pdfkit";
+import { openText, openTicket, openApplication } from "../lib/textAtRest.js";
+import { answerRows, ORPHAN_HEADING } from "../lib/appTranscript.js";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -141,7 +143,8 @@ router.get("/:serverId/tickets", requireServerAdmin, async (req, res, next) => {
         { label: "Assigned To",  value: (r) => r.assignee?.username ?? "Unassigned" },
         { label: "Panel",        value: (r) => r.panel?.name ?? "" },
         { label: "Messages",     value: (r) => r._count.messages },
-        { label: "Close Reason", key: "closeReason" },
+        // К2.4 — причината при покой е запечатана; в CSV влиза открита (неотворимата — празна).
+        { label: "Close Reason", value: (r) => openText(r.closeReason) ?? "" },
         { label: "Opened At",    value: (r) => new Date(r.createdAt).toISOString() },
         { label: "Closed At",    value: (r) => r.closedAt ? new Date(r.closedAt).toISOString() : "" },
       ],
@@ -189,19 +192,27 @@ router.get("/:serverId/applications", requireServerAdmin, async (req, res, next)
         { label: "Review Note",    key: "reviewNote" },
         { label: "Submitted At",   value: (r) => new Date(r.createdAt).toISOString() },
         { label: "Updated At",     value: (r) => new Date(r.updatedAt).toISOString() },
-        // Flatten answers as a JSON column — cleaner than trying to map dynamic questions
-        { label: "Answers (JSON)", value: (r) => JSON.stringify(r.answers) },
+        // Въпросите са различни за всяка форма → една колона с [{question, answer}], под текста, на който
+        // човекът е отговорил (снимката от v70); отговор без въпрос е с question: null.
+        { label: "Answers (JSON)", value: (r) => {
+          const { rows, orphans } = answerRows(r.form?.questions, r.answers, r.questionSnapshot);
+          return JSON.stringify([
+            ...rows.map((x) => ({ question: x.label, answer: x.answer })),
+            ...orphans.map((answer) => ({ question: null, answer })),
+          ]);
+        } },
       ],
-      page: (cursor) => prisma.application.findMany({
+      // К2.4: answers/reviewNote са запечатани при покой — CSV-то получава открит текст (неотворимото е null).
+      page: async (cursor) => (await prisma.application.findMany({
         where: { serverId: req.params.serverId },
         include: {
-          form: { select: { name: true } },
+          form: { select: { name: true, questions: { select: { id: true, label: true }, orderBy: { order: "asc" } } } },
           user: { select: { username: true } },
         },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: CSV_BATCH,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      }),
+      })).map(openApplication),
     });
   } catch (err) {
     if (res.headersSent) {
@@ -219,7 +230,8 @@ router.get("/:serverId/ticket/:ticketId/pdf", requireServerAdmin, async (req, re
   try {
     if (!(await requirePremium(req, res))) return;
 
-    const ticket = await prisma.ticket.findFirst({
+    // К2.4 — PDF-ът получава открит текст (съобщения, причина, кандидатура); неотворимото е null.
+    const ticket = openTicket(await prisma.ticket.findFirst({
       where: { id: req.params.ticketId, serverId: req.params.serverId },
       include: {
         creator: { select: { username: true } },
@@ -230,7 +242,7 @@ router.get("/:serverId/ticket/:ticketId/pdf", requireServerAdmin, async (req, re
           include: { form: { include: { questions: { orderBy: { order: "asc" } } } } },
         },
       },
-    });
+    }));
 
     if (!ticket) return res.status(404).json({ error: "Ticket not found" });
 
@@ -286,13 +298,21 @@ router.get("/:serverId/ticket/:ticketId/pdf", requireServerAdmin, async (req, re
       doc.font(FONT_BOLD).fontSize(12).fill(DARK).text("Application Transcript");
       doc.moveDown(0.3);
 
-      const answers = ticket.application.answers || {};
-      (ticket.application.form?.questions || []).forEach((q) => {
-        doc.font(FONT_BOLD).fontSize(9).fill(GRAY).text(q.label.toUpperCase());
+      // 3.18.5 — answerRows: отговорите без текущ въпрос се показват отделно, не се губят.
+      const { rows, orphans } = answerRows(ticket.application.form?.questions, ticket.application.answers, ticket.application.questionSnapshot);
+      rows.forEach((r) => {
+        doc.font(FONT_BOLD).fontSize(9).fill(GRAY).text(String(r.label).toUpperCase());
         doc.font(FONT).fontSize(10).fill(DARK)
-          .text(String(answers[q.id] || "—"), { width: 500 });
+          .text(r.answer || "—", { width: 500 });
         doc.moveDown(0.3);
       });
+      if (orphans.length) {
+        doc.font(FONT_BOLD).fontSize(9).fill(GRAY).text(ORPHAN_HEADING.toUpperCase());
+        orphans.forEach((t, i) => {
+          doc.font(FONT).fontSize(10).fill(DARK).text(`${i + 1}. ${t}`, { width: 500 });
+        });
+        doc.moveDown(0.3);
+      }
     }
 
     // Messages

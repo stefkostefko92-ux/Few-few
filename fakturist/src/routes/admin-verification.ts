@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { tooMany } from '../http/too-many.js';
 import type { VerificationRejectReason } from '@prisma/client';
 import { prisma } from '../db.js';
 import { audit } from '../audit.js';
@@ -18,7 +19,7 @@ import {
 } from '../verification/decide.js';
 import { VerificationError } from '../verification/submit.js';
 import { sameCompanyName } from '../verification/vies.js';
-import { overdueSince } from '../verification/sla.js';
+import { dueDay, overdueSince } from '../verification/sla.js';
 
 /**
  * „Проверки“ в мастър панела (SPEC 105; под requireMaster с 2FA — src/routes/admin.ts): опашката, картата на
@@ -30,6 +31,7 @@ const limiter = rateLimit({
   limit: 120,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  handler: tooMany,
   keyGenerator: (req) => req.principal?.user.id ?? 'anonymous',
 });
 
@@ -51,6 +53,9 @@ const EXTENSION: Record<string, string> = {
   'image/png': 'png',
 };
 
+/** Списъкът показва толкова; има ли още, страницата го казва и сочи към търсенето. */
+const LIST_CAP = 200;
+
 export function adminVerificationRouter(): Router {
   const router = Router();
 
@@ -59,7 +64,7 @@ export function adminVerificationRouter(): Router {
     const requests = await prisma.verificationRequest.findMany({
       where: showAll ? {} : { status: 'SUBMITTED' },
       orderBy: showAll ? { createdAt: 'desc' } : { createdAt: 'asc' },
-      take: 200,
+      take: LIST_CAP + 1,
       select: {
         id: true,
         status: true,
@@ -73,7 +78,12 @@ export function adminVerificationRouter(): Router {
     });
     const now = new Date();
     res.render('admin/verifications', {
-      requests: requests.map((r) => ({ ...r, overdue: overdueSince(r.createdAt, now) })),
+      more: requests.length > LIST_CAP,
+      requests: requests.slice(0, LIST_CAP).map((r) => ({
+        ...r,
+        overdue: overdueSince(r.createdAt, now),
+        due: dueDay(r.createdAt),
+      })),
       showAll,
     });
   });
@@ -235,6 +245,10 @@ export function adminVerificationRouter(): Router {
     if (!isId(id) || !['otnemi', 'osvobodi'].includes(action)) throw new HttpError(404);
     const back = `/admin/r/organizations/${id}`;
     const actorId = req.principal!.user.id;
+    // Първо причината: празна бележка да не изразходва еднократния код.
+    if (!text(req.body, 'note').trim()) {
+      return res.redirect(303, `${back}?greshka=verification.note`);
+    }
     const codeOk = await prisma.$transaction((tx) =>
       consumeTotpCode(tx, actorId, text(req.body, 'code', 10)),
     );

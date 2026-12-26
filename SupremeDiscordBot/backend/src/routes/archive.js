@@ -5,8 +5,11 @@
 
 import { Router } from "express";
 import { sealTranscript, openTranscript } from "../lib/transcriptAtRest.js";
+import { openTicket } from "../lib/textAtRest.js";
 import { prisma } from "../lib/prisma.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
+import { withTranscriptLock, isTranscriptBusy } from "../lib/transcriptLock.js";
+import { TRANSCRIPT_INCLUDE } from "../lib/transcriptInclude.js";
 import { archiveTokenMatches, tokenizedArchiveUrl } from "../lib/archiveToken.js";
 import { check, recordFailure, recordSuccess } from "../lib/bruteForce.js";
 
@@ -52,7 +55,7 @@ router.get("/ticket/:ticketId", async (req, res, next) => {
 
     let ticket = await prisma.ticket.findUnique({
       where: { id: req.params.ticketId },
-      select: { archiveHtml: true, status: true, number: true, serverId: true, archiveToken: true },
+      select: { archiveHtml: true, status: true, number: true, serverId: true, archiveToken: true, archiveTokenExpiresAt: true },
     });
 
     // Transcripts contain PII — require the unguessable ?t= token and answer
@@ -68,29 +71,42 @@ router.get("/ticket/:ticketId", async (req, res, next) => {
 
     // Lazy-generate transcript if missing (for tickets closed before this feature)
     if (!ticket.archiveHtml) {
-      const full = await prisma.ticket.findUnique({
-        where: { id: req.params.ticketId },
-        include: {
-          messages: { orderBy: { createdAt: "asc" } },
-          creator: true,
-          assignee: true,
-          // Виж tickets.js — транскриптът се брандира според white-label бота.
-          server: { select: { name: true, customBotName: true } },
-        },
-      });
+      // Четене и запис под общата заключалка с изтриването по искане
+      // (lib/transcriptLock.js): иначе изтриване между тях оставяше името и текста на
+      // изтрития човек в кеширания транскрипт (ревю на Кодаджията 16.12.2026).
+      let html;
+      try {
+        html = await withTranscriptLock(async (tx) => {
+          const full = await tx.ticket.findUnique({
+            where: { id: req.params.ticketId },
+            include: TRANSCRIPT_INCLUDE,
+          });
+          if (!full) return null;
+          // К2.4 — съобщенията при покой са запечатани; генераторът получава открит текст.
+          const out = generateHtmlTranscript(openTicket(full));
+          // Кеш за следващото отваряне — само ако още е празен (затварящ се паралелно тикет
+          // не се презаписва).
+          await tx.ticket.updateMany({
+            where: { id: full.id, archiveHtml: null },
+            data: { archiveHtml: sealTranscript(out), archiveUrl: tokenizedArchiveUrl(full.id, ticket.archiveToken) },
+          });
+          return out;
+        });
+      } catch (err) {
+        if (!isTranscriptBusy(err)) throw err;
+        // Изтриване по искане държи заключалката. Резервен HTML извън заключалката би показал
+        // точно изтрития текст — редовете още не са записани. Затова честно „опитай след
+        // малко“ (ревю на Кодаджията 16.12.2026). Всяка друга грешка отива в лога (горе).
+        console.warn(`[archive] ${req.params.ticketId}: заключалката е заета (${err.code})`);
+        secureHtml(res);
+        res.setHeader("Retry-After", "10");
+        return res.status(503).send(notFoundPage("This transcript is being updated. Please try again in a few seconds.", "Transcript is being updated"));
+      }
 
-      if (!full) {
+      if (html === null) {
         secureHtml(res);
         return res.status(404).send(notFoundPage("Ticket data incomplete."));
       }
-
-      const html = generateHtmlTranscript(full);
-
-      // Cache it for next time (fire-and-forget)
-      prisma.ticket.update({
-        where: { id: full.id },
-        data: { archiveHtml: sealTranscript(html), archiveUrl: tokenizedArchiveUrl(full.id, ticket.archiveToken) },
-      }).catch((e) => console.warn("[archive] cache update failed:", e.message));
 
       ticket = { archiveHtml: html };
     }
@@ -104,10 +120,11 @@ router.get("/ticket/:ticketId", async (req, res, next) => {
   }
 });
 
-function notFoundPage(message) {
+// title и message са само постоянни низове от този файл — никога вход от заявката.
+function notFoundPage(message, title = "Archive not found") {
   return `
     <!DOCTYPE html>
-    <html><head><title>Archive not found</title>
+    <html><head><title>${title}</title>
     <style>
       body{background:#0a0a0a;color:#e5e5e5;font-family:system-ui,sans-serif;padding:40px;text-align:center;min-height:100vh;margin:0}
       h1{color:#00e5ff;font-size:2em;margin-bottom:12px}
@@ -116,7 +133,7 @@ function notFoundPage(message) {
       a:hover{background:#00e5ff11}
     </style></head>
     <body>
-      <h1>📭 Archive not found</h1>
+      <h1>📭 ${title}</h1>
       <p>${message}</p>
       <a href="/">← Back to Supreme Bot</a>
     </body></html>

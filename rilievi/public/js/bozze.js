@@ -13,7 +13,8 @@
   const nodoTesti = document.getElementById('bozze-testi');
   if (!utente || !csrf || !nodoTesti || !('serviceWorker' in navigator) || !window.isSecureContext)
     return;
-  const MODULI = /^\/(schede|interventi|buoni|verbali|cartelli|preventivi)(\/[a-z0-9]{20,40})?$/;
+  const MODULI =
+    /^\/(schede|interventi|buoni|verbali|prese|cartelli|preventivi)(\/[a-z0-9]{20,40})?$/;
   let testi = {};
   try {
     testi = JSON.parse(nodoTesti.textContent || '{}');

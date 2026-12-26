@@ -94,7 +94,7 @@ export function createBuono(options: {
 }): Promise<EsitoBuono> {
   const { data, actorId, aziendaId, schedaId } = options;
   const piano = pianoFirme({
-    ambito: 'lavoro',
+    ambito: 'modulo',
     salvate: [],
     data,
     nuove: options.firme.nuove,
@@ -155,7 +155,7 @@ export function updateBuono(options: {
     if (Number.isNaN(baseDate.getTime()) || current.updatedAt.getTime() !== baseDate.getTime())
       return { esito: 'conflict' };
     const piano = pianoFirme({
-      ambito: 'lavoro',
+      ambito: 'modulo',
       salvate: current.firme,
       data,
       nuove: options.firme.nuove,

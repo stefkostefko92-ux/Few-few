@@ -1,6 +1,6 @@
 // The owner's 24 October 2026 pass, end to end: the panel that stays and its check, the stop of the
 // argano, the push-button panels of their own, the brake shoes no longer asked (their column untouched),
-// one 2SG sheet with automatic doors, the sketches in full screen on the sheet page.
+// the sketches in full screen on the sheet page. The one 2SG sheet — integration/modulo-2sg.test.ts.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
@@ -131,40 +131,6 @@ describe('the 24 October 2026 pass', () => {
     assert.match(
       (await browser.get(`/schede/${id}`)).body,
       /Controllo su quadro manovra da installare\?/,
-    );
-  });
-
-  it('gives automatic doors one 2SG sheet: the suspensions’ when both are “Sì”', async () => {
-    const { browser } = await signedIn('TECNICO');
-    const id = await create(browser, {
-      ...SURVEY,
-      sospensioni: 'si',
-      sospensioniNumero: '4',
-      'sg-_': '1',
-      'sg-ordNo': '77',
-      operatore: 'si',
-      operatoreOrdine: 'si',
-      operatoreModulo: 'MODULO_2SG',
-      'so-_': '1',
-      'so-ordNo': '78',
-    });
-    const row = await prisma.scheda.findUniqueOrThrow({ where: { id } });
-    assert.deepEqual([row.sospensioni, row.operatore], [true, true]);
-    assert.equal((row.ordineSospensioni as { valori: { ordNo: string } }).valori.ordNo, '77');
-    assert.equal((await browser.get(`/schede/${id}/sospensioni-2sg`)).status, 200);
-    assert.equal((await browser.get(`/schede/${id}/operatore-2sg`)).status, 404);
-    const page = (await browser.get(`/schede/${id}`)).body;
-    assert.match(page, new RegExp(`href="/schede/${id}/sospensioni-2sg"`));
-    assert.doesNotMatch(page, /operatore-2sg/);
-    // The form: the operator's sheet hidden behind the suspensions' one, the whole row wide.
-    const form = (await browser.get(`/schede/${id}/modifica`)).body;
-    assert.match(
-      form,
-      /<div class="field--wide" data-when="sospensioni" data-when-values="si" data-when-not data-off>/,
-    );
-    assert.equal(
-      (form.match(/data-gemelli="ordineSospensioni:2sg-ordine-porte"/g) ?? []).length,
-      2,
     );
   });
 

@@ -1,10 +1,11 @@
 // bot/src/commands/wyr.js
 // v50 — Server Season, етап 3: /wyr — „Would you rather“ с два бутона; гласовете
 // се броят в паметта (utils/minigames.js). SFW банк (data/partyBanks.js). Premium.
-import { SlashCommandBuilder, MessageFlags } from "discord.js";
+import { SlashCommandBuilder } from "discord.js";
 import { t, resolveLang } from "../i18n/index.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 import { getGameSettings } from "../utils/game.js";
+import { refusePrivately } from "../utils/refusePrivately.js";
 import { wyrMessage } from "../utils/minigames.js";
 import { WYR } from "../data/partyBanks.js";
 
@@ -20,10 +21,7 @@ export default {
     // маха и остава лична бележка (одит на Дискорджията 25.09.2026).
     await interaction.deferReply();
     const [lang, settings] = await Promise.all([resolveLang(interaction), getGameSettings(interaction.guildId)]);
-    const refuse = async (key) => {
-      await interaction.deleteReply().catch(() => {});
-      return interaction.followUp({ content: t(key, lang), flags: MessageFlags.Ephemeral });
-    };
+    const refuse = (key) => refusePrivately(interaction, { content: t(key, lang) });
     if (!settings?.enabled) return refuse("game.disabled");
     if (!settings.isPremium) return refuse("game.party.premium");
     const pair = WYR[Math.floor(Math.random() * WYR.length)];

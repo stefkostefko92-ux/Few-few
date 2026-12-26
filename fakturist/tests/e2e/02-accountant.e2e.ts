@@ -52,7 +52,7 @@ for (const profile of PROFILES) {
         assert.ok((await horizontalOverflow(firmPage)) <= 0, 'хоризонтален скрол: нов клиент');
         await byLabel(firmPage, tr('auth.legalName')).fill(owner.legalName);
         await byLabel(firmPage, tr('auth.eik')).fill(owner.eik);
-        await byLabel(firmPage, tr('auth.vatNumber')).fill(owner.vat);
+        await byLabel(firmPage, tr('app.client.vatNumber')).fill(owner.vat);
         await byLabel(firmPage, tr('auth.addressStreet')).fill(owner.street);
         await byLabel(firmPage, tr('auth.addressCity')).fill(owner.city);
         await byLabel(firmPage, tr('auth.postalCode')).fill(owner.postalCode);

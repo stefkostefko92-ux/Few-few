@@ -89,6 +89,15 @@ describe("ботът връща само каквото таблото полз�
     expect(fn).toMatch(/canCreate/);
   });
 
+  it("казва дали тагът на роля ще извести някого — флаг, не права (v59)", () => {
+    // Discord известява роля само ако е „mentionable“ или ботът има Mention
+    // Everyone. Без тези два флага таблото не може да предупреди, че тагът при
+    // нов тикет/апликация е безшумен.
+    expect(fn).toMatch(/mentionable:\s*!!role\.mentionable/);
+    expect(fn).toMatch(/canMentionAll/);
+    expect(fn).toMatch(/Flags\.MentionEveryone/);
+  });
+
   it("чете на живо, не само от кеша (нов канал трябва да се вижда веднага)", () => {
     expect(fn).toMatch(/channels\.fetch\(\)/);
   });

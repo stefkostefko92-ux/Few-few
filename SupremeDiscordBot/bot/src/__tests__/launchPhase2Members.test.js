@@ -66,7 +66,7 @@ describe("В4 — бан/изгонване и снимката на ролит�
     await vi.advanceTimersByTimeAsync(1500);
     await p;
     expect(snapshotPosts()).toHaveLength(1);
-    expect(snapshotPosts()[0][1]).toEqual({ roleIds: ["r1"] });
+    expect(snapshotPosts()[0][1]).toEqual({ roleIds: ["r1"], leftAt: expect.any(String) }); // часът — от 3.23.0
   });
   // Червен екип (13.11.2026): стара снимка (от предишно доброволно напускане, чието
   // връщане не е станало) преживяваше бана — след разбан ролите се връщаха.

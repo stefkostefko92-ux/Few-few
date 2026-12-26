@@ -132,3 +132,24 @@ test('задълбочените страници: FAQ на патента, FAQ 
     assert.deepEqual(howTo.step.map((s) => s.position), [1, 2, 3, 4, 5, 6]);
   }
 });
+
+// Срокът (2–3 работни седмици, i18n/<език>/pages.mjs) е точно „приемаш поръчки и ги изпълняваш“ — in_stock
+// при Google. MadeToOrder Google не го приема, а backorder/preorder искат дата на наличност.
+test('всяка оферта на продукт е с наличност InStock', () => {
+  let offers = 0;
+  for (const [url, p] of pages) {
+    for (const block of p.ld) {
+      const walk = (o) => {
+        if (Array.isArray(o)) return o.forEach(walk);
+        if (!o || typeof o !== 'object') return;
+        if (o['@type'] === 'Product' && o.offers) {
+          offers += 1;
+          assert.equal(o.offers.availability, 'https://schema.org/InStock', `${url}: ${o.sku} без наличност`);
+        }
+        Object.values(o).forEach(walk);
+      };
+      walk(JSON.parse(block));
+    }
+  }
+  assert.ok(offers >= 48, `само ${offers} оферти`);
+});

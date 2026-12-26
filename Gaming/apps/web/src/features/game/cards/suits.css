@@ -1,0 +1,27 @@
+/* Семената на картите — рендери от scripts/bake/cards (виж suits.tsx). */
+.aso-suit {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  background: center / contain no-repeat;
+}
+.aso-suit[data-suit="S"] { background-image: url("./img/pip-S.webp"); }
+.aso-suit[data-suit="S"][data-flip] { background-image: url("./img/pip-S-flip.webp"); }
+.aso-suit--jewel[data-suit="S"] { background-image: url("./img/ace-S.webp"); }
+.aso-suit[data-suit="H"] { background-image: url("./img/pip-H.webp"); }
+.aso-suit[data-suit="H"][data-flip] { background-image: url("./img/pip-H-flip.webp"); }
+.aso-suit--jewel[data-suit="H"] { background-image: url("./img/ace-H.webp"); }
+.aso-suit[data-suit="D"] { background-image: url("./img/pip-D.webp"); }
+.aso-suit[data-suit="D"][data-flip] { background-image: url("./img/pip-D-flip.webp"); }
+.aso-suit--jewel[data-suit="D"] { background-image: url("./img/ace-D.webp"); }
+.aso-suit[data-suit="C"] { background-image: url("./img/pip-C.webp"); }
+.aso-suit[data-suit="C"][data-flip] { background-image: url("./img/pip-C-flip.webp"); }
+.aso-suit--jewel[data-suit="C"] { background-image: url("./img/ace-C.webp"); }
+
+/* Четирицветно тесте: синьо каро и зелена спатия (виж tokens.css). */
+:root[data-four-color="true"] .aso-suit[data-suit="D"] { background-image: url("./img/pip-D4.webp"); }
+:root[data-four-color="true"] .aso-suit[data-suit="D"][data-flip] { background-image: url("./img/pip-D4-flip.webp"); }
+:root[data-four-color="true"] .aso-suit--jewel[data-suit="D"] { background-image: url("./img/ace-D4.webp"); }
+:root[data-four-color="true"] .aso-suit[data-suit="C"] { background-image: url("./img/pip-C4.webp"); }
+:root[data-four-color="true"] .aso-suit[data-suit="C"][data-flip] { background-image: url("./img/pip-C4-flip.webp"); }
+:root[data-four-color="true"] .aso-suit--jewel[data-suit="C"] { background-image: url("./img/ace-C4.webp"); }

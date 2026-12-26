@@ -3,7 +3,11 @@
 // блокери, при едни и същи условия. Linux (чете /proc/<pid>/smaps_rollup — PSS, споделената памет
 // се дели между процесите, затова сборът е честен).
 //
-//   PW_ROOT=$(npm root -g) node tools/perf_memory.mjs [--ext "Име=/папка" …] [--settle 60] [--rounds 2]
+//   PW_ROOT=$(npm root -g) node tools/perf_memory.mjs [--ext "Име=/папка" …] [--settle 60] [--rounds 2] [--host news-mem.com]
+//
+// --host (6.5): страниците се отварят като www.<host> (host-resolver → loopback) вместо 127.0.0.1 — от 6.5
+// данните на uBO се зареждат по домейн от първо ниво, а на IP адрес не се зареждат изобщо; `--host news-mem.com`
+// мери най-тежкия случай (.com).
 //
 // Всеки блокер: свеж профил, настройки по подразбиране, onboarding-ът, който трябва да се потвърди
 // (Ghostery), се потвърждава, после --settle секунди, за да си свали и компилира листите; после
@@ -21,6 +25,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const arg = (name, def) => { const i = process.argv.indexOf("--" + name); return i > 0 ? process.argv[i + 1] : def; };
 const SETTLE = Number(arg("settle", 60));
 const ROUNDS = Number(arg("rounds", 1));
+const HOST = arg("host", "");
+if (HOST && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(HOST)) { console.error("--host: име на хост, напр. news-mem.com"); process.exit(2); }
 const EXTS = [];
 for (let i = 0; i < process.argv.length; i++) if (process.argv[i] === "--ext") { const [n, p] = process.argv[i + 1].split("="); EXTS.push([n, p]); }
 const require = createRequire(join(process.env.PW_ROOT || join(ROOT, "node_modules"), "/"));
@@ -41,7 +47,7 @@ const server = http.createServer((req, res) => {
   res.end(u.pathname === "/frame" ? "<!doctype html><p>frame</p>" : page(u.searchParams.get("n") || "0"));
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const origin = `http://127.0.0.1:${server.address().port}`;
+const origin = `http://${HOST ? "www." + HOST : "127.0.0.1"}:${server.address().port}`;
 
 // ---- /proc: дървото от процеси на браузъра и PSS на всеки ----
 const ppidOf = (pid) => { try { return Number(readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1].split(" ")[1]); } catch { return 0; } };
@@ -77,6 +83,7 @@ async function confirmOnboarding(ctx) {
 async function measure(label, ext) {
   const dir = mkdtempSync(join(tmpdir(), "sa-mem-"));
   const args = ["--no-sandbox"];
+  if (HOST) args.push(`--host-resolver-rules=MAP www.${HOST} 127.0.0.1`, "--no-proxy-server");
   if (ext) args.push(`--disable-extensions-except=${ext}`, `--load-extension=${ext}`);
   const ctx = await chromium.launchPersistentContext(dir, { channel: "chromium", headless: true, args });
   try {
@@ -95,7 +102,7 @@ async function measure(label, ext) {
   }
 }
 
-console.log(`date ${new Date().toISOString().slice(0, 10)} · headless Chromium · настройки по подразбиране · ${SETTLE} s за настройка · 5 локални страници · PSS (MB) · rounds ${ROUNDS}`);
+console.log(`date ${new Date().toISOString().slice(0, 10)} · headless Chromium · настройки по подразбиране · ${SETTLE} s за настройка · 5 локални страници${HOST ? " на www." + HOST : ""} · PSS (MB) · rounds ${ROUNDS}`);
 for (let i = 0; i < ROUNDS; i++) {
   await measure("Без блокер", null);
   await measure("Supreme AdBlock", ROOT);

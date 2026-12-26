@@ -193,7 +193,7 @@ test('издаване: контрагентът попълва получате
   const series = await prisma.documentSeries.findFirstOrThrow({
     where: { organizationId: orgId, isDefault: true },
   });
-  const issue = (name: string, eik: string) =>
+  const issue = (name: string, eik: string, countryCode = 'BG') =>
     http.post(owner, `/app/o/${orgId}/nov`, {
       typeCode: '380',
       seriesId: series.id,
@@ -206,7 +206,7 @@ test('издаване: контрагентът попълва получате
       'buyer[street]': 'ул. „Шипка“ 1',
       'buyer[city]': 'София',
       'buyer[postalCode]': '1000',
-      'buyer[countryCode]': 'BG',
+      'buyer[countryCode]': countryCode,
       'lines[0][name]': 'Хляб',
       'lines[0][quantity]': '10',
       'lines[0][unitCode]': 'C62',
@@ -220,6 +220,18 @@ test('издаване: контрагентът попълва получате
   const second = await issue('Сладкарница Роза ЕООД', '121604974');
   assert.equal(second.status, 303);
   assert.equal(await prisma.party.count({ where: { organizationId: orgId, eik: '121604974' } }), 1);
+  assert.doesNotMatch(second.headers.get('location') ?? '', /kontragent/);
+
+  // Чуждестранен регистрационен номер не е ЕИК: документът е издаден, а страницата казва, че контрагент няма.
+  const foreign = await issue('Rosen Konditorei GmbH', 'HRB 12345', 'DE');
+  assert.equal(foreign.status, 303, await foreign.text());
+  const location = foreign.headers.get('location') ?? '';
+  assert.match(location, /issued=1&kontragent=ne$/);
+  assert.match(await (await http.get(owner, location)).text(), /не се запази в „Контрагенти“/);
+  assert.equal(
+    await prisma.party.count({ where: { organizationId: orgId, name: 'Rosen Konditorei GmbH' } }),
+    0,
+  );
   // Документът пази своето копие: промяна на контрагента не пипа издаденото.
   const saved = await prisma.party.findFirstOrThrow({ where: { eik: '121604974' } });
   await prisma.party.update({ where: { id: saved.id }, data: { name: 'Ново Име ЕООД' } });

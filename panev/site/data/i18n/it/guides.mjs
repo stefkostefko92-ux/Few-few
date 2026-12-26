@@ -13,9 +13,9 @@ export default {
       keywords: ['brevetto staffe ascensore', 'brevetto staffa ascensore', 'modello di utilità 202023000002112', 'staffa di supporto brevettata', 'brevetto UIBM staffe ascensori', 'brevetto Panev', 'Panev Ascensori', 'Carbon Stealth'],
     },
     walls: {
-      title: 'Staffe ascensore su muri irregolari e fuori squadra | Panev',
-      description: 'Fissare guide del contrappeso e porte di piano su muri irregolari o fuori squadra: giunto articolato, corsa di estensione, montaggio in sei passi.',
-      keywords: ['staffe ascensore muri irregolari', 'fissaggio guide ascensore muratura irregolare', 'staffe ascensore muro fuori squadra', 'montaggio staffe ascensore', 'fissaggio porta di piano muro non perpendicolare', 'Panev Ascensori', 'Carbon Stealth'],
+      title: 'Vano ascensore fuori squadra: staffe regolabili | Panev',
+      description: 'Vano ascensore in muratura o cemento armato con pareti irregolari o fuori squadra: come fissare guide del contrappeso e porte di piano con staffe regolabili.',
+      keywords: ['vano ascensore in muratura', 'vano ascensore in cemento armato', 'vano ascensore fuori squadra', 'staffe vano ascensore', 'fissaggio guide ascensore', 'staffe ascensore muri irregolari', 'montaggio staffe ascensore', 'Panev Ascensori', 'Carbon Stealth'],
     },
   },
   guides: {
@@ -61,8 +61,8 @@ export default {
     walls: {
       crumb: 'Murature irregolari',
       kicker: 'Soluzioni · vano di corsa in muratura o calcestruzzo',
-      h1: 'Fissare guide e porte di piano su murature irregolari',
-      lead: 'Su murature irregolari o non perpendicolari le staffe Panev si regolano in opera: il giunto articolato compensa l’angolo (± 7° / ± 8° per le porte di piano), i fori asolati spostano il fissaggio e la staffa di giunzione SG scorre sul supporto per coprire la distanza tra muratura e guida.',
+      h1: 'Fissare guide e porte di piano in un vano ascensore irregolare',
+      lead: 'In un vano ascensore con murature irregolari o non perpendicolari le staffe Panev si regolano in opera: il giunto articolato compensa l’angolo (± 7° / ± 8° per le porte di piano), i fori asolati spostano il fissaggio e la staffa di giunzione SG scorre sul supporto per coprire la distanza tra muratura e guida.',
       problemTitle: 'Il problema del cantiere',
       problem: [
         'Lungo il vano di corsa il calcestruzzo gettato in opera presenta spesso sporgenze e rientranze, e la parete non è sempre perpendicolare al componente da fissare. Le staffe tradizionali non si adattano con facilità e costringono il montatore a modifiche sul posto.',

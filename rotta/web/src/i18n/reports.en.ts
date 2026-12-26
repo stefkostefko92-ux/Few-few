@@ -1,0 +1,43 @@
+import type { reportsIt } from './reports.it';
+
+/** Driver reports in the office (SPEC inv. 81) — English. */
+export const reportsEn: Record<keyof typeof reportsIt, string> = {
+  'nav.reports': 'Reports',
+  'reports.title': 'Reports',
+  'reports.lead':
+    'Delays, vehicle checks with a “no” answer and stops that failed, sent by the drivers. They stay open until someone in the office takes them on.',
+  'reports.tab.open': 'Open',
+  'reports.tab.taken': 'Taken on',
+  'reports.kind.DELAY': 'Delay',
+  'reports.kind.CHECKLIST': 'Vehicle check',
+  'reports.kind.STOP_FAILED': 'Stop failed',
+  'reports.delay': '{reason}, about {minutes} min',
+  'reports.checklist': '“No” answers: {issues}, safety-related: {critical}',
+  'reports.critical': 'Safety',
+  'reports.failed': 'Outcome: {outcome}',
+  'reports.trip': 'Trip {ref}',
+  'reports.tripOpen': 'Open the trip',
+  'reports.when': '{day}, {time}',
+  'reports.createJob': 'Create job',
+  'reports.jobDone': 'Job recorded',
+  'reports.take': 'Take it on',
+  'reports.open': 'Open',
+  'reports.dismiss': 'Hide',
+  'reports.more': 'More open reports: {n}',
+  'reports.taken': 'Taken on by {name}, {when}',
+  'reports.takenNoName': 'Taken on, {when}',
+  'reports.takeFailed': 'Couldn’t take it. Try again or open the reports page.',
+  'reports.alreadyTaken': 'Someone else has already taken it on.',
+  'reports.empty.open': 'No open reports.',
+  'reports.empty.taken': 'No reports taken on.',
+  'reports.loadMore': 'Show more',
+  'reports.sound': 'Sound for new reports',
+  'reports.sound.hint':
+    'It rings once, even with several tabs open. The browser may block it until you click in the page.',
+  'reports.desktop.enable': 'Also alert on the desktop',
+  'reports.desktop.on': 'Desktop alerts are on while the tab is not in front.',
+  'reports.desktop.blocked': 'Desktop alerts are blocked in the browser settings.',
+  'reports.notify': 'New report',
+  'reports.popup': 'New reports',
+  'reports.badge': 'Open reports: {n}',
+};

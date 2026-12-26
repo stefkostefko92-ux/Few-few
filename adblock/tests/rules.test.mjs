@@ -47,13 +47,22 @@ const size = (id) => JSON.parse(readFileSync(join(ROOT, "rules", id.replace(/^li
 const defaultOn = catalog.filter((e) => e.delivery === "bundled" && e.ruleset !== false && e.default === "on").reduce((n, e) => n + size("list_" + e.id), 0);
 const worstLang = Math.max(0, ...catalog.filter((e) => e.delivery === "bundled" && e.ruleset !== false && e.default === "lang").map((e) => size("list_" + e.id)));
 ok(`rules: default static budget ${enabledTotal} + ${defaultOn} (default lists) + ${worstLang} (largest regional) < 30000`, enabledTotal + defaultOn + worstLang < 30000);
+// 6.2.3 AdGuard Base + Social: the network part of what a new user gets (no regional list) keeps ≥ 3000 rules of
+// Chrome's 30 000 free for the lists a user turns on; the worst case (largest regional list) is the check above.
+ok(`rules: default-on static rules ${enabledTotal + defaultOn} leave ≥ 3000 of 30000 free`, enabledTotal + defaultOn <= 27000);
+ok(`rules: default + largest regional keeps ≥ 100 free (${30000 - enabledTotal - defaultOn - worstLang}) — weekly list growth fails here, not in users' Chrome`, enabledTotal + defaultOn + worstLang <= 29900);
+ok("rules: declared rulesets ≤ 100 and enabled by default (+ the largest regional) ≤ 50 (Chrome MAX_NUMBER_OF_[ENABLED_]STATIC_RULESETS)",
+  manifest.declarative_net_request.rule_resources.length <= 100 &&
+  manifest.declarative_net_request.rule_resources.filter((r) => r.enabled).length + catalog.filter((e) => e.delivery === "bundled" && e.ruleset !== false && e.default === "on").length + 1 <= 50);
+ok("rules: the rest of AdGuard Base (ag-base-more) is a separate ruleset, off by default",
+  catalog.some((e) => e.id === "ag-base-more" && e.default === "off") && size("list_ag-base-more") > 0);
 ok("rules: every bundled list has its cosmetics file", catalog.filter((e) => e.delivery === "bundled").every((e) => { try { readFileSync(join(ROOT, "rules", `cosmetic_${e.id}.json`)); return true; } catch { return false; } }));
 // Settings links to it and CC BY-SA / GPL / MIT ask for attribution: it must exist and name
 // every list whose rules we redistribute (5.1.0 shipped a build without it for a while).
 const noticesPath = join(ROOT, "THIRD_PARTY_NOTICES.txt");
 const notices = existsSync(noticesPath) ? readFileSync(noticesPath, "utf8") : "";
 ok("notices: THIRD_PARTY_NOTICES.txt names every bundled list with its licence",
-  !!notices && JSON.parse(readFileSync(join(ROOT, "tools", "lists.json"), "utf8")).lists.filter((e) => e.delivery === "bundled" && !e.selectors).every((e) => notices.includes(`${e.title}\n  Licence: ${e.license}`)));
+  !!notices && JSON.parse(readFileSync(join(ROOT, "tools", "lists.json"), "utf8")).lists.filter((e) => e.delivery === "bundled" && !e.selectors && !e.splitTo_of).every((e) => notices.includes(`${e.title}\n  Licence: ${e.license}`)));
 {
   const files = [...notices.matchAll(/licenses\/[\w.-]+\.txt/g)].map((m) => m[0]);
   ok("notices: every licence text it points to ships in licenses/ (GPL/CC BY-SA/MPL/Apache/MIT ask for it)", files.length > 10 && files.every((f) => existsSync(join(ROOT, f))));

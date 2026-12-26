@@ -10,7 +10,7 @@
 // Пуска се като потребителя на услугата, за да не се счупят правата на базата:
 //   sudo -u vizitka DATA_DIR=/opt/vizitka/data npm run admin:add -- <имейл>
 import crypto from 'node:crypto';
-import db from '../src/db.js';
+import db, { createAccount } from '../src/db.js';
 import { hashPassword } from '../src/auth.js';
 import { uniqueSlug } from '../src/slug.js';
 
@@ -46,13 +46,16 @@ if (!user && !create) {
 
 if (!user) {
   const tempPassword = crypto.randomBytes(12).toString('base64url');
-  const info = db
-    .prepare('INSERT INTO users (email, password_hash, is_admin) VALUES (?, ?, 1)')
-    .run(email, await hashPassword(tempPassword));
-  // Privacy-by-default: профилът тръгва скрит, както при обикновена регистрация.
-  db.prepare(
-    'INSERT INTO profiles (user_id, slug, type, display_name, is_public) VALUES (?, ?, ?, ?, 0)'
-  ).run(info.lastInsertRowid, uniqueSlug('admin'), 'personal', 'Администратор');
+  // Privacy-by-default: профилът тръгва скрит, както при обикновена регистрация; id-тата са над
+  // всички издавани досега (и на изтрити акаунти) — виж createAccount в src/db.js.
+  createAccount({
+    email,
+    passwordHash: await hashPassword(tempPassword),
+    isAdmin: 1,
+    slug: uniqueSlug('admin'),
+    type: 'personal',
+    displayName: 'Администратор',
+  });
   console.log(`Създаден админ акаунт ${email}.`);
   console.log(`Временна парола: ${tempPassword}`);
   console.log('СМЕНИ я веднага след първия вход (Табло → Настройки на акаунта).');

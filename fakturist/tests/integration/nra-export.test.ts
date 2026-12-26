@@ -149,3 +149,37 @@ test('без ДДС номер — няма дневник; празен мес�
   // Чужда фирма — 404.
   assert.equal((await http.get(noVat, `/app/o/${orgId}/dnevnik`)).status, 404);
 });
+
+test('одит №14: месец извън 2000–2100 — предишният месец, не 500', async () => {
+  const { journalPeriod } = await import('../../src/routes/app-journal.js');
+  assert.equal(journalPeriod('2026-11', '2026-12-22'), '2026-11');
+  for (const value of ['9999-12', '0000-01', '1999-12', '2101-01']) {
+    assert.equal(journalPeriod(value, '2026-12-22'), '2026-11', value);
+    const page = await http.get(owner, `/app/o/${orgId}/dnevnik?period=${value}`);
+    assert.equal(page.status, 200, value);
+    assert.equal((await http.get(owner, `/app/o/${orgId}/saf-t?period=${value}`)).status, 200);
+  }
+});
+
+test('одит №15 и №16: полета 02-17 и 02-18 са на страницата; предупреждение за непознат знак', async () => {
+  await issue({
+    'buyer[name]': 'Ő Bäckerei GmbH',
+    'buyer[legalId]': '',
+    'buyer[vatId]': 'DE123456788',
+    'buyer[countryCode]': 'DE',
+    'lines[0][quantity]': '1',
+    'lines[0][netPrice]': '777.00',
+    'lines[0][category]': 'AE',
+    'lines[0][rate]': '0',
+    'exemption[category]': 'AE',
+    'exemption[reason]': 'обратно начисляване — чл. 21, ал. 2 ЗДДС',
+  });
+  const document = await prisma.document.findFirstOrThrow({
+    where: { organizationId: orgId },
+    orderBy: { createdAt: 'desc' },
+  });
+  const html = await (await http.get(owner, `/app/o/${orgId}/dnevnik?period=${period}`)).text();
+  assert.match(html, /02-17<\/span>[^<]*<\/td><td class="num mono">777,00/);
+  assert.match(html, /02-18<\/span>/);
+  assert.match(html, new RegExp(`излизат като „\\?“[^<]*${document.number}`));
+});

@@ -5,6 +5,7 @@ import {
   textParser,
   type FieldErrorCode,
   type FormValues,
+  rimostrato,
 } from '../schede/field-parsers.js';
 import {
   centesimiDa,
@@ -227,7 +228,7 @@ export function formValuesDaPreventivo(d: PreventivoData): FormValues {
 /** Пратеното за повторно показване при грешка: само низове, само имената на формата. */
 export function formValuesDalBody(body: unknown): FormValues {
   const raw = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-  const text = (value: unknown): string => (typeof value === 'string' ? value.slice(0, 4000) : '');
+  const text = (value: unknown): string => rimostrato(value, 4000);
   const out: FormValues = {};
   for (const key of [
     ...HEAD_KEYS,

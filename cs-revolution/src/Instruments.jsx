@@ -466,11 +466,6 @@ export var INSTRUMENT_CSS = [
   ".cs-srv-row::after{content:'';position:absolute;left:calc(var(--srv-col,150px) + 24px);right:0;bottom:-1px;height:1px;background:linear-gradient(90deg," + C + ",rgba(" + CR + ",.15));transform:scaleX(0);transform-origin:left;transition:transform .6s " + EASE + "}",
   ".cs-srv-row:hover::after,.cs-srv-row:focus-visible::after{transform:scaleX(1)}",
   ".cs-srv-row .cs-srv-t span{display:inline-block;transition:transform .35s " + EASE + "}.cs-srv-row:hover .cs-srv-t span{transform:translateX(6px)}",
-  // pricing: our price measured against the market (track = market, fill = ours)
-  ".cs-gauge{position:relative;height:4px;margin:8px 0 12px;background:repeating-linear-gradient(90deg,rgba(201,209,214,.22) 0 1px,transparent 1px 6px)}",
-  ".cs-gauge b{position:absolute;left:0;top:0;bottom:0;width:100%;background:" + C + ";box-shadow:0 0 10px rgba(" + CR + ",.5);transition:width 1.4s " + EASE + " .25s}",
-  "#pricing.cs-seen .cs-gauge b,.cs-gauge.now b{width:var(--w)}",
-  ".cs-gauge i{position:absolute;right:0;top:-4px;width:1px;height:12px;background:" + INK2 + "}",
   // work cards: glass plate tilt + lamp + registration corners
   ".cs-work-grid{perspective:1100px}",
   ".cs-work-card{position:relative;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s " + EASE + ",border-color .25s!important;will-change:transform}",

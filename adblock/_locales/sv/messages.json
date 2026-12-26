@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (mörkt) eller ljust"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Håll inställningar, tillåtna webbplatser och filter synkroniserade i alla Chrome där du är inloggad"
+    "message": "Håll inställningar, tillåtna webbplatser och filter synkroniserade i alla $1 där du är inloggad"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Tar bort videoannonser på YouTube. Stäng av om videor inte spelas upp."
@@ -532,7 +532,7 @@
     "message": "Laddas ned från $1 när du slår på den"
   },
   "opt_lists_error": {
-    "message": "Chrome avvisade den här kombinationen av listor ($1). Stäng av några."
+    "message": "$2 avvisade den här kombinationen av listor ($1). Stäng av några."
   },
   "opt_badge_recommended": {
     "message": "rekommenderas för ditt språk"
@@ -885,7 +885,7 @@
     "message": "Rekommenderas: fullt skydd på själva sidan."
   },
   "modeStrictDesc": {
-    "message": "Även inuti inbäddade ramar: döljer mest, använder mest minne."
+    "message": "Även inuti inbäddade ramar, och Googles annons- och analysskript blockeras direkt i stället för att ersättas: blockerar mest, kan förstöra enstaka webbplatser."
   },
   "opt_who": {
     "message": "Vilka vi stoppade"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Visar vid varje resultat i Google, Bing och DuckDuckGo hur många spårare webbplatsen läser in på en genomsnittlig sida (data från WhoTracks.me). Det fungerar på den här enheten; inget skickas."
+  },
+  "ytBypassTitle": {
+    "message": "Annonser tillåtna på YouTube till $1"
+  },
+  "ytBypassText": {
+    "message": "En video ville inte spelas upp med blockering på, så det visas annonser på YouTube en stund. Blockeringen kommer tillbaka av sig själv."
+  },
+  "ytBypassClipTitle": {
+    "message": "Annonser tillåtna i den här videon till $1"
+  },
+  "ytBypassClipText": {
+    "message": "Den ville inte spelas upp med blockering på. Blockeringen är fortfarande på för alla andra videor."
+  },
+  "ytBypassRetry": {
+    "message": "Försök igen nu"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-händelser"
+  },
+  "opt_ytlog_desc": {
+    "message": "Vad som har hänt med uppspelning på YouTube på sistone (de senaste 50 händelserna), sparat bara på den här enheten: inga adresser, inga videotitlar. Om klipp slutar laddas, kopiera dem till ditt meddelande till oss."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopiera"
+  },
+  "opt_ytlog_empty": {
+    "message": "Inget ännu."
   }
 }

@@ -93,10 +93,3 @@ export async function suggestMany(
     return null;
   });
 }
-
-export async function suggest(
-  organizationId: string,
-  line: SuggestLine,
-): Promise<Suggestion | null> {
-  return (await suggestMany(organizationId, [line]))[0] ?? null;
-}

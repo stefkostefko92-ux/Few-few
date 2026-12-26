@@ -92,7 +92,7 @@ describe('the export of a company by its own ADMIN', () => {
     assert.equal(ok.headers.get('content-type'), 'application/x-tar');
     const entries = readTar(ok.bytes);
     const pdf = [...entries].find(([name]) =>
-      /\/documenti\/interventi\/modulo-.+\.pdf$/.test(name),
+      /\/documenti\/interventi\/rapporto-.+\.pdf$/.test(name),
     );
     assert.ok(pdf, 'the confirmed sheet as PDF/A');
     assert.equal(pdf[1].subarray(0, 8).toString('latin1'), '%PDF-1.7');

@@ -160,6 +160,32 @@ test('кантората добавя фирма и кани собствени�
   );
 });
 
+test('одит 2, №10: изтекла покана не се праща (писмото е чакало пощата)', async () => {
+  const { processOutbox } = await import('../../src/mail/outbox.js');
+  const client = await prisma.organization.findUniqueOrThrow({ where: { eik: '131063188' } });
+  const where = { organizationId: client.id };
+  const invite = await prisma.transferInvite.findFirstOrThrow({ where });
+  const note = await prisma.notification.findFirstOrThrow({
+    where: { ...where, kind: 'transfer.invite' },
+  });
+  await prisma.transferInvite.update({
+    where: { id: invite.id },
+    data: { expiresAt: new Date(Date.now() - 1000) },
+  });
+  const sent: string[] = [];
+  await processOutbox(async (message) => {
+    sent.push(message.to);
+  });
+  assert.ok(!sent.includes('owner@example.test'), 'мъртва връзка не тръгва');
+  const kept = await prisma.notification.findUniqueOrThrow({ where: { id: note.id } });
+  assert.notEqual(kept.status, 'SENT');
+  assert.match(kept.lastError ?? '', /Поканата/);
+  await prisma.transferInvite.update({
+    where: { id: invite.id },
+    data: { expiresAt: invite.expiresAt },
+  });
+});
+
 test('собственикът приема с отметка: става OWNER, пълномощното е активно, кантората е ACCOUNTANT', async () => {
   const client = await prisma.organization.findUniqueOrThrow({ where: { eik: '131063188' } });
   // Връзката от писмото: токенът е само в опашката (шифрован) — тук поканата се подновява от кантората.

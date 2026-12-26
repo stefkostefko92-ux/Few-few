@@ -17,10 +17,11 @@ import {
   PASSWORD_MAX_LENGTH,
 } from '../auth/password.js';
 
-const OWNERSHIP_PATH = new RegExp(`^/app/o/(${ID_PATTERN})/sobstvenost(?:/|$)`);
+/** Страниците на фирмата, които искат паролата — таванът връща на същата страница. */
+const COMPANY_PAGE = new RegExp(`^(/app/o/${ID_PATTERN}/(?:sobstvenost|prekratyavane))(?:/|$)`);
 
 /**
- * Проверките на текущата парола (смяна, двуфакторен вход, закриване, предаване на собственост): до 10 за
+ * Проверките на текущата парола (смяна, двуфакторен вход, закриване, предаване на собственост, прекратяване): до 10 за
  * 15 минути на профил — ЕДИН брояч за всички страници (Разбивача, 16.11.2026: отделните тавани се събират).
  * Без таван откраднатата сесия отгатва паролата, а всяка проверка е Argon2id (64 MiB) — и товар за входа на
  * всички (Кодаджията, 16.11.2026).
@@ -32,13 +33,8 @@ export const passwordCheckLimiter = rateLimit({
   legacyHeaders: false,
   keyGenerator: (req) => req.principal?.user.id ?? 'anonymous',
   handler: (req, res) => {
-    const ownership = OWNERSHIP_PATH.exec(req.originalUrl);
-    res.redirect(
-      303,
-      ownership
-        ? `/app/o/${ownership[1]}/sobstvenost?err=rateLimited`
-        : '/app/sigurnost?err=rateLimited',
-    );
+    const page = COMPANY_PAGE.exec(req.originalUrl.split('?')[0]!);
+    res.redirect(303, `${page?.[1] ?? '/app/sigurnost'}?err=rateLimited`);
   },
 });
 

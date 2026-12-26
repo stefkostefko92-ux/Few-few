@@ -224,7 +224,6 @@ describe('a form that comes back (an error, the confirmation)', () => {
     const { auto } = withPrefill(
       {
         ...open,
-        'sg-_': '1',
         'so-_': '1',
         [AUTO_KEY]: 'oq-nFermate pa-motoreAc2 oq-cliente oq-nonEsiste fermate oq-note buonoLavoro',
       },

@@ -222,7 +222,13 @@ describe('the second brief', () => {
 
   it('saves and prints the suspensions and opens the 2SG sheet with automatic doors, without the locks', async () => {
     const { browser } = await signedIn('TECNICO');
-    const id = await create(browser, { ...SECOND, tipoPorte: 'AUTOMATICHE' });
+    // The one order form of the operator and the suspensions opens the sheet (19 December 2026).
+    const id = await create(browser, {
+      ...SECOND,
+      tipoPorte: 'AUTOMATICHE',
+      operatoreOrdine: 'si',
+      operatoreModulo: 'MODULO_2SG',
+    });
     const row = await prisma.scheda.findUniqueOrThrow({ where: { id } });
     assert.deepEqual(
       [row.tipoPorte, row.sospensioni, row.sospensioniNumero],
@@ -231,7 +237,13 @@ describe('the second brief', () => {
     assert.deepEqual(
       row.ordineSospensioni,
       { modulo: '2sg-ordine-porte', valori: {} },
-      '"Sì" opens the 2SG sheet, empty when nothing is written in it',
+      '"2SG" opens the 2SG sheet, empty when nothing is written in it',
+    );
+    const sola = await create(browser, { ...SECOND, tipoPorte: 'AUTOMATICHE' });
+    assert.equal(
+      (await prisma.scheda.findUniqueOrThrow({ where: { id: sola } })).ordineSospensioni,
+      null,
+      'the suspensions alone open no sheet',
     );
     assert.deepEqual([row.serrature, row.pattinoRetrattile], [null, null]);
     const print = await browser.get(`/schede/${id}/stampa`);

@@ -190,6 +190,14 @@ export function apiRouter(): Router {
     if (error instanceof HttpError && error.message === 'unverified') {
       return fail(res, 403, 'unverified');
     }
+    if (error instanceof HttpError && error.message === 'terminated') {
+      return fail(res, 409, 'terminated');
+    }
+    // Грешка на клиента (неразчитаем адрес, повредено gzip тяло) — неговият статус, не 500.
+    const status = (error as { status?: unknown }).status;
+    if (typeof status === 'number' && status >= 400 && status < 500) {
+      return fail(res, status, 'invalid');
+    }
     logger.error({ err: errorMessage(error) }, 'грешка в API');
     fail(res, 500, 'error');
   });

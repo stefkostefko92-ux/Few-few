@@ -68,7 +68,7 @@ calcoloArganoRouter.get('/schede/:id/calcolo-argano', read, async (req, res) => 
   const salvato = await leggiCalcolo(scheda.id);
   const values = salvato?.dati
     ? formDaDati(salvato.dati)
-    : prefillArgano(storedValori(ARGANI, scheda.preventivoArgano), scheda.portataKg);
+    : prefillArgano(storedValori(ARGANI, scheda.preventivoArgano), scheda);
   render(req, res, 200, scheda, {
     salvato,
     values,

@@ -23,6 +23,7 @@ import { SpinPad, type Spin } from "./SpinPad";
 import { animFrameAt, pocketForSlot, pocketHole, replayDecision, spaceShoots, type FocusTarget } from "./cueControls";
 import { cueE2E, type CueShotLog } from "./e2eHook";
 import { DecisionTable, type MiniBall } from "./DecisionTable";
+import { ballColor, defaultCloth, isStripe } from "./cueColors";
 import { at, clothBackground, cqw, disc, FELT, stripeBackground } from "./feltDom";
 import { onEight as onEightOf, openDecision } from "./cueDecision";
 import "./cue-table.css";
@@ -61,35 +62,13 @@ const HEAD_STRING_X = 0.5;
 const BAULK_X = 0.42;
 const D_RADIUS = 0.18;
 
-const POOL_HUES = ["#e8b923", "#1f4fb0", "#c0241f", "#5a2a7a", "#e07a1f", "#1f8a3a", "#7a1f2a"];
-const SNOOKER_HUES: Record<number, string> = {
-  2: "#e8c531",
-  3: "#1f8a3a",
-  4: "#7a4a25",
-  5: "#1f5fb0",
-  6: "#e87fa0",
-  7: "#15171a",
-};
-
-function ballColor(id: number, variant: CueVariant): string {
-  if (id === 0) return "#f4f1e8";
-  if (variant === "SNOOKER") {
-    if (id >= 11 && id <= 25) return "#c0241f"; // reds
-    return SNOOKER_HUES[id] ?? "#ccc";
-  }
-  if (id === 8) return "#15171a";
-  const hue = id <= 7 ? id : id - 8; // 9..15 share 1..7 hues (stripes)
-  return POOL_HUES[hue - 1] ?? "#ccc";
-}
-const isStripe = (id: number, variant: CueVariant): boolean => variant !== "SNOOKER" && id >= 9 && id <= 15;
-
 export function CueView({ title, game }: { title: string; game: CueVariant }) {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const m = useMatch<CueStateX, CueActionX>(game);
   const { state, seat, phase, result } = m;
   const felt = useEquippedCosmetic(game, "CUE");
-  const cloth = felt?.colors ?? { a: "#1a6e3a", b: "#0c3a1f" };
+  const cloth = felt?.colors ?? defaultCloth(game);
 
   const useGL = useMemo(() => webglSupported(), []);
   const glRef = useRef<CueTableHandle>(null);

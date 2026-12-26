@@ -40,7 +40,10 @@ const IMPIANTI: ReadonlyArray<Values> = [
     tipoImpianto: ['ELETTRICO'],
     tipoPorte: ['AUTOMATICHE'],
     arganoPreventivo: 'si',
+    // The suspensions to change and the one 2SG order form (19 December 2026).
     sospensioni: 'si',
+    operatoreOrdine: 'si',
+    operatoreModulo: 'MODULO_2SG',
     fossaRidotta: 'si',
     fossaInterventi: ['AMI100_RTBS'],
   },
@@ -49,7 +52,7 @@ const IMPIANTI: ReadonlyArray<Values> = [
     tipoPorte: ['SEMIAUTOMATICHE'],
     pattinoRetrattile: 'si',
     arganoPreventivo: 'no',
-    // The operator's 2SG sheet: "Sì", an order form, "2SG" (10 November 2026).
+    // The 2SG sheet from the operator: "Sì", the order form, "2SG" (10 November, 19 December 2026).
     operatore: 'si',
     operatoreOrdine: 'si',
     operatoreModulo: 'MODULO_2SG',
@@ -68,6 +71,8 @@ const IMPIANTI: ReadonlyArray<Values> = [
     tipoPorte: ['AUTOMATICHE'],
     centralinaDaFare: 'si',
     sospensioni: 'si',
+    operatoreOrdine: 'si',
+    operatoreModulo: 'MODULO_2SG',
   },
   { tipoImpianto: ['IDRAULICO'], tipoPorte: ['AUTOMATICHE'], centralinaDaFare: 'no' },
 ];

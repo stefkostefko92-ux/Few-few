@@ -126,6 +126,30 @@ const FIXTURES = {
       document.body.classList.add('modal-open');
     },9000);</script>`,
     `body.modal-open{overflow:hidden} .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5)}`),
+  // 6.5: a CMP control inside an open shadow root of an element deep in the page (Usercentrics-style host)
+  "/shadow-cmp": page(`
+    <div id="app">${article}<section class="wrap"><div class="inner"><div id="uc-host"></div></div></section></div>
+    <script>
+      const host = document.getElementById('uc-host');
+      const sr = host.attachShadow({ mode: 'open' });
+      sr.innerHTML = '<div style="position:fixed;left:0;right:0;bottom:0;background:#fff;padding:16px"><p>We use cookies</p><button data-testid="uc-deny-all-button">Deny</button><button class="uc-accept-button">Accept all</button></div>';
+      sr.querySelector('[data-testid="uc-deny-all-button"]').onclick = () => { __clicks.push('reject'); host.remove(); };
+      sr.querySelector('.uc-accept-button').onclick = () => __clicks.push('accept');
+    </script>`),
+  // 6.5: a shadow root inside a shadow root, attached 2.5 s after load to an element already in the page — no light-DOM
+  // mutation at all, so only the timed deep passes can find it (the walk must go into a ShadowRoot, which has no
+  // getElementsByTagName)
+  "/shadow-late-nested": page(`
+    <div id="app">${article}<div class="outer"><div id="shell"></div></div></div>
+    <script>setTimeout(() => {
+      const shell = document.getElementById('shell');
+      const s1 = shell.attachShadow({ mode: 'open' });
+      s1.innerHTML = '<div class="frame"><cmp-dialog id="inner"></cmp-dialog></div>';
+      const s2 = s1.getElementById('inner').attachShadow({ mode: 'open' });
+      s2.innerHTML = '<div style="position:fixed;left:0;right:0;bottom:0;background:#fff;padding:16px"><p>We use cookies</p><button class="cmpboxbtnno">Reject</button><button class="cmpboxbtnyes">Accept</button></div>';
+      s2.querySelector('.cmpboxbtnno').onclick = () => { __clicks.push('reject'); shell.remove(); };
+      s2.querySelector('.cmpboxbtnyes').onclick = () => __clicks.push('accept');
+    }, 2500);</script>`),
 };
 
 const server = http.createServer((req, res) => {
@@ -254,6 +278,16 @@ try {
       const { p, ctx } = await visit("/modal-after-consent", 10000); const s = await state(p);
       ok("modal-after-consent: consent rejected first", s.clicks.join() === "reject");
       ok("modal-after-consent: later modal keeps its backdrop and scroll lock", !s.seen && s.bd === "block" && s.bodyClasses.includes("modal-open") && s.bodyOverflow === "hidden");
+      await ctx.close();
+    },
+    "/shadow-cmp": async () => {
+      const { p, ctx } = await visit("/shadow-cmp", 1500); const s = await state(p);
+      ok(`shadow-cmp: the CMP's Reject inside an open shadow root is clicked, not Accept (got: ${s.clicks.join() || "none"})`, s.clicks.join() === "reject");
+      await ctx.close();
+    },
+    "/shadow-late-nested": async () => {
+      const { p, ctx } = await visit("/shadow-late-nested", 6000); const s = await state(p);
+      ok(`shadow-late-nested: Reject in a nested shadow root attached late (no light-DOM change) is clicked (got: ${s.clicks.join() || "none"})`, s.clicks.join() === "reject");
       await ctx.close();
     },
   };

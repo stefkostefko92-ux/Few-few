@@ -1,3 +1,4 @@
+import { tipFor } from '../http/tips.js';
 import { Router, type Request, type Response } from 'express';
 import { BRAND } from '../brand.js';
 import { ARTICLE_PUBLISHED, COMPANY, CONTENT_UPDATED } from '../company.js';
@@ -13,7 +14,7 @@ import { byDay, LAST_UPDATE, NEWS } from '../news/entries.js';
 import { NEWS_FEED_PATHS } from '../news/feed.js';
 import { helpFaq, publicHelp } from '../help/content.js';
 import { SOFTWARE_VERSION } from '../version.js';
-import { campaignQuery, readCampaign, withQuery } from '../marketing/campaign.js';
+import { campaignLocals } from '../http/campaign-locals.js';
 import { isLanding, landingParams, landingSections } from '../seo/landing.js';
 
 /** Сума в евроцентове за показване: „9,00 €“ / „€9.00“. */
@@ -39,13 +40,15 @@ async function renderSitePage(
   res.locals.lang = locale;
   res.locals.htmlLang = locale;
   res.locals.t = t;
+  res.locals.tip = tipFor(locale);
   res.locals.brand = BRAND;
   res.locals.company = COMPANY;
   res.locals.contentUpdated = CONTENT_UPDATED;
   res.locals.articlePublished = ARTICLE_PUBLISHED;
   res.locals.page = id;
   res.locals.plans = plans;
-  res.locals.features = FEATURES;
+  // „Одитна следа“ още няма страница за фирмата — витрината не я предлага, докато няма (одитът от 22.12.2026).
+  res.locals.features = FEATURES.filter((f) => f.code !== 'audit-log');
   res.locals.featureGroups = FEATURE_GROUPS;
   res.locals.formatEuro = (cents: number) => formatEuro(cents, locale);
   const params = isLanding(id) ? landingParams(locale, t, plans ?? []) : {};
@@ -53,27 +56,7 @@ async function renderSitePage(
   res.locals.sections = isLanding(id) ? landingSections(locale, t, id, params) : [];
   res.locals.faq = id === 'help' ? helpFaq(locale) : faqItems(locale, t, id, params);
   res.locals.helpSections = id === 'help' ? publicHelp(locale) : [];
-  // Етикетът на кампанията (SPEC 93) — само в адресите. Вътрешните връзки го носят само когато е изрично в
-  // адреса (рекламата); сайтът, от който идва посетителят, отива само във връзката към регистрацията — иначе
-  // всеки органичен посетител би разнасял „utm_source=www.google.com“ из сайта (SEO, 23.11.2026).
-  const selfHost = new URL(base).hostname;
-  const explicit = readCampaign(req.query, undefined, selfHost);
-  const campaign = explicit ?? readCampaign({}, req.get('referer') ?? undefined, selfHost);
-  const carried = campaignQuery(explicit);
-  // Страницата зависи от Referer винаги (и без етикет — иначе общ кеш би дал варианта без етикет на всеки,
-  // Кодаджията, 25.11.2026); с етикет — изобщо не се пази в общ кеш.
-  res.vary('Referer');
-  if (campaign) res.set('Cache-Control', 'private');
-  res.locals.urls = Object.fromEntries(
-    SITE_PAGES.map((page) => [
-      page.id,
-      carried ? `${page.paths[locale]}?${carried}` : page.paths[locale],
-    ]),
-  ) as Record<SitePageId, string>;
-  res.locals.appUrls = {
-    register: withQuery('/registraciya', locale, campaign),
-    login: withQuery('/vhod', locale, null),
-  };
+  campaignLocals(req, res, locale, base);
   res.locals.demoChain = demoChain();
   res.locals.registrationOpen = config().REGISTRATION_OPEN;
   // „Какво ново“ (src/news/): дните с новините, датата на последната, емисията, версията.
@@ -97,6 +80,9 @@ async function renderSitePage(
 
 export function siteRouter(): Router {
   const router = Router();
+  // `/en` без наклонена черта → каноничния адрес на английската начална страница. Преди страниците: Express
+  // не различава крайната черта и „/en/“ би хванала и двата адреса.
+  router.get('/en', (req, res, next) => (req.path === '/en' ? res.redirect(301, '/en/') : next()));
   for (const page of SITE_PAGES) {
     for (const locale of ['bg', 'en'] as const) {
       router.get(page.paths[locale], (req, res, next) => {
@@ -104,7 +90,5 @@ export function siteRouter(): Router {
       });
     }
   }
-  // `/en` без наклонена черта → каноничния адрес на английската начална страница.
-  router.get('/en', (_req, res) => res.redirect(301, '/en/'));
   return router;
 }

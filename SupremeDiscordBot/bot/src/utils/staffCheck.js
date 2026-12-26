@@ -7,6 +7,31 @@
 // ролята на кой да е панел в сървъра (същия критерий като isTicketStaff в
 // interactionCreate.js, само без нужда от конкретен ticket/panel контекст).
 import { getServer } from "./api.js";
+import { capped } from "./panelCache.js";
+
+// К12.2: проверката за екип има таван 1800 ms (Discord дава 3 s за първия отговор).
+// При изтичане НЕ е „не“ и НЕ е „да“ — трето състояние STAFF_SLOW: викащият казва
+// ефимерно „бавно, опитай пак“ (затворено при съмнение), а кешът се пълни във фона.
+export const STAFF_SLOW_MS = 1800;
+export const STAFF_SLOW = Symbol("staff-slow");
+
+/**
+ * Три състояния: true | false | STAFF_SLOW. `maxMs` — по-малък таван от общия
+ * бюджет на взаимодействието (никога над 1800).
+ */
+export async function staffVerdict(interaction, { maxMs = STAFF_SLOW_MS } = {}) {
+  const perms = interaction.member?.permissions;
+  if (perms?.has?.("ManageMessages") || perms?.has?.("ManageGuild")) return true;
+
+  try {
+    const roleIds = await capped(supportRoleIds(interaction.guildId), Math.min(maxMs, STAFF_SLOW_MS), STAFF_SLOW);
+    if (roleIds === STAFF_SLOW) return STAFF_SLOW;
+    if (!roleIds.size) return false;
+    return [...roleIds].some((r) => interaction.member?.roles?.cache?.has(r));
+  } catch {
+    return false;
+  }
+}
 
 /**
  * @param {import("discord.js").Interaction} interaction
@@ -17,7 +42,8 @@ export async function isStaffMember(interaction) {
   if (perms?.has?.("ManageMessages") || perms?.has?.("ManageGuild")) return true;
 
   try {
-    const roleIds = await supportRoleIds(interaction.guildId);
+    const roleIds = await capped(supportRoleIds(interaction.guildId), STAFF_SLOW_MS, STAFF_SLOW);
+    if (roleIds === STAFF_SLOW) return false; // изтичане → затворено при съмнение
     if (!roleIds.size) return false;
     return [...roleIds].some((r) => interaction.member?.roles?.cache?.has(r));
   } catch {
@@ -42,18 +68,26 @@ setInterval(() => {
   for (const [k, v] of staffRoleCache) if (v.expiresAt <= now) staffRoleCache.delete(k);
 }, STAFF_CACHE_TTL).unref?.();
 
-async function supportRoleIds(guildId) {
+const staffInflight = new Map(); // guildId → Promise<Set> (една заявка; пълни кеша и след тавана)
+
+function supportRoleIds(guildId) {
   const now = Date.now();
   const hit = staffRoleCache.get(guildId);
-  if (hit && hit.expiresAt > now) return hit.roleIds;
+  if (hit && hit.expiresAt > now) return Promise.resolve(hit.roleIds);
+  if (staffInflight.has(guildId)) return staffInflight.get(guildId);
 
-  const server = await getServer(guildId);
-  const roleIds = new Set();
-  for (const panel of server?.panels || []) {
-    for (const r of panel.supportRoleIds || []) roleIds.add(r);
-  }
-  staffRoleCache.set(guildId, { roleIds, expiresAt: now + STAFF_CACHE_TTL });
-  return roleIds;
+  const p = Promise.resolve(getServer(guildId))
+    .then((server) => {
+      const roleIds = new Set();
+      for (const panel of server?.panels || []) {
+        for (const r of panel.supportRoleIds || []) roleIds.add(r);
+      }
+      staffRoleCache.set(guildId, { roleIds, expiresAt: Date.now() + STAFF_CACHE_TTL });
+      return roleIds;
+    })
+    .finally(() => staffInflight.delete(guildId));
+  staffInflight.set(guildId, p);
+  return p;
 }
 
 /**

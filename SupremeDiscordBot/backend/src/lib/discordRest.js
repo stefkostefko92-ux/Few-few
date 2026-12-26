@@ -18,7 +18,7 @@
 //     да виси произволно дълго заради чужд лимит;
 //   • НЕ повтаря при 401/403/404 — те не са преходни.
 
-import axios from "axios";
+import { discordAxios } from "./discordHttp.js";
 
 const MAX_RETRIES = 3;
 // Над този праг не чакаме — по-добре честна грешка към потребителя, отколкото
@@ -49,7 +49,7 @@ export async function discordRequest(config) {
   let lastErr;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
-      return await axios({ timeout: 8000, ...config });
+      return await discordAxios({ timeout: 8000, ...config });
     } catch (err) {
       lastErr = err;
       const status = err?.response?.status;

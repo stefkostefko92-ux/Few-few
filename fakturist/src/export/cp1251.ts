@@ -23,6 +23,14 @@ export function encodeCp1251(text: string): Buffer {
   return out.subarray(0, i);
 }
 
+/**
+ * Каквото има точен заместител: „й“ от две части (NFD — от macOS) става един знак; „Ѝ/ѝ“ липсва в
+ * windows-1251 — „И/и“. Преди подравняването на полетата: броят на знаците се мени.
+ */
+export function cp1251Ready(text: string): string {
+  return text.normalize('NFC').replaceAll('Ѝ', 'И').replaceAll('ѝ', 'и');
+}
+
 /** Може ли текстът да мине без „?“ — за предупреждение в прегледа. */
 export function fitsCp1251(text: string): boolean {
   for (const char of text) if (char >= ' ' && !ENCODE.has(char)) return false;

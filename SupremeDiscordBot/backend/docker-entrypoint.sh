@@ -23,6 +23,15 @@ while true; do
 done
 echo "[entrypoint] ✓ Postgres reachable"
 
+# ─── 3.18.0: спиране на Agency абонаментите ПРЕДИ миграция v65 ───────────────
+# Миграцията трие таблицата `agencies`; след нея няма откъде да знаем кои Stripe
+# абонаменти да спрем. Затова стъпката е ПРЕДИ `migrate deploy` и без заглушаване:
+# грешка (няма STRIPE_SECRET_KEY, Stripe отказ) → `set -e` спира контейнера,
+# миграцията не е пусната, данните са цели. След v65 стъпката е празен ход.
+# Никога не връща пари и не таксува (docs/AGENCY_REMOVAL_SPEC.md, раздел А).
+echo "[entrypoint] Спирам подновяването на Agency абонаментите (преди миграцията)…"
+node scripts/agency-sunset.mjs
+
 echo "[entrypoint] Running database migrations..."
 npx prisma migrate deploy
 

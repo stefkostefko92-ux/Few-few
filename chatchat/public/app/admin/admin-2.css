@@ -1,0 +1,108 @@
+/* admin.css, част 2 от 2 — зарежда се веднага след част 1; редът на зареждане е част от каскадата. */
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+input[type='checkbox'] {
+  width: 1.4rem;
+  height: 1.4rem;
+  min-height: 0;
+  accent-color: var(--accent);
+}
+input:disabled,
+select:disabled {
+  opacity: 0.65;
+}
+textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+.lang-select {
+  width: auto;
+  min-height: 2.5rem;
+}
+.hint {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+.form-error {
+  color: var(--err-ink);
+  font-weight: 600;
+  margin: 0.5rem 0;
+}
+.form-error::before {
+  content: '✖ ';
+}
+.fieldset {
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.9rem 0.75rem;
+  margin: 0 0 0.85rem;
+}
+.sub {
+  margin: 1rem 0 0.4rem;
+}
+.note {
+  padding: 0.6rem 0.8rem;
+  margin: 0.75rem 0;
+  border-left: 4px solid var(--line-strong);
+  background: var(--surface-2);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.note-warn {
+  border-color: var(--warn-line);
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.note-stop {
+  border-color: var(--stop-line);
+  background: var(--stop-bg);
+  color: var(--stop-ink);
+}
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 56rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'top'
+      'side'
+      'view';
+  }
+  .side {
+    padding: 0.5rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+  }
+  .nav-list {
+    flex-direction: row;
+    gap: 0.25rem;
+  }
+  .nav-link {
+    border-left: 0;
+    border-bottom: 4px solid transparent;
+    border-radius: var(--radius) var(--radius) 0 0;
+    white-space: nowrap;
+  }
+  .nav-link[aria-current='page'] {
+    border-bottom-color: var(--accent);
+  }
+  .view {
+    padding: 1rem 0.75rem 3rem;
+  }
+}
+@media (pointer: coarse) {
+  :root {
+    --tap: 3rem;
+  }
+}

@@ -10,7 +10,7 @@ import { SECTION } from "@/lib/section-names";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "Спомени от Бобов дол — споделени от жителите истории и снимки",
+  title: "Спомени от Бобов дол: истории и стари снимки",
   description:
     "Жива памет на Бобов дол: спомени, истории и стари снимки, споделени от жителите — за мините, училището, празниците и хората на града.",
   path: "/spomeni",

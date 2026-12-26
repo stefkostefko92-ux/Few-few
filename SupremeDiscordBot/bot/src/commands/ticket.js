@@ -8,10 +8,12 @@ import { TICKET_PRIORITIES, priorityColor } from "../utils/priority.js";
 import { t, resolveLang, resolveLangForGuild } from "../i18n/index.js";
 import { describeTicketError, describeActionConflict } from "../utils/ticketErrors.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
+import { announceUserAdded, announceUserRemoved } from "../utils/ticketManage.js";
 
 export default {
   data: new SlashCommandBuilder()
     .setName("ticket")
+    .setDMPermission(false)
     .setDescription("Manage tickets")
     .setDescriptionLocalizations(CMD_DESC_L10N.ticket)
     .addSubcommand((sub) =>
@@ -84,7 +86,9 @@ export default {
       interaction.member?.roles?.cache?.has(r)
     );
     const isStaff = hasSupportRole || interaction.member?.permissions?.has("ManageGuild");
-    const isCreator = ticket.creatorId && interaction.user.id === ticket.creatorId;
+    // Обсъждане на кандидатура (3.12.1): създателят е кандидатът — затваря само екипът.
+    const isApplication = Boolean(ticket.applicationId);
+    const isCreator = !isApplication && ticket.creatorId && interaction.user.id === ticket.creatorId;
 
     if (["add", "remove", "claim", "unclaim"].includes(sub) && !isStaff) {
       return interaction.editReply(t("ticket.staffOnly", lang));
@@ -93,7 +97,7 @@ export default {
       return interaction.editReply(t("ticket.priorityStaffOnly", lang));
     }
     if (sub === "close" && !isStaff && !isCreator) {
-      return interaction.editReply(t("tkt.closeStaffOrCreator", lang));
+      return interaction.editReply(t(isApplication ? "ticket.staffOnly" : "tkt.closeStaffOrCreator", lang));
     }
 
     // Публично обявяване в канала (не ephemeral отговорът).
@@ -117,6 +121,9 @@ export default {
           });
         }
         await interaction.editReply(t("tkt.userAdded", lang, { user: String(user) }));
+        // 3.18.3: и в канала — всички в тикета виждат кой е добавен и от кого.
+        const gl = await resolveLangForGuild(interaction.guildId).catch(() => lang);
+        await announceUserAdded(interaction.channel, user.id, { by: interaction.user, lang: gl });
       } catch (err) {
         await interaction.editReply(describeTicketError(err, lang, { thread: interaction.channel.isThread() }));
       }
@@ -131,6 +138,9 @@ export default {
           await interaction.channel.permissionOverwrites.delete(user);
         }
         await interaction.editReply(t("tkt.userRemoved", lang, { user: String(user) }));
+        // 3.18.4: и в канала — всички в тикета виждат кой е премахнат и от кого.
+        const gl = await resolveLangForGuild(interaction.guildId).catch(() => lang);
+        await announceUserRemoved(interaction.channel, user.id, { by: interaction.user, lang: gl });
       } catch (err) {
         await interaction.editReply(describeTicketError(err, lang, { thread: interaction.channel.isThread() }));
       }

@@ -367,7 +367,8 @@ Google не поддържа IndexNow — там sitemap-ът се открив�
 
 ## 6. Бекъпи
 
-- Преди всяка миграция: `/opt/few-few/shared/rilievi/backups/pre-deploy-*.sql.gz` (последните 5 и никое над 14 дни — условията, A.11).
+- Преди всяка миграция: `/opt/few-few/shared/rilievi/backups/pre-deploy-*.sql.gz` (последните 5 и никое над 14 дни — условията, A.11;
+  деплоят ги чисти, когато върви, а дневният `backup.sh` трие всяко над 14 дни и между два деплоя).
 - Дневно 03:10 UTC: `rilievi-backup.timer` → `deploy/backup.sh` (последните 14 от всяко):
   - базата — `backups/daily/rilievi-*.sql.gz`;
   - снимките и клиповете — `backups/media/<дата>/`: моментна снимка с твърди връзки към тома

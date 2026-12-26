@@ -110,7 +110,8 @@ export const NRA_CODES: SaftCodes = {
       case 'Z':
         return ZERO_RATE_SPECIAL.test(exemptionReason ?? '') ? '100216' : '100214';
       case 'G':
-        return '100214';
+        // Износ на стоки (чл. 28) — 100214; услуга с място извън страната (чл. 69, ал. 2) — 100218.
+        return PLACE_ABROAD_ART_69_2.test(exemptionReason ?? '') ? '100218' : '100214';
       case 'K':
         return '100215';
       case 'E':

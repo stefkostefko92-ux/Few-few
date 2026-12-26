@@ -89,9 +89,14 @@ function rigaPiede(doc: PDFKit.PDFDocument, testo: string, x: number, y: number,
 /**
  * Под долното поле на всяка страница, на три реда: с кой софтуер, от кого и кога е генериран листът; че
  * трябва да се провери и подпише от правоспособен техник; кога и от кого е записано изчислението и
- * номерът на страницата.
+ * номерът на страницата. `verifica` — кой подписва, когато не е само техникът (арганото).
  */
-export function disegnaPiede(doc: PDFKit.PDFDocument, t: Translator, p: Paternita): void {
+export function disegnaPiede(
+  doc: PDFKit.PDFDocument,
+  t: Translator,
+  p: Paternita,
+  verifica = t('calcoli.piede.verifica'),
+): void {
   const pagine = doc.bufferedPageRange();
   const generato = t('calcoli.piede.generato', {
     versione: VERSIONE_SOFTWARE,
@@ -111,7 +116,7 @@ export function disegnaPiede(doc: PDFKit.PDFDocument, t: Translator, p: Paternit
     const y = PAGE.height - M + 4;
     doc.fillColor(MUTED);
     rigaPiede(doc, generato, M, y, W);
-    rigaPiede(doc, t('calcoli.piede.verifica'), M, y + 9, W);
+    rigaPiede(doc, verifica, M, y + 9, W);
     rigaPiede(doc, salvato, M, y + 18, W * 0.82);
     doc.font('Sans').fontSize(6.8);
     doc.text(`${i + 1} / ${pagine.count}`, M + W * 0.82, y + 18, {
@@ -124,9 +129,16 @@ export function disegnaPiede(doc: PDFKit.PDFDocument, t: Translator, p: Paternit
 
 /**
  * Предупреждението и полето за проверка и подпис от правоспособен техник — в края на изчислението, цели
- * на една страница (иначе — на нова). Връща y под тях.
+ * на една страница (иначе — на нова). `firma` — друго заглавие на полето и друга квалификация (арганото:
+ * подписва и техническият директор); предупреждението е едно за всички — дословно това от приетите Regole
+ * d'uso. Връща y под тях.
  */
-export function disegnaAvvertenza(doc: PDFKit.PDFDocument, t: Translator, yStart: number): number {
+export function disegnaAvvertenza(
+  doc: PDFKit.PDFDocument,
+  t: Translator,
+  yStart: number,
+  firma = { titolo: t('calcoli.verifica.titolo'), qualifica: t('calcoli.verifica.qualifica') },
+): number {
   const pad = 9;
   const larghezza = W - pad * 2;
   const testo = t('calcoli.avvertenza.testo');
@@ -134,7 +146,9 @@ export function disegnaAvvertenza(doc: PDFKit.PDFDocument, t: Translator, yStart
   const hTesto = doc.heightOfString(testo, { width: larghezza, lineGap: 1 });
   const campi = ['nome', 'qualifica', 'data', 'firma'] as const;
   const hCampo = 38;
-  const altezza = pad + 13 + hTesto + 10 + 12 + 16 + hCampo * 2 + pad;
+  doc.font('Sans-Bold').fontSize(8);
+  const hTitolo = Math.max(12, doc.heightOfString(firma.titolo, { width: larghezza }) + 2.5);
+  const altezza = pad + 13 + hTesto + 10 + hTitolo + 16 + hCampo * 2 + pad;
   let y = yStart;
   if (y + altezza > FONDO) {
     doc.addPage();
@@ -157,8 +171,8 @@ export function disegnaAvvertenza(doc: PDFKit.PDFDocument, t: Translator, yStart
   doc
     .font('Sans-Bold')
     .fontSize(8)
-    .text(t('calcoli.verifica.titolo'), M + pad, yy, { width: larghezza });
-  yy += 12;
+    .text(firma.titolo, M + pad, yy, { width: larghezza });
+  yy += hTitolo;
   // „Dati di ingresso verificati“: квадратче за отметка на ръка, преди полетата.
   doc
     .lineWidth(0.6)
@@ -179,7 +193,9 @@ export function disegnaAvvertenza(doc: PDFKit.PDFDocument, t: Translator, yStart
       .font('Sans')
       .fontSize(6.8)
       .fillColor(MUTED)
-      .text(t(`calcoli.verifica.${campo}`), x, top, { width: colonna });
+      .text(campo === 'qualifica' ? firma.qualifica : t(`calcoli.verifica.${campo}`), x, top, {
+        width: colonna,
+      });
     doc
       .lineWidth(0.6)
       .strokeColor(INK)

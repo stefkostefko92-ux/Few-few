@@ -30,7 +30,7 @@ describe('the same data in every place, filled in every direction', () => {
     const page = await browser.get('/schede/nuova');
     // The date, the company and the person writing: the forms follow the sheet until someone types.
     assert.match(page.body, /name="oq-data"[^>]*value="(\d{2}\/\d{2}\/\d{4})" data-auto="\1"/);
-    assert.match(page.body, /name="sg-mittente"[^>]*data-auto="([^"]+)"[^>]*>\1<\/textarea>/);
+    assert.match(page.body, /name="so-mittente"[^>]*data-auto="([^"]+)"[^>]*>\1<\/textarea>/);
     assert.match(
       page.body,
       /name="om-ragioneSociale"[^>]*value="([^"]+)" data-auto="\1" data-prefill="societaNome"/,
@@ -78,11 +78,11 @@ describe('the same data in every place, filled in every direction', () => {
       );
     }
     assert.match(form.body, /name="oq-tqIdraulico" value="si" checked data-auto="si"/);
-    assert.match(form.body, /name="sg-automatico" value="si" checked data-auto="si"/);
+    assert.match(form.body, /name="so-automatico" value="si" checked data-auto="si"/);
     for (const name of [
       'oq-opModello',
-      'sg-luceCabinaL',
-      'sg-luceCabinaH',
+      'so-luceCabinaL',
+      'so-luceCabinaH',
       'om-marcaOpA',
       'om-voltA',
     ]) {

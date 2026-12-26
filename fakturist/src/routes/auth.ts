@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { tooMany } from '../http/too-many.js';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
@@ -12,7 +13,13 @@ import { setting } from '../admin/settings.js';
 import { register, RegistrationError, RegistrationSchema } from '../accounts/register.js';
 import { MINUTE } from '../time.js';
 import { requestRateKey } from '../http/ip.js';
-import { attemptFailed, attemptSucceeded, NO_USER, reserveAttempt } from '../auth/lockout.js';
+import {
+  attemptFailed,
+  attemptSucceeded,
+  NO_USER,
+  passwordAccepted,
+  reserveAttempt,
+} from '../auth/lockout.js';
 import { rememberDevice, trustedAttempt } from '../auth/device.js';
 import { queueLockedMail } from '../mail/account-mail.js';
 import { kickOutbox } from '../mail/outbox.js';
@@ -26,6 +33,7 @@ const limiter = rateLimit({
   limit: 10,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  handler: tooMany,
   skipSuccessfulRequests: true,
   // IPv6 — по мрежа /64, иначе всеки адрес от мрежата на абоната има свой брояч.
   keyGenerator: requestRateKey,
@@ -106,9 +114,10 @@ export function authRouter(): Router {
       return res.status(400).render('auth/login', { error: 'auth.invalid', next, email });
     }
     const needsCode = active.totpEnabledAt !== null;
-    // С втори фактор броячът на опитите се нулира едва след кода: иначе знаещият паролата получава нови
-    // опити за кода с всеки вход наново (броячът е общ за паролата и кода, по профил, не по сесия).
+    // С втори фактор броячите се нулират едва след кода: иначе знаещият паролата получава нови опити за
+    // кода с всеки вход наново (броячът на кода е по профил, не по сесия). Вярната парола само връща опита си.
     if (!needsCode) await attemptSucceeded(active.id);
+    else if (!trusted) await passwordAccepted(active.id);
     let passwordHash = active.passwordHash;
     if (needsRehash(active.passwordHash) && parsed.success) {
       passwordHash = await hashPassword(parsed.data.password);
@@ -142,17 +151,17 @@ export function authRouter(): Router {
   router.post('/vhod/kod', limiter, async (req: Request, res: Response) => {
     const principal = req.principal;
     if (!principal) return res.redirect(303, '/vhod');
-    const next = safeNext((req.body as { next?: unknown }).next);
-    const code = String((req.body as { code?: unknown }).code ?? '');
+    const body = (req.body ?? {}) as { next?: unknown; code?: unknown };
+    const next = safeNext(body.next);
+    const code = String(body.code ?? '');
     const user = await prisma.user.findUniqueOrThrow({ where: { id: principal.user.id } });
-    // Опитът за кода се заема от брояча на профила (същият като на паролата): паралелни заявки и нови
+    // Опитът за кода се заема от брояча на кода за профила (отделен от този на паролата): паралелни заявки и нови
     // сесии не дават повече от MAX_FAILED опита; заключеният профил не проверява кода. Довереното
     // устройство (пълен вход по-рано) не спира от заключването и не го трупа — както при паролата
     // (SPEC 46) — до `TRUSTED_MAX_FAILED` опита след последния успешен вход (иначе бисквитката + паролата
     // дават неограничени опити за кода); пазят и броячът на сесията (MAX_FAILED_CODES) и таванът по адрес.
     const trusted = await trustedAttempt(req, user);
-    if (!trusted && !(await reserveAttempt(user.id))) {
-      await attemptFailed(user.id);
+    if (!trusted && !(await reserveAttempt(user.id, new Date(), 'code'))) {
       await endSession(req, res);
       return res.status(400).render('auth/login', { error: 'auth.codeLocked', next, email: '' });
     }
@@ -173,9 +182,9 @@ export function authRouter(): Router {
         })
       ).count === 1;
     if (!accepted) {
-      const lockedUntil = trusted ? null : await attemptFailed(user.id);
+      const lockedUntil = trusted ? null : await attemptFailed(user.id, new Date(), 'code');
       if (lockedUntil) {
-        await queueLockedMail(user.id, user.email, lockedUntil);
+        await queueLockedMail(user.id, user.email, lockedUntil, 'code');
         kickOutbox();
       }
       const session = await prisma.session.update({
@@ -228,11 +237,11 @@ export function authRouter(): Router {
 
   router.post('/registraciya', limiter, async (req: Request, res: Response) => {
     const open = await registrationOpen();
-    const values = req.body as Record<string, string>;
+    const values = (req.body ?? {}) as Record<string, string>;
     const campaign = readCampaign(values, undefined, selfHost());
     campaignFields(res, campaign);
     if (!open) return res.status(403).render('auth/register', { open, errors: {}, values });
-    const parsed = RegistrationSchema.safeParse(req.body);
+    const parsed = RegistrationSchema.safeParse(values);
     if (!parsed.success) {
       const errors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {

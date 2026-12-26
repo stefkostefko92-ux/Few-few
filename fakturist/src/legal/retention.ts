@@ -1,5 +1,6 @@
 import { prisma } from '../db.js';
 import { DAY } from '../time.js';
+import { purgeableDeletedOrg } from './hold.js';
 
 /**
  * Сроковете от политиката за поверителност (views/legal/privacy, ред „Приетите правни документи“ и
@@ -24,7 +25,7 @@ export async function purgeLegalRecords(now: Date = new Date()): Promise<{
   const closed = { email: { endsWith: CLOSED_EMAIL_SUFFIX }, disabledAt: { lt: before } };
   const removed = await prisma.legalAcceptance.deleteMany({
     where: {
-      OR: [{ organization: { deletedAt: { lt: before } } }, { organizationId: null, user: closed }],
+      OR: [{ organization: purgeableDeletedOrg(before) }, { organizationId: null, user: closed }],
     },
   });
   // Фирмата още работи: приемането остава доказателство за договора ѝ, но без връзката с човека.
@@ -33,8 +34,9 @@ export async function purgeLegalRecords(now: Date = new Date()): Promise<{
     data: { userId: null },
   });
   const acceptances = { count: removed.count + unlinked.count };
+  // Задържането при започнало производство (src/legal/hold.ts) спира и двете триения.
   const audit = await prisma.auditLog.deleteMany({
-    where: { organization: { deletedAt: { lt: before } } },
+    where: { organization: purgeableDeletedOrg(before) },
   });
   return { acceptances: acceptances.count, audit: audit.count };
 }

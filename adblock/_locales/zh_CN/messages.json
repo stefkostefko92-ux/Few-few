@@ -214,7 +214,7 @@
     "message": "Carbon Stealth（深色）或浅色"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "在您登录的每个 Chrome 上同步设置、允许列表和过滤规则"
+    "message": "在您登录的每个 $1 上同步设置、允许列表和过滤规则"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "移除 YouTube 上的视频广告。如果视频无法播放，请关闭此项。"
@@ -532,7 +532,7 @@
     "message": "开启后从 $1 下载"
   },
   "opt_lists_error": {
-    "message": "Chrome 拒绝了此列表组合（$1）。请关闭其中一些。"
+    "message": "$2 拒绝了此列表组合（$1）。请关闭其中一些。"
   },
   "opt_badge_recommended": {
     "message": "推荐用于您的语言"
@@ -885,7 +885,7 @@
     "message": "推荐：在页面本身提供完整防护。"
   },
   "modeStrictDesc": {
-    "message": "嵌入的框架内也生效：隐藏最多，占用内存也最多。"
+    "message": "嵌入的框架内也生效，且 Google 的广告和分析脚本会直接拦截，而不是替换：拦截最多，可能导致个别网站出问题。"
   },
   "opt_who": {
     "message": "我们拦截了谁"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "在 Google、Bing 和 DuckDuckGo 的每条搜索结果旁显示该网站平均每个页面加载多少跟踪器（WhoTracks.me 数据）。在此设备上运行，不会发送任何内容。"
+  },
+  "ytBypassTitle": {
+    "message": "YouTube 广告暂时允许，直到 $1"
+  },
+  "ytBypassText": {
+    "message": "开启拦截时有视频无法播放，因此 YouTube 会暂时播放广告。拦截会自动恢复。"
+  },
+  "ytBypassClipTitle": {
+    "message": "此视频暂时允许广告，直到 $1"
+  },
+  "ytBypassClipText": {
+    "message": "开启拦截时此视频无法播放。其他所有视频仍保持拦截。"
+  },
+  "ytBypassRetry": {
+    "message": "立即重试"
+  },
+  "opt_ytlog": {
+    "message": "YouTube 事件"
+  },
+  "opt_ytlog_desc": {
+    "message": "最近 YouTube 播放发生的情况（最近 50 条），只保存在此设备上：不含网址，也不含视频标题。如果视频无法加载，请将其复制到发给我们的消息中。"
+  },
+  "opt_ytlog_copy": {
+    "message": "复制"
+  },
+  "opt_ytlog_empty": {
+    "message": "暂无记录。"
   }
 }

@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tamna) ili svijetla"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Održava postavke, listu dozvoljenih i filtere sinhroniziranim u svakom Chromeu u koji ste prijavljeni"
+    "message": "Održava postavke, listu dozvoljenih i filtere sinhroniziranim u svakom $1u u koji ste prijavljeni"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Uklanja video reklame na YouTubeu. Isključite ako se videozapisi ne pokreću."
@@ -532,7 +532,7 @@
     "message": "Preuzima se sa $1 kada je uključite"
   },
   "opt_lists_error": {
-    "message": "Chrome je odbio ovu kombinaciju lista ($1). Isključite neke."
+    "message": "$2 je odbio ovu kombinaciju lista ($1). Isključite neke."
   },
   "opt_badge_recommended": {
     "message": "preporučeno za vaš jezik"
@@ -885,7 +885,7 @@
     "message": "Preporučeno: potpuna zaštita na samoj stranici."
   },
   "modeStrictDesc": {
-    "message": "I unutar ugrađenih okvira: skriva najviše, troši najviše memorije."
+    "message": "I unutar ugrađenih okvira, a Googleove skripte za oglase i analitiku blokiraju se direktno umjesto da se zamijene: blokira najviše, može pokvariti poneku stranicu."
   },
   "opt_who": {
     "message": "Koga smo zaustavili"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Pored svakog rezultata na Google, Bing i DuckDuckGo prikazuje koliko tragača taj sajt učitava na prosječnoj stranici (podaci WhoTracks.me). Radi na ovom uređaju; ništa se ne šalje."
+  },
+  "ytBypassTitle": {
+    "message": "Reklame na YouTubeu dozvoljene do $1"
+  },
+  "ytBypassText": {
+    "message": "Video se nije htio pokrenuti dok je blokiranje bilo uključeno, pa se na YouTubeu neko vrijeme prikazuju reklame. Blokiranje se vraća samo."
+  },
+  "ytBypassClipTitle": {
+    "message": "Reklame u ovom videu dozvoljene do $1"
+  },
+  "ytBypassClipText": {
+    "message": "Nije se htio pokrenuti dok je blokiranje bilo uključeno. Za sve druge videe blokiranje ostaje uključeno."
+  },
+  "ytBypassRetry": {
+    "message": "Pokušaj ponovo sada"
+  },
+  "opt_ytlog": {
+    "message": "YouTube događaji"
+  },
+  "opt_ytlog_desc": {
+    "message": "Šta se nedavno dešavalo s reprodukcijom na YouTubeu (posljednjih 50 događaja), čuva se samo na ovom uređaju: bez adresa, bez naslova videozapisa. Ako se klipovi prestanu učitavati, kopirajte ih u svoju poruku nama."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopiraj"
+  },
+  "opt_ytlog_empty": {
+    "message": "Još ništa."
   }
 }

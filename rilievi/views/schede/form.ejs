@@ -17,7 +17,7 @@
   };
   const anchorOf = (key) => key === identifiersErrorKey ? '#f-indirizzo' : '#f-' + key;
   const paramsOf = (key) => { const misura = misuraOf(key); const moduloField = moduloFieldOf(key); const f = misura ? misura.column : moduloField ? moduloField.field : (fieldMap[key] || {}); return { min: f.min, max: f.max, maxLength: f.maxLength }; };
-%><%- include('../partials/top', { titleKey: isEdit ? 'schede.edit.title' : 'schede.create.title', scripts: ['valori', 'moduli-gemelli', 'moduli', 'collegati-luoghi', 'collegati', 'allegati', 'carica', 'stampa-foto', 'foto-righe', 'foto-ordine', 'schizzo-forme', 'schizzo-tratti', 'schizzi', 'schizzo-regole', 'schizzo-aggancio', 'schizzo-vista', 'schizzo-editor', 'schizzo-puntatori', 'schizzo-tracciati', 'schizzo-strumenti', 'schizzo-penna', 'schizzo-testi', 'schizzo-quota', 'schizzo-polilinea', 'schizzo-maniglie', 'schizzo-selezione', 'schizzo-azioni', 'schizzo-valore', 'schizzo-menu', 'schizzo-comandi', 'annotazioni'] }) %>
+%><%- include('../partials/top', { titleKey: isEdit ? 'schede.edit.title' : 'schede.create.title', scripts: ['maiuscole', 'taglio', 'valori', 'moduli', 'collegati-luoghi', 'collegati', 'allegati', 'carica', 'stampa-foto', 'foto-righe', 'foto-ordine', 'schizzo-forme', 'schizzo-tratti', 'schizzi', 'schizzo-regole', 'schizzo-aggancio', 'schizzo-vista', 'schizzo-editor', 'schizzo-puntatori', 'schizzo-tracciati', 'schizzo-strumenti', 'schizzo-penna', 'schizzo-testi', 'schizzo-quota', 'schizzo-polilinea', 'schizzo-maniglie', 'schizzo-selezione', 'schizzo-azioni', 'schizzo-valore', 'schizzo-menu', 'schizzo-comandi', 'annotazioni'] }) %>
 <div class="page-head">
   <div>
     <h1><%= t(isEdit ? 'schede.edit.title' : 'schede.create.title') %></h1>
@@ -26,6 +26,28 @@
 </div>
 <div class="stack-gap">
 <% if (locals.duplicataDa) { %><p class="notice" role="status"><strong><%= t('flusso.duplica.titolo', { ident: duplicataDa }) %></strong> <%= t('flusso.duplica.nota') %></p><% } %>
+<% const rg = locals.ricercaGestionale; if (!isEdit && rg && rg.attiva) { %>
+  <section class="card" aria-labelledby="h-cerca-gestionale">
+    <h2 id="h-cerca-gestionale"><%= t('schede.gestionale.titolo') %></h2>
+    <p><%= t('schede.gestionale.intro') %></p>
+    <form class="form" method="get" action="/schede/nuova" role="search" aria-labelledby="h-cerca-gestionale">
+      <input type="hidden" name="azienda" value="<%= azienda %>">
+      <div class="field">
+        <label class="field__label" for="cerca-gestionale"><%= t('schede.gestionale.label') %></label>
+        <input class="input" id="cerca-gestionale" name="cercaGestionale" type="search" maxlength="40" autocomplete="off" spellcheck="false" required value="<%= rg.cercata %>">
+      </div>
+      <div class="toolbar"><button class="btn" type="submit"><%- include('../partials/icon', { name: 'search' }) %><%= t('schede.gestionale.cerca') %></button></div>
+    </form>
+    <% if (rg.stato === 'scegli') { %>
+      <p role="status"><%= t('schede.gestionale.scegli', { n: rg.risultati.length }) %></p>
+      <ul class="stack-gap">
+        <% for (const r of rg.risultati) { %><li><a href="<%= r.link %>"><strong><%= r.titolo %></strong></a><% if (r.dettagli) { %> — <%= r.dettagli %><% } %></li><% } %>
+      </ul>
+    <% } else if (rg.stato) { %>
+      <p class="notice" role="status"><%= t('schede.gestionale.esito.' + rg.stato, { matricola: rg.cercata }) %></p>
+    <% } %>
+  </section>
+<% } %>
 <% if (conflict) { %>
   <div class="notice" role="alert">
     <p><strong><%= t('schede.conflict.title') %></strong></p>
@@ -57,7 +79,7 @@
 <% } else { %>
 <div class="with-index">
 <%- include('_index', { titles: sections.map((s) => ({ key: s.key, title: t('scheda.section.' + s.key), when: s.when, off: !activeSections.has(s.key) })).concat(schizzi.attivo ? [{ key: 'schizzi', title: t('schizzi.title'), per: schizzi.per, nascosto: schizzi.nascosto }] : []) }) %>
-<form class="form" method="post" action="<%= action %>" novalidate data-scheda-form>
+<form class="form" method="post" action="<%= action %>" novalidate data-scheda-form data-msg-taglio="<%= t('ordini.taglio') %>">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <% if (!isEdit && aziende.length > 0) { %>
   <div class="field field--azienda">
@@ -73,6 +95,11 @@
   <p class="muted"><%= t('scheda.field.azienda') %>: <strong><%= scheda.azienda.name %></strong></p>
   <% } %>
   <% if (isEdit) { %><input type="hidden" name="base" value="<%= conflict ? scheda.updatedAt.toISOString() : base %>"><% } %>
+  <%# „Solo lettere maiuscole“ (src/schede/maiuscole.ts): сървърът вдига текстовете при запис, maiuscole.js — докато се пише. %>
+  <div class="field field--maiuscole">
+    <label class="tick"><input type="checkbox" id="f-maiuscole" name="maiuscole" value="1" aria-describedby="maiuscole-aiuto" data-maiuscole<% if (values.maiuscole === '1') { %> checked<% } %>><span class="tick__box" aria-hidden="true"></span><span><%= t('schede.maiuscole.label') %></span></label>
+    <p class="field__hint" id="maiuscole-aiuto"><%= t('schede.maiuscole.aiuto') %></p>
+  </div>
   <% sections.forEach((section) => { %>
   <%# Раздел с условие („Argano“ — не при хидравлична уредба): app.js го скрива като полетата; номерата
      на видимите раздели ги брои CSS-ът (sheet.css), затова скритият не оставя дупка. %>
@@ -170,7 +197,7 @@
 </form>
 <script type="application/json" id="collegati-dati" nonce="<%= cspNonce %>"><%- collegati.json %></script>
 <% if (schizzi.attivo) { %><%- include('_schizzo-editor') %>
-<script type="application/json" id="annotazioni-testi" nonce="<%= cspNonce %>"><%- JSON.stringify(Object.fromEntries(['annota', 'modifica', 'titolo', 'salvate', 'tolte', 'errore', 'foto'].map((k) => [k, t('allegati.annotazioni.' + k)]))).replace(/</g, '\\u003c') %></script><% } %>
+<%- include('_annotazioni-testi') %><% } %>
 <% if (isEdit) { %><%- include('_allegati-forms', { ritorno: 'modifica' }) %><% } %>
 </div>
 <% } %>

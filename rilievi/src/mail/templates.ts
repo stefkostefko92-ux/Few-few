@@ -212,6 +212,24 @@ export function verbaleMail(params: {
   };
 }
 
+/** Потвърдената „Scheda presa impianto“ (PDF/A) — до подписалия или до адреса от страницата ѝ. */
+export function presaMail(params: {
+  to: string;
+  data: string;
+  azienda: string;
+  pdf: Buffer;
+  filename: string;
+}): MailMessage {
+  return {
+    to: params.to,
+    subject: t('prese.email.oggetto', { data: params.data, azienda: params.azienda }),
+    text: t('prese.email.corpo', { data: params.data, azienda: params.azienda }),
+    attachments: [
+      { filename: params.filename, content: params.pdf, contentType: 'application/pdf' },
+    ],
+  };
+}
+
 /** Модулът за поръчка до доставчика (ordini/invio.ts): PDF-ът прикачен, отговорът — до пратилия. */
 export function ordineMail(params: {
   to: string;

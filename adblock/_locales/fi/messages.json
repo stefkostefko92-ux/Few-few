@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tumma) tai vaalea"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Pidä asetukset, sallittujen luettelo ja suodattimet synkronoituina kaikissa Chromeissa, joihin olet kirjautunut"
+    "message": "Pidä asetukset, sallittujen luettelo ja suodattimet synkronoituina kaikissa $1issa, joihin olet kirjautunut"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Poistaa YouTuben videomainokset. Poista käytöstä, jos videot eivät toistu."
@@ -532,7 +532,7 @@
     "message": "Ladataan osoitteesta $1, kun otat sen käyttöön"
   },
   "opt_lists_error": {
-    "message": "Chrome hylkäsi tämän luetteloyhdistelmän ($1). Poista joitakin käytöstä."
+    "message": "$2 hylkäsi tämän luetteloyhdistelmän ($1). Poista joitakin käytöstä."
   },
   "opt_badge_recommended": {
     "message": "suositeltu kielellesi"
@@ -885,7 +885,7 @@
     "message": "Suositeltu: täysi suojaus itse sivulla."
   },
   "modeStrictDesc": {
-    "message": "Myös upotettujen kehysten sisällä: piilottaa eniten, käyttää eniten muistia."
+    "message": "Myös upotettujen kehysten sisällä, ja Googlen mainos- ja analytiikkaskriptit estetään suoraan korvaamisen sijaan: estää eniten, voi rikkoa joitakin sivustoja."
   },
   "opt_who": {
     "message": "Keidät pysäytimme"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Näyttää jokaisen Google-, Bing- ja DuckDuckGo-tuloksen vieressä, montako seurainta sivusto lataa keskimääräisellä sivulla (WhoTracks.me-tiedot). Toimii tällä laitteella; mitään ei lähetetä."
+  },
+  "ytBypassTitle": {
+    "message": "Mainokset sallittu YouTubessa klo $1 asti"
+  },
+  "ytBypassText": {
+    "message": "Video ei toistunut eston ollessa päällä, joten YouTubessa näytetään mainoksia hetken. Esto palaa itsestään."
+  },
+  "ytBypassClipTitle": {
+    "message": "Mainokset sallittu tässä videossa klo $1 asti"
+  },
+  "ytBypassClipText": {
+    "message": "Se ei toistunut eston ollessa päällä. Esto pysyy päällä kaikissa muissa videoissa."
+  },
+  "ytBypassRetry": {
+    "message": "Yritä nyt uudelleen"
+  },
+  "opt_ytlog": {
+    "message": "YouTube-tapahtumat"
+  },
+  "opt_ytlog_desc": {
+    "message": "Mitä YouTuben toistolle on viime aikoina tapahtunut (viimeiset 50 tapahtumaa), tallennettu vain tälle laitteelle: ei osoitteita eikä videoiden nimiä. Jos videot lakkaavat latautumasta, kopioi ne viestiisi meille."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopioi"
+  },
+  "opt_ytlog_empty": {
+    "message": "Ei vielä mitään."
   }
 }

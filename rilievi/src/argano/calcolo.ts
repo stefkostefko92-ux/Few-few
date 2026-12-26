@@ -1,3 +1,4 @@
+import { calcolaAvvolgimento, type RisultatoAvvolgimento } from './avvolgimento.js';
 import { misuraCompensazione, type DatiArgano } from './dati.js';
 import { funeDi } from './tabelle.js';
 
@@ -8,13 +9,29 @@ import { funeDi } from './tabelle.js';
  * сигурност, D/d; сцеплението по EN 81-1 с C1·C2 в двата случая; специфичният натиск). Особеностите на
  * файла са запазени нарочно, за да излизат същите числа: „a“ е минималното C1 на EN 81-1 (1,10…1,25), взето
  * като забавяне; кабелите се добавят към T'1 в килограми; при полукръгъл канал без подрез и „solo verifica“
- * f = 0. Без база и без вход/изход — тества се срещу стойностите от самия Excel.
+ * f = 0. Ъгълът на обхват от котите (машина горе) — `avvolgimento.ts`; D/d на rinvio — D2 от котите, иначе
+ * огледаното. Без база и без вход/изход — тества се срещу стойностите от самия Excel. Статичният товар
+ * върху машината (`macchina`) не е от файла: сборът, който клиентът написа на ръка на разпечатан лист.
  */
 
 const G = 9.81;
 const MU = 0.09;
 /** Ъгълът на подреза β във формулата за полукръгъл канал с подрез (EN 81-50; във файла — 1,83 rad). */
 const BETA = 1.83;
+
+/**
+ * Кабелите на кабината в статичния товар върху машината, kg на метър ход: средното на клиента (23 декември
+ * 2026 — „peso cavi ≅ 18“ при ход 28,17 m, „1 cavo a 20 conduttori“). Само за тази оценка; сцеплението
+ * взима кабелите както във файла. Важи, докато човекът не напише теглото на един
+ * кабел сам (`massaCavo`); броят им е `numeroCavi`.
+ */
+export const CAVI_KG_M = 0.64;
+
+/** Кабелите на кабината: колко са (без избор — един) и колко тежи метър от един. */
+export const caviDi = (d: DatiArgano) => ({
+  numero: d.numeroCavi ?? 1,
+  massa: d.massaCavo ?? CAVI_KG_M,
+});
 
 const TAGLIA = { '1:1': 1, '1:2': 2, '1:4': 4 } as const;
 
@@ -46,6 +63,9 @@ export interface RisultatoArgano {
     diametroMinimo: number;
     rapportoDiametri: number;
     okDiametri: boolean;
+    /** D/d на отклоняващата шайба; null — без D2. */
+    rapportoRinvio: number | null;
+    okRinvio: boolean;
   };
   compensazione: {
     d: number;
@@ -73,6 +93,48 @@ export interface RisultatoArgano {
     okAlto: boolean;
   };
   pressione: { velocitaFuni: number; carico: number; p: number; pLim: number; ok: boolean };
+  /** Ъгълът от котите; null — написан на ръка. */
+  avvolgimento: RisultatoAvvolgimento | null;
+  /**
+   * Статичният товар върху машината (оценка), kg: масите, закръглени до 0,1 — редовете на листа дават точно
+   * сбора; при 1:2 и 1:4 — сборът, делен на окачването.
+   */
+  macchina: {
+    cabina: number;
+    contrappeso: number;
+    portata: number;
+    funi: number;
+    cavi: number;
+    compensazione: number;
+    tenditore: number;
+    taglia: number;
+    totale: number;
+  };
+}
+
+const decimo = (kg: number) => Math.round(kg * 10) / 10;
+
+/**
+ * Каквото виси на фрикционната шайба: кабината, противотежестта, товарът, въжетата (при машина долу те
+ * висят на горните шайби — нула), кабелите, компенсацията (веднъж — от страната, на която тежи повече) и
+ * целият обтегач.
+ */
+function caricoMacchina(
+  d: DatiArgano,
+  m: { taglia: number; funi: number; compensazione: number },
+): RisultatoArgano['macchina'] {
+  const cavi = caviDi(d);
+  const masse = {
+    cabina: decimo(d.massaCabina),
+    contrappeso: decimo(d.massaContrappeso),
+    portata: decimo(d.portata),
+    funi: d.macchina === 'basso' ? 0 : decimo(m.funi),
+    cavi: decimo(cavi.numero * cavi.massa * d.corsa),
+    compensazione: decimo(m.compensazione),
+    tenditore: decimo(d.compensazione === 'nessuna' ? 0 : d.massaTenditore),
+  };
+  const somma = Object.values(masse).reduce((a, b) => a + b, 0);
+  return { ...masse, taglia: m.taglia, totale: decimo(somma / m.taglia) };
 }
 
 /** „a“ по скоростта (лист „Funi“, H131); при „decelerazione ridotta“ — 0,5. */
@@ -133,6 +195,8 @@ export function calcolaArgano(d: DatiArgano): RisultatoArgano {
   const sicurezza = fune.rottura / caricoFune;
   const sicurezzaMinima = n === 2 ? 16 : 12;
   const rapportoDiametri = d.diametroPuleggia / fune.d;
+  const d2 = d.avvolgimento?.d2 ?? d.diametroRinvio ?? null;
+  const rapportoRinvio = d2 === null ? null : d2 / fune.d;
   const compRapporto = d.compensazione === 'funi' && comp ? d.diametroTenditore / comp.d : null;
 
   // Сцеплението: кабина долу със 125 % товар, кабина горе празна. Имената са тези от листа „Funi“
@@ -196,6 +260,8 @@ export function calcolaArgano(d: DatiArgano): RisultatoArgano {
       diametroMinimo: 40 * fune.d,
       rapportoDiametri,
       okDiametri: rapportoDiametri >= 40,
+      rapportoRinvio,
+      okRinvio: rapportoRinvio === null || rapportoRinvio >= 40,
     },
     compensazione: {
       d: comp?.d ?? 0,
@@ -223,5 +289,13 @@ export function calcolaArgano(d: DatiArgano): RisultatoArgano {
       okAlto: rapportoAlto <= efa,
     },
     pressione: { velocitaFuni, carico, p, pLim, ok: p <= pLim },
+    avvolgimento: d.avvolgimento
+      ? calcolaAvvolgimento({ ...d.avvolgimento, d1: d.diametroPuleggia })
+      : null,
+    macchina: caricoMacchina(d, {
+      taglia,
+      funi: peso / G,
+      compensazione: Math.max(compCabina, compContrappeso),
+    }),
   };
 }

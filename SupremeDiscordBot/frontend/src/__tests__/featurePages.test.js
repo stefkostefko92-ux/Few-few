@@ -88,17 +88,17 @@ describe("числата в таблиците идват от backend/src/lib/p
     const s = row("discord-sticky-scheduled-messages", "Sticky messages per server"); expect(s[1]).toBe(show(base.stickies)); expect(s[2]).toBe(show(prem.stickies));
     const c = row("discord-sticky-scheduled-messages", "Scheduled messages per server"); expect(c[1]).toBe(show(base.scheduled)); expect(c[2]).toBe(show(prem.scheduled));
   });
-  it("база знания: статии", () => { const r = row("discord-support-bot-ai", "Knowledge base articles"); expect(r[1]).toBe(show(base.kb)); expect(r[2]).toBe(show(prem.kb)); });
+  it("база знания: статии", () => { const r = row("discord-support-desk", "Knowledge base articles"); expect(r[1]).toBe(show(base.kb)); expect(r[2]).toBe(show(prem.kb)); });
   it("игра: роли за ниво, артикули в магазина, активни куестове (v50 Server Season)", () => {
     const l = row("discord-leveling-game", "Level roles"); expect(l[1]).toBe(show(base.levelRoles)); expect(l[2]).toBe(show(prem.levelRoles));
     const s = row("discord-leveling-game", "Shop items"); expect(s[1]).toBe(show(base.shopItems)); expect(s[2]).toBe(show(prem.shopItems));
     const q = row("discord-leveling-game", "Active server quests"); expect(q[1]).toBe(show(base.activeQuests)); expect(q[2]).toBe(show(prem.activeQuests));
   });
-  it("ретенция на транскрипти: 30 дни / без лимит", () => {
+  it("ретенция на транскрипти: Free 7/14/30 по избор, Premium до 365 дни или без срок (по избор)", () => {
     const r = row("discord-ticket-system", "Transcript retention");
     expect(premium).toMatch(/transcriptRetentionDays:\s*30/);
     expect(premium).toMatch(/transcriptRetentionDays:\s*null/);
-    expect(r[1]).toMatch(/30 days/); expect(r[2]).toBe("Unlimited");
+    expect(r[1]).toMatch(/7, 14 or 30 days/); expect(r[2]).toMatch(/365 days or no limit/);
   });
 });
 

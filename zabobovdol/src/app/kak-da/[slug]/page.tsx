@@ -7,7 +7,7 @@ import { ArticleActions, PageHero, PageMeta, Prose, SectionHeader, StepList } fr
 import { ChevronRight, ExternalLink } from "@/components/icons";
 import { JsonLd } from "@/components/JsonLd";
 import { PrintSourceLine } from "@/components/PrintSourceLine";
-import { buildMetadata, faqPageLd, howToLd, webPageLd, canonical } from "@/lib/seo";
+import { guideDescription, buildMetadata, faqPageLd, howToLd, webPageLd, canonical } from "@/lib/seo";
 import { renderMarkdown, plainText } from "@/lib/markdown";
 import { isoDate } from "@/lib/format-date";
 import { STEP_LINKIFY } from "@/lib/linkify";
@@ -28,6 +28,9 @@ import { prevNext, relatedGuides } from "@/lib/related";
 import { GuideCard } from "../_components/GuideList";
 import { Linkified, LocalNote } from "../_components/LocalNote";
 import { SECTION } from "@/lib/section-names";
+import { isAiTopic, splitPrompts } from "@/lib/ai-guides";
+import { PromptList } from "@/components/PromptList";
+import { AiAssistedNote } from "@/components/AiAssistedNote";
 
 export const dynamic = "force-dynamic";
 
@@ -46,9 +49,10 @@ export async function generateMetadata({
   if (target) permanentRedirect(`/kak-da/${target}`);
   if (!faq) return buildMetadata({ title: "Не е намерено", noindex: true });
   const lead = splitLead(faq.answer)?.lead ?? faq.answer;
+  const steps = faq.steps.split("\n").map((s) => s.trim()).filter(Boolean);
   return buildMetadata({
     title: faq.seoTitle || faq.question,
-    description: faq.seoDescription || plainText(lead, 155),
+    description: faq.seoDescription || guideDescription(lead, steps),
     path: `/kak-da/${faq.slug}`,
     type: "article",
     keywords: [
@@ -97,7 +101,11 @@ export default async function FaqPage({
     .filter((l) => l.url);
   const tags = parseTags(faq.tags);
   const split = splitLead(faq.answer);
-  const restMd = split ? split.rest : faq.answer;
+  // Урок за AI: цитатите („> …“) са готови изречения — показват се отделно, с „Копирайте“.
+  const ai = isAiTopic(faq.category);
+  const { body: restMd, groups: promptGroups } = ai
+    ? splitPrompts(split ? split.rest : faq.answer)
+    : { body: split ? split.rest : faq.answer, groups: [] };
   const localNote = faq.localNote.trim();
   const reviewed = faq.reviewedAt;
   // reviewedAt е стенно време от админа (datetime-local) — показва се както е въведено.
@@ -140,6 +148,7 @@ export default async function FaqPage({
             name: faq.question,
             description: plainText(split?.lead ?? faq.answer, 160),
             path,
+            dateModified: isoDate(faq.updatedAt),
             ...(reviewed ? { lastReviewed: reviewedIso } : {}),
           }),
           steps.length > 0
@@ -148,6 +157,7 @@ export default async function FaqPage({
                 description: plainText(faq.answer, 200),
                 steps,
                 url: canonical(path),
+                images: illustrations.map((i) => canonical(i.src)),
                 ...(reviewed ? { reviewedAt: reviewedIso } : {}),
               })
             : faqPageLd([
@@ -189,6 +199,8 @@ export default async function FaqPage({
               <Prose html={renderMarkdown(restMd)} />
             </div>
           )}
+
+          <PromptList groups={promptGroups} className="mt-10" />
 
           {/* Стъпките са главното; снимката на телефона само ги пояснява — на
               компютър е вдясно от тях, на телефон след тях. */}
@@ -247,6 +259,8 @@ export default async function FaqPage({
               )}
             </div>
           )}
+
+          {ai && !reviewed && <AiAssistedNote className="mt-10" />}
 
           {links.length > 0 && (
             <section aria-labelledby="vrazki" className="mt-10">

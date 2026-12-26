@@ -1,4 +1,6 @@
 import type { Prisma } from '@prisma/client';
+import { INBOX_PEOPLE, inboxEmails } from '../inbox/recipients.js';
+import { referrers } from './references.js';
 import { audit } from '../audit.js';
 import { movePaymentsInTx } from './payments.js';
 import { recordNraCancellation } from '../nra/queue.js';
@@ -71,12 +73,13 @@ export async function replaceable(
       input: true,
       pdfLanguage: true,
       replacedById: true,
-      followers: { where: { status: 'ISSUED' }, select: { id: true } },
     },
   });
   if (!doc || !doc.number) throw new AnnulError('notFound');
   if (doc.status !== 'ISSUED' || doc.replacedById) throw new AnnulError('notIssued');
-  if (doc.followers.length > 0) throw new AnnulError('hasFollowers');
+  const target = { id: doc.id, number: doc.number };
+  if ((await referrers(tx, organizationId, target)).length > 0)
+    throw new AnnulError('hasFollowers');
   return {
     id: doc.id,
     typeCode: doc.typeCode,
@@ -143,23 +146,16 @@ export async function annulInTx(
     select: {
       id: true,
       recipientOrgId: true,
-      recipientOrg: {
-        select: {
-          memberships: {
-            where: { role: { in: ['OWNER', 'ADMIN', 'ACCOUNTANT'] }, user: { disabledAt: null } },
-            select: { user: { select: { email: true } } },
-          },
-        },
-      },
+      recipientOrg: { select: INBOX_PEOPLE },
     },
   });
   for (const entry of entries) {
-    for (const member of entry.recipientOrg.memberships) {
+    for (const toEmail of inboxEmails(entry.recipientOrg)) {
       await tx.notification.create({
         data: {
           organizationId: entry.recipientOrgId,
           kind: 'inbox.annulled',
-          toEmail: member.user.email,
+          toEmail,
           payload: { inboxEntryId: entry.id, newDocumentId: input.newId },
         },
       });

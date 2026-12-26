@@ -41,7 +41,7 @@ async function checkStill(shot, flip, file) {
 }
 
 const server = serveDist(PORT);
-const browser = await chromium.launch({ headless: !headed, args: CHROMIUM_ARGS });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, headless: !headed, args: CHROMIUM_ARGS });
 const problems = [];
 try {
   for (const [name, query] of backends) {

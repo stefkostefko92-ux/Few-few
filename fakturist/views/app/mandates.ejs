@@ -1,10 +1,8 @@
 <%- include('../partials/app-head', { title: t('app.mandates.title') }) %>
-<p><a href="/app/o/<%= org.id %>">← <%= org.legalName %></a></p>
-<h1><%= t('app.mandates.title') %></h1>
-<p class="muted"><%= t('app.mandates.help') %></p>
-<% if (mandates.length === 0) { %><p class="muted"><%= t('app.mandates.none') %></p><% } else { %>
+<%- include('../partials/page-head', { back: { href: '/app/o/' + org.id, label: org.legalName }, key: 'app.mandates.title', lead: t('app.mandates.help') }) %>
+<% if (mandates.length === 0) { %><%- include('../partials/empty', { iconName: 'shield', text: t('app.mandates.none') }) %><% } else { %>
 <div class="table-wrap"><table class="stack-table">
-  <thead><tr><th scope="col"><%= t('app.mandates.firm') %></th><th scope="col"><%= t('app.home.mandate') %></th><th scope="col"><%= t('app.inbox.state') %></th><th scope="col"><span class="sr-only"><%= t('app.mandates.actions') %></span></th></tr></thead>
+  <thead><tr><th scope="col" aria-label="<%= t('app.mandates.firm') %>"><%= t('app.mandates.firm') %><%- tip('app.mandates.firm') %></th><th scope="col" aria-label="<%= t('app.home.mandate') %>"><%= t('app.home.mandate') %><%- tip('app.home.mandate') %></th><th scope="col" aria-label="<%= t('app.inbox.state') %>"><%= t('app.inbox.state') %><%- tip('app.inbox.state') %></th><th scope="col"><span class="sr-only"><%= t('app.mandates.actions') %></span></th></tr></thead>
   <tbody>
   <% mandates.forEach((m) => { %>
     <tr>
@@ -16,7 +14,7 @@
           <form method="post" action="/app/o/<%= org.id %>/palnomoshtni/<%= m.id %>/potvardi"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit"><%= t('app.mandates.approve') %></button></form>
         <% } %>
         <% if (m.status !== 'REVOKED') { %>
-          <form method="post" action="/app/o/<%= org.id %>/palnomoshtni/<%= m.id %>/ottegli"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="button-secondary"><%= t('app.mandates.revoke') %></button></form>
+          <%- include('../partials/confirm', { label: t('app.mandates.revoke'), what: t('app.mandates.revokeWhat'), action: '/app/o/' + org.id + '/palnomoshtni/' + m.id + '/ottegli' }) %>
         <% } %>
       </td>
     </tr>

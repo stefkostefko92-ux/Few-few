@@ -1,7 +1,7 @@
 import type { IntestazioneAzienda } from '../aziende/dati.js';
 import type { ViewHelpers } from '../http/view.js';
 import type { Translator } from '../i18n.js';
-import { inRighe, INK, MUTED, unaRiga } from '../interventi/pdf-parti.js';
+import { dividi, inRighe, INK, MUTED, testoCella, unaRiga } from '../interventi/pdf-parti.js';
 import type { PreventivoData } from './form.js';
 import { euro, imponibileRiga, quantitaTesto, riepilogo, scontoTesto } from './importi.js';
 
@@ -38,7 +38,7 @@ export type Doc = PDFKit.PDFDocument;
 const COLONNE = [
   { key: 'codice', w: 54, align: 'left' },
   { key: 'descrizione', w: 0, align: 'left' },
-  { key: 'unita', w: 30, align: 'center' },
+  { key: 'unita', w: 34, align: 'center' },
   { key: 'quantita', w: 44, align: 'right' },
   { key: 'prezzo', w: 64, align: 'right' },
   { key: 'sconto', w: 38, align: 'right' },
@@ -69,26 +69,47 @@ export class Pagina {
     d.restore();
   }
 
-  /** Блок с надпис и текст на цялата ширина: височината по текста (до `maxRighe` реда). */
-  blocco(label: string, value: string, maxRighe = 14): void {
+  /**
+   * Блок с надпис и текст на цялата ширина — целият: клиентът приема написаното. До 14 реда стои на една страница,
+   * по-дългият продължава в рамка на следващата.
+   */
+  blocco(label: string, value: string): void {
     const { doc } = this;
-    doc.font('Sans').fontSize(FS);
-    const testo = inRighe(doc, value, W - 10, maxRighe);
-    const h = doc.heightOfString(testo, { width: W - 10 }) + 18;
-    this.spazio(h);
-    this.rect(M, this.y, W, h);
-    doc
-      .font('Sans-Bold')
-      .fontSize(7)
-      .fillColor(INK)
-      .text(label, M + 5, this.y + 4, { lineBreak: false });
-    doc
-      .font('Sans')
-      .fontSize(FS)
-      .fillColor(INK)
-      .text(testo, M + 5, this.y + 13, { width: W - 10 });
-    this.y += h + 8;
+    const width = W - 10;
+    let resto = value;
+    let testa = 13;
+    for (;;) {
+      doc.font('Sans').fontSize(FS);
+      const insieme = doc.heightOfString('X', { width }) * 14;
+      this.spazio(testa + Math.min(doc.heightOfString(resto, { width }), insieme) + 5);
+      const [qui, dopo] = dividi(doc, resto, width, FONDO - this.y - testa - 5);
+      const h = testa + doc.heightOfString(qui, { width }) + 5;
+      this.rect(M, this.y, W, h);
+      doc.fillColor(INK).text(qui, M + 5, this.y + testa, { width });
+      if (testa === 13)
+        doc
+          .font('Sans-Bold')
+          .fontSize(7)
+          .text(label, M + 5, this.y + 4, { lineBreak: false });
+      this.y += h;
+      if (!dopo) break;
+      this.doc.addPage();
+      this.y = M;
+      resto = dopo;
+      testa = 5;
+    }
+    this.y += 8;
   }
+}
+
+/**
+ * Размерът, с който и най-дългата дума на клетката се събира на ред. Числото никога не се цепи; дългият код — под 5 pt
+ * не се чете, затова минава на втори ред.
+ */
+function corpoCella(doc: Doc, testo: string, width: number, minimo: number): number {
+  doc.font('Sans').fontSize(FS);
+  const largo = Math.max(0, ...testo.split(/\s+/).map((parola) => doc.widthOfString(parola)));
+  return largo > width ? Math.max(minimo, Math.floor(((FS * width) / largo) * 20) / 20) : FS;
 }
 
 function intestazioneTabella(p: Pagina): void {
@@ -108,21 +129,15 @@ function intestazioneTabella(p: Pagina): void {
   p.y += 15;
 }
 
-/** Таблицата на редовете — дългото описание до 8 реда; главата наново на всяка страница. */
+/** Таблицата на редовете — описанието и кодът — цели; главата наново на всяка страница. */
 export function tabella(p: Pagina, d: PreventivoData): void {
   const { doc } = p;
   p.spazio(15 + 18);
   intestazioneTabella(p);
-  const descr = COLONNE.find((c) => c.key === 'descrizione')!;
-  const descrW = larghezza(descr) - 6;
   for (const r of d.righe) {
-    doc.font('Sans').fontSize(FS);
-    const testo = inRighe(doc, r.descrizione, descrW, 8);
-    const h = Math.max(16, doc.heightOfString(testo, { width: descrW }) + 7);
-    p.spazio(h, () => intestazioneTabella(p));
     const valori: Record<(typeof COLONNE)[number]['key'], string> = {
       codice: r.codice ?? '',
-      descrizione: testo,
+      descrizione: r.descrizione,
       unita: r.unita ?? '',
       quantita: quantitaTesto(r.quantita),
       prezzo: euro(r.prezzo),
@@ -130,18 +145,22 @@ export function tabella(p: Pagina, d: PreventivoData): void {
       importo: euro(imponibileRiga(r)),
       iva: String(r.iva),
     };
+    const celle = COLONNE.map((c) => {
+      const width = larghezza(c) - 6;
+      const corpo = corpoCella(doc, valori[c.key], width, c.align === 'right' ? 3 : 5);
+      doc.fontSize(corpo);
+      const testo = testoCella(doc, valori[c.key], width);
+      const alto = doc.heightOfString(testo, { width });
+      return { ...c, width, testo, corpo, alto };
+    });
+    const h = Math.max(16, ...celle.map((c) => c.alto + 7));
+    p.spazio(h, () => intestazioneTabella(p));
     let x = M;
-    for (const c of COLONNE) {
-      const w = larghezza(c);
-      p.rect(x, p.y, w, h);
-      doc.font('Sans').fontSize(FS).fillColor(INK);
-      const value = c.key === 'descrizione' ? valori[c.key] : unaRiga(doc, valori[c.key], w - 6);
-      doc.text(value, x + 3, p.y + 4, {
-        width: w - 6,
-        align: c.align,
-        ...(c.key === 'descrizione' ? {} : { lineBreak: false }),
-      });
-      x += w;
+    for (const c of celle) {
+      p.rect(x, p.y, c.width + 6, h);
+      doc.font('Sans').fontSize(c.corpo).fillColor(INK);
+      doc.text(c.testo, x + 3, p.y + 4, { width: c.width, align: c.align });
+      x += c.width + 6;
     }
     p.y += h;
   }

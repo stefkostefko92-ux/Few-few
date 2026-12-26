@@ -4,6 +4,8 @@
 // Командите тук следват ZFPLab REST конвенцията: /command?name=...&params...
 
 import { VAT_GROUPS } from "../constants";
+import { findDeviceSerial, parseDeviceDateTime } from "./device-time";
+import { sentNothing } from "./outcome";
 import type {
   FiscalDriver,
   FiscalReceiptData,
@@ -35,7 +37,7 @@ export class TremolFiscalDriver implements FiscalDriver {
 
   constructor(private cfg: TremolConfig) {}
 
-  private async cmd(name: string, params: Record<string, string> = {}): Promise<FiscalResult> {
+  private async cmd(name: string, params: Record<string, string> = {}): Promise<FiscalResult & { text?: string }> {
     const qs = new URLSearchParams(params).toString();
     const url = `http://${this.cfg.host}:${this.cfg.port}/${name}${qs ? `?${qs}` : ""}`;
     try {
@@ -47,21 +49,54 @@ export class TremolFiscalDriver implements FiscalDriver {
       if (/error/i.test(text) && !/"error"\s*:\s*(null|"")/i.test(text)) {
         return { ok: false, error: `ZFPLab: ${text.slice(0, 200)}` };
       }
-      return { ok: true };
+      return { ok: true, text };
     } catch (e) {
       return {
         ok: false,
+        // командата може да е изпълнена — решава затварянето на бона (closeOrCancel)
+        uncertain: !sentNothing(e),
         error: `Няма връзка със ZFPLabServer на ${this.cfg.host}:${this.cfg.port} — ${e instanceof Error ? e.message : String(e)}`,
       };
     }
   }
 
+  /** Грешка преди затварянето: бонът не е издаден (отвореният се анулира) — окончателен отказ. */
+  private async abandon(r: FiscalResult): Promise<FiscalResult> {
+    await this.cmd("CancelReceipt");
+    return { ...r, uncertain: false };
+  }
+
+  /**
+   * Затварянето решава дали бон има. Без отговор → неизвестно (F2, #553): не се анулира наслуки,
+   * продажбата чака сверка по контролната лента. Отказ с отговор → анулиране, окончателен отказ.
+   */
+  private async closeOrCancel(name: "CloseReceipt"): Promise<FiscalResult> {
+    const close = await this.cmd(name);
+    if (close.ok) return { ok: true };
+    if (close.uncertain) return close;
+    return this.abandon(close);
+  }
+
+  /**
+   * т. 8 и т. 5: ИН на ФУ (ReadSerialAndFiscalNums) и часът му (ReadDateTime). Ако някое от
+   * двете липсва, проверката на връзката не минава — без ИН няма УНП, без час няма сверка.
+   */
   async status(): Promise<FiscalStatus> {
     const r = await this.cmd("ReadStatus");
+    if (!r.ok) return { ok: false, driver: this.id, detail: r.error ?? "Няма връзка." };
+    const [nums, time] = [await this.cmd("ReadSerialAndFiscalNums"), await this.cmd("ReadDateTime")];
+    const deviceSerial = nums.ok ? findDeviceSerial(nums.text ?? "") ?? undefined : undefined;
+    const deviceDateTime = time.ok ? parseDeviceDateTime(time.text ?? "") ?? undefined : undefined;
     return {
-      ok: r.ok,
+      ok: true,
       driver: this.id,
-      detail: r.ok ? "ZFPLabServer отговаря." : r.error ?? "Няма връзка.",
+      deviceSerial,
+      deviceDateTime,
+      detail: !deviceSerial
+        ? "ZFPLabServer отговаря, но не върна ИН на ФУ."
+        : !deviceDateTime
+          ? "ZFPLabServer отговаря, но не върна часа на ФУ."
+          : "ZFPLabServer отговаря.",
     };
   }
 
@@ -71,7 +106,7 @@ export class TremolFiscalDriver implements FiscalDriver {
       OperPass: this.cfg.operatorPassword ?? "0",
       ...(data.unp ? { UniqueSaleNumber: data.unp } : {}),
     });
-    if (!open.ok) return open;
+    if (!open.ok) return this.abandon(open);
 
     for (const it of data.items) {
       const sell = await this.cmd("SellPLUwithSpecifiedVAT", {
@@ -86,10 +121,7 @@ export class TremolFiscalDriver implements FiscalDriver {
             ? { DiscAddP: `-${(it.discountPermille / 10).toFixed(2)}` }
             : {}),
       });
-      if (!sell.ok) {
-        await this.cmd("CancelReceipt");
-        return sell;
-      }
+      if (!sell.ok) return this.abandon(sell);
     }
 
     for (const p of data.payments) {
@@ -98,15 +130,10 @@ export class TremolFiscalDriver implements FiscalDriver {
         OptionPaymentType: p.type === "CASH" ? "0" : p.type === "CARD" ? "1" : "2",
         Amount: (p.amountCents / 100).toFixed(2),
       });
-      if (!pay.ok) {
-        await this.cmd("CancelReceipt");
-        return pay;
-      }
+      if (!pay.ok) return this.abandon(pay);
     }
 
-    const close = await this.cmd("CloseReceipt");
-    if (!close.ok) return close;
-    return { ok: true };
+    return this.closeOrCancel("CloseReceipt");
   }
 
   async printStorno(data: StornoData): Promise<FiscalResult> {
@@ -118,7 +145,7 @@ export class TremolFiscalDriver implements FiscalDriver {
       RelatedToRcpDateTime: data.originalReceiptDate,
       ...(data.unp ? { RelatedToURN: data.unp } : {}),
     });
-    if (!open.ok) return open;
+    if (!open.ok) return this.abandon(open);
 
     for (const it of data.items) {
       const sell = await this.cmd("SellPLUwithSpecifiedVAT", {
@@ -127,17 +154,14 @@ export class TremolFiscalDriver implements FiscalDriver {
         Price: (it.unitPriceCents / 100).toFixed(2),
         Quantity: (it.qtyMilli / 1000).toFixed(3),
       });
-      if (!sell.ok) {
-        await this.cmd("CancelReceipt");
-        return sell;
-      }
+      if (!sell.ok) return this.abandon(sell);
     }
-    return this.cmd("CloseReceipt");
+    return this.closeOrCancel("CloseReceipt");
   }
 
-  async cashInOut(amountCents: number): Promise<FiscalResult> {
+  async cashInOut(amountCents: number, operatorCode?: number): Promise<FiscalResult> {
     return this.cmd("ReceivedOnAccount_PaidOut", {
-      OperNum: "1",
+      OperNum: String(operatorCode ?? 1),
       OperPass: this.cfg.operatorPassword ?? "0",
       Amount: (amountCents / 100).toFixed(2),
     });

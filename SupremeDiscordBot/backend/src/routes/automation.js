@@ -7,12 +7,13 @@ import { Router } from "express";
 import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
-import { notifyBot, notifyBotVerbose } from "../services/botNotifier.js";
+import { notifyBotVerbose } from "../services/botNotifier.js";
 import { requirePremium, getServerTier, BASE_LIMITS, PREMIUM_LIMITS } from "../lib/premium.js";
 import { drawWinners } from "../lib/giveawayDraw.js";
 import { isValidTimeZone, anchorDayOf } from "../lib/recurrence.js";
 import { firePollClosed, fireGiveawayEnded } from "../lib/webhookEvents.js";
 import { pushPollUpdate } from "../lib/pollUpdate.js";
+import { announceGiveaway } from "../lib/announce.js";
 import { createWithinLimit } from "../lib/withinLimit.js";
 
 const router = Router();
@@ -216,13 +217,9 @@ router.post("/:serverId/giveaways/:id/end", requireServerAdmin, async (req, res,
     });
     if (won.count !== 1) return res.status(409).json({ error: "Already ended" });
 
-    notifyBot("GIVEAWAY_ENDED", {
-      // serverId е задължителен: ботът резолвва канала В РАМКИТЕ на guild-а,
-      // иначе channelId се търси през всички сървъри (cross-tenant).
-      serverId: g.serverId,
-      giveawayId: g.id, channelId: g.channelId, messageId: g.messageId,
-      prize: g.prize, winners,
-    }).catch(() => {});
+    // Потвърдено обявяване (lib/announce.js): при недостъпен бот минутната задача
+    // „announce-retry“ преобявява със същите победители.
+    announceGiveaway(g, winners).catch(() => {});
     // А2: изходящ webhook GIVEAWAY_ENDED (и от таблото, не само от командата)
     fireGiveawayEnded(g, winners, g.entries.length).catch(() => {});
 
@@ -245,17 +242,13 @@ router.post("/:serverId/giveaways/:id/reroll", requireServerAdmin, async (req, r
 
     const written = await prisma.giveaway.updateMany({
       where: { id: g.id, serverId: g.serverId, endedAt: { not: null } },
-      data: { winnerIds: winners },
+      // announcedAt: null — новото теглене се води за обявено едва след потвърждение.
+      data: { winnerIds: winners, announcedAt: null },
     });
     if (written.count !== 1) return res.status(409).json({ error: "Giveaway has not ended yet", code: "NOT_ENDED" });
 
-    notifyBot("GIVEAWAY_ENDED", {
-      // serverId е задължителен и тук — иначе ботът търси channelId през ВСИЧКИ
-      // сървъри и reroll-ът не съобщава победителите (cross-tenant). Липсваше.
-      serverId: g.serverId,
-      giveawayId: g.id, channelId: g.channelId, messageId: g.messageId,
-      prize: g.prize, winners, reroll: true,
-    }).catch(() => {});
+    // Потвърдено обявяване (lib/announce.js) — serverId вътре е задължителен (cross-tenant).
+    announceGiveaway(g, winners, { reroll: true }).catch(() => {});
     fireGiveawayEnded(g, winners, g.entries.length, { reroll: true }).catch(() => {});
 
     const { entries, ...rest } = g;

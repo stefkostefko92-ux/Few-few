@@ -13,6 +13,8 @@ const { inviteMember, acceptMemberInvite, MemberError } =
   await import('../../src/accounts/members.js');
 const { createSeries, SeriesError } = await import('../../src/catalog/series.js');
 const { decryptMemberInviteToken } = await import('../../src/auth/keys.js');
+const { invalidateSettings } = await import('../../src/admin/settings.js');
+const { activatePayment, quotePlan } = await import('../../src/billing/orders.js');
 
 /**
  * Ограниченията на плана (одитът на парите, 13.11.2026): потребителите по `maxUsers` (членове и отворени
@@ -165,4 +167,72 @@ test('кантора без платен абонамент: до 3 фирми-�
   assert.equal(await prisma.clientMandate.count({ where: { firmId: firm.organizationId } }), 3);
   const again = await add('200000015', 'Клиент Три ЕООД');
   assert.equal(again.status, 303, 'същата фирма — не е четвърта');
+});
+
+test('одит 2, №1 и 15: на прага кантората поръчва плана за следващия клиент → плаща → добавя го', async () => {
+  const supplier = await register({
+    ...base,
+    kind: 'company',
+    name: 'Стефан Костадинов',
+    email: 'supplier@example.test',
+    legalName: 'Карбон Стелт ЕООД',
+    eik: '208725180',
+    vatNumber: 'BG208725180',
+  });
+  await prisma.organization.update({
+    where: { id: supplier.organizationId },
+    data: { iban: 'BG80BNBG96611020345678', bic: 'BNBGBGSF' },
+  });
+  await prisma.setting.create({
+    data: { key: 'billing.supplierOrgId', value: supplier.organizationId },
+  });
+  invalidateSettings();
+  const session = await http.login('firm@example.test', PASSWORD);
+  const planUrl = `/app/o/${firm.organizationId}/plan`;
+
+  // Трите пълномощни още чакат потвърждение (PENDING) — прагът вече е стигнат, затова и цената е за четвърти.
+  const quote = await quotePlan(firm.organizationId, 'firm', 'MONTH');
+  assert.equal(quote.netCents, 400);
+  assert.equal(quote.clientCompanies, 4);
+  assert.equal((await quotePlan(firm.organizationId, 'firm', 'YEAR')).netCents, 4800);
+  const page = await (await http.get(session, planUrl)).text();
+  assert.match(page, /4,80 €/, 'цената пред човека');
+  assert.match(page, /за 4 фирми-клиенти/);
+  const ordered = await http.post(session, `${planUrl}/poruchka`, {
+    choice: 'firm:MONTH',
+    method: 'transfer',
+  });
+  assert.doesNotMatch(ordered.headers.get('location') ?? '', /err=/);
+  const payment = await prisma.payment.findFirstOrThrow({
+    where: { organizationId: firm.organizationId, status: 'PENDING' },
+  });
+  assert.equal(payment.amountCents, 480, 'цената в поръчката = цената на страницата');
+
+  const fourth = () =>
+    http.post(session, `/app/o/${firm.organizationId}/klienti/nov`, {
+      legalName: 'Клиент Четири ЕООД',
+      eik: '200000027',
+      addressStreet: 'ул. „Самуил“ 3',
+      addressCity: 'Перник',
+      postalCode: '2300',
+      documentRef: 'Пълномощно № 4',
+      validFrom: '2026-11-01',
+      processorDeclaration: 'on',
+    });
+  assert.equal((await fourth()).status, 400, 'поръчката без плащане не отваря нищо');
+  await activatePayment({ paymentId: payment.id, paidAt: new Date() });
+  assert.equal((await fourth()).status, 303);
+  assert.match(await (await http.get(session, planUrl)).text(), /платен до \d{2}\.\d{2}\.\d{4}/);
+});
+
+test('одит 2, №1: под прага кантората няма какво да плаща', async () => {
+  const small = await register({
+    ...base,
+    kind: 'accountant',
+    name: 'Калина Колева',
+    email: 'small@example.test',
+    legalName: 'Кантора Колева ЕООД',
+    eik: '175000175',
+  });
+  await assert.rejects(quotePlan(small.organizationId, 'firm', 'MONTH'), /free/);
 });

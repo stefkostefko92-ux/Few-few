@@ -4,28 +4,26 @@
   const err = (name) => (errors[name] ? tOr('app.catalog.errors.' + errors[name], tOr('auth.errors.' + errors[name], t('auth.errors.invalid'))) : '');
   const invalid = (name) => (errors[name] ? ' aria-invalid="true" aria-describedby="e-' + name + '"' : '');
 %>
-<p><a href="/app/o/<%= org.id %>/kontragenti">← <%= t('app.catalog.parties') %></a></p>
+<%- include('../partials/page-head', { back: { href: '/app/o/' + org.id + '/kontragenti', label: t('app.catalog.parties') }, key: 'app.catalog.editParty', title: party ? t('app.catalog.editParty') : t('app.catalog.newParty'), lead: party ? t('app.catalog.copyNote') : '' }) %>
 <section class="narrow wide-ish">
-  <h1><%= party ? t('app.catalog.editParty') : t('app.catalog.newParty') %></h1>
-  <% if (party) { %><p class="muted"><%= t('app.catalog.copyNote') %></p><% } %>
   <form method="post" class="stack" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <fieldset class="choice">
-      <legend><%= t('app.catalog.kind') %></legend>
-      <label class="radio"><input type="radio" name="kind" value="CUSTOMER"<%= v('kind') !== 'SUPPLIER' ? ' checked' : '' %>> <%= t('app.catalog.customer') %></label>
-      <label class="radio"><input type="radio" name="kind" value="SUPPLIER"<%= v('kind') === 'SUPPLIER' ? ' checked' : '' %>> <%= t('app.catalog.supplier') %></label>
+    <fieldset class="choice" aria-label="<%= t('app.catalog.kind') %>">
+      <legend><%= t('app.catalog.kind') %><%- tip('app.catalog.kind') %></legend>
+      <div class="tf tf-check"><label class="radio"><input type="radio" name="kind" value="CUSTOMER"<%= v('kind') !== 'SUPPLIER' ? ' checked' : '' %>> <%= t('app.catalog.customer') %></label><%- tip('app.catalog.customer') %></div>
+      <div class="tf tf-check"><label class="radio"><input type="radio" name="kind" value="SUPPLIER"<%= v('kind') === 'SUPPLIER' ? ' checked' : '' %>> <%= t('app.catalog.supplier') %></label><%- tip('app.catalog.supplier') %></div>
     </fieldset>
     <% for (const [name, label, attrs] of [
-      ['name', t('app.catalog.name'), 'required autocomplete="organization"'],
-      ['eik', t('app.catalog.eikOptional'), 'inputmode="numeric" class="mono"'],
-      ['vatNumber', t('app.catalog.vatOptional'), 'class="mono"'],
-      ['addressStreet', t('auth.addressStreet'), 'required'],
-      ['addressCity', t('auth.addressCity'), 'required'],
-      ['postalCode', t('auth.postalCode'), 'class="mono"'],
-      ['countryCode', t('app.catalog.country'), 'maxlength="2" class="mono" required'],
-      ['email', t('app.catalog.emailOptional'), 'type="email" autocomplete="off"'],
+      ['name', 'app.catalog.name', 'maxlength="200" required autocomplete="organization"'],
+      ['eik', 'app.catalog.eikOptional', 'maxlength="13" inputmode="numeric" class="mono"'],
+      ['vatNumber', 'app.catalog.vatOptional', 'maxlength="20" class="mono"'],
+      ['addressStreet', 'auth.addressStreet', 'maxlength="200" required'],
+      ['addressCity', 'auth.addressCity', 'maxlength="100" required'],
+      ['postalCode', 'auth.postalCode', 'maxlength="16" class="mono"'],
+      ['countryCode', 'app.catalog.country', 'maxlength="2" class="mono" required'],
+      ['email', 'app.catalog.emailOptional', 'type="email" maxlength="254" autocomplete="off"'],
     ]) { %>
-      <label<%- errors[name] ? ' class="has-error"' : '' %>><%= label %><input name="<%= name %>" value="<%= v(name) %>" <%- attrs %><%- invalid(name) %>><% if (errors[name]) { %><span class="field-error" id="e-<%= name %>"><%= err(name) %></span><% } %></label>
+      <div class="tf"><label<%- errors[name] ? ' class="has-error"' : '' %>><%= t(label) %><input name="<%= name %>" value="<%= v(name) %>" <%- attrs %><%- invalid(name) %>><% if (errors[name]) { %><span class="field-error" id="e-<%= name %>"><%= err(name) %></span><% } %></label><%- tip(label) %></div>
     <% } %>
     <button type="submit"><%= t('app.catalog.save') %></button>
   </form>

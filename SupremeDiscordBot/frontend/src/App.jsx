@@ -60,6 +60,7 @@ const MyBackupsPage = lazy(() => import("./pages/MyBackupsPage"));
 const WebhooksPage = lazy(() => import("./pages/WebhooksPage"));
 const KnowledgeBasePage = lazy(() => import("./pages/KnowledgeBasePage"));
 const TagsPage = lazy(() => import("./pages/TagsPage"));
+const TempRolesPage = lazy(() => import("./pages/TempRolesPage"));
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
 const ApiKeysPage = lazy(() => import("./pages/ApiKeysPage"));
 
@@ -140,6 +141,7 @@ export default function App() {
                 <Route path=":serverId/activity-log" element={<ActivityLogPage />} />
                 <Route path=":serverId/backups" element={<BackupsPage />} />
                 <Route path=":serverId/welcome" element={<WelcomeRolesPage />} />
+                <Route path=":serverId/temp-roles" element={<TempRolesPage />} />
                 <Route path=":serverId/polls" element={<PollsGiveawaysPage />} />
                 <Route path=":serverId/messages" element={<MessagesPage />} />
                 {/* Старият адрес пренасочва към новия: „Автоматизация“ е разделена

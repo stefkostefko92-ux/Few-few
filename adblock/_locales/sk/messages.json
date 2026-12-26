@@ -214,7 +214,7 @@
     "message": "Carbon Stealth (tmavý) alebo svetlý"
   },
   "opt_keep_settings_allowlist_and_filters_in_s": {
-    "message": "Synchronizovať nastavenia, zoznam povolených a filtre vo všetkých prehliadačoch Chrome, v ktorých ste prihlásení"
+    "message": "Synchronizovať nastavenia, zoznam povolených a filtre vo všetkých prehliadačoch $1, v ktorých ste prihlásení"
   },
   "opt_remove_video_ads_on_youtube_turn_off_if_": {
     "message": "Odstraňuje videoreklamy na YouTube. Ak sa videá neprehrávajú, vypnite to."
@@ -532,7 +532,7 @@
     "message": "Stiahne sa z $1, keď ho zapnete"
   },
   "opt_lists_error": {
-    "message": "Chrome túto kombináciu zoznamov odmietol ($1). Niektoré vypnite."
+    "message": "$2 túto kombináciu zoznamov odmietol ($1). Niektoré vypnite."
   },
   "opt_badge_recommended": {
     "message": "odporúčané pre váš jazyk"
@@ -885,7 +885,7 @@
     "message": "Odporúča sa: plná ochrana priamo na stránke."
   },
   "modeStrictDesc": {
-    "message": "Aj vnútri vložených rámcov: skryje najviac, spotrebuje najviac pamäte."
+    "message": "Aj vnútri vložených rámcov a reklamné a analytické skripty Googlu priamo blokuje, namiesto aby ich nahradila: blokuje najviac, môže pokaziť niektoré weby."
   },
   "opt_who": {
     "message": "Koho sme zastavili"
@@ -923,5 +923,32 @@
   },
   "opt_search_trackers_sub": {
     "message": "Vo výsledkoch Google, Bing a DuckDuckGo ukazuje pri každom webe, koľko sledovačov načíta na priemernej stránke (údaje WhoTracks.me). Funguje v tomto zariadení; nič sa neodosiela."
+  },
+  "ytBypassTitle": {
+    "message": "Reklamy na YouTube povolené do $1"
+  },
+  "ytBypassText": {
+    "message": "Video sa pri zapnutom blokovaní neprehralo, preto sa na YouTube chvíľu zobrazujú reklamy. Blokovanie sa vráti samo."
+  },
+  "ytBypassClipTitle": {
+    "message": "Reklamy pri tomto videu povolené do $1"
+  },
+  "ytBypassClipText": {
+    "message": "Pri zapnutom blokovaní sa neprehralo. Pri všetkých ostatných videách zostáva blokovanie zapnuté."
+  },
+  "ytBypassRetry": {
+    "message": "Skúsiť znova"
+  },
+  "opt_ytlog": {
+    "message": "Udalosti YouTube"
+  },
+  "opt_ytlog_desc": {
+    "message": "Čo sa v poslednom čase dialo s prehrávaním na YouTube (posledných 50 udalostí), uložené len v tomto zariadení: bez adries a bez názvov videí. Ak sa videá prestanú načítavať, skopírujte ich do správy pre nás."
+  },
+  "opt_ytlog_copy": {
+    "message": "Kopírovať"
+  },
+  "opt_ytlog_empty": {
+    "message": "Zatiaľ nič."
   }
 }

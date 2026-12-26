@@ -1,20 +1,17 @@
 import type { Request, Response } from 'express';
-import { buildCorrente, improntaCalcolo } from '../build.js';
+import { numero } from '../argano/formato.js';
+import { aziendaDelCalcolo } from '../argano/service.js';
 import { testataDi } from '../aziende/intestazione.js';
 import { principalOf } from '../auth/guards.js';
+import { buildCorrente, improntaCalcolo } from '../build.js';
 import { config } from '../config.js';
 import { registraEmissione } from '../legale/emissioni.js';
-import {
-  calcolaLimitatore,
-  INTERVENTI,
-  NORME_IMPIANTO,
-  TIPI_PARACADUTE,
-  type DatiLimitatore,
-} from '../limitatore/calcolo.js';
-import { LIMITI_VN, type ErroriLimitatore, type ValoriForm } from '../limitatore/dati.js';
+import { calcolaLimitatore, type DatiLimitatore } from '../limitatore/calcolo.js';
+import { LIMITI, MAX_TESTO, type ErroriLimitatore, type ValoriForm } from '../limitatore/dati.js';
+import { FUNI, LIMITATORI } from '../limitatore/fune.js';
+import { TIPI_PARACADUTE } from '../limitatore/norme.js';
 import { renderCalcoloLimitatore } from '../limitatore/pdf.js';
 import { sintesiLimitatore } from '../limitatore/righe.js';
-import { aziendaDelCalcolo } from '../argano/service.js';
 import type { CalcoloSalvato } from '../limitatore/service.js';
 import {
   rigaImpianto,
@@ -25,8 +22,8 @@ import {
 
 /**
  * Общото на изчислението за ограничителя на карта (calcolo-limitatore.ts) и без карта
- * (calcolo-limitatore-libero.ts): страницата с формата и резултатите (`limitatore/calcolo.ejs`) и PDF-ът.
- * Уредбата в заглавието, пътищата на страницата и фирмата на изчислението — като при аргано.
+ * (calcolo-limitatore-libero.ts): страницата с формата и резултата (`limitatore/calcolo.ejs`) и PDF-ът. Уредбата в
+ * заглавието, пътищата на страницата и фирмата на изчислението — като при аргано.
  */
 
 type T = (key: string, params?: Record<string, string | number>) => string;
@@ -42,6 +39,39 @@ export interface VistaLimitatore {
   puoScrivere: boolean;
   conflitto?: boolean;
   proposto?: boolean;
+}
+
+interface Opzione {
+  value: string;
+  label: string;
+  gruppo?: string;
+}
+
+/** Изборите на формата: парашутът; ограничителите PFB; въжетата по производител (групите, в реда на таблицата). */
+function opzioniDi(t: T): Record<'tipo' | 'limitatore' | 'fune', Opzione[]> {
+  return {
+    tipo: [
+      { value: '', label: '—' },
+      ...TIPI_PARACADUTE.map((v) => ({ value: v, label: t(`limitatore.opzione.tipo.${v}`) })),
+    ],
+    limitatore: [
+      { value: '', label: t('limitatore.opzione.limitatore.nessuno') },
+      ...LIMITATORI.map((l) => ({ value: l.id, label: l.nome, gruppo: 'PFB' })),
+      { value: 'altro', label: t('limitatore.opzione.limitatore.altro') },
+    ],
+    fune: [
+      { value: '', label: t('limitatore.opzione.fune.nessuna') },
+      ...FUNI.map((f) => ({
+        value: f.id,
+        label: t('limitatore.opzione.fune.voce', {
+          d: numero(f.diametro, 0),
+          carico: numero(f.carico, 0),
+        }),
+        gruppo: f.marca,
+      })),
+      { value: 'altro', label: t('limitatore.opzione.fune.altro') },
+    ],
+  };
 }
 
 export function renderLimitatore(res: Response, status: number, vista: VistaLimitatore): void {
@@ -62,10 +92,9 @@ export function renderLimitatore(res: Response, status: number, vista: VistaLimi
       dati && senzaErrori && !vista.conflitto
         ? sintesiLimitatore(dati, calcolaLimitatore(dati), t)
         : null,
-    tipi: TIPI_PARACADUTE,
-    norme: NORME_IMPIANTO,
-    interventi: INTERVENTI,
-    limitiVn: LIMITI_VN,
+    opzioni: opzioniDi(t),
+    limiti: LIMITI,
+    maxTesto: MAX_TESTO,
   });
 }
 

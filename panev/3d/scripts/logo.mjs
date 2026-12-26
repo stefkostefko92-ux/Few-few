@@ -2,7 +2,8 @@
 // (../img/brand/panev-ascensori-logo.webp, transparent): cut to the drawing, then
 //   ../img/panev-logo.png              640 px wide: the Organization logo of the JSON-LD (Google
 //                                      wants 112 px at least each way) and the older browsers' image;
-//   ../img/panev-logo[-360|-180].webp  the header, the footer and the 3D pages (srcset);
+//   ../img/panev-logo[-480|-360|-180].webp  the header, the footer and the 3D pages (srcset; 480 is
+//                                      the header on a phone at 2.6x — the 640 was half as heavy again);
 //   ../img/og-panev.jpg                the pages' share image (1200 x 630): the logo on a white card
 //                                      over the catalogue's navy, like the catalogue's cover.
 // The catalogue PDF takes the master itself (pdf/logo.py). Run: npm run logo.
@@ -37,7 +38,7 @@ const logo = () => sharp(MASTER).extract(box);
 const written = [];
 await logo().resize({ width: 640 }).png({ compressionLevel: 9 }).toFile(path.join(IMG, 'panev-logo.png'));
 written.push('panev-logo.png');
-for (const [width, name] of [[640, 'panev-logo.webp'], [360, 'panev-logo-360.webp'], [180, 'panev-logo-180.webp']]) {
+for (const [width, name] of [[640, 'panev-logo.webp'], [480, 'panev-logo-480.webp'], [360, 'panev-logo-360.webp'], [180, 'panev-logo-180.webp']]) {
   await logo().resize({ width }).webp({ quality: 88, alphaQuality: 100, effort: 6 }).toFile(path.join(IMG, name));
   written.push(name);
 }

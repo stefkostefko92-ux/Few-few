@@ -13,7 +13,10 @@ import {
   IssueRequestSchema,
   SeriesExhausted,
 } from '../documents/issue.js';
+import { rejectFutureDate } from '../documents/issue-checks.js';
+import { ISSUE_TIMEOUT_MS } from '../documents/issue-settings.js';
 import { isPdfLanguage } from '../documents/pdf-labels.js';
+import { inputIssueMessage } from '../einvoice/input-messages.js';
 import type { ApiPrincipal } from './keys.js';
 import { DOCUMENT_ROW_SELECT, documentJson } from './serialize.js';
 
@@ -56,7 +59,10 @@ export async function issueHandler(req: Request, res: Response): Promise<void> {
   const parsed = IssueRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     return fail(res, 400, 'invalid', {
-      issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+      issues: parsed.error.issues.map((i) => ({
+        path: i.path.join('.'),
+        message: inputIssueMessage(i),
+      })),
     });
   }
   const requestHash = sha256(JSON.stringify(req.body));
@@ -87,31 +93,35 @@ export async function issueHandler(req: Request, res: Response): Promise<void> {
   if (!series) return fail(res, 422, 'series');
   const settings = await issueSettings();
   try {
-    const issued = await prisma.$transaction(async (tx) => {
-      const language = (req.body as { pdfLanguage?: unknown }).pdfLanguage;
-      const result = await issueInTx(
-        tx,
-        actor.access,
-        actor.actorId,
-        parsed.data,
-        { pdfLanguage: isPdfLanguage(language) ? language : 'bg' },
-        settings,
-      );
-      if (idempotencyKey) {
-        await tx.apiIdempotency.create({
-          data: { apiKeyId: api.keyId, key: idempotencyKey, requestHash, documentId: result.id },
+    rejectFutureDate(parsed.data.issueDate);
+    const issued = await prisma.$transaction(
+      async (tx) => {
+        const language = (req.body as { pdfLanguage?: unknown }).pdfLanguage;
+        const result = await issueInTx(
+          tx,
+          actor.access,
+          actor.actorId,
+          parsed.data,
+          { pdfLanguage: isPdfLanguage(language) ? language : 'bg' },
+          settings,
+        );
+        if (idempotencyKey) {
+          await tx.apiIdempotency.create({
+            data: { apiKeyId: api.keyId, key: idempotencyKey, requestHash, documentId: result.id },
+          });
+        }
+        await audit(tx, {
+          actorId: actor.actorId,
+          organizationId: api.organizationId,
+          action: 'api.document.issued',
+          targetType: 'Document',
+          targetId: result.id,
+          details: { apiKeyId: api.keyId, number: result.number },
         });
-      }
-      await audit(tx, {
-        actorId: actor.actorId,
-        organizationId: api.organizationId,
-        action: 'api.document.issued',
-        targetType: 'Document',
-        targetId: result.id,
-        details: { apiKeyId: api.keyId, number: result.number },
-      });
-      return result;
-    });
+        return result;
+      },
+      { timeout: ISSUE_TIMEOUT_MS },
+    );
     kickOutbox();
     const doc = await prisma.document.findUniqueOrThrow({
       where: { id: issued.id },

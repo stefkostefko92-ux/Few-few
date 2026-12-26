@@ -28,6 +28,8 @@ export async function buyerFromParty(
     postalCode: party.postalCode,
     countryCode: party.countryCode,
     email: party.email ?? '',
+    eScheme: party.eAddressScheme ?? '',
+    eValue: party.eAddressValue ?? '',
   };
 }
 
@@ -54,15 +56,25 @@ function field(record: unknown, name: string): string {
   return typeof value === 'string' ? value : '';
 }
 
+/** Електронният адрес: въведеният във формата, иначе българският ДДС номер (EAS 9926). */
+function addressOf(buyer: unknown, vatNumber: string | null) {
+  const [scheme, value] = [field(buyer, 'eScheme').trim(), field(buyer, 'eValue').trim()];
+  if (scheme && value) return { eAddressScheme: scheme, eAddressValue: value };
+  return vatNumber?.startsWith('BG')
+    ? { eAddressScheme: '9926', eAddressValue: vatNumber }
+    : { eAddressScheme: null, eAddressValue: null };
+}
+
 /**
  * След издаване: получателят става контрагент, ако такъв още няма (същият ЕИК, или същото име без ЕИК).
- * Невалидни данни (напр. чуждестранен адрес без град) просто не се пазят — документът вече е издаден.
+ * Връща false, когато данните не стават за контрагент (напр. адрес без град) — документът вече е издаден и
+ * страницата му го казва, вместо отметката да остане тихо неизпълнена (одит 6, №30).
  */
 export async function saveBuyerAsParty(input: {
   organizationId: string;
   actorId: string;
   buyer: unknown;
-}): Promise<void> {
+}): Promise<boolean> {
   try {
     const parsed = PartyForm.safeParse({
       kind: 'CUSTOMER',
@@ -75,7 +87,7 @@ export async function saveBuyerAsParty(input: {
       postalCode: field(input.buyer, 'postalCode'),
       email: field(input.buyer, 'email'),
     });
-    if (!parsed.success) return;
+    if (!parsed.success) return false;
     const data = parsed.data;
     const existing = await prisma.party.findFirst({
       where: {
@@ -84,7 +96,7 @@ export async function saveBuyerAsParty(input: {
       },
       select: { id: true },
     });
-    if (existing) return;
+    if (existing) return true;
     await prisma.$transaction(async (tx) => {
       const party = await tx.party.create({
         data: {
@@ -98,8 +110,7 @@ export async function saveBuyerAsParty(input: {
           addressCity: data.addressCity,
           postalCode: data.postalCode ?? '',
           email: data.email,
-          eAddressScheme: data.vatNumber?.startsWith('BG') ? '9926' : null,
-          eAddressValue: data.vatNumber?.startsWith('BG') ? data.vatNumber : null,
+          ...addressOf(input.buyer, data.vatNumber),
         },
       });
       await audit(tx, {
@@ -111,7 +122,9 @@ export async function saveBuyerAsParty(input: {
         details: { fromDocument: true },
       });
     });
+    return true;
   } catch (error) {
     logger.warn({ err: errorMessage(error) }, 'получателят не се запази като контрагент');
+    return false;
   }
 }

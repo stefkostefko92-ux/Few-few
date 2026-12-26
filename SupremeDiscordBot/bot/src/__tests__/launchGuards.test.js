@@ -52,7 +52,7 @@ beforeEach(() => {
 });
 
 // ─── З4 + З5: роли с реакция ────────────────────────────────────────────────
-const botMember = { roles: { highest: { position: 10 } } };
+const botMember = { permissions: { has: () => true }, roles: { highest: { position: 10 } } }; // има Manage Roles
 function fakeRole(id, { bits = 0n, position = 3 } = {}) {
   return { id, managed: false, permissions: new PermissionsBitField(bits), comparePositionTo: (o) => position - o.position };
 }
@@ -433,6 +433,23 @@ describe("З12 — PinMessages в поканата и проверката", () 
   });
   it("reinviteUrl носи новото число", () => {
     expect(permCheck.reinviteUrl("1")).toContain(`permissions=${permCheck.INVITE_PERMISSIONS_INT}`);
+  });
+});
+
+// ─── 3.14.0 (А17): нишка към всяка кандидатура ───────────────────────────────
+describe("А17 — Create Public Threads в поканата и препоръчаните права", () => {
+  it("поканата съдържа CreatePublicThreads (1<<35); числото е 2252195219238096 от 3.17.0 (+ AddReactions)", () => {
+    const threads = PermissionFlagsBits.CreatePublicThreads;
+    expect(threads).toBe(1n << 35n);
+    expect(BigInt(permCheck.INVITE_PERMISSIONS_INT) & threads).toBe(threads);
+    expect(permCheck.INVITE_PERMISSIONS_INT).toBe(2252195219238096);
+  });
+  it("препоръчително, не задължително: без него кандидатурите се публикуват, само нишка няма", () => {
+    expect(permCheck.REQUIRED_PERMISSIONS.some((r) => r.flag === PermissionFlagsBits.CreatePublicThreads)).toBe(false);
+    const all = permCheck.REQUIRED_PERMISSIONS.reduce((a, r) => a | BigInt(r.flag), 0n);
+    const r = permCheck.checkBotPermissions({ members: { me: { permissions: new PermissionsBitField(all) } } });
+    expect(r.missing).toEqual([]);
+    expect(r.recommendedMissing.map((x) => x.name)).toContain("Create Public Threads");
   });
 });
 

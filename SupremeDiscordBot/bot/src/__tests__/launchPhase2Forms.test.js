@@ -57,6 +57,18 @@ describe("Т10 — съобщението за преглед", () => {
     expect(r.ok).toBe(true);
     expect(logSend).toHaveBeenCalledTimes(1);
   });
+  it("формата няма канал за преглед → записана е (ok), екипът научава в лог канала (одит 15.12.2026)", async () => {
+    // Преди: `return { ok: true }` без нито дума — кандидатът чуваше „подадена е“,
+    // записът броеше срещу лимита, а екипът не научаваше никога.
+    const { client, logSend } = mkClient({ reviewSend: vi.fn() });
+    const r = await submitFormAnswers(client, appSession({
+      form: { id: "f1", name: "Staff", isApplication: true, reviewChannelId: null },
+    }));
+    expect(r.ok).toBe(true);
+    expect(logSend).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(logSend.mock.calls[0][0])).toContain(t("app.review.logNoChannel", "bg", { user: `<@${USER}>` }));
+    expect(logSend.mock.calls[0][0].allowedMentions).toEqual({ parse: [] });
+  });
   it("pingRoleIds се споменават в съобщението за преглед (само ролите на сървъра)", async () => {
     const send = vi.fn(async () => ({ id: "m1" }));
     const { client } = mkClient({ reviewSend: send });

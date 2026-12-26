@@ -10,8 +10,18 @@ import {
   formValuesDalBody,
   formValuesFromIntervento,
   parseIntervento,
-  TURNI,
 } from '../interventi/form.js';
+import {
+  AZIONI,
+  ESITI,
+  lavoriSalvati,
+  MAX,
+  MAX_LAVORI,
+  MOTIVI,
+  PARTI,
+  righeForm,
+  TROVATO,
+} from '../interventi/lavori.js';
 import {
   createIntervento,
   getIntervento,
@@ -21,14 +31,12 @@ import {
   type InterventoFull,
 } from '../interventi/service.js';
 import { improntaLeggibile } from '../interventi/sigillo.js';
-import { codiceVoce, gruppiVoci, MAX_CAMPO, valoriVoci } from '../interventi/voci.js';
 import type { FieldErrors, FormValues } from '../schede/field-parsers.js';
 import { businessDay } from '../time.js';
 import { aziendaFilterOf, aziendeOf, notFound } from './schede-shared.js';
 
 /**
- * Листовете за интервенция („Servizio assistenza elevatori“): списък, нов, страница, редакция на
- * черновата. Подписът и потвърждението — interventi-firma.ts; PDF и имейл — interventi-invio.ts. Обхватът
+ * „Rapporto di intervento“: списък, нов, страница, редакция на черновата. Подписът и потвърждението — interventi-firma.ts; PDF и имейл — interventi-invio.ts. Обхватът
  * е по фирма; чужд лист — 404. Потвърденият лист не се пише по никой път — само PDF и имейл.
  */
 export const interventiRouter: Router = Router();
@@ -73,10 +81,10 @@ function renderForm(res: Response, status: number, view: FormView): void {
     titleKey: 'interventi.new',
     title: numero ? res.locals.t('interventi.numero', { n: numero }) : undefined,
     scripts: [],
-    gruppi: gruppiVoci(new Date()),
-    codice: codiceVoce,
-    maxCampo: MAX_CAMPO,
-    turni: TURNI,
+    scelte: { motivo: MOTIVI, trovato: TROVATO, esito: ESITI, parte: PARTI, azione: AZIONI },
+    righe: righeForm(view.values),
+    maxLavori: MAX_LAVORI,
+    maxRiga: MAX,
     numero,
     ...view,
   });
@@ -146,10 +154,7 @@ interventiRouter.get('/interventi/:id', read, async (req, res) => {
     title: res.locals.t('interventi.numero', { n: numeroModulo(row.numero) }),
     intervento: row,
     numero: numeroModulo(row.numero),
-    // Текстът на точките — от деня на потвърждаването (voci.ts, `CAMBI_TESTO_VOCI`).
-    gruppi: gruppiVoci(row.confermatoAt ?? new Date()),
-    codice: codiceVoce,
-    voci: valoriVoci(row.voci),
+    lavori: lavoriSalvati(row.lavori),
     firme: {
       tecnico: tecnico ? pathFirma(tecnico) : null,
       cliente: cliente ? pathFirma(cliente) : null,

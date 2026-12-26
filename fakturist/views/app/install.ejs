@@ -5,7 +5,7 @@
   src/pwa/device.ts); непознато устройство — всички.
 %>
 <div class="install">
-  <h1><%= t('install.title') %></h1>
+  <div class="ht"><h1><%= t('install.title') %></h1><%- tip('install.title') %></div>
   <p class="lead"><%= t('install.lead') %></p>
   <p class="ok" data-install-installed hidden><%= t('install.installed') %></p>
   <div class="callout install-ready" data-install-ready hidden>
@@ -35,7 +35,7 @@
   </div>
   <p class="muted"><%= t('install.firefox') %></p>
   <section class="panel">
-    <h2><%= t('install.whyTitle') %></h2>
+    <div class="ht"><h2><%= t('install.whyTitle') %></h2><%- tip('install.whyTitle') %></div>
     <ul>
       <% for (const n of [1, 2, 3, 4]) { %><li><%= t('install.why' + n) %></li>
       <% } %>

@@ -214,6 +214,7 @@ export async function resetPassword(input: {
         passwordHash,
         mustChangePassword: false,
         failedLogins: 0,
+        failedCodes: 0,
         lockouts: 0,
         lockedUntil: null,
       },

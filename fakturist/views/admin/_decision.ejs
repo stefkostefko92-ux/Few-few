@@ -1,0 +1,36 @@
+<%#
+  Решението за заявката: трите изхода един до друг; отказът прекратява фирмата, затова последицата е
+  изписана и формата се разтваря отделно.
+-%>
+<section class="panel decision" aria-labelledby="v-decision">
+  <div class="ht"><h2 id="v-decision"><%= t('admin.verification.decision') %></h2><%- tip('admin.verification.decision') %></div>
+  <div class="decision-grid">
+    <form method="post" action="/admin/proverki/<%= request.id %>/reshenie" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="decision" value="approve">
+      <p><%= t('admin.verification.approveHint') %></p>
+      <div><button type="submit"><%= t('admin.verification.approve') %></button></div>
+    </form>
+    <form method="post" action="/admin/proverki/<%= request.id %>/reshenie" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="decision" value="needsMore">
+      <div class="tf"><label><%= t('admin.verification.note') %><textarea name="note" rows="3" minlength="10" maxlength="500" required></textarea><span class="hint"><%= t('admin.verification.noteHint') %></span></label><%- tip('admin.verification.note') %></div>
+      <div><button type="submit" class="button-secondary"><%= t('admin.verification.needsMore') %></button></div>
+    </form>
+    <div>
+      <p class="reject-what"><%= t('admin.verification.rejectHint') %></p>
+      <details class="dz"<%- error === 'note' ? ' open' : '' %>>
+        <summary><%= t('admin.verification.reject') %>…</summary>
+        <form method="post" action="/admin/proverki/<%= request.id %>/reshenie" class="stack">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="decision" value="reject">
+          <div class="tf"><label><%= t('admin.verification.rejectReason') %>
+            <select name="rejectReason" required><% rejectReasons.forEach((r) => { %><option value="<%= r %>"><%= t('admin.verification.reasons.' + r) %></option><% }) %></select>
+          </label><%- tip('admin.verification.rejectReason') %></div>
+          <div class="tf"><label><%= t('admin.verification.note') %><textarea name="note" rows="3" minlength="10" maxlength="500" required></textarea></label><%- tip('admin.verification.note') %></div>
+          <div><button type="submit" class="button-danger"><%= t('admin.verification.reject') %></button></div>
+        </form>
+      </details>
+    </div>
+  </div>
+</section>

@@ -1,12 +1,10 @@
 import type { CSSProperties, ReactElement } from "react";
-import suitS from "./img/suit-S.png";
-import suitH from "./img/suit-H.png";
-import suitD from "./img/suit-D.png";
-import suitC from "./img/suit-C.png";
+import { cn } from "../../../ui";
+import "./suits.css";
 
-/** Масти като растерни маски (PNG, растеризирани от векторния оригинал):
- *  формата е в алфата, цветът идва от `color` — така четирите цвята на
- *  тестето (настройка за достъпност) важат без нови картинки. */
+/** Семената са рендерирани (Blender Cycles, scripts/bake/cards): лакиран релеф за малките
+ *  и шлифован камък в златен обков за асата. Картинките са в suits.css, защото
+ *  четирицветното тесте (настройка за достъпност) ги сменя с атрибут на <html>. */
 export type SuitChar = "S" | "H" | "D" | "C";
 
 export const SUIT_COLOR: Record<SuitChar, string> = {
@@ -16,47 +14,34 @@ export const SUIT_COLOR: Record<SuitChar, string> = {
   D: "var(--suit-diamond)",
 };
 
-export const SUIT_MASK: Record<SuitChar, string> = { S: suitS, H: suitH, D: suitD, C: suitC };
-
 export const isRed = (s: SuitChar): boolean => s === "H" || s === "D";
 
-/** Стил за елемент, оцветен през PNG маска (формата — алфата на картинката). */
-export function maskStyle(src: string, color: string): CSSProperties {
-  const url = `url("${src}")`;
-  return {
-    display: "inline-block",
-    backgroundColor: color,
-    maskImage: url,
-    WebkitMaskImage: url,
-    maskSize: "contain",
-    WebkitMaskSize: "contain",
-    maskRepeat: "no-repeat",
-    WebkitMaskRepeat: "no-repeat",
-    maskPosition: "center",
-    WebkitMaskPosition: "center",
-  };
-}
-
-/** Знак на мастта в квадрат `size`×`size` px. */
+/** Знак на мастта в квадрат `size`×`size` px.
+ *  `flip` — обърнатото семе (долната половина на картата): отделен рендер, за да идва
+ *  светлината пак отгоре; не се върти с CSS. */
 export function SuitGlyph({
   suit,
-  size = 100,
-  color,
+  size,
+  flip,
+  jewel,
+  className,
+  style,
 }: {
   suit: SuitChar;
-  size?: number;
-  color?: string;
+  size: number | string;
+  flip?: boolean;
+  /** Големият знак (асо, коз): камък в обков вместо лакиран релеф. */
+  jewel?: boolean;
+  className?: string;
+  style?: CSSProperties;
 }): ReactElement {
   return (
     <span
       aria-hidden
       data-suit={suit}
-      style={{
-        ...maskStyle(SUIT_MASK[suit], color ?? SUIT_COLOR[suit]),
-        width: size,
-        height: size,
-        flex: "none",
-      }}
+      data-flip={flip ? "true" : undefined}
+      className={cn("aso-suit", jewel && "aso-suit--jewel", className)}
+      style={{ width: size, height: size, ...style }}
     />
   );
 }

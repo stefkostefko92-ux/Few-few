@@ -29,9 +29,14 @@ describe("ЕДИН източник на истина за правото на �
   });
 
   it("НЕ изброява планове на ръка (паралелна дефиниция)", () => {
-    // Точният дефект: `plan: { in: ["whitelabel", "agency5", "agency10"] }`.
-    expect(body).not.toMatch(/agency5/);
+    // Точният дефект: `plan: { in: [ …white-label плановете… ] }`.
+    expect(body).not.toMatch(/plan:\s*\{\s*in\b/);
     expect(body).not.toMatch(/gracePlan/);
+  });
+
+  it("безплатният White-label грант също идва само през getServerTier (3.18.0)", () => {
+    // Свой `where` по grantPlan/grantUntil би бил втора дефиниция на същото право.
+    expect(body).not.toMatch(/grantPlan|grantUntil/);
   });
 
   it("кандидатите се избират само по наличен токен", () => {
@@ -49,42 +54,5 @@ describe("реконсилиацията на бранд ботовете е fai
     const guard = fn.slice(0, fn.indexOf("let shutDown"));
     expect(guard).toMatch(/catch/);
     expect(guard).toMatch(/return\s*\{[^}]*skipped:\s*true/);
-  });
-});
-
-describe("agency-широкият синхрон е устойчив на един лош ред", () => {
-  const premium = code("lib/premium.js");
-  const fn = premium.slice(premium.indexOf("export async function syncAgencyServersPaidFlag"));
-  const body = fn.slice(0, fn.indexOf("\n}"));
-
-  it("всеки сървър се синхронизира в собствен try/catch", () => {
-    // Гол `for … await` прекъсваше при първата грешка и оставяше ОСТАНАЛИТЕ
-    // сървъри на агенцията със стар isPremium — тихо, защото всички повиквания
-    // са `.catch(() => {})`.
-    expect(body).toMatch(/for\s*\(/);
-    expect(body).toMatch(/try\s*\{/);
-    expect(body).toMatch(/catch/);
-  });
-
-  it("частичният провал се КАЗВА, не се премълчава", () => {
-    expect(body).toMatch(/console\.(error|warn)/);
-  });
-});
-
-describe("сваляне на seat пипа САМО своя сървър", () => {
-  const agency = code("routes/agency.js");
-  const del = agency.slice(agency.indexOf('router.delete("/:agencyId/servers/:serverId"'));
-  const body = del.slice(0, del.indexOf("res.json({ ok: true })"));
-
-  it("update-ът е по конкретния serverId, не по agencyId", () => {
-    expect(body).toMatch(/server\.update\(\s*\{\s*where:\s*\{\s*id:\s*serverId\s*\}/);
-    // Никакво updateMany/deleteMany по агенцията — това би засегнало съседите.
-    expect(body).not.toMatch(/updateMany/);
-    expect(body).not.toMatch(/deleteMany/);
-  });
-
-  it("синхронизира само своя сървър (не цялата агенция)", () => {
-    expect(body).toMatch(/syncServerPaidFlag\(serverId/);
-    expect(body).not.toMatch(/syncAgencyServersPaidFlag/);
   });
 });

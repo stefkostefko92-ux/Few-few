@@ -1,10 +1,11 @@
-<%# Пътят до 01.07.2028: линия, задвижвана от скрола (public/js/site-home.js). Срокът — само по внесения текст на законопроекта. Параметри: days (число или null), more (адресът на ръководството). -%>
+<%# Пътят до 01.07.2028: линия, задвижвана от скрола (public/js/site-home.js). Срокът — по закона (ДВ, бр. 110 от 2026 г.). Параметри: days (число или null), more (адресът на ръководството). -%>
 <section class="section section-tint road" aria-labelledby="why-h">
   <div class="wrap split">
     <div class="split-head" data-rv>
       <h2 id="why-h"><%= t('site.home.why.title') %></h2>
       <p><%= t('site.home.why.p1') %></p>
       <p><%= t('site.home.why.p2') %></p>
+      <%- include('../partials/site-terms', { terms: ['en16931', 'cef', 'peppol', 'vod'] }) %>
       <p><a class="link" href="<%= more %>"><%= t('site.home.why.more') %></a></p>
     </div>
     <div class="road-main">

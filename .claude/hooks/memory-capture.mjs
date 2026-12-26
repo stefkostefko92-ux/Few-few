@@ -403,6 +403,8 @@ function bgSync() {
 // става commit в собствения клон `agents/memory` през plumbing (HEAD/индекс/работно дърво — непокътнати),
 // memory-preload я вижда веднага, а PR-ът agents/memory → main я внася. Работното дърво се пише само
 // ако няма git (резервен път) — иначе клонът на задачата остава чист от памет.
+const PRIVATE_SOURCE = new Set(["geat", "movilift"]);
+
 function main() {
   let payload = {};
   try { payload = JSON.parse(readStdin()); } catch { /* ignore */ }
@@ -429,6 +431,10 @@ function main() {
   // агентът, който е вървял (resolveAgent); не от нашия списък → no-op.
   const agentId = resolveAgent(parsed.agent, payload.agent_type, (id) => existsSync(join(MEM_DIR, `${id}.md`)));
   if (!agentId) process.exit(0);
+  // Частен източник: agents/memory е ПУБЛИЧЕН клон, а тези агенти четат частно репо. Текстово правило не
+  // спира модела да запише стойност от наръчника, затова куката не записва нищо — нито за тях, нито от техен
+  // рън под чуждо име. Паметта им се пише на ръка и минава през преглед.
+  if (PRIVATE_SOURCE.has(agentId) || PRIVATE_SOURCE.has(payload.agent_type)) process.exit(0);
   parsed.agent = agentId;
   const file = join(MEM_DIR, `${agentId}.md`);
 

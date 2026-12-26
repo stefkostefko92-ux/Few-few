@@ -1,11 +1,11 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { HttpError, requireOrg } from '../auth/guards.js';
 import { roleCan } from '../auth/roles.js';
 import { HOUR } from '../time.js';
 import { kickOutbox } from '../mail/outbox.js';
+import { passwordCheckLimiter } from './app-security.js';
 import { ID_PATTERN } from '../ids.js';
 import {
   cancelTermination,
@@ -18,13 +18,8 @@ import {
  * „Прекратяване“ на фирмата (SPEC 65–66): обяснението, заявката с паролата и отмяната до срока. Само
  * собственикът (`billing.manage`, пряк член); останалите виждат състоянието. Мастърът — от панела.
  */
-const limiter = rateLimit({
-  windowMs: HOUR,
-  limit: 10,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  keyGenerator: (req) => req.principal?.user.id ?? 'anonymous',
-});
+// Паролата се проверява и тук — общият брояч, не отделен (одит 3, №23).
+const limiter = passwordCheckLimiter;
 
 const ORG_PATH = new RegExp(`^/app/o/(${ID_PATTERN})(?:/|$)`);
 
@@ -61,7 +56,7 @@ export function appTerminationRouter(): Router {
   const router = Router();
 
   router.get('/app/o/:orgId/prekratyavane', async (req, res) => {
-    await render(req, res);
+    await render(req, res, code(req.query['err']));
   });
 
   router.post('/app/o/:orgId/prekratyavane', limiter, async (req, res) => {

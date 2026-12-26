@@ -1,5 +1,5 @@
 <%
-  // „Buono di lavoro“ на фирмата — най-новите отгоре, с търсене (номер, матрикула, място, поръчка…).
+  // „Buono di lavoro“ на фирмата — най-новите отгоре, с търсене (номер, комитент, адрес, матрикула…).
   const showAzienda = aziende.length > 0;
   const params = new URLSearchParams();
   if (aziendaFilter) params.set('azienda', aziendaFilter);
@@ -36,8 +36,9 @@
   <thead>
     <tr>
       <th scope="col"><%= t('buoni.colonna.numero') %></th>
+      <th scope="col"><%= t('buoni.colonna.committente') %></th>
       <th scope="col"><%= t('buoni.colonna.impianto') %></th>
-      <th scope="col"><%= t('buoni.colonna.conferma') %></th>
+      <th scope="col"><%= t('buoni.colonna.periodo') %></th>
       <% if (showAzienda) { %><th scope="col"><%= t('buoni.colonna.azienda') %></th><% } %>
       <th scope="col"><%= t('buoni.colonna.firme') %></th>
     </tr>
@@ -45,8 +46,9 @@
   <tbody>
     <% for (const row of page.rows) { %><tr>
       <td data-label="<%= t('buoni.colonna.numero') %>"><a class="row-link" href="/buoni/<%= row.id %>"><%= row.numero || t('buoni.senzaNumero') %></a></td>
-      <td class="wide" data-label="<%= t('buoni.colonna.impianto') %>"><%= [row.matricola, row.ubicazione].filter(Boolean).join(' · ') || '—' %></td>
-      <td class="date" data-label="<%= t('buoni.colonna.conferma') %>"><%= row.dataConferma ? fmt.day(row.dataConferma) : '—' %></td>
+      <td data-label="<%= t('buoni.colonna.committente') %>"><%= row.committente || '—' %></td>
+      <td class="wide" data-label="<%= t('buoni.colonna.impianto') %>"><%= [row.matricola, row.indirizzo].filter(Boolean).join(' · ') || '—' %></td>
+      <td class="date" data-label="<%= t('buoni.colonna.periodo') %>"><%= [row.inizioPrevisto, row.finePrevista].some(Boolean) ? [row.inizioPrevisto, row.finePrevista].map((g) => g ? fmt.day(g) : '…').join(' – ') : '—' %></td>
       <% if (showAzienda) { %><td data-label="<%= t('buoni.colonna.azienda') %>"><%= row.azienda.name %></td><% } %>
       <td data-label="<%= t('buoni.colonna.firme') %>"><%= firmeDi(row._count.firme) %></td>
     </tr>

@@ -28,6 +28,8 @@ const YT_BYPASS_RULE_ID = 70000; // YouTube session bypass (allowAllRequests); b
 const PAUSE_RULE_ID = 69999;      // off / paused: one allowAllRequests rule above everything (dynamic rules too)
 const PAUSE_ALLOW_RULE_ID = 69997; // …and a plain allow for every request (6.1: allowAllRequests alone races — see setPauseRule)
 const FAKE_GV_RULE_ID = 69998;    // YouTube's fake googlevideo request (expire time in the past) — see fakeGvRule
+const STRICT_STANDIN_BASE = 69900;  // 6.2.1 Strict: one block per stand-in — global level BASE+i, sites set to Strict BASE+SPAN+i
+const STRICT_STANDIN_SPAN = 40;     // ≤ 40 stand-ins (rules/surrogates.json has 14) → ids 69900…69979
 const DANGER_RULE_BASE = 69000;   // malware sites: the navigation goes to the warning page (≤ 50 rules)
 const DANGER_RULE_END = 69050;
 const SITE_BLOCK_BASE = 60000;    // "Connections on this page" → blocked on that site (one rule per site)
@@ -76,7 +78,36 @@ function domainBlockRules(domains, base, cap) {
 // the page is a genuinely clean client and videos play (ads return, auto-skip
 // still fast-forwards them). It auto-expires so blocking retries later —
 // enforcement comes in waves, so we don't give up ad blocking permanently.
-const YT_BYPASS_MS = 6 * 60 * 60 * 1000; // 6h
+// 6.6.0: it opens only what it has to. One clip that would not play used to let ads into every YouTube tab for
+// 30 min to 6 h — that was the "5-15 s ad before the clip". Now the first failure opens that ONE clip; all of
+// YouTube follows only when other clips fail as well (ytBypassStep).
+const YT_BYPASS_MS = 6 * 60 * 60 * 1000; // 6h: YouTube refused for the third time in six hours
+const YT_BYPASS_SHORT_MS = 30 * 60 * 1000;
+const YT_CLIP_RE = /^[\w-]{11}$/;
+const YT_PAST_MAX = 20;
+// How wide the next bypass is. past = when the earlier ones began (at most six hours back); again = this very clip
+// already is bypassed and was refused all the same. A stall is the weakest evidence (a slow network looks the
+// same): one more clip gets the benefit of the doubt, and it never leads to the six hours.
+function ytBypassStep(reason, clip, past, again, now) {
+  const since = (ms) => past.filter((t) => now - t < ms).length;
+  const weak = reason === "stall";
+  if (!weak && since(YT_BYPASS_MS) >= 2) return { clip: "", ms: YT_BYPASS_MS };
+  if (!clip || again || since(60 * 60 * 1000) >= (weak ? 2 : 1)) return { clip: "", ms: YT_BYPASS_SHORT_MS };
+  return { clip, ms: YT_BYPASS_SHORT_MS };
+}
+// The clips a running bypass is for; none = all of YouTube. Only what is a clip id ever reaches a pattern or a regex.
+const ytClips = (v) => (Array.isArray(v) ? v.filter((c) => typeof c === "string" && YT_CLIP_RE.test(c)).slice(0, 10) : []);
+// 6.5.1: why the bypass runs (shown in the popup) — the reason that set its end time
+const YT_BYPASS_REASONS = new Set(["stall", "playback", "enforcement"]);
+// 6.5.1: the YouTube log (Settings → Engine health) — the last YT_LOG_MAX things that happened to playback, on this
+// device only. An entry is {t, k, n?, r?}: a time, a kind from a closed list, a number (seconds or minutes) and a
+// reason from a closed list. Never an address, a title or a video id: it answers "why did the clip not start",
+// nothing about what was watched. youtube_skip may send only YT_PAGE_EVENTS; "bypass", "bypass-clip" (for one clip —
+// never which) and "bypass-end" are ours.
+const YT_LOG_MAX = 50;
+const YT_PAGE_EVENTS = new Set(["retry", "ad-retry", "slow", "reload-stall", "reload-error", "enforce", "error", "ad", "ad-bypass"]);
+const YT_EVENT_BUDGET = 30; // page events per YT_EVENT_WINDOW_MS, all YouTube frames together
+const YT_EVENT_WINDOW_MS = 10 * 1000;
 
 // Ed25519 подпис на filters.json (data-only канала). Публичният ключ е вграден;
 // приватният живее само на сървъра (deploy-ът подписва при качване). Ако .sig
@@ -156,6 +187,7 @@ const DEFAULTS = {
   pausedUntil: 0,
   autoUpdate: true,
   liveConfig: null,
+  liveDomains: null,   // the live update's block domains (only the service worker reads them)
   liveUpdated: 0,
   subscriptions: [],   // [{ url, added, fetched, count, error }] — filter lists refreshed daily (text, never code)
   noCosmetics: [],     // hosts where cosmetic (element-hiding) filtering is off; network blocking stays
@@ -347,10 +379,11 @@ function ensureAlarms() {
 }
 
 chrome.runtime.onStartup.addListener(async () => {
-  const { sync, pausedUntil, liveConfig } = await chrome.storage.local.get([
+  const { sync, pausedUntil, liveConfig, liveDomains } = await chrome.storage.local.get([
     "sync",
     "pausedUntil",
     "liveConfig",
+    "liveDomains",
   ]);
   if (sync) await pullFromSync();
   enforceManaged().catch((e) => console.warn("managed policy", e)); // 6.1: in parallel (see onInstalled); it wins over sync
@@ -359,7 +392,7 @@ chrome.runtime.onStartup.addListener(async () => {
   await applyState();
   await syncAllowRules();
   await syncUserRules();
-  await syncLiveRules(liveConfig?.blockDomains || []); // re-apply + clear stale
+  await syncLiveRules(liveDomains || liveConfig?.blockDomains || []); // re-apply + clear stale (≤ 6.5.1 kept them in liveConfig)
   createMenus();
   ensureAlarms();
   await reconcileYtBypass();
@@ -611,7 +644,7 @@ chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === "config-update") { fetchLiveConfig(); syncFakeGvRule(); }
   if (a.name === "scriptlets-retry") { syncPageScripts(); syncScriptlets(); } // 6.1: the page scripts too
   if (a.name === "subs-refresh") { refreshAllSubscriptions(); syncRemoteLists(undefined, true); }
-  if (a.name === "yt-bypass-expire") chrome.storage.local.remove("ytBypassUntil").then(() => setYtBypassRule(false)).then(() => syncScriptlets());
+  if (a.name === "yt-bypass-expire") endYtBypass("expired").catch(() => {});
 });
 
 chrome.contextMenus?.onClicked.addListener((info, tab) => {
@@ -620,9 +653,48 @@ chrome.contextMenus?.onClicked.addListener((info, tab) => {
   else if (info.menuItemId === "tbab-zap") chrome.tabs.sendMessage(tab.id, { type: "activateZapper" });
 });
 
+// The order lists give way when Chrome refuses the enabled static rules (quota): the optional big list, then the
+// regional lists (biggest first), then ag-base and ag-social, and only then every list. Core rulesets never go.
+function listDropLadder(enable, catalog) {
+  const info = new Map(catalog.map((e) => ["list_" + e.id, e]));
+  const lists = enable.filter((id) => id.startsWith("list_"));
+  const size = (id) => Number((info.get(id) || {}).network) || 0;
+  const regional = lists.filter((id) => (info.get(id) || {}).group === "regional").sort((a, b) => size(b) - size(a) || (a < b ? -1 : 1));
+  const steps = ["list_ag-base-more", ...regional, "list_ag-base", "list_ag-social"].filter((id) => lists.includes(id));
+  return { steps, all: lists };
+}
+// Returns the ids (without "list_") that are off now; every step is one atomic updateEnabledRulesets call.
+async function dropListsStepwise(enable, disable, catalog) {
+  const { steps, all } = listDropLadder(enable, catalog);
+  const dnr = chrome.declarativeNetRequest;
+  const attempt = (gone) => dnr.updateEnabledRulesets({
+    enableRulesetIds: enable.filter((id) => !gone.includes(id)),
+    disableRulesetIds: disable.concat(gone.filter((id) => !disable.includes(id))),
+  });
+  const gone = [];
+  for (const id of steps) {
+    gone.push(id);
+    try { await attempt(gone); return gone.map((x) => x.slice(5)); } catch (e) { console.warn("ruleset toggle failed without", id, e); }
+  }
+  try { await attempt(all); return all.map((x) => x.slice(5)); } catch (e2) { console.warn("core ruleset toggle failed", e2); }
+  return []; // 6.2.4: Chrome refused even the core alone — nothing changed (every call is atomic); listsError says why
+}
+
+// 6.2.4: one applyState at a time. The drop ladder awaits a call per step; a toggle from the popup in the middle
+// must not let the older set of rulesets land after the newer one. A call made while another one still waits to
+// start shares that run — it reads storage when it starts, so it applies the latest choice.
+let applyChain = Promise.resolve(), applyWaiting = null;
+function applyState() {
+  if (applyWaiting) return applyWaiting;
+  const run = applyChain.then(() => { applyWaiting = null; return applyStateNow(); });
+  applyWaiting = run;
+  applyChain = run.catch(() => {});
+  return run;
+}
+
 // Enable or disable the bundled static rulesets. The YouTube ruleset also
 // follows the "youtube" feature toggle so it can be turned off independently.
-async function applyState() {
+async function applyStateNow() {
   const { enabled, features } = await chrome.storage.local.get(["enabled", "features"]);
   const on = enabled !== false;
   const f = features || DEFAULTS.features;
@@ -651,21 +723,17 @@ async function applyState() {
       enableRulesetIds: enable,
       disableRulesetIds: disable,
     });
-    await chrome.storage.local.set({ listsError: "" });
+    await chrome.storage.local.set({ listsError: "", listsDropped: [] });
   } catch (e) {
-    // Atomic: nothing changed. The usual cause is Chrome's static-rule quota
-    // (too many lists on at once) — shown in Settings, never silent. Retry
-    // without the optional lists so protection never drops below the core
-    // rulesets (otherwise a resume after a pause left EasyList & co. off).
+    // Atomic: nothing changed. The usual cause is Chrome's static-rule quota (too many lists on at once) —
+    // shown in Settings, never silent. 6.2.3: give up lists one step at a time, never the whole set at once
+    // (the core rulesets stay in every step): ag-base-more → the regional lists, the biggest first →
+    // ag-base, ag-social → every list. What fell is written to storage (Settings → engine health).
     console.warn("ruleset toggle failed", e);
-    try { await chrome.storage.local.set({ listsError: String((e && e.message) || e) }); } catch {}
-    const listIds = all.filter((id) => id.startsWith("list_"));
-    try {
-      await chrome.declarativeNetRequest.updateEnabledRulesets({
-        enableRulesetIds: enable.filter((id) => !id.startsWith("list_")),
-        disableRulesetIds: disable.filter((id) => !id.startsWith("list_")).concat(listIds),
-      });
-    } catch (e2) { console.warn("core ruleset toggle failed", e2); }
+    const msg = String((e && e.message) || e);
+    try { await chrome.storage.local.set({ listsError: msg }); } catch {}
+    const dropped = await dropListsStepwise(enable, disable, catalog);
+    try { await chrome.storage.local.set({ listsDropped: dropped }); } catch {}
   }
   await setPauseRule(!on);
   await syncFakeGvRule(ytOn);
@@ -683,7 +751,10 @@ async function applyState() {
 // dynamically (not in the manifest) so we can honour the global on/off toggle
 // and skip allowlisted sites. `world:"MAIN"` needs Chrome 111+ (min is 121).
 const SCRIPTLET_SCRIPT_ID = "sa-scriptlets";
+// 6.5: "sa-ubo-dNN" = the uBO data by top-level domain; "sa-ubo-NN" were the 6.0–6.4 chunks (cleared on
+// update: the prefix keeps them ours)
 const UBO_CHUNK_PREFIX = "sa-ubo-";
+const UBO_DATA_PREFIX = "sa-ubo-d";
 // uBO entity directives (example.*) ride in a manifest content script; while the uBO
 // list is off this one runs first and drops that data before the engine sees it.
 const UBO_ENTITIES_OFF_ID = "sa-ubo-entities-off";
@@ -704,6 +775,8 @@ const YT_CSS_ID = "sa-youtube-css";
 const TW_MAIN_SCRIPT_ID = "sa-twitch";
 const TW_PATTERNS = ["*://*.twitch.tv/*"];
 const YT_PATTERNS = ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"];
+// The pages of these clips only (a match pattern's path covers the query too): /watch?…v=ID, /embed/ID, /shorts/ID, /live/ID
+const ytClipPatterns = (clips) => clips.flatMap((c) => ["youtube.com", "youtube-nocookie.com"].flatMap((d) => [`*://*.${d}/*v=${c}*`, `*://*.${d}/*/${c}*`]));
 
 // Serialise register/unregister so a fast on/off/on burst (alarm + message
 // racing through applyState) can't interleave the awaits and leave the engine
@@ -732,7 +805,49 @@ function syncScriptlets(on) {
 // themselves off and on again without a reload, as before.
 function syncPageScripts() {
   scriptingChain = scriptingChain.then(doSyncPageScripts).catch((e) => console.warn("page scripts", e));
-  return scriptingChain;
+  return Promise.all([scriptingChain, syncStandins()]).then(() => {});
+}
+
+// ---- Stand-ins at Strict (6.2.1) ----
+// rules/surrogates.json (priority 5) answers Google's ad and analytics scripts with harmless stand-ins, so pages that
+// wait for them keep working (a conversion link that navigates only in gtag's callback, an anti-adblock check). That
+// is the default. At Strict the user asked for the most blocking: those scripts are blocked outright — a dynamic
+// block at priority 6 beats the redirect, while the allowlist (10000), the pause (69999) and YouTube's own allows (10)
+// stay above it. The video SDK (IMA) keeps its stand-in even there: without it many players never start.
+// The block copies each stand-in's own condition (rules/surrogates.json — the one list), so it replaces exactly the
+// redirect and nothing else: the lists' exceptions for other files on those hosts (priority 2) and the user's own @@
+// rules keep working (review 6.2.1). IMA keeps its stand-in.
+const STRICT_KEEP_STANDINS = ["/resources/ima3.js"];
+let standinConds = null;
+async function standinConditions() {
+  if (!standinConds) {
+    const rules = await (await fetch(chrome.runtime.getURL("rules/surrogates.json"))).json();
+    standinConds = rules.filter((r) => r.action && r.action.type === "redirect" && !STRICT_KEEP_STANDINS.includes(r.action.redirect.extensionPath) &&
+      !r.condition.initiatorDomains && !r.condition.excludedInitiatorDomains).map((r) => r.condition).slice(0, STRICT_STANDIN_SPAN);
+  }
+  return standinConds;
+}
+function strictStandinRules(mode, siteModes, conds) {
+  const sm = SA_MODES.cleanSiteModes(siteModes), sites = Object.keys(sm);
+  const lower = sites.filter((h) => sm[h] !== "strict"), strict = sites.filter((h) => sm[h] === "strict");
+  const under = (h, parents) => parents.some((p) => h.endsWith("." + p));
+  const rules = (base, extra) => conds.map((c, i) => ({ id: base + i, priority: 6, action: { type: "block" }, condition: Object.assign({}, c, extra) }));
+  const out = [];
+  if (SA_MODES.normMode(mode) === "strict") out.push(...rules(STRICT_STANDIN_BASE, lower.length ? { excludedInitiatorDomains: lower } : {}));
+  // a site set to Strict on its own (also under a parent set lower — its own entry is the more specific one); a
+  // subdomain of it set lower again keeps the stand-ins (Chrome decides by the most specific listed domain)
+  if (strict.length) {
+    const back = lower.filter((h) => under(h, strict));
+    out.push(...rules(STRICT_STANDIN_BASE + STRICT_STANDIN_SPAN, Object.assign({ initiatorDomains: strict }, back.length ? { excludedInitiatorDomains: back } : {})));
+  }
+  return out;
+}
+function syncStandins() {
+  return inDnrQueue(async () => {
+    const { mode, siteModes } = await chrome.storage.local.get(["mode", "siteModes"]);
+    const ids = Array.from({ length: 2 * STRICT_STANDIN_SPAN }, (_, i) => STRICT_STANDIN_BASE + i);
+    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: ids, addRules: strictStandinRules(mode, siteModes, await standinConditions()) });
+  }).catch((e) => console.warn("stand-ins", e));
 }
 // 6.0: one site's mode (the popup's "Protection here", the repair page); the global mode clears the entry
 async function setSiteMode(host, want) {
@@ -756,7 +871,7 @@ async function setSiteMode(host, want) {
 // The fields of a registration that matter, in a fixed order (Chrome fills in defaults it echoes back).
 function sameRegistrations(registered, plan) {
   const key = (c) => JSON.stringify([c.id, [...(c.matches || [])].sort(), [...(c.excludeMatches || [])].sort(), c.js || [], c.css || [],
-    c.runAt || "document_idle", !!c.allFrames, c.persistAcrossSessions !== false, c.world || "ISOLATED"]);
+    c.runAt || "document_idle", !!c.allFrames, c.persistAcrossSessions !== false, c.world || "ISOLATED", !!c.matchOriginAsFallback]);
   const a = registered.map(key).sort(), b = plan.map(key).sort();
   return a.length === b.length && a.every((x, i) => x === b[i]);
 }
@@ -809,6 +924,17 @@ async function doSyncScriptlets(on) {
   // Exactly what is registered already (every browser start: Chrome restored them): touch nothing —
   // unregister + register leaves ~1 s in which restored tabs (YouTube too) would load without them.
   if (existing.length && all.length && sameRegistrations(existing, all)) return;
+  // The same scripts, other pages (a bypassed clip, an allowed site; 6.6.0): changed in place, so no page that loads
+  // meanwhile — another YouTube tab — goes without them. A field left out would keep its old value.
+  const have = new Map(existing.map((c) => [c.id, c]));
+  if (existing.length === all.length && all.length && all.every((c) => have.has(c.id))) {
+    try {
+      await scripting("updateContentScripts", all.filter((c) => !sameRegistrations([have.get(c.id)], [c]))
+        .map((c) => ({ excludeMatches: [], matchOriginAsFallback: false, ...c })));
+      try { await chrome.storage.local.set({ scriptletsError: "" }); } catch {}
+      return;
+    } catch (e) { console.warn("scriptlet registration: update refused, registering again", e); }
+  }
   // Otherwise clear first, so a re-register can't throw "already registered".
   try { if (existing.length) await scripting("unregisterContentScripts", { ids: existing.map((c) => c.id) }); } catch (e) {}
   if (!all.length) return;
@@ -827,8 +953,10 @@ async function doSyncScriptlets(on) {
 // What the MAIN-world group should be right now (protection on): main.js by level, the uBO chunks,
 // GPC, YouTube and Twitch.
 async function scriptletPlan() {
-  const { allowlist = [], features = {}, ytBypassUntil = 0, mode, siteModes } = await chrome.storage.local.get(["allowlist", "features", "ytBypassUntil", "mode", "siteModes"]);
-  const ytBypass = ytBypassUntil > Date.now();
+  const { allowlist = [], features = {}, ytBypassUntil = 0, ytBypassClips, mode, siteModes } = await chrome.storage.local.get(["allowlist", "features", "ytBypassUntil", "ytBypassClips", "mode", "siteModes"]);
+  // the YouTube pages nothing of ours may run in: those of the bypassed clips, or all of them (no clip named)
+  const ytBypass = ytBypassUntil > Date.now(), ytBypassed = ytBypass ? ytClips(ytBypassClips) : [];
+  const ytOut = !ytBypass ? [] : ytBypassed.length ? ytClipPatterns(ytBypassed) : YT_PATTERNS;
   // 6.0: a site in Basic gets none of our MAIN-world scripts either, exactly like an allowed one —
   // except YouTube and Twitch, which keep their own switch on every level (6.1.1; the popup says so)
   const basicMode = SA_MODES.normMode(mode) === "basic";
@@ -846,32 +974,32 @@ async function scriptletPlan() {
   // excluded exactly, so the subdomain keeps these — lib/modes.js basicExcludes)
   const excludeMatches = hostPatterns(allowlist).concat(SA_MODES.basicExcludes(mode, siteModes));
 
-  // uBlock Origin directives: DATA chunks (scriptlets/ubo/cNN.js) registered right
-  // before the chunk build of the engine (scriptlets/ubo_engine.js), only on their own
-  // hosts. main.js (globals, entities, popup guard) runs everywhere and no longer
-  // lists the chunk hosts as excludeMatches: Chrome copies every registered pattern
-  // into every renderer, and that duplicate list cost ~4 MB per page process (6.0,
-  // measured with tools/perf_memory.mjs). A host belongs to exactly one chunk.
+  // uBlock Origin directives (6.5): one registration per data file, on its top-level domains (`*://*.de/*`,
+  // scriptlets/ubo_index.json) — the file (every host of those TLDs, as plain strings) and the chunk build of
+  // the engine (scriptlets/ubo_engine.js), which looks up only this page's host chain and does nothing more
+  // where the page is not in the data. Until 6.4 these were 64 chunks on 16 817 host patterns: Chrome copies
+  // every registered pattern into every renderer, ~9 MB per page process (tools/perf_memory.mjs).
   const uboScripts = [];
   let uboOn = true;
   try {
     const { on: listsOn } = await listState();
     uboOn = listsOn.has("ubo");
-    // Basic for every site: no uBO chunks (they cannot be narrowed to the sites set higher)
+    // Basic for every site: no uBO data (it cannot be narrowed to the sites set higher)
     if (uboOn && !basicMode) {
       const index = await (await fetch(chrome.runtime.getURL("scriptlets/ubo_index.json"))).json();
-      for (const c of index) {
-        const m = /c(\d+)\.js$/.exec(c.file);
-        const matches = c.hosts.filter((h) => HOST_RE.test(h)).map((h) => `*://*.${h}/*`);
+      for (const g of index) {
+        const m = /\/d(\d+)\.js$/.exec(g.file);
+        // an invalid match pattern would fail the whole registration
+        const matches = (g.tlds || []).filter((t) => /^[a-z][a-z0-9-]*$/.test(t)).map((t) => `*://*.${t}/*`);
         if (!m || !matches.length) continue;
         uboScripts.push({
-          id: UBO_CHUNK_PREFIX + m[1], matches, js: [c.file, "scriptlets/ubo_engine.js"],
+          id: UBO_DATA_PREFIX + m[1], matches, js: [g.file, "scriptlets/ubo_engine.js"],
           runAt: "document_start", allFrames: true, world: "MAIN", persistAcrossSessions: true,
-          ...(excludeMatches.length || ytBypass ? { excludeMatches: excludeMatches.concat(ytBypass ? YT_PATTERNS : []) } : {}),
+          ...(excludeMatches.length || ytOut.length ? { excludeMatches: excludeMatches.concat(ytOut) } : {}),
         });
       }
     }
-  } catch (e) { console.warn("uBO scriptlet chunks unavailable", e); }
+  } catch (e) { console.warn("uBO scriptlet data unavailable", e); }
 
   // main.js follows the protection level exactly like content.js (6.0, lib/modes.js): Standard —
   // the top frame, Strict — every frame, Basic — not at all. In every frame it cost ~33 MB on the five
@@ -879,7 +1007,7 @@ async function scriptletPlan() {
   // embedded players included. Persistent: Chrome restores it before onStartup, which re-registers it.
   const mainScripts = SA_MODES.pageScriptPlan(mode, siteModes).filter((r) => r.id.endsWith("-content")).map((r) => {
     const level = r.id.slice(SA_MODES.PAGE_PREFIX.length).split("-")[0];
-    const ex = (r.excludeMatches || []).concat(allowPatterns, ytBypass ? YT_PATTERNS : []);
+    const ex = (r.excludeMatches || []).concat(allowPatterns, ytOut);
     return {
       id: r.matches.includes("<all_urls>") ? SCRIPTLET_SCRIPT_ID : SCRIPTLET_SCRIPT_ID + "-" + level,
       matches: r.matches, js: ["scriptlets/main.js"], runAt: "document_start", allFrames: r.allFrames,
@@ -903,15 +1031,18 @@ async function scriptletPlan() {
   }
   // YouTube and Twitch: off only for an allowed site (and YouTube for the bypass), never for a Basic level —
   // 6.0 left youtube.com set to Basic with no YouTube protection at all, against the promise in the popup.
-  if (features.youtube !== false && !ytBypass) {
+  if (features.youtube !== false && (!ytBypass || ytBypassed.length)) {
+    const ex = allowPatterns.concat(ytOut);
     all.push({
+      // matchOriginAsFallback (6.6.0): in the blank frames of a YouTube page too, before the page can take a pristine
+      // fetch out of one in the tick it was inserted (window[n]); there the script only hands the frame to its parent
       id: YT_MAIN_SCRIPT_ID, matches: YT_PATTERNS, js: ["youtube_main.js"], runAt: "document_start",
-      allFrames: true, world: "MAIN", persistAcrossSessions: true,
-      ...(allowPatterns.length ? { excludeMatches: allowPatterns } : {}),
+      allFrames: true, world: "MAIN", persistAcrossSessions: true, matchOriginAsFallback: true,
+      ...(ex.length ? { excludeMatches: ex } : {}),
     }, {
       id: YT_CSS_ID, matches: YT_PATTERNS, css: ["youtube_ads.css"], runAt: "document_start",
       allFrames: true, persistAcrossSessions: true,
-      ...(allowPatterns.length ? { excludeMatches: allowPatterns } : {}),
+      ...(ex.length ? { excludeMatches: ex } : {}),
     });
   }
   if (features.twitch !== false) {
@@ -1041,8 +1172,8 @@ async function syncDangerRedirectNow(on) {
 // player-script injection and youtube_skip skipping ad manipulation during the
 // bypass (see bgBypass), the client stops signalling ad blocking, so playback
 // resumes. Its id sits below all sync ranges so syncAllow/User/LiveRules never
-// touch it. Removed when the bypass window (YT_BYPASS_MS) expires.
-async function setYtBypassRule(active) {
+// touch it. Removed when the bypass window expires. clips (6.6.0): only the pages of those clips, else all of YouTube.
+async function setYtBypassRule(active, clips = []) {
   const addRules = active
     ? [{
         id: YT_BYPASS_RULE_ID,
@@ -1051,6 +1182,7 @@ async function setYtBypassRule(active) {
         condition: {
           requestDomains: ["youtube.com", "youtube-nocookie.com"],
           resourceTypes: ["main_frame", "sub_frame"],
+          ...(clips.length ? { regexFilter: "[/=](?:" + clips.join("|") + ")", isUrlFilterCaseSensitive: true } : {}),
         },
       }]
     : [];
@@ -1120,16 +1252,91 @@ async function syncFakeGvRuleNow(on) {
 // storage survive restarts/updates but alarms do not, so both onStartup AND
 // onInstalled must call this — otherwise an in-flight bypass can outlive its
 // window until the next browser restart.
-async function reconcileYtBypass() {
-  const { ytBypassUntil } = await chrome.storage.local.get("ytBypassUntil");
-  if (ytBypassUntil && ytBypassUntil > Date.now()) {
-    await setYtBypassRule(true);
-    chrome.alarms.create("yt-bypass-expire", { when: ytBypassUntil });
-  } else {
-    if (ytBypassUntil) await chrome.storage.local.remove("ytBypassUntil");
+function reconcileYtBypass() {
+  return ytState(async () => {
+    const { ytBypassUntil, ytBypassClips } = await chrome.storage.local.get(["ytBypassUntil", "ytBypassClips"]);
+    if (ytBypassUntil && ytBypassUntil > Date.now()) {
+      await setYtBypassRule(true, ytClips(ytBypassClips));
+      chrome.alarms.create("yt-bypass-expire", { when: ytBypassUntil });
+    } else {
+      if (ytBypassUntil) {
+        await chrome.storage.local.remove(YT_BYPASS_STATE);
+        ytLogAdd("bypass-end", undefined, "expired"); // the alarm was lost (browser closed): it ended all the same
+      }
+      await setYtBypassRule(false);
+    }
+    await syncScriptlets();
+  });
+}
+
+// 6.5.1: every change of the bypass state (start/extend, end, reconcile) runs one at a time. Each is a few awaited
+// steps (storage, the allow-all rule, the alarm); "Try again now" crossing a new bypass request used to leave
+// storage saying "on" with the rule removed, or the other way round, until the next restart.
+const YT_BYPASS_STATE = ["ytBypassUntil", "ytBypassReason", "ytBypassClips"]; // a clip's id is kept only while it is bypassed
+let ytStateChain = Promise.resolve();
+function ytState(fn) {
+  const p = ytStateChain.then(fn);
+  ytStateChain = p.catch(() => {});
+  return p;
+}
+
+// Ends the YouTube bypass now: the alarm ran out ("expired"), the user pressed "Try again now" in the popup
+// ("user"), or the page found that it did not help ("useless", with the clip: only that one, others stay open).
+// Returns whether a bypass was running; only then is the end logged. A late alarm for a bypass that was extended
+// meanwhile ends nothing — it is armed again for the new end.
+function endYtBypass(why, clip = "") {
+  return ytState(async () => {
+    const { ytBypassUntil, ytBypassReason, ytBypassClips, ytBypassPast } = await chrome.storage.local.get([...YT_BYPASS_STATE, "ytBypassPast"]);
+    const until = Number(ytBypassUntil) || 0;
+    if (why === "useless") {
+      // 6.6.0, from the page: the clip does not start for a clean client either, so it was never us. Only a bypass
+      // that began with a stall; one YouTube asked for itself (its dialog, its error) stays.
+      const clips = ytClips(ytBypassClips);
+      if (!(until > Date.now()) || ytBypassReason !== "stall" || (clips.length && !clips.includes(clip))) return false;
+      await chrome.storage.local.set({ ytBypassPast: (Array.isArray(ytBypassPast) ? ytBypassPast : []).slice(0, -1) });
+      const others = clips.filter((c) => c !== clip);
+      if (others.length) {
+        await chrome.storage.local.set({ ytBypassClips: others });
+        await setYtBypassRule(true, others);
+        await syncScriptlets();
+        await ytLogAdd("bypass-end", undefined, why);
+        return true;
+      }
+    }
+    if (why === "expired" && until > Date.now()) {
+      chrome.alarms.create("yt-bypass-expire", { when: until });
+      return false;
+    }
+    await chrome.storage.local.remove(YT_BYPASS_STATE);
+    try { await chrome.alarms.clear("yt-bypass-expire"); } catch {}
     await setYtBypassRule(false);
-  }
-  await syncScriptlets();
+    await syncScriptlets();
+    if (until > 0) await ytLogAdd("bypass-end", undefined, why);
+    return until > 0;
+  });
+}
+
+// One write at a time (read-modify-write of one key): two frames reporting at once must not drop an entry.
+let ytLogChain = Promise.resolve();
+function ytLogAdd(k, n, r) {
+  const e = { t: Date.now(), k };
+  if (typeof n === "number" && Number.isFinite(n)) e.n = Math.max(0, Math.min(36000, Math.round(n)));
+  if (r) e.r = r;
+  ytLogChain = ytLogChain.then(async () => {
+    const { ytLog } = await chrome.storage.local.get("ytLog");
+    const log = Array.isArray(ytLog) ? ytLog : [];
+    log.push(e);
+    await chrome.storage.local.set({ ytLog: log.slice(-YT_LOG_MAX) });
+  }).catch(() => {});
+  return ytLogChain;
+}
+// In memory only: a sleeping service worker starts with a fresh budget, which is fine — the log is capped anyway.
+let ytEventTimes = [];
+function ytEventAllowed(now) {
+  ytEventTimes = ytEventTimes.filter((t) => now - t < YT_EVENT_WINDOW_MS);
+  if (ytEventTimes.length >= YT_EVENT_BUDGET) return false;
+  ytEventTimes.push(now);
+  return true;
 }
 
 // ---- Live filter update (remote DATA, never code) ----
@@ -1268,9 +1475,12 @@ async function fetchLiveConfigInner(force) {
   if (verified && prev && prev.verified && Number.isFinite(prev.version) && cfg.version < prev.version) {
     return { ok: false, reason: "stale version" };
   }
-  await chrome.storage.local.set({ liveConfig: cfg, liveUpdated: Date.now() });
-  await syncLiveRules(cfg.blockDomains);
-  return { ok: true, version: cfg.version, domains: cfg.blockDomains.length };
+  // 6.6.0: the domains apart. Every frame of every page reads liveConfig (cosmetic, YouTube names), and with the daily
+  // filters the list is thousands of domains that only the service worker needs.
+  const { blockDomains, ...forPages } = cfg;
+  await chrome.storage.local.set({ liveConfig: { ...forPages, domains: blockDomains.length }, liveDomains: blockDomains, liveUpdated: Date.now() });
+  await syncLiveRules(blockDomains);
+  return { ok: true, version: cfg.version, domains: blockDomains.length };
 }
 
 // Rebuild the allowlist rules (one allowAllRequests rule per whitelisted host).
@@ -1460,18 +1670,84 @@ async function syncUserRulesNow() {
   }
 }
 
-// Домейн-специфична козметика от EasyList (bundle-ната при билда). Зарежда се
-// мързеливо и живее в паметта на service worker-а; content.js я иска per host.
-let cosmeticBundle = null;
-async function getCosmeticBundle() {
-  if (cosmeticBundle) return cosmeticBundle;
-  try {
-    const res = await fetch(chrome.runtime.getURL("rules/cosmetic_specific.json"));
-    cosmeticBundle = await res.json();
-  } catch {
-    cosmeticBundle = { specific: {}, unhide: {}, genericHide: [] };
+// Домейн-специфичната козметика (6.5) е на части: rules/cosmetic/<src>/<NN>.json (src = base за EasyList +
+// EasyPrivacy, иначе id на листа), разделена по хеш на ключа. Страницата иска само частите на своите ключове;
+// преди цялата козметика на всеки включен лист (4,8 MB по подразбиране) живееше разпарсена тук (≈ 42 MB от
+// процеса, tools/perf_memory.mjs) и се парсваше наново при всяко събуждане, преди първата страница да получи нещо.
+// Същата функция е в tools/build_filters.mjs (tests/cosmetic_parts.test.mjs проверява, че са еднакви).
+function cosmeticHash(key) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+function cosmeticPart(key, n) {
+  return (cosmeticHash(key) % n).toString(16).padStart(2, "0");
+}
+// rules/cosmetic/<src>/keys.bin: the sorted hashes of the source's keys (uint32 LE). Most keys of most pages are in
+// no list — without it a new site read ~25 parts (~14 ms, and the cache churned). Read once per source (≤ 72 KB),
+// searched without parsing anything; a missing file means "read the parts", as before.
+const keyIndex = new Map(); // src → Promise<DataView|null>
+function loadKeyIndex(src) {
+  let p = keyIndex.get(src);
+  if (!p) {
+    p = fetch(chrome.runtime.getURL(`rules/cosmetic/${src}/keys.bin`)).then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((b) => (b ? new DataView(b) : null)).catch(() => null);
+    keyIndex.set(src, p);
   }
-  return cosmeticBundle;
+  return p;
+}
+function hasKeyHash(view, h) {
+  let lo = 0, hi = (view.byteLength >> 2) - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1, v = view.getUint32(mid << 2, true);
+    if (v === h) return true;
+    if (v < h) lo = mid + 1; else hi = mid - 1;
+  }
+  return false;
+}
+const PART_CACHE_MAX = 48; // ≈ 2 MB JSON at most; the worker sleeps after 30 s anyway
+const partCache = new Map(); // "<src>/<NN>" → Promise<object|null>, oldest first
+function loadCosmeticPart(src, nn) {
+  const k = src + "/" + nn;
+  let p = partCache.get(k);
+  if (p) { partCache.delete(k); partCache.set(k, p); return p; }
+  // A failed read answers null now (fail-open: hide less, never more) but is not remembered — the next lookup reads again.
+  p = fetch(chrome.runtime.getURL(`rules/cosmetic/${k}.json`)).then((r) => r.json()).catch(() => {
+    if (partCache.get(k) === p) partCache.delete(k);
+    return null;
+  });
+  partCache.set(k, p);
+  if (partCache.size > PART_CACHE_MAX) partCache.delete(partCache.keys().next().value);
+  return p;
+}
+// One source's selectors for the keys of a page (chain order), read from the parts of those keys only.
+async function cosmeticFromParts(src, parts, chain) {
+  const out = { hide: [], unhide: [], genericHide: false };
+  if (!parts) return out;
+  const index = await loadKeyIndex(src);
+  const keys = index ? chain.filter((d) => hasKeyHash(index, cosmeticHash(d))) : chain;
+  const found = await Promise.all(keys.map((d) => loadCosmeticPart(src, cosmeticPart(d, parts))));
+  keys.forEach((d, i) => {
+    const e = found[i] && Object.prototype.hasOwnProperty.call(found[i], d) ? found[i][d] : null;
+    if (!e) return;
+    if (e.h) out.hide.push(...e.h);
+    if (e.u) out.unhide.push(...e.u);
+    if (e.g) out.genericHide = true;
+  });
+  return out;
+}
+// One read per worker life, shared by lookups that start together (a page and its frames as the worker wakes);
+// a failed read is not remembered.
+let baseCosmeticMeta = null; // Promise<{ parts }>
+function getBaseCosmeticMeta() {
+  if (!baseCosmeticMeta) {
+    const p = fetch(chrome.runtime.getURL("rules/cosmetic_specific.json")).then((r) => r.json()).catch(() => {
+      if (baseCosmeticMeta === p) baseCosmeticMeta = null;
+      return { parts: 0 };
+    });
+    baseCosmeticMeta = p;
+  }
+  return baseCosmeticMeta;
 }
 
 // Всички селектори за host: точният домейн + всеки родителски суфикс
@@ -1495,21 +1771,16 @@ function entityKeysOf(host) {
 }
 
 async function cosmeticFor(host) {
-  const { specific = {}, unhide = {}, genericHide = [] } = await getCosmeticBundle();
-  const hide = [];
-  const show = [];
   const chain = domainChain(host || "").concat(entityKeysOf(host || ""));
-  for (const d of chain) {
-    if (specific[d]) hide.push(...specific[d]);
-    if (unhide[d]) show.push(...unhide[d]);
-  }
+  const [base, lists] = await Promise.all([
+    getBaseCosmeticMeta().then((m) => cosmeticFromParts("base", m.parts, chain)),
+    listCosmeticFor(host, chain),
+  ]);
   // $generichide за този хост (или родителски суфикс) → content.js спира
   // прилагането на глобалния генеричен CSS тук.
-  const ghSet = genericHide.length ? new Set(genericHide) : null;
-  const genericHideHere = ghSet ? chain.some((d) => ghSet.has(d)) : false;
-  const lists = await listCosmeticFor(host, chain);
+  const genericHideHere = base.genericHide;
   return {
-    hide: hide.concat(lists.hide), unhide: show.concat(lists.unhide),
+    hide: base.hide.concat(lists.hide), unhide: base.unhide.concat(lists.unhide),
     genericHide: genericHideHere || lists.genericHide, css: genericHideHere ? [] : lists.css,
   };
 }
@@ -1638,10 +1909,10 @@ async function doSyncRemoteLists(enabled, force) {
   }
 }
 
-// Cosmetics per list: bundled → rules/cosmetic_<id>.json (lazy, cached);
-// remote → storage. Site-specific selectors go to content.js with the EasyList
-// ones; each list's generic CSS is inserted into the page as a user stylesheet
-// (gated by html[data-tbab-on] exactly like cosmetic_generic.css).
+// Cosmetics per list: bundled → rules/cosmetic_<id>.json (its generic CSS + how many parts its site-specific
+// selectors have, lazy, cached; the selectors come from rules/cosmetic/<id>/ by key, 6.5); remote → storage.
+// Site-specific selectors go to content.js with the EasyList ones; each list's generic CSS is inserted into the
+// page as a user stylesheet (gated by html[data-tbab-on] exactly like cosmetic_generic.css).
 const bundledCosmetic = new Map();
 const remoteCosmetic = new Map();
 async function listCosmetic(e) {
@@ -1660,21 +1931,32 @@ async function listCosmetic(e) {
   }
   return bundledCosmetic.get(e.id);
 }
+// a remote list (the user's own download) is kept whole in storage, as before
+function cosmeticFromWhole(c, chain) {
+  const out = { hide: [], unhide: [], genericHide: false };
+  for (const d of chain) {
+    if (c.specific && c.specific[d]) out.hide.push(...c.specific[d]);
+    if (c.unhide && c.unhide[d]) out.unhide.push(...c.unhide[d]);
+  }
+  out.genericHide = !!((c.genericHide || []).length && chain.some((d) => c.genericHide.includes(d)));
+  return out;
+}
 async function listCosmeticFor(host, chain) {
   const { catalog, on } = await listState();
+  const per = await Promise.all(catalog.filter((e) => on.has(e.id)).map(async (e) => {
+    const c = await listCosmetic(e);
+    if (!c) return null;
+    const r = e.delivery === "remote" ? cosmeticFromWhole(c, chain) : await cosmeticFromParts(e.id, c.parts, chain);
+    return { ...r, css: c.css };
+  }));
   const hide = [], show = [], css = [];
   let genericHide = false;
-  for (const e of catalog) {
-    if (!on.has(e.id)) continue;
-    const c = await listCosmetic(e);
-    if (!c) continue;
-    for (const d of chain) {
-      if (c.specific && c.specific[d]) hide.push(...c.specific[d]);
-      if (c.unhide && c.unhide[d]) show.push(...c.unhide[d]);
-    }
-    const gh = (c.genericHide || []).length && chain.some((d) => c.genericHide.includes(d));
-    if (gh) genericHide = true;
-    else if (c.css) css.push(c.css);
+  for (const r of per) { // catalog order, as before
+    if (!r) continue;
+    hide.push(...r.hide);
+    show.push(...r.unhide);
+    if (r.genericHide) genericHide = true;
+    else if (r.css) css.push(r.css);
   }
   return { hide, unhide: show, css, genericHide };
 }
@@ -1887,6 +2169,7 @@ function logListKey(rule) {
   if (rs === "_dynamic") {
     if (id === YT_BYPASS_RULE_ID || id === PAUSE_RULE_ID || id === PAUSE_ALLOW_RULE_ID || (id >= ALLOW_RULE_BASE && id < LIVE_RULE_BASE)) return null;
     if (id === FAKE_GV_RULE_ID) return "youtube";
+    if (id >= STRICT_STANDIN_BASE && id < STRICT_STANDIN_BASE + 2 * STRICT_STANDIN_SPAN) return "core";
     if (id >= DANGER_RULE_BASE && id < DANGER_RULE_END) return "malware";
     if (id >= REMOTE_RULE_BASE) return "lists";
     if (id >= LIVE_RULE_BASE) return "live";
@@ -1983,7 +2266,7 @@ function savedStats(bytes, count) {
 // subscriptions, filters, import, logs of other tabs, …) only from our own
 // extension pages (popup / options): Chrome's threat model treats content-script
 // messages as untrusted — a compromised renderer of any site can send them.
-const CONTENT_MESSAGES = new Set(["smartHit", "getCosmetic", "saveCustomSelector", "ytBypass", "cookieRejected", "searchTrackers"]);
+const CONTENT_MESSAGES = new Set(["smartHit", "getCosmetic", "saveCustomSelector", "ytBypass", "ytBypassFailed", "ytEvent", "cookieRejected", "searchTrackers"]);
 const EXT_ORIGIN = chrome.runtime.getURL("");
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -2116,7 +2399,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         try { out.enabledRulesets = await chrome.declarativeNetRequest.getEnabledRulesets(); } catch {}
         try {
           for (const r of await chrome.declarativeNetRequest.getDynamicRules()) {
-            if (r.id === YT_BYPASS_RULE_ID) out.dynamic.ytBypass = true;
+            if (r.id === YT_BYPASS_RULE_ID) out.dynamic.ytBypass = r.condition.regexFilter ? "clip" : "all";
             else if (r.id >= DANGER_RULE_BASE && r.id < DANGER_RULE_END) out.dynamic.danger += (r.condition.requestDomains || []).length;
             else if (r.id >= REMOTE_RULE_BASE) continue; // counted as dynamic.remote below
             else if (r.id >= LIVE_RULE_BASE) out.dynamic.live += (r.condition.requestDomains || []).length || 1;
@@ -2147,7 +2430,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         try {
           const { catalog, on } = await listState();
           out.lists = catalog.filter((e) => on.has(e.id)).map((e) => e.id);
-          out.listsError = (await chrome.storage.local.get("listsError")).listsError || "";
+          const st = await chrome.storage.local.get(["listsError", "listsDropped"]);
+          out.listsError = st.listsError || "";
+          out.listsDropped = Array.isArray(st.listsDropped) ? st.listsDropped.filter((x) => typeof x === "string").slice(0, 60) : [];
           out.dynamic.remote = 0;
           for (const r of await chrome.declarativeNetRequest.getDynamicRules()) if (r.id >= REMOTE_RULE_BASE) out.dynamic.remote++;
         } catch {}
@@ -2158,7 +2443,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     case "getStats":
       chrome.storage.local.get(
-        ["enabled", "blockedTotal", "savedBytes", "smartBlocked", "allowlist", "features", "theme", "sync", "pausedUntil", "autoUpdate", "liveConfig", "liveUpdated", "noCosmetics", "cookieRejections", "reviewAsk", "review", "installedAt", "daily", "customHidden", "allowUntil", "siteBlocks", "helpCard", "receipt", "pauseLog", "mode", "siteModes"],
+        ["enabled", "blockedTotal", "savedBytes", "smartBlocked", "allowlist", "features", "theme", "sync", "pausedUntil", "autoUpdate", "liveConfig", "liveUpdated", "ytBypassClips", "noCosmetics", "cookieRejections", "reviewAsk", "review", "installedAt", "daily", "customHidden", "allowUntil", "siteBlocks", "helpCard", "receipt", "pauseLog", "mode", "siteModes", "ytBypassUntil"],
         async (data) => {
           let host = null;
           let allowed = false;
@@ -2187,7 +2472,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const storeUrl = reviewUrl(chrome.runtime.getManifest());
           const reviewOn = data.reviewAsk !== false;
           const onSite = /^https?:\/\//i.test(msg.tabUrl || "");
-          const reviewAsk = !!storeUrl && onSite && data.enabled !== false && !((data.pausedUntil || 0) > now) && !allowed && reviewDue(data, now);
+          // 6.5.1: nor on a YouTube tab while ads are allowed there (the bypass) — the popup says why instead
+          const ytOnly = ytClips(data.ytBypassClips); // the bypass is for these clips: said on their tabs only
+          const ytHere = !!host && /(^|\.)youtube(-nocookie)?\.com$/.test(host) && Number(data.ytBypassUntil) > now &&
+            (!ytOnly.length || ytOnly.some((c) => String(msg.tabUrl).includes(c)));
+          const reviewAsk = !!storeUrl && onSite && data.enabled !== false && !((data.pausedUntil || 0) > now) && !allowed && !ytHere && reviewDue(data, now);
           const rec = receiptOf(data, now);
           // pause times older than 7 days go when they are read, not only at the next pause
           if (Array.isArray(data.pauseLog) && recentPauses(data.pauseLog, now).length !== data.pauseLog.length) {
@@ -2200,7 +2489,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             allowlist: data.allowlist || [],
             features: data.features || DEFAULTS.features,
             theme: data.theme || "carbon",
-            filterCount: bundled + fromLists + (live?.blockDomains?.length || 0),
+            filterCount: bundled + fromLists + (live?.domains || 0),
             cookieRejections: data.cookieRejections || 0,
             daily: data.daily || {},
             hiddenHere: host && data.customHidden && Array.isArray(data.customHidden[host]) ? data.customHidden[host].length : 0,
@@ -2226,6 +2515,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             receipt: { ask: rec.due, blocked: rec.blocked, cookies: rec.cookies, mb: rec.mb },
             // „Сподели“ — чистият адрес на листинга (без параметри), само при инсталация от Chrome Web Store
             shareUrl: storeUrl ? STORE_LISTING_URL : null,
+            // 6.5.1: on a YouTube tab the popup says that ads are allowed there, until when and why ("Try again now")
+            ytBypass: ytHere ? { until: Number(data.ytBypassUntil), clip: ytOnly.length > 0 } : null,
           });
         }
       );
@@ -2265,14 +2556,60 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const ytHost = hostFromUrl(sender.url || "");
       const isYt = !!ytHost && /(^|\.)youtube(-nocookie)?\.com$/.test(ytHost);
       if (!isYt) { sendResponse({ ok: false, reason: "not youtube" }); return false; }
-      chrome.storage.local.set({ ytBypassUntil: Date.now() + YT_BYPASS_MS }, async () => {
-        await setYtBypassRule(true);
-        await syncScriptlets(); // nothing of ours in YouTube pages during the bypass
-        chrome.alarms.create("yt-bypass-expire", { when: Date.now() + YT_BYPASS_MS });
-        sendResponse({ ok: true });
-      });
+      const reason = YT_BYPASS_REASONS.has(msg.reason) ? msg.reason : "enforcement";
+      const clip = YT_CLIP_RE.test(String(msg.clip || "")) ? msg.clip : "";
+      ytState(async () => {
+        const now = Date.now();
+        const { ytBypassUntil, ytBypassReason, ytBypassClips, ytBypassPast } = await chrome.storage.local.get([...YT_BYPASS_STATE, "ytBypassPast"]);
+        const prev = Number(ytBypassUntil) > now ? Number(ytBypassUntil) : 0;
+        const open = prev ? ytClips(ytBypassClips) : [];
+        const past = (Array.isArray(ytBypassPast) ? ytBypassPast : []).filter((t) => typeof t === "number" && now - t < YT_BYPASS_MS);
+        const step = ytBypassStep(reason, clip, past, open.includes(clip), now);
+        // a bypass for all of YouTube that is already running is never narrowed, nor cut short
+        const clips = step.clip && !(prev && !open.length) ? open.concat(step.clip) : [];
+        const until = Math.max(prev, now + step.ms);
+        // the reason kept is the one that set the end time, not the latest request
+        const why = until > prev || !YT_BYPASS_REASONS.has(ytBypassReason) ? reason : ytBypassReason;
+        await chrome.storage.local.set({ ytBypassUntil: until, ytBypassReason: why, ytBypassPast: past.concat(now).slice(-YT_PAST_MAX), ...(clips.length ? { ytBypassClips: clips } : {}) });
+        if (!clips.length) await chrome.storage.local.remove("ytBypassClips");
+        await setYtBypassRule(true, clips);
+        await syncScriptlets(); // nothing of ours in the bypassed pages
+        chrome.alarms.create("yt-bypass-expire", { when: until });
+        ytLogAdd(clips.length ? "bypass-clip" : "bypass", (until - now) / 60000, reason);
+      }).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
       return true;
     }
+
+    case "ytBypassFailed": {
+      // 6.6.0: the clip does not start as a clean client either (youtube_skip) — the bypass only lets ads in
+      const ytHost = hostFromUrl(sender.url || "");
+      if (!ytHost || !/(^|\.)youtube(-nocookie)?\.com$/.test(ytHost)) { sendResponse({ ok: false }); return false; }
+      endYtBypass("useless", String(msg.clip || "")).then((was) => sendResponse({ ok: was }), () => sendResponse({ ok: false }));
+      return true;
+    }
+
+    case "ytEvent": {
+      // 6.5.1: youtube_skip reports what happened to playback, for the local log. Same frame check as ytBypass;
+      // only a kind from the closed list and a number; at most YT_EVENT_BUDGET per window — another site's
+      // renderer cannot write here, and a YouTube page cannot push the real entries out faster than that.
+      const ytHost = hostFromUrl(sender.url || "");
+      const accepted = !!ytHost && /(^|\.)youtube(-nocookie)?\.com$/.test(ytHost) && YT_PAGE_EVENTS.has(msg.k) && ytEventAllowed(Date.now());
+      if (accepted) ytLogAdd(msg.k, typeof msg.n === "number" ? msg.n : undefined);
+      sendResponse({ ok: accepted });
+      return false;
+    }
+
+    case "ytBypassEnd":
+      // "Try again now" (popup): blocking is back on YouTube at once; the popup reloads its YouTube tab
+      endYtBypass("user").then((was) => sendResponse({ ok: true, was }), () => sendResponse({ ok: false }));
+      return true;
+
+    case "getYtLog":
+      chrome.storage.local.get(["ytLog", ...YT_BYPASS_STATE], ({ ytLog, ytBypassUntil, ytBypassReason, ytBypassClips }) => {
+        const until = Number(ytBypassUntil) > Date.now() ? Number(ytBypassUntil) : 0;
+        sendResponse({ log: Array.isArray(ytLog) ? ytLog : [], until, reason: until && YT_BYPASS_REASONS.has(ytBypassReason) ? ytBypassReason : "", clip: !!until && ytClips(ytBypassClips).length > 0 });
+      });
+      return true;
 
     case "setAutoUpdate":
       policyNow().then((policy) => {
@@ -2447,8 +2784,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     case "resetStats":
       chrome.storage.local.set(
-        { blockedTotal: 0, savedBytes: 0, smartBlocked: 0, smartLog: [], daily: {}, pauseLog: [], who: {} },
-        () => sendResponse({ ok: true })
+        { blockedTotal: 0, savedBytes: 0, smartBlocked: 0, smartLog: [], daily: {}, pauseLog: [], who: {}, ytLog: [] },
+        () => chrome.storage.local.remove("ytBypassPast", () => sendResponse({ ok: true }))
       );
       return true;
 
@@ -2472,7 +2809,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       // би счупил разширението) и САНИТИЗАЦИЯ на селекторите — иначе подлъган
       // потребител може да импортира файл с :remove()/ReDoS върху форм-полета.
       // liveConfig/liveUpdated са сървърно управлявани и не се приемат от импорт.
-      const SKIP_IMPORT = new Set(["liveConfig", "liveUpdated"]);
+      const SKIP_IMPORT = new Set(["liveConfig", "liveDomains", "liveUpdated"]);
       const d = (msg.data && typeof msg.data === "object") ? msg.data : {};
       const clean = {};
       for (const k of Object.keys(DEFAULTS)) {

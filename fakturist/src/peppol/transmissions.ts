@@ -6,7 +6,7 @@ import { MINUTE } from '../time.js';
 import { AccessPointError, type AccessPoint } from './access-point.js';
 import { PeppolError } from './participants.js';
 import { peppolAllowed } from './settings.js';
-import { AP_NO_UBL, GENERIC_ERROR, UNKNOWN_ERROR } from '../system-text.js';
+import { AP_ANNULLED, AP_NO_UBL, GENERIC_ERROR, UNKNOWN_ERROR } from '../system-text.js';
 
 /**
  * Изпращането през Peppol (SPEC 58): ред в транзакцията на издаването → работникът го взема с условен
@@ -17,23 +17,39 @@ import { AP_NO_UBL, GENERIC_ERROR, UNKNOWN_ERROR } from '../system-text.js';
 export const MAX_ATTEMPTS = 8;
 const LEASE_MS = 10 * MINUTE;
 
-export async function queueTransmission(
-  tx: Prisma.TransactionClient,
-  input: {
-    organizationId: string;
-    documentId: string;
-    receiverPartyId: string;
-    actorId: string | null;
-  },
-): Promise<void> {
+interface QueueInput {
+  organizationId: string;
+  documentId: string;
+  receiverPartyId: string;
+  actorId: string | null;
+}
+
+async function activeParticipant(tx: Prisma.TransactionClient, organizationId: string) {
   const participant = await tx.peppolParticipant.findUnique({
-    where: { organizationId: input.organizationId },
+    where: { organizationId },
     select: { partyId: true, status: true },
   });
   if (participant?.status !== 'ACTIVE') throw new PeppolError('notActive');
-  if (!(await peppolAllowed(input.organizationId, { db: tx }))) {
-    throw new PeppolError('notAvailable');
-  }
+  if (!(await peppolAllowed(organizationId, { db: tx }))) throw new PeppolError('notAvailable');
+  return participant;
+}
+
+async function auditQueued(tx: Prisma.TransactionClient, input: QueueInput): Promise<void> {
+  await audit(tx, {
+    actorId: input.actorId,
+    organizationId: input.organizationId,
+    action: 'peppol.queued',
+    targetType: 'Document',
+    targetId: input.documentId,
+    details: { receiver: input.receiverPartyId },
+  });
+}
+
+export async function queueTransmission(
+  tx: Prisma.TransactionClient,
+  input: QueueInput,
+): Promise<void> {
+  const participant = await activeParticipant(tx, input.organizationId);
   await tx.peppolTransmission.create({
     data: {
       organizationId: input.organizationId,
@@ -44,14 +60,45 @@ export async function queueTransmission(
       createdById: input.actorId,
     },
   });
-  await audit(tx, {
-    actorId: input.actorId,
-    organizationId: input.organizationId,
-    action: 'peppol.queued',
-    targetType: 'Document',
-    targetId: input.documentId,
-    details: { receiver: input.receiverPartyId },
+  await auditQueued(tx, input);
+}
+
+/**
+ * „Опитай пак“ за неуспешно изпращане; false — редът вече не е неуспешен. Номерът пред доставчика остава,
+ * когато опитите са се изчерпали без отговор — той може да е приел документа и новият номер би го доставил
+ * втори път („409 = вече прието“). След отказ или грешка при доставката старият номер е изхабен.
+ */
+export async function requeueFailed(
+  tx: Prisma.TransactionClient,
+  input: QueueInput,
+): Promise<boolean> {
+  const row = await tx.peppolTransmission.findFirst({
+    where: { documentId: input.documentId, organizationId: input.organizationId, status: 'FAILED' },
+    select: { id: true, attempts: true, providerDocumentId: true },
   });
+  if (!row) return false;
+  const participant = await activeParticipant(tx, input.organizationId);
+  const refused = await tx.peppolEvent.count({
+    where: { documentId: row.providerDocumentId, topic: 'InvoiceSentError' },
+  });
+  const keep = row.attempts >= MAX_ATTEMPTS && refused === 0;
+  const updated = await tx.peppolTransmission.updateMany({
+    where: { id: row.id, status: 'FAILED', providerDocumentId: row.providerDocumentId },
+    data: {
+      status: 'QUEUED',
+      attempts: 0,
+      nextAttemptAt: new Date(),
+      lastError: null,
+      sentAt: null,
+      failedAt: null,
+      senderPartyId: participant.partyId,
+      receiverPartyId: input.receiverPartyId,
+      ...(keep ? {} : { providerDocumentId: randomUUID() }),
+    },
+  });
+  if (updated.count !== 1) return false;
+  await auditQueued(tx, input);
+  return true;
 }
 
 /** Колко чака ред на фирма, на която Peppol не е разрешен към момента (план, флаг, проба). */
@@ -102,6 +149,8 @@ export async function sendDueTransmissions(
       include: { document: { select: { ublXml: true, status: true } } },
     });
     try {
+      // Анулиран, докато е чакал: получателят не бива да получи документ, който вече не важи.
+      if (item.document.status !== 'ISSUED') throw new AccessPointError('rejected', AP_ANNULLED);
       if (!item.document.ublXml) throw new AccessPointError('rejected', AP_NO_UBL);
       await ap.send({
         senderPartyId: item.senderPartyId,
@@ -144,23 +193,57 @@ export async function applyTransmissionEvent(input: {
   partyId: string;
   providerDocumentId: string;
   message: string | null;
+  /** Часът на събитието при доставчика (`sentOn`), не на получаването. */
   at: Date;
 }): Promise<boolean> {
   const row = await prisma.peppolTransmission.findFirst({
     where: { providerDocumentId: input.providerDocumentId, senderPartyId: input.partyId },
-    select: { id: true, organizationId: true, documentId: true, status: true },
+    select: { id: true, organizationId: true, documentId: true },
   });
   if (!row) return false;
-  // Изпратеното остава изпратено — закъсняло „нов опит“ не го връща назад.
-  if (row.status === 'SENT' && input.topic !== 'InvoiceSentError') return true;
-  const data =
+  const message = input.message?.slice(0, 500) ?? null;
+  // Известията идват и в друг ред: „нов опит“ не връща окончателно състояние, а между доставка и грешка важи
+  // по-новото. Условието е в самия запис — две едновременни известия не се презаписват.
+  const change: Prisma.PeppolTransmissionUpdateManyArgs =
     input.topic === 'InvoiceSent'
-      ? { status: 'SENT' as const, sentAt: input.at, lastError: null }
+      ? {
+          where: {
+            // Повторна по-нова доставка мести часа ѝ: иначе закъсняла грешка между двете би я отменила.
+            AND: [
+              {
+                OR: [{ status: { not: 'SENT' } }, { sentAt: null }, { sentAt: { lt: input.at } }],
+              },
+              { OR: [{ failedAt: null }, { failedAt: { lte: input.at } }] },
+            ],
+          },
+          data: { status: 'SENT', sentAt: input.at, failedAt: null, lastError: null },
+        }
       : input.topic === 'InvoiceSentRetry'
-        ? { status: 'RETRYING' as const, lastError: input.message?.slice(0, 500) ?? null }
-        : { status: 'FAILED' as const, lastError: input.message?.slice(0, 500) ?? GENERIC_ERROR };
+        ? {
+            where: { status: { in: ['QUEUED', 'ACCEPTED', 'RETRYING'] } },
+            data: { status: 'RETRYING', lastError: message },
+          }
+        : {
+            where: {
+              AND: [
+                {
+                  OR: [
+                    { status: { not: 'SENT' } },
+                    { sentAt: null },
+                    { sentAt: { lte: input.at } },
+                  ],
+                },
+                { OR: [{ failedAt: null }, { failedAt: { lte: input.at } }] },
+              ],
+            },
+            data: { status: 'FAILED', failedAt: input.at, lastError: message ?? GENERIC_ERROR },
+          };
   await prisma.$transaction(async (tx) => {
-    await tx.peppolTransmission.update({ where: { id: row.id }, data });
+    const updated = await tx.peppolTransmission.updateMany({
+      where: { ...change.where, id: row.id, providerDocumentId: input.providerDocumentId },
+      data: change.data,
+    });
+    if (updated.count === 0) return;
     await audit(tx, {
       actorId: null,
       organizationId: row.organizationId,

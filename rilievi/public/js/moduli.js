@@ -114,6 +114,8 @@
     const text = el instanceof HTMLSelectElement ? optionFor(el, value) : value;
     el.value = el.maxLength > 0 ? text.slice(0, el.maxLength) : text;
     el.dataset.auto = el.value;
+    // A text longer than the field of the form: the page says so (taglio.js).
+    if (window.rilieviTaglio) window.rilieviTaglio(el, text);
   };
 
   // Fields of one kind, in page order: the sheet speaks first; with nothing there, the first field of the

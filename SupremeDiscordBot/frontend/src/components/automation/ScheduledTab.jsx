@@ -10,6 +10,7 @@ import ConfirmDialog from "../ConfirmDialog";
 import { useT } from "../../contexts/I18nContext";
 import { useToast } from "../../contexts/ToastContext";
 import { mutErr, Empty, ErrorCard } from "./shared";
+import HelpTip from "../HelpTip";
 
 // Зоната на браузъра (IANA, напр. „Europe/Sofia“); null, ако браузърът не я казва.
 const browserTimeZone = () => {
@@ -44,21 +45,21 @@ export default function ScheduledTab() {
         <h3 className="text-cs-text font-bold">{t("auto.sched.new")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block">
-            <span className="cs-label">{t("ui.channel")}</span>
+            <span className="cs-label">{t("ui.channel")}<HelpTip k="help.scheduled.channel" /></span>
             <DiscordChannelSelect kind="text" value={form.channelId} onChange={(v) => setForm({ ...form, channelId: v })} />
           </label>
           <label className="block">
-            <span className="cs-label">{t("ui.sendAtLocal")}</span>
+            <span className="cs-label">{t("ui.sendAtLocal")}<HelpTip k="help.scheduled.sendAt" /></span>
             <input required type="datetime-local" className="cs-input" value={form.sendAt} onChange={(e) => setForm({ ...form, sendAt: e.target.value })} />
           </label>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block">
-            <span className="cs-label">{t("ui.embedTitleOpt")}</span>
+            <span className="cs-label">{t("ui.embedTitleOpt")}<HelpTip k="help.scheduled.title" /></span>
             <input className="cs-input" value={form.embedTitle} onChange={(e) => setForm({ ...form, embedTitle: e.target.value })} />
           </label>
           <label className="block">
-            <span className="cs-label">{t("ui.recurrence")}</span>
+            <span className="cs-label">{t("ui.recurrence")}<HelpTip k="help.scheduled.recurrence" /></span>
             <select className="cs-select" value={form.recurrence} onChange={(e) => setForm({ ...form, recurrence: e.target.value })}>
               <option value="">{t("auto.sched.oneShot")}</option>
               <option value="daily">{t("auto.sched.daily")}</option>
@@ -68,7 +69,7 @@ export default function ScheduledTab() {
           </label>
         </div>
         <label className="block">
-          <span className="cs-label">{t("ui.content")}</span>
+          <span className="cs-label">{t("ui.content")}<HelpTip k="help.scheduled.content" /></span>
           <textarea required rows={3} className="cs-textarea" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
         </label>
         <button type="submit" className="cs-btn-primary flex items-center gap-2" disabled={createM.isPending}>

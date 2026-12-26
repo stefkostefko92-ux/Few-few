@@ -222,6 +222,23 @@ export const COMMAND_CATALOG = [
     ],
   },
 
+  // ═══ TEMPORARY ROLES (3.20.0) ═══
+  {
+    category: "Temporary Roles",
+    icon: "⏳",
+    description: "Give a role for a number of hours or days. The bot removes it when the time is up.",
+    commands: [
+      { name: "/tr", signature: "/tr <user> <role> <time>",
+        description: "Give someone a role for a limited time: `1h` is one hour, `1d` is one day, up to `365d` (one year). The bot writes in the channel who got which role and for how long. Running it again for the same person and role sets a new end time, counted from now. You can only give roles below your highest role, and never roles with moderation or admin permissions.",
+        dashboard: "Temporary roles page · Give a role",
+        permission: "Manage Roles" },
+      { name: "/trleft", signature: "/trleft [user]",
+        description: "See how much time is left on your temporary roles, or on someone else's. The bot writes the answer in the channel.",
+        dashboard: "Temporary roles page · sort by role or by time left",
+        permission: "Everyone" },
+    ],
+  },
+
   // ═══ INTEGRATIONS ═══
   {
     category: "Integrations",
@@ -288,9 +305,6 @@ export const COMMAND_CATALOG = [
       { feature: "White-label bot (White-label plan)",
         description: "Replace the Supreme Bot's name and token with your own. Requires the White-label plan.",
         dashboard: "Settings page · White-label bot section" },
-      { feature: "AI Auto-Replies (Premium)",
-        description: "Automatic AI first reply to new tickets, labelled as AI (opt-in).",
-        dashboard: "Knowledge base page · AI auto-replies tab" },
       { feature: "Round-robin ticket assignment (Premium)",
         description: "Automatically distribute new tickets across your support team in rotation.",
         dashboard: "Settings page · Round-robin assignment" },
@@ -347,6 +361,9 @@ export const COMMAND_CATALOG = [
       { name: "/spawn", signature: "/spawn [companion] [channel]",
         description: "Spawn a companion right now instead of waiting for activity: a specific one (autocomplete) or a random one, in this or another channel. Same rules as a natural spawn — one at a time per server, the first to press Catch keeps it; Free servers can spawn common/uncommon only, seasonal ones only while their season runs.",
         dashboard: "N/A — Discord only", permission: "Manage Server" },
+      { name: "/count", signature: "/count <number>",
+        description: "Add the next number in the counting channel. Mentioning the bot with the number also works (\"@Supreme 12\"); a plain number is not counted.",
+        dashboard: "Game page · Overview (counting channel)", permission: "Everyone" },
       { name: "/trivia", signature: "/trivia [source]",
         description: "Start a trivia round in the current channel right now. Four buttons, the first correct answer wins sparks and XP. Scheduled rounds are configured in the dashboard; knowledge-base questions are Premium.",
         dashboard: "Game page · Overview (trivia channel + schedule) · Quests & mini-games (stats)", permission: "Manage Server" },
@@ -365,11 +382,11 @@ export const COMMAND_CATALOG = [
     description: "Your data rights — see what the bot stores about you and delete it.",
     commands: [
       { name: "/privacy info", signature: "/privacy info",
-        description: "Shows what Supreme Bot stores about you (tickets, messages, applications, role snapshots) and where the privacy policy is.",
+        description: "Shows what Supreme Bot stores about you (tickets, messages, applications, role snapshots, temporary roles) and where the privacy policy is.",
         dashboard: "Privacy settings page (dashboard account)",
         permission: "Everyone" },
       { name: "/privacy delete", signature: "/privacy delete",
-        description: "Deletes / anonymises the data Supreme Bot holds about you across all servers (confirmation button). Ticket text stays as the server's record — email info@carbonstealth.eu for full erasure.",
+        description: "Deletes the data Supreme Bot holds about you across all servers, with two buttons. The first removes your identity (profile, author signature on ticket messages, sessions, role snapshots, temporary roles, verification attempts, memberships, game data) and revokes your API keys. The second does the same and also replaces the text of your ticket messages and application answers with [erased]. For servers you own, it also erases the custom bot token, name and avatar — the white-label bot stops. Your Discord ID remains in some records (see the Privacy Policy).",
         dashboard: "Privacy settings page · Delete account",
         permission: "Everyone" },
     ],

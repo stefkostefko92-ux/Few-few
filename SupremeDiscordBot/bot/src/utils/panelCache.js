@@ -32,6 +32,24 @@ export function capped(promise, ms, fallback) {
 
 export const TIMED_OUT = Symbol("timed-out");
 
+// К12.1: ЕДИН бюджет за взаимодействие преди първия отговор. Часовникът тръгва при
+// влизането в диспечера; всяка стъпка (черен списък, панел, тикет, екип) взима само
+// остатъка, а не нови 2 s — иначе две бавни стъпки се събират над 3-те секунди.
+const budgetStart = new WeakMap(); // interaction → ms (Date.now())
+
+export function startBudget(interaction) {
+  if (interaction && typeof interaction === "object" && !budgetStart.has(interaction)) {
+    budgetStart.set(interaction, Date.now());
+  }
+}
+
+/** Остатъкът от бюджета в ms (≥ 0). Без стартиран часовник — целият бюджет. */
+export function budgetLeft(interaction, total = PRE_ACK_CAP_MS) {
+  const s = interaction && typeof interaction === "object" ? budgetStart.get(interaction) : undefined;
+  if (s === undefined) return total;
+  return Math.max(0, total - (Date.now() - s));
+}
+
 /**
  * Зарежда панела: кеш → иначе заявка (дедуплицирана). Връща САМО обещанието;
  * викащият го ограничава с `capped(...)` според това какво му е позволено.

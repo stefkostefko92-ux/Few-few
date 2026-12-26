@@ -1,13 +1,12 @@
 // frontend/src/pages/PanelsPage.jsx
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import DiscordChannelSelect, { DiscordRoleSelect, ChannelName } from "../components/DiscordPicker";
+import DiscordChannelSelect, { ChannelName } from "../components/DiscordPicker";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, Send, Pencil, Copy, Layout as LayoutIcon } from "../components/icons";
 import { getPanels, createPanel, updatePanel, deletePanel, spawnPanel, spawnPanelGroup, duplicatePanel, getForms } from "../api";
 import BannerPicker from "../components/BannerPicker";
 import { usePremium } from "../hooks/usePremium";
-import { PremiumBadge } from "../components/PremiumBadge";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import EmptyState from "../components/EmptyState";
@@ -15,6 +14,7 @@ import EmojiPicker from "../components/EmojiPicker";
 import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
+import HelpTip from "../components/HelpTip";
 
 // Discord таван: 25 опции в падащо меню, 25 бутона (5 реда × 5). Ботът вече
 // реди бутоните по редове (utils/embed.js), а backend-ът валидира същото число
@@ -58,37 +58,9 @@ const STYLE_COLORS = {
 const defaultForm = (t) => ({
   name: "", title: "", description: "", color: "#5865F2",
   imageUrl: "", // банерът в Discord (BannerPicker)
-  // Legacy
-  namingTemplate: "ticket-{username}",
-  maxOpenPerUser: 1,
-  defaultPriority: "NORMAL",
-  // v1.5 — TicketTool parity
-  channelNamePrefix: "ticket",
-  counterPadding: 4,
-  categoryOpenId: "",
-  categoryClosedId: "",
-  logChannelId: "",
-  transcriptChannelId: "",
-  welcomeMessage: "",
-  welcomeEmbedColor: "#8fe600",
-  closeAskEnabled: true,
-  closeAskMessage: "",
-  dmOnOpen: false,
-  dmOnOpenMessage: "",
-  dmOnClose: false,
-  dmOnCloseMessage: "",
-  observerRoleIds: "",
-  supportRoleIds: "",
-  maxOpenPerUserPanel: "",
+  // v60 — екипът, тагът, каналите, съобщенията и автоматизацията са във ФОРМАТА
+  // (docs/FORM_TICKET_SETTINGS_SPEC.md); панелът носи само вида и бутоните.
   buttonStyle: "BUTTON",
-  inactivityCloseHours: "",
-  slaFirstResponseMinutes: "",
-  slaResolutionMinutes: "",
-  autoCloseOnLeave: false,
-  feedbackEnabled: false,
-  // v1.7 verification gate
-  requireVerifiedRoleIds: "",
-  verificationDeniedMessage: "",
   buttons: [{ label: t("panels.defaultButton"), emoji: "🎫", style: "PRIMARY", formId: "" }],
 });
 
@@ -99,35 +71,7 @@ function panelToForm(panel) {
     description: panel.description || "",
     color: panel.color || "#5865F2",
     imageUrl: panel.imageUrl || "",
-    namingTemplate: panel.namingTemplate || "ticket-{username}",
-    maxOpenPerUser: panel.maxOpenPerUser || 1,
-    defaultPriority: panel.defaultPriority || "NORMAL",
-    channelNamePrefix: panel.channelNamePrefix || "ticket",
-    counterPadding: panel.counterPadding ?? 4,
-    categoryOpenId: panel.categoryOpenId || panel.categoryId || "",
-    categoryClosedId: panel.categoryClosedId || "",
-    logChannelId: panel.logChannelId || "",
-    transcriptChannelId: panel.transcriptChannelId || "",
-    welcomeMessage: panel.welcomeMessage || "",
-    welcomeEmbedColor: panel.welcomeEmbedColor || "#8fe600",
-    closeAskEnabled: panel.closeAskEnabled ?? true,
-    closeAskMessage: panel.closeAskMessage || "",
-    dmOnOpen: !!panel.dmOnOpen,
-    dmOnOpenMessage: panel.dmOnOpenMessage || "",
-    dmOnClose: !!panel.dmOnClose,
-    dmOnCloseMessage: panel.dmOnCloseMessage || "",
-    observerRoleIds: (panel.observerRoleIds || []).join(","),
-    supportRoleIds: (panel.supportRoleIds || []).join(","),
-    maxOpenPerUserPanel: panel.maxOpenPerUserPanel ?? "",
     buttonStyle: panel.buttonStyle || "BUTTON",
-    inactivityCloseHours: panel.inactivityCloseHours ?? "",
-    slaFirstResponseMinutes: panel.slaFirstResponseMinutes ?? "",
-    slaResolutionMinutes: panel.slaResolutionMinutes ?? "",
-    autoCloseOnLeave: !!panel.autoCloseOnLeave,
-    feedbackEnabled: !!panel.feedbackEnabled,
-    // v1.7 verification gate
-    requireVerifiedRoleIds: (panel.requireVerifiedRoleIds || []).join(","),
-    verificationDeniedMessage: panel.verificationDeniedMessage || "",
     buttons: (panel.buttons || []).map((b) => ({
       label: b.label,
       emoji: b.emoji || "",
@@ -185,7 +129,8 @@ export default function PanelsPage() {
       setEditing(null);
       // botWarning = записът мина, но живото Discord съобщение НЕ се обнови —
       // казваме го честно, вместо да рапортуваме пълен успех (лъжещ успех).
-      if (data?.botWarning) toast.error(data.botWarning);
+      if (data?.botWarningCode === "stale") toast.error(t("panels.staleMessage"));
+      else if (data?.botWarning) toast.error(data.botWarning);
       else toast.success(t("panels.updated"));
     },
     onError: (err) => toast.error(mutErrorMsg(err, t("panels.updateFailed"))),
@@ -240,20 +185,16 @@ export default function PanelsPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const csvToArray = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean);
+    // Явен списък: ключовете на тикета не се пращат, затова запазените в панела
+    // стойности остават за бутоните без форма (PUT пипа само подадените полета).
     const payload = {
-      ...form,
-      observerRoleIds: csvToArray(form.observerRoleIds),
-      supportRoleIds:  csvToArray(form.supportRoleIds),
-      requireVerifiedRoleIds: csvToArray(form.requireVerifiedRoleIds),
-      verificationDeniedMessage: form.verificationDeniedMessage || null,
-      maxOpenPerUserPanel:  form.maxOpenPerUserPanel  === "" ? null : Number(form.maxOpenPerUserPanel),
-      inactivityCloseHours: form.inactivityCloseHours === "" ? null : Number(form.inactivityCloseHours),
-      slaFirstResponseMinutes: form.slaFirstResponseMinutes === "" ? null : Number(form.slaFirstResponseMinutes),
-      slaResolutionMinutes: form.slaResolutionMinutes === "" ? null : Number(form.slaResolutionMinutes),
-      counterPadding:       Number(form.counterPadding) || 4,
-      maxOpenPerUser:       Number(form.maxOpenPerUser) || 1,
-      defaultPriority:      form.defaultPriority,
+      name: form.name,
+      title: form.title,
+      description: form.description,
+      color: form.color,
+      imageUrl: form.imageUrl,
+      buttonStyle: form.buttonStyle,
+      buttons: form.buttons,
     };
     if (editing === "new") {
       createMut.mutate(payload);
@@ -332,9 +273,9 @@ export default function PanelsPage() {
           {panels.length >= 2 && (
             <div className="cs-card border-cs-cyan/30">
               <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <LayoutIcon className="w-4 h-4 text-cs-cyan" aria-hidden="true" />
-                  <span className="font-semibold text-cs-text">{t("panels.group.title")}</span>
+                  <span className="font-semibold text-cs-text">{t("panels.group.title")}<HelpTip k="help.panels.group" /></span>
                 </div>
                 <button
                   type="button"
@@ -344,7 +285,6 @@ export default function PanelsPage() {
                   {groupMode ? t("common.cancel") : t("panels.group.start")}
                 </button>
               </div>
-              <p className="text-xs text-cs-dim">{t("panels.group.hint")}</p>
 
               {groupMode && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -363,6 +303,7 @@ export default function PanelsPage() {
                     <option value="BUTTONS">{t("panels.group.style.buttons")}</option>
                     <option value="STACK">{t("panels.group.style.stack")}</option>
                   </select>
+                  <HelpTip k="help.panels.groupStyle" />
                   <span className="text-xs text-cs-muted tabular-nums">
                     {t("panels.group.selected", { n: groupIds.length })}
                   </span>
@@ -383,7 +324,7 @@ export default function PanelsPage() {
           {panels.map((panel) => (
             <div key={panel.id} className={`cs-card ${groupMode && groupIds.includes(panel.id) ? "border-cs-cyan" : ""}`}>
               {groupMode && (
-                <label className="flex items-center gap-2 mb-2 text-sm text-cs-text cursor-pointer">
+                <label className="flex flex-wrap items-center gap-2 mb-2 text-sm text-cs-text cursor-pointer">
                   <input
                     type="checkbox"
                     className="accent-cs-cyan"
@@ -391,7 +332,7 @@ export default function PanelsPage() {
                     onChange={() => setGroupIds((ids) =>
                       ids.includes(panel.id) ? ids.filter((x) => x !== panel.id) : [...ids, panel.id])}
                   />
-                  {t("panels.group.include")}
+                  <span className="flex-1 min-w-0">{t("panels.group.include")}<HelpTip k="help.panels.groupInclude" /></span>
                   {groupIds.includes(panel.id) && (
                     <span className="text-xs text-cs-cyan tabular-nums">#{groupIds.indexOf(panel.id) + 1}</span>
                   )}
@@ -430,6 +371,7 @@ export default function PanelsPage() {
                     >
                       <Send className="w-3 h-3" aria-hidden="true" /> {t("common.postToChannel")}
                     </button>
+                    <HelpTip k="help.panels.post" />
                   </div>
 
                   <button
@@ -490,27 +432,27 @@ export default function PanelsPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="cs-label">{t("ui.internalNameReq")}</span>
+                  <span className="cs-label">{t("ui.internalNameReq")}<HelpTip k="help.panels.name" /></span>
                   <input className="cs-input" required maxLength={50} value={form.name}
                     onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                     placeholder={t("panels.ph.supportPanel")} />
                 </label>
                 <label className="block">
-                  <span className="cs-label">{t("panels.embedColor")}</span>
+                  <span className="cs-label">{t("panels.embedColor")}<HelpTip k="help.panels.color" /></span>
                   <input type="color" className="cs-input h-10 cursor-pointer" value={form.color}
                     onChange={(e) => setForm((f) => ({ ...f, color: e.target.value }))} />
                 </label>
               </div>
 
               <label className="block">
-                <span className="cs-label">{t("ui.embedTitleReq")}</span>
+                <span className="cs-label">{t("ui.embedTitleReq")}<HelpTip k="help.panels.title" /></span>
                 <input className="cs-input" required value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                   placeholder={t("panels.ph.title")} />
               </label>
 
               <label className="block">
-                <span className="cs-label">{t("panels.embedDescription")}</span>
+                <span className="cs-label">{t("panels.embedDescription")}<HelpTip k="help.panels.description" /></span>
                 <textarea className="cs-input" rows={2} value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                   placeholder={t("panels.ph.clickButton")} />
@@ -519,227 +461,11 @@ export default function PanelsPage() {
               <BannerPicker idPrefix="panel-banner" value={form.imageUrl}
                 onChange={(v) => setForm((f) => ({ ...f, imageUrl: v }))} />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block">
-                  <span className="cs-label">{t("panels.namingTemplate")}</span>
-                  <input className="cs-input" value={form.namingTemplate}
-                    onChange={(e) => setForm((f) => ({ ...f, namingTemplate: e.target.value }))}
-                    placeholder={t("panels.ph.namingTemplate")} />
-                  <p className="text-xs text-cs-muted mt-1">{t("panels.varsSimple")}</p>
-                </label>
-                <label className="block">
-                  <span className="cs-label">{t("ui.maxOpenPerUser")}</span>
-                  <input type="number" className="cs-input" min={1} max={10}
-                    value={form.maxOpenPerUser}
-                    onChange={(e) => setForm((f) => ({ ...f, maxOpenPerUser: Number(e.target.value) }))} />
-                  <p className="text-xs text-cs-dim mt-1">{t("ui.maxOpenPerUserHint")}</p>
-                </label>
-                <label className="block">
-                  <span className="cs-label">{t("ui.defaultPriority")}</span>
-                  <select className="cs-input" value={form.defaultPriority}
-                    onChange={(e) => setForm((f) => ({ ...f, defaultPriority: e.target.value }))}>
-                    <option value="LOW">{t("priority.low")}</option>
-                    <option value="NORMAL">{t("priority.normal")}</option>
-                    <option value="HIGH">{t("priority.high")}</option>
-                    <option value="URGENT">{t("priority.urgent")}</option>
-                  </select>
-                  <p className="text-xs text-cs-dim mt-1">{t("ui.defaultPriorityHint")}</p>
-                </label>
-              </div>
-
-              {/* ═══════ v1.5 — TicketTool Parity ═══════ */}
-
-              <details className="cs-card !p-4 !bg-cs-panel">
-                <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.channels")}</summary>
-                <div className="pt-4 space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className="block">
-                      <span className="cs-label">{t("panels.openCategory")}</span>
-                      <DiscordChannelSelect kind="category" value={form.categoryOpenId}
-                        onChange={(v) => setForm((f) => ({ ...f, categoryOpenId: v }))} />
-                    </label>
-                    <label className="block">
-                      <span className="cs-label">{t("panels.closedCategory")}</span>
-                      <DiscordChannelSelect kind="category" value={form.categoryClosedId}
-                        onChange={(v) => setForm((f) => ({ ...f, categoryClosedId: v }))} />
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className="block">
-                      <span className="cs-label">{t("panels.logChannel")}</span>
-                      <DiscordChannelSelect kind="text" value={form.logChannelId}
-                        onChange={(v) => setForm((f) => ({ ...f, logChannelId: v }))}
-                        placeholder={t("panels.ph.staffLog")} />
-                    </label>
-                    <label className="block">
-                      <span className="cs-label">{t("panels.transcriptChannel")}</span>
-                      <DiscordChannelSelect kind="text" value={form.transcriptChannelId}
-                        onChange={(v) => setForm((f) => ({ ...f, transcriptChannelId: v }))}
-                        placeholder={t("panels.ph.htmlTranscripts")} />
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <label className="block">
-                      <span className="cs-label">{t("panels.channelPrefix")}</span>
-                      <input className="cs-input" value={form.channelNamePrefix}
-                        onChange={(e) => setForm((f) => ({ ...f, channelNamePrefix: e.target.value }))}
-                        placeholder={t("panels.ph.prefix")} />
-                    </label>
-                    <label className="block">
-                      <span className="cs-label">{t("panels.counterPadding")}</span>
-                      <input type="number" className="cs-input" min={1} max={8} value={form.counterPadding}
-                        onChange={(e) => setForm((f) => ({ ...f, counterPadding: e.target.value }))} />
-                      <p className="text-xs text-cs-dim mt-1">4 = "0042"</p>
-                    </label>
-                  </div>
-                </div>
-              </details>
-
-              <details className="cs-card !p-4 !bg-cs-panel">
-                <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.welcome")}</summary>
-                <div className="pt-4 space-y-3">
-                  <label className="block">
-                    <span className="cs-label">{t("ui.welcomeMsgMd")}</span>
-                    <textarea className="cs-textarea" rows={4} value={form.welcomeMessage}
-                      onChange={(e) => setForm((f) => ({ ...f, welcomeMessage: e.target.value }))}
-                      placeholder={t("panels.ph.welcomeDm")} />
-                    <p className="text-xs text-cs-dim mt-1">
-                      {t("panels.varsFull")}
-                    </p>
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className="block">
-                      <span className="cs-label">{t("panels.welcomeEmbedColor")}</span>
-                      <input type="color" className="cs-input h-10" value={form.welcomeEmbedColor}
-                        onChange={(e) => setForm((f) => ({ ...f, welcomeEmbedColor: e.target.value }))} />
-                    </label>
-                    <label className="block">
-                      <span className="cs-label">{t("ui.maxPerUserPanel")}</span>
-                      <input type="number" className="cs-input" min={0} value={form.maxOpenPerUserPanel}
-                        onChange={(e) => setForm((f) => ({ ...f, maxOpenPerUserPanel: e.target.value }))}
-                        placeholder={t("panels.ph.limit")} />
-                      <p className="text-xs text-cs-dim mt-1">{t("ui.maxPerUserPanelHint")}</p>
-                    </label>
-                  </div>
-                  <label className="block">
-                    <span className="cs-label">{t("ui.supportRolesFull")}</span>
-                    <DiscordRoleSelect multi value={form.supportRoleIds} onChange={(v) => setForm((f) => ({ ...f, supportRoleIds: v }))} requireAssignable={false} />
-                  </label>
-                  <label className="block">
-                    <span className="cs-label">{t("ui.observerRoles")}</span>
-                    <DiscordRoleSelect multi value={form.observerRoleIds} onChange={(v) => setForm((f) => ({ ...f, observerRoleIds: v }))} requireAssignable={false} />
-                  </label>
-                </div>
-              </details>
-
-              <details className="cs-card !p-4 !bg-cs-panel">
-                <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.close")} {!isPremium && <PremiumBadge small />}</summary>
-                <div className="pt-4 space-y-3">
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={form.closeAskEnabled}
-                      onChange={(e) => setForm((f) => ({ ...f, closeAskEnabled: e.target.checked }))}
-                      className="accent-cs-cyan" />
-                    <span className="text-sm text-cs-text">{t("panels.twoStepClose")}</span>
-                  </label>
-                  {form.closeAskEnabled && (
-                    <label className="block">
-                      <span className="cs-label">{t("panels.closeConfirm")}</span>
-                      <textarea className="cs-textarea" rows={2} value={form.closeAskMessage}
-                        onChange={(e) => setForm((f) => ({ ...f, closeAskMessage: e.target.value }))}
-                        placeholder={t("panels.ph.closeConfirm")} />
-                    </label>
-                  )}
-                </div>
-              </details>
-
-              <details className="cs-card !p-4 !bg-cs-panel">
-                <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.dm")} {!isPremium && <PremiumBadge small />}</summary>
-                <div className="pt-4 space-y-3">
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={form.dmOnOpen}
-                      onChange={(e) => setForm((f) => ({ ...f, dmOnOpen: e.target.checked }))}
-                      className="accent-cs-cyan" />
-                    <span className="text-sm text-cs-text">{t("panels.dmOnOpen")}</span>
-                  </label>
-                  {form.dmOnOpen && (
-                    <label className="block">
-                      <span className="cs-label">{t("panels.openDm")}</span>
-                      <textarea className="cs-textarea" rows={3} value={form.dmOnOpenMessage}
-                        onChange={(e) => setForm((f) => ({ ...f, dmOnOpenMessage: e.target.value }))}
-                        placeholder={t("panels.ph.openDm")} />
-                    </label>
-                  )}
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={form.dmOnClose}
-                      onChange={(e) => setForm((f) => ({ ...f, dmOnClose: e.target.checked }))}
-                      className="accent-cs-cyan" />
-                    <span className="text-sm text-cs-text">{t("panels.dmOnClose")}</span>
-                  </label>
-                  {form.dmOnClose && (
-                    <label className="block">
-                      <span className="cs-label">{t("panels.closeDm")}</span>
-                      <textarea className="cs-textarea" rows={3} value={form.dmOnCloseMessage}
-                        onChange={(e) => setForm((f) => ({ ...f, dmOnCloseMessage: e.target.value }))}
-                        placeholder={t("panels.ph.closeDm")} />
-                    </label>
-                  )}
-                </div>
-              </details>
-
-              <details className="cs-card !p-4 !bg-cs-panel">
-                <summary className="cursor-pointer text-xs text-cs-cyan">{t("nav.automation")} {!isPremium && <PremiumBadge small />}</summary>
-                <div className="pt-4 space-y-3">
-                  <label className="block">
-                    <span className="cs-label">{t("ui.inactivityAutoClose")}</span>
-                    <input type="number" className="cs-input" min={1} value={form.inactivityCloseHours}
-                      onChange={(e) => setForm((f) => ({ ...f, inactivityCloseHours: e.target.value }))}
-                      placeholder={t("panels.ph.inactivity")} />
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className="block">
-                      <span className="cs-label">{t("ui.slaFirstResponse")}</span>
-                      <input type="number" className="cs-input" min={1} max={20160} value={form.slaFirstResponseMinutes}
-                        onChange={(e) => setForm((f) => ({ ...f, slaFirstResponseMinutes: e.target.value }))} />
-                      <p className="text-xs text-cs-dim mt-1">{t("ui.slaFirstResponseHint")}</p>
-                    </label>
-                    <label className="block">
-                      <span className="cs-label">{t("ui.slaResolution")}</span>
-                      <input type="number" className="cs-input" min={1} max={20160} value={form.slaResolutionMinutes}
-                        onChange={(e) => setForm((f) => ({ ...f, slaResolutionMinutes: e.target.value }))} />
-                      <p className="text-xs text-cs-dim mt-1">{t("ui.slaResolutionHint")}</p>
-                    </label>
-                  </div>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={form.autoCloseOnLeave}
-                      onChange={(e) => setForm((f) => ({ ...f, autoCloseOnLeave: e.target.checked }))}
-                      className="accent-cs-cyan" />
-                    <span className="text-sm text-cs-text">{t("panels.autoCloseOnLeave")}</span>
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={form.feedbackEnabled}
-                      onChange={(e) => setForm((f) => ({ ...f, feedbackEnabled: e.target.checked }))}
-                      className="accent-cs-cyan" />
-                    <span className="text-sm text-cs-text">{t("panels.feedbackDm")}</span>
-                  </label>
-                </div>
-              </details>
-
-              <details className="cs-card !p-4 !bg-cs-panel">
-                <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.verifyGate")}</summary>
-                <div className="pt-4 space-y-3">
-                  <p className="text-xs text-cs-dim">{t("ui.hint.requireRoles")}</p>
-                  <label className="block">
-                    <span className="cs-label">{t("ui.requiredRolesAll")}</span>
-                    <DiscordRoleSelect multi value={form.requireVerifiedRoleIds} onChange={(v) => setForm((f) => ({ ...f, requireVerifiedRoleIds: v }))} requireAssignable={false} />
-                  </label>
-                  <label className="block">
-                    <span className="cs-label">{t("ui.customDeniedMsg")}</span>
-                    <textarea className="cs-textarea" rows={3} value={form.verificationDeniedMessage}
-                      onChange={(e) => setForm((f) => ({ ...f, verificationDeniedMessage: e.target.value }))}
-                      placeholder={t("panels.ph.verifyGate")} />
-                  </label>
-                </div>
-              </details>
+              {/* v60 — екипът, тагът, каналите, съобщенията и автоматизацията са във всяка
+                  форма: различните форми тагват различни роли (заявка 15.12.2026). */}
+              <p className="cs-card !p-3 !bg-cs-panel text-xs text-cs-dim" role="note">
+                {t("panels.ticketSettingsMoved")}
+              </p>
 
               {/* Buttons */}
               <div>
@@ -748,23 +474,22 @@ export default function PanelsPage() {
                     никой не го намираше. Той диктува и тавана: Discord дава 25
                     опции в падащо меню и 25 бутона (5 реда × 5). */}
                 <label className="block mb-3">
-                  <span className="cs-label">{t("panels.displayStyle")}</span>
+                  <span className="cs-label">{t("panels.displayStyle")}<HelpTip k="help.panels.displayStyle" /></span>
                   <select className="cs-select" value={form.buttonStyle}
                     onChange={(e) => setForm((f) => ({ ...f, buttonStyle: e.target.value }))}>
                     <option value="BUTTON">{t("panels.style.buttons")}</option>
                     <option value="DROPDOWN">{t("panels.style.dropdown")}</option>
                     <option value="THREAD">{t("panels.style.threads")}</option>
                   </select>
-                  <p className="text-xs text-cs-dim mt-1">
-                    {form.buttonStyle === "DROPDOWN"
-                      ? t("panels.style.dropdownHint")
-                      : t("panels.style.buttonsHint")}
-                  </p>
+                  {/* Ботът показва меню само при 2+ опции (bot/src/utils/embed.js). */}
+                  {form.buttonStyle === "DROPDOWN" && form.buttons.length === 1 && (
+                    <p className="text-xs text-cs-cyan mt-1">{t("panels.style.dropdownSingle")}</p>
+                  )}
                 </label>
 
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-wrap items-center justify-between mb-2">
                   <span className="cs-label">
-                    {form.buttonStyle === "DROPDOWN" ? t("panels.options") : t("panels.buttonsLabel")} ({form.buttons.length}/{MAX_PANEL_BUTTONS})
+                    {form.buttonStyle === "DROPDOWN" ? t("panels.options") : t("panels.buttonsLabel")} ({form.buttons.length}/{MAX_PANEL_BUTTONS})<HelpTip k="help.panels.buttons" />
                   </span>
                   <button type="button" onClick={addButton}
                     disabled={form.buttons.length >= MAX_PANEL_BUTTONS}
@@ -809,8 +534,9 @@ export default function PanelsPage() {
                           {t("panels.emojiInvalid")}
                         </p>
                       )}
-                      <div className="flex gap-2 items-center">
+                      <div className="flex flex-wrap gap-2 items-center">
                         <label className="text-xs text-cs-muted whitespace-nowrap" htmlFor={`button-action-${i}`}>{t("panels.action")}</label>
+                        <HelpTip k="help.panels.action" />
                         <select
                           id={`button-action-${i}`}
                           className="cs-input py-1 text-sm flex-1"

@@ -55,3 +55,15 @@ test("лични данни без ключова дума: Ловец (допу
     assert.equal(isCore(f), false, f);
   }
 });
+
+test("Supreme Bot: файловете с отговори, тикети и изтриване по искане са ядро, страниците — листа", () => {
+  for (const f of ["backend/src/lib/dsr.js", "backend/src/lib/textAtRest.js", "backend/src/lib/transcriptAtRest.js", "backend/src/lib/appTranscript.js",
+    "backend/src/lib/formDelete.js", "backend/src/lib/publicRows.js", "backend/src/routes/forms.js", "backend/src/routes/applications.js",
+    "backend/src/routes/tickets.js", "backend/src/routes/archive.js", "backend/src/routes/export.js", "backend/src/services/applicationSubmit.js",
+    "backend/src/utils/archive.js", "backend/src/jobs/dataRetention.js", "backend/src/jobs/whitelabelToken.js"]) {
+    assert.ok(isCore(`SupremeDiscordBot/${f}`), f);
+  }
+  for (const f of ["frontend/src/pages/FormsPage.jsx", "bot/src/utils/game.js", "backend/src/data/commandsCatalog.js"]) {
+    assert.ok(!isCore(`SupremeDiscordBot/${f}`), f);
+  }
+});

@@ -19,6 +19,7 @@ import { EmbedBuilder, PermissionFlagsBits } from "discord.js";
 import api from "./api.js";
 import { DANGER, WARNING } from "./colors.js";
 import { t, resolveLangForGuild } from "../i18n/index.js";
+import { BOT_CONNECTING, guildFor, ownMessage } from "../services/guildScope.js";
 
 const CONFIG_TTL_MS = 60 * 1000;
 export const DELETE_MESSAGE_SECONDS = 60 * 60;   // съобщенията от последния час
@@ -27,7 +28,7 @@ const HANDLED_TTL_MS = 30 * 1000;                // спам бот пише п�
 
 const cache = new Map();      // serverId → { config, expiresAt }
 const inflight = new Map();   // serverId → Promise<config>
-const handled = new Map();    // `${serverId}:${userId}` → до кога не го пипаме пак
+const handled = new Map();    // `${serverId}:${userId}` → { until, able }: до кога не го пипаме пак и могъл ли е ботът да действа
 
 // Екипът не захапва стръвта (тест на модератор, грешен клик) — само логваме.
 const STAFF_PERMS = [
@@ -111,15 +112,20 @@ export async function onBaitMessage(message, now = Date.now()) {
   const config = await getBait(message.guildId);
   if (!config?.enabled || !config.channelId || config.channelId !== message.channelId) return false;
 
-  const key = `${message.guildId}:${message.author.id}`;
-  const until = handled.get(key);
-  if (until && until > now) { await message.delete().catch(() => {}); return true; }
-  handled.set(key, now + HANDLED_TTL_MS);
-  if (handled.size > 5000) for (const [k, v] of handled) if (v <= now) handled.delete(k);
-
   const guild = message.guild;
-  const lang = await resolveLangForGuild(message.guildId).catch(() => "en");
   const action = ["softban", "ban", "timeout"].includes(config.action) ? config.action : "softban";
+  const exempt = exemptReason(message);
+  // Двата ни бота чуват същото съобщение. Ако първият няма право да извади човека, а вторият има,
+  // действа вторият — преди „обработено“ от безсилния спираше и него (Д18.15). Дотук няма await след
+  // настройките: проверката и записът са едно цяло.
+  const able = !!exempt || canAct(message.member || null, guild.members?.me, action);
+  const key = `${message.guildId}:${message.author.id}`;
+  const prev = handled.get(key);
+  if (prev && prev.until > now && (prev.able || !able)) { await message.delete().catch(() => {}); return true; }
+  handled.set(key, { until: now + HANDLED_TTL_MS, able });
+  if (handled.size > 5000) for (const [k, v] of handled) if (v.until <= now) handled.delete(k);
+
+  const lang = await resolveLangForGuild(message.guildId).catch(() => "en");
   const user = message.author;
   const who = `<@${user.id}> (\`${user.tag || user.username}\`, ${user.id})`;
   const where = `<#${config.channelId}>`;
@@ -127,15 +133,13 @@ export async function onBaitMessage(message, now = Date.now()) {
 
   await message.delete().catch(() => {});
 
-  const exempt = exemptReason(message);
   if (exempt) {
     await sendLog(guild, config, lang, { content: t("bait.log.exempt", lang, { user: who, channel: where }) });
     return true;
   }
 
-  const me = guild.members?.me;
   const member = message.member || null;
-  if (!canAct(member, me, action)) {
+  if (!able) {
     await sendLog(guild, config, lang, { content: t("bait.log.failed", lang, { user: who, channel: where, action: actionLabel(action, lang), perm: permLabel(action, lang) }) });
     return true;
   }
@@ -201,7 +205,12 @@ async function refreshWarning(channel, config, lang) {
     gone = err?.code === 10008 || err?.status === 404;
     return null;
   });
-  if (msg) { await msg.edit(warningMessage(config, lang)).catch(() => {}); return; }
+  if (msg) {
+    // Предупреждението може да е пратено от другия ни бот (Д12) — редактира го авторът му.
+    const own = await ownMessage(channel.guildId || config.serverId, channel.id, msg.id, channel.client).catch(() => null);
+    await (own?.msg || msg).edit(warningMessage(config, lang)).catch(() => {});
+    return;
+  }
   if (!gone || !channel.client) return;
   const serverId = channel.guildId || config.serverId;
   if (!serverId || republishing.has(serverId)) return;
@@ -252,7 +261,7 @@ export async function syncBaitWarning(client, serverId, previous = null, { stale
   invalidateBait(serverId);
   const config = await getBait(serverId);
   if (!config) return { ok: false, reason: "BACKEND" };
-  const guild = client.guilds?.cache?.get(serverId);
+  const guild = await guildFor(serverId, client);
   if (!guild) return { ok: false, reason: "NO_GUILD" };
   const lang = await resolveLangForGuild(serverId).catch(() => "en");
 
@@ -283,10 +292,13 @@ export async function syncBaitWarning(client, serverId, previous = null, { stale
     return { ok: false, reason: "CHANNEL_PERMS", disabled: !hasWarning };
   }
 
-  const existing = config.warningMessageId ? await channel.messages.fetch(config.warningMessageId).catch(() => null) : null;
+  let waiting = false; // авторът му още се свързва → предупреждението е там; второ би било излишно (Д18.20)
+  const existing = config.warningMessageId
+    ? await ownMessage(serverId, channel.id, config.warningMessageId, client).catch((err) => { waiting = err?.code === BOT_CONNECTING; return null; })
+    : null;
   if (existing) {
-    await existing.edit(warningMessage(config, lang)).catch(() => {});
-  } else {
+    await existing.msg.edit(warningMessage(config, lang)).catch(() => {});
+  } else if (!waiting) {
     const sent = await channel.send(warningMessage(config, lang)).catch(() => null);
     if (!sent) {
       await disableBait(serverId);

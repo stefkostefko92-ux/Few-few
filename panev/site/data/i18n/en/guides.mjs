@@ -13,9 +13,9 @@ export default {
       keywords: ['lift bracket patent', 'lift bracket utility model', 'utility model 202023000002112', 'patented lift support bracket', 'UIBM patent lift brackets', 'Panev patent', 'Panev Ascensori', 'Carbon Stealth'],
     },
     walls: {
-      title: 'Lift brackets for uneven and out-of-square walls | Panev',
-      description: 'Fixing counterweight guide rails and landing doors to uneven or out-of-square walls: articulated joint, extension range, mounting in six steps.',
-      keywords: ['lift brackets for uneven walls', 'guide rail brackets irregular masonry', 'adjustable lift brackets out-of-plumb wall', 'lift bracket installation', 'landing door fixing uneven wall', 'Panev Ascensori', 'Carbon Stealth'],
+      title: 'Lift shaft brackets for uneven, out-of-plumb walls | Panev',
+      description: 'Lift shaft with uneven or out-of-plumb walls: how to fix counterweight guide rails and landing doors with adjustable brackets, in six steps.',
+      keywords: ['lift shaft brackets', 'elevator shaft brackets', 'brackets for uneven walls', 'out-of-plumb lift shaft', 'guide rail brackets irregular masonry', 'lift bracket installation', 'Panev Ascensori', 'Carbon Stealth'],
     },
   },
   guides: {
@@ -61,7 +61,7 @@ export default {
     walls: {
       crumb: 'Uneven walls',
       kicker: 'Solutions · masonry or concrete lift shafts',
-      h1: 'Fixing guide rails and landing doors to uneven shaft walls',
+      h1: 'Fixing guide rails and landing doors to uneven lift shaft walls',
       lead: 'On irregular or out-of-square walls Panev brackets are adjusted on site: the articulated joint takes up the angle (± 7° / ± 8° for landing doors), the slotted holes let the fixing move, and the SG joining bracket slides on its support to cover the distance between wall and guide rail.',
       problemTitle: 'The problem on site',
       problem: [

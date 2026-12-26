@@ -71,6 +71,30 @@ export async function paymentMethods(
   };
 }
 
+/** Взетото по плащания, които не активираха план (card.ts → одита): сумата при Revolut може да е друга. */
+export async function takenAmounts(
+  paymentIds: string[],
+): Promise<Map<string, { cents: number; currency: string }>> {
+  if (paymentIds.length === 0) return new Map();
+  const rows = await prisma.auditLog.findMany({
+    where: { action: 'billing.payment.review', targetId: { in: paymentIds } },
+    select: { targetId: true, details: true },
+  });
+  return new Map(
+    rows.flatMap(({ targetId, details }) => {
+      const d = details as {
+        takenCents?: unknown;
+        orderCents?: unknown;
+        currency?: unknown;
+      } | null;
+      const cents = d?.takenCents ?? d?.orderCents;
+      return targetId && typeof cents === 'number' && typeof d?.currency === 'string'
+        ? [[targetId, { cents, currency: d.currency }] as const]
+        : [];
+    }),
+  );
+}
+
 export interface PlanOption {
   code: string;
   name: { bg: string; en: string };
@@ -97,7 +121,11 @@ export async function planPage(organizationId: string) {
       where: {
         organizationId,
         planCode: { not: null },
-        status: { in: ['PENDING', 'COMPLETED', 'REFUNDED'] },
+        // Неуспешна с дата на плащане = взети пари, които връщаме (одит 2, №7) — вижда се.
+        OR: [
+          { status: { in: ['PENDING', 'COMPLETED', 'REFUNDED'] } },
+          { status: 'FAILED', paidAt: { not: null } },
+        ],
       },
       orderBy: { createdAt: 'desc' },
       take: 24,
@@ -153,6 +181,7 @@ export async function planPage(organizationId: string) {
         select: { id: true, documentId: true },
       })
     : [];
+  const taken = await takenAmounts(history.filter((p) => p.status === 'FAILED').map((p) => p.id));
   const inbox = new Map(entries.map((e) => [e.documentId, e.id]));
   return {
     org,
@@ -161,6 +190,7 @@ export async function planPage(organizationId: string) {
     methods: await paymentMethods(supplier),
     history: history.map((p) => ({
       ...p,
+      taken: taken.get(p.id) ?? null,
       inboxEntryId: p.invoiceDocument ? (inbox.get(p.invoiceDocument.id) ?? null) : null,
     })),
   };

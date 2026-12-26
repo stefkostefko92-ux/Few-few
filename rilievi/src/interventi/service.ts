@@ -51,6 +51,7 @@ const LIST_SELECT = {
   indirizzo: true,
   citta: true,
   matricola: true,
+  esito: true,
   tecnici: true,
   confermatoAt: true,
   aziendaId: true,
@@ -59,22 +60,28 @@ const LIST_SELECT = {
 
 export type InterventoRow = Prisma.InterventoGetPayload<{ select: typeof LIST_SELECT }>;
 
-/** „000042“ — номерът като на хартиения блок (шест цифри). */
-export const numeroModulo = (numero: number): string => String(numero).padStart(6, '0');
+/** „42“ — номерът на листа във фирмата (от 1, без водещи нули). */
+export const numeroModulo = (numero: number): string => String(numero);
 
 function persisted(data: InterventoData) {
   return {
     data: data.data,
-    turno: data.turno,
+    oraArrivo: data.oraArrivo,
+    oraFine: data.oraFine,
+    tecnici: data.tecnici,
     indirizzo: data.indirizzo,
     citta: data.citta,
-    tecnici: data.tecnici,
     matricola: data.matricola,
-    voci: data.voci as Prisma.InputJsonObject,
-    altro: data.altro,
+    numeroImpianto: data.numeroImpianto,
+    motivo: data.motivo,
+    segnalazione: data.segnalazione,
+    trovato: data.trovato,
+    lavori: data.lavori as unknown as Prisma.InputJsonArray,
+    esito: data.esito,
     prove: data.prove,
     oreTecnico: data.oreTecnico,
     oreTotali: data.oreTotali,
+    note: data.note,
   };
 }
 

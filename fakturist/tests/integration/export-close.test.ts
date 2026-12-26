@@ -118,6 +118,41 @@ test('износът: PDF, UBL и CII на всеки документ, реги
     },
   });
   const first = await prisma.document.findFirstOrThrow({ where: { number: '0000000001' } });
+  // Доставено в шкафчето (одит №12): едно в сила и едно анулирано от доставчика.
+  const { organizationId: senderId } = await register({
+    kind: 'company',
+    name: 'Мария Колева',
+    email: 'sender@example.test',
+    password: PASSWORD,
+    acceptTerms: 'on',
+    legalName: 'Мелница Злато ООД',
+    eik: '121604974',
+    vatNumber: 'BG121604974',
+    addressStreet: 'ул. „Шипка“ 1',
+    addressCity: 'София',
+    postalCode: '1000',
+  });
+  const { id: _id, seriesId: _series, chainIndex: _chain, ...copy } = first;
+  const senderSeries = await prisma.documentSeries.findFirstOrThrow({
+    where: { organizationId: senderId },
+  });
+  for (const [index, status] of (['ISSUED', 'CANCELLED'] as const).entries()) {
+    const delivered = await prisma.document.create({
+      data: {
+        ...copy,
+        input: copy.input as object,
+        organizationId: senderId,
+        seriesId: senderSeries.id,
+        chainIndex: null,
+        number: `000000050${index}`,
+        status,
+        ublXml: `<Invoice>шкафче ${index}</Invoice>`,
+      } as Parameters<typeof prisma.document.create>[0]['data'],
+    });
+    await prisma.inboxEntry.create({
+      data: { documentId: delivered.id, recipientOrgId: orgId, senderOrgId: senderId },
+    });
+  }
   const paid = await http.post(owner, `/app/o/${orgId}/d/${first.id}/plashtane`, {
     amount: '1.00',
     paidOn: '2026-11-13',
@@ -151,7 +186,16 @@ test('износът: PDF, UBL и CII на всеки документ, реги
     names.some((n) => n.startsWith('proformi/') && n.endsWith('.pdf')),
     'проформата',
   );
-  const incoming = names.find((n) => n.startsWith('vhodyashti/') && n.endsWith('.xml'))!;
+  const inbox = names.filter((n) => n.startsWith('vhodyashti/121604974-000000050'));
+  assert.equal(inbox.length, 2, 'доставените в шкафчето');
+  assert.equal(
+    execFileSync('unzip', ['-p', file, inbox.sort()[0]!], { encoding: 'utf8' }),
+    '<Invoice>шкафче 0</Invoice>',
+  );
+  const received = execFileSync('unzip', ['-p', file, 'vhodyashti.csv'], { encoding: 'utf8' });
+  assert.match(received, /0000000500,.*,INBOX,,RECEIVED/);
+  assert.match(received, /0000000501,.*,INBOX,,CANCELLED/, 'анулираният личи');
+  const incoming = names.find((n) => n.startsWith('vhodyashti/175074752-'))!;
   assert.equal(
     execFileSync('unzip', ['-p', file, incoming], { encoding: 'utf8' }),
     '<Invoice>входяща</Invoice>',

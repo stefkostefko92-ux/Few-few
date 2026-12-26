@@ -122,17 +122,17 @@ export async function closeAccount(input: { userId: string; password: string }):
           where: { organizationId: owned.organizationId, userId: { not: user.id } },
         }),
       ]);
-      if (owners === 1 && others > 0) throw new CloseError('transferFirst');
+      if (owners !== 1) continue;
+      // Прекратената фирма вече си отива и членовете ѝ не могат да се махат — не спира закриването (№11).
+      const org = await tx.organization.findUniqueOrThrow({
+        where: { id: owned.organizationId },
+        select: { terminatedAt: true, deletedAt: true },
+      });
+      if (org.terminatedAt || org.deletedAt) continue;
       // Единствен човек във фирмата: без него никой не може да изтегли или прекрати фирмата и данните ѝ биха
       // стояли безсрочно (ОРЗД чл. 5(1)(д); договорът за обработване, т. 11 — Правният Разбирач, 16.11.2026).
       // Първо „Прекратяване“ (30 дни за изтегляне, после изтриване), после закриване на профила.
-      if (owners === 1 && others === 0) {
-        const org = await tx.organization.findUniqueOrThrow({
-          where: { id: owned.organizationId },
-          select: { terminatedAt: true, deletedAt: true },
-        });
-        if (!org.terminatedAt && !org.deletedAt) throw new CloseError('terminateFirst');
-      }
+      throw new CloseError(others > 0 ? 'transferFirst' : 'terminateFirst');
     }
     await tx.membership.deleteMany({ where: { userId: user.id } });
     // Предаванията, които е започнал като собственик, отпадат с него (Правният Разбирач, 16.11.2026).
@@ -174,6 +174,7 @@ export async function closeAccount(input: { userId: string; password: string }):
         emailVerifiedAt: null,
         disabledAt: now,
         failedLogins: 0,
+        failedCodes: 0,
         lockouts: 0,
         lockedUntil: null,
       },

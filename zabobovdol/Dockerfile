@@ -1,6 +1,10 @@
 # Многослоен билд за продукционен Next.js + Prisma на VPS.
 FROM node:22-slim AS base
 ENV TZ=UTC
+# Prisma CLI при билда: без кутията „Update available …“ в лога и без обаждане до
+# checkpoint.prisma.io (телеметрия + проверка за версия). Версията се сменя съзнателно
+# (package.json), не по подкана от билда.
+ENV PRISMA_HIDE_UPDATE_MESSAGE=1 CHECKPOINT_DISABLE=1
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
@@ -17,7 +21,11 @@ FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npx prisma generate && npm run build
+# Втори опит: next/font тегли шрифтовете от Google при билда, а той понякога (~1 на 24
+# заявки, мерено на 22.12.2026) връща адреси без разширение и Next пада с „Cannot read
+# properties of null“. Истинска грешка в кода пада и втория път.
+RUN npx prisma generate
+RUN npm run build || (echo "↻ Билдът падна — втори опит…" && sleep 5 && npm run build)
 
 # --- Продукционен образ ---
 FROM base AS runner
