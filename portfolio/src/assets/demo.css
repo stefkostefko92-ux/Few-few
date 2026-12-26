@@ -12,6 +12,7 @@ h1 em,.h2 em{font-style:normal;color:var(--accent)}
 h3{font-size:22px;font-weight:600}
 p{margin:0 0 14px}
 .eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:16px}
+h1+.lede{margin-top:clamp(18px,2.2vw,30px)}
 .lede{font-size:clamp(17px,1.4vw,20px);color:var(--muted);max-width:60ch;margin:0 0 28px}
 .body{color:var(--muted);max-width:60ch}
 .tiny{font-size:13px;color:var(--muted)}
@@ -221,7 +222,7 @@ p{margin:0 0 14px}
   .menu{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px 16px}
   .menu.open{display:flex}
   .menu a{padding:12px 0;border-bottom:1px solid var(--line)}
-  .btn-nav span{display:none}
+  .btn-nav span:not(.ico){display:none}
   .tiles{grid-template-columns:repeat(3,1fr)}
 }
 

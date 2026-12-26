@@ -1,5 +1,5 @@
-// projects.mjs — РЕАЛНИТЕ проекти на Carbon Stealth VCC (същите 10, които carbonstealth.eu показва в
-// „Портфолио"; текстовете са пренесени оттам дума по дума, фактите — от кейс студиите на сайта).
+// projects.mjs — РЕАЛНИТЕ проекти на Carbon Stealth VCC (14; всички са и в портфолиото на
+// carbonstealth.eu). Фактите са от кейс студиите там и от README/CLAUDE.md на самите продукти в монорепото.
 // Никакви измислени клиенти, числа или отзиви. Снимка = реален скрийншот на продукта (tools/project-shots.mjs →
 // public/img/projects/<id>.webp 1920×1200 + <id>-sm.webp 960×600); `shot` се засича от диска, не се пише на ръка —
 // без файл → типографска обложка. caseStudy = слъгът на кейс студията на carbonstealth.eu.
@@ -99,5 +99,44 @@ export const PROJECTS = [
       it: { name: "Panev Ascensori", category: "Sito + e-commerce", desc: "Staffe brevettate per ascensori: fissaggio regolabile di porte di piano e guide del contrappeso su murature irregolari. Brevetto UIBM, made in Italy.", facts: ["Brevetto per modello di utilità UIBM", "Catalogo con listino + PDF", "Ordini e pagamenti via Stripe", "IT · EN · BG"] },
     },
   },
+  {
+    id: "zabobovdol", url: "https://zabobovdol.carbonstealth.eu", accent: "#1e2a78",
+    stack: ["Next.js", "TypeScript", "Prisma", "PostgreSQL"],
+    t: {
+      bg: { name: "За Бобов дол", category: "Граждански портал", desc: "Независим граждански портал за Бобов дол: услуги и телефони, обяснения стъпка по стъпка, събития, обяви и прозрачност на общинските разходи. Направен да се чете лесно и от възрастни хора.", facts: ["Над 500 ръководства „Как да…“", "Обществените поръчки на общината на едно място", "Голям текст, висок контраст, режим „по-лесно докосване“"] },
+      en: { name: "Za Bobov Dol", category: "Civic portal", desc: "Independent civic portal for the town of Bobov Dol: services and phone numbers, step-by-step guides, events, listings and municipal spending in the open. Built to be easy to read for older people too.", facts: ["500+ step-by-step how-to guides", "The municipality's public contracts in one place", "Large text, high contrast, easy-touch mode"] },
+      it: { name: "Za Bobov Dol", category: "Portale civico", desc: "Portale civico indipendente per la città di Bobov Dol: servizi e numeri utili, guide passo passo, eventi, annunci e trasparenza della spesa comunale. Pensato per essere letto facilmente anche dagli anziani.", facts: ["Oltre 500 guide passo passo", "Gli appalti pubblici del comune in un unico posto", "Testo grande, alto contrasto, modalità tocco facile"] },
+    },
+  },
+  {
+    id: "korpora", url: "https://korpora.carbonstealth.eu", accent: "#2f6b14",
+    stack: ["TypeScript", "Express", "three.js", "PostgreSQL"],
+    t: {
+      bg: { name: "Korpora", category: "3D софтуер за мебели", desc: "Проектиране на корпусни мебели в браузъра. От един проект излизат 3D моделът, разкроят с кантиране, обковът, чертежите и файловете за CNC машината. В бета версия.", facts: ["3D модел от истински детайли", "Чертежи с карта за пробиване", "DXF и G-code за машината", "30 дни тестов период"] },
+      en: { name: "Korpora", category: "3D furniture software", desc: "Cabinet furniture design in the browser. One project gives the 3D model, the cut list with edge banding, the hardware, the drawings and the files for the CNC machine. In beta.", facts: ["3D model built from real parts", "Drawings with a drilling map", "DXF and G-code for the machine", "30-day trial"] },
+      it: { name: "Korpora", category: "Software 3D per mobili", desc: "Progettazione di mobili componibili nel browser. Da un solo progetto escono il modello 3D, la distinta di taglio con bordatura, la ferramenta, i disegni e i file per la macchina CNC. In versione beta.", facts: ["Modello 3D con pezzi reali", "Disegni con mappa di foratura", "DXF e G-code per la macchina", "30 giorni di prova"] },
+    },
+  },
+  {
+    id: "fakturist", url: "https://fakturist.carbonstealth.eu", accent: "#0f5c4d",
+    stack: ["Node.js", "TypeScript", "Prisma", "PostgreSQL"],
+    t: {
+      bg: { name: "Фактурист", category: "Софтуер за фактури", desc: "Онлайн фактуриране за фирми и счетоводни кантори в България. Всеки документ се издава и като структуриран XML по европейския стандарт EN 16931.", facts: ["Формати UBL 2.1 и CII", "Проверка на основните правила по ЗДДС при издаване", "Кантората издава от името на клиентите си", "Има безплатен план"] },
+      en: { name: "Fakturist", category: "Invoicing software", desc: "Online invoicing for companies and accounting firms in Bulgaria. Every document is also issued as structured XML under the European standard EN 16931.", facts: ["UBL 2.1 and CII formats", "Basic Bulgarian VAT rules checked on issue", "Accounting firms can issue for their clients", "Free plan available"] },
+      it: { name: "Fakturist", category: "Software di fatturazione", desc: "Fatturazione online per aziende e studi contabili in Bulgaria. Ogni documento viene emesso anche come XML strutturato secondo lo standard europeo EN 16931.", facts: ["Formati UBL 2.1 e CII", "Controllo delle regole IVA bulgare di base all'emissione", "Lo studio emette per conto dei clienti", "Piano gratuito disponibile"] },
+    },
+  },
+  {
+    id: "rilievi", url: "https://rilievi.carbonstealth.eu", accent: "#9ca3af",
+    stack: ["TypeScript", "Express", "Prisma", "Docker"],
+    t: {
+      bg: { name: "Rilievi Impianti", category: "Софтуер за асансьорни фирми", desc: "Огледът на асансьора, поле по поле: техникът попълва картата от телефона, офисът я намира по матрикула или адрес и я печата с логото на фирмата.", facts: ["Карта за оглед, попълвана от телефона", "PDF A4 с логото на фирмата", "Подпис с пръст върху листа за интервенция", "Достъп по роли, само с покана"] },
+      en: { name: "Rilievi Impianti", category: "Software for lift companies", desc: "The lift survey, field by field: the technician fills in the sheet on a phone, the office finds it by serial number or address and prints it with the company logo.", facts: ["Survey sheet filled in on a phone", "A4 PDF with the company logo", "Finger signature on the service sheet", "Role-based access, invitation only"] },
+      it: { name: "Rilievi Impianti", category: "Software per ascensoristi", desc: "Il rilievo dell'ascensore, campo per campo: il tecnico compila la scheda dal telefono, l'ufficio la trova per matricola o indirizzo e la stampa con il logo dell'azienda.", facts: ["Scheda di rilievo compilata dal telefono", "PDF A4 con il logo dell'azienda", "Firma con il dito sul foglio di intervento", "Accesso per ruoli, solo su invito"] },
+    },
+  },
 ];
+// Редът: първите 6 се виждат в хъба и в брошурата — сайтове и инструменти, близки до това, което клиент търси.
+const ORDER = ["panev", "zabobovdol", "korpora", "eternaltouch", "fakturist", "evanita", "erp", "rilievi", "nexus", "vizitka", "tretimart", "mastilko", "ouvaptsarov", "ospedali"];
+PROJECTS.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 for (const p of PROJECTS) p.shot = existsSync(new URL(`../public/img/projects/${p.id}.webp`, import.meta.url)) && existsSync(new URL(`../public/img/projects/${p.id}-sm.webp`, import.meta.url));

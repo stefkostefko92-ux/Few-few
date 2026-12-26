@@ -1,7 +1,7 @@
 {
   "license": "https://creativecommons.org/licenses/by/2.0/",
   "licenseName": "CC BY 2.0",
-  "generated": "2026-09-18",
+  "generated": "2026-12-26",
   "photos": [
     {
       "slot": "hero",
@@ -45,10 +45,10 @@
     },
     {
       "slot": "g4",
-      "id": "30eb70aede18d431",
-      "photographer": "Jennifer",
-      "photographer_url": "https://www.flickr.com/people/sweetonveg/",
-      "url": "https://www.flickr.com/photos/sweetonveg/4505029621",
+      "id": "972f7e0829f582b5",
+      "photographer": "Adventures of Pam &amp; Frank",
+      "photographer_url": "https://www.flickr.com/people/adventurespf/",
+      "url": "https://www.flickr.com/photos/adventurespf/2949805548",
       "source": "openimages"
     },
     {
@@ -65,6 +65,30 @@
       "photographer": "hoskeebo",
       "photographer_url": "https://www.flickr.com/people/hoskeebo/",
       "url": "https://www.flickr.com/photos/hoskeebo/3792990794",
+      "source": "openimages"
+    },
+    {
+      "slot": "t1",
+      "id": "aa2a742a5e301012",
+      "photographer": "Steven Depolo",
+      "photographer_url": "https://www.flickr.com/people/stevendepolo/",
+      "url": "https://www.flickr.com/photos/stevendepolo/20059085273",
+      "source": "openimages"
+    },
+    {
+      "slot": "t2",
+      "id": "0e879de8da144061",
+      "photographer": "Shoichi Iwashita",
+      "photographer_url": "https://www.flickr.com/people/iwashitashoichi/",
+      "url": "https://www.flickr.com/photos/iwashitashoichi/22132311531",
+      "source": "openimages"
+    },
+    {
+      "slot": "t3",
+      "id": "9e08301fe51ce5f9",
+      "photographer": "Jeffrey_Allen",
+      "photographer_url": "https://www.flickr.com/people/jeffreyallen/",
+      "url": "https://www.flickr.com/photos/jeffreyallen/3219700020",
       "source": "openimages"
     }
   ]

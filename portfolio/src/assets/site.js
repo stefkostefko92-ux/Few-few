@@ -219,3 +219,16 @@ document.querySelectorAll("[data-scramble]").forEach(function (el) { el.addEvent
     else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
   });
 })();
+
+// --- филтър по бранш над демотата (без JS лентата е скрита и се виждат всички) ---
+(function () {
+  var bar = document.querySelector(".demo-filter");
+  if (!bar) return;
+  var btns = bar.querySelectorAll("button"), cards = document.querySelectorAll(".demo-card[data-branch]");
+  bar.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var k = b.getAttribute("data-filter");
+    btns.forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    cards.forEach(function (c) { c.hidden = k !== "all" && c.getAttribute("data-branch") !== k; if (!c.hidden) c.classList.add("in"); });
+  });
+})();

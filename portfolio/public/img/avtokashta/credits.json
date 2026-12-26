@@ -1,7 +1,7 @@
 {
   "license": "https://creativecommons.org/licenses/by/2.0/",
   "licenseName": "CC BY 2.0",
-  "generated": "2026-09-17",
+  "generated": "2026-12-26",
   "photos": [
     {
       "slot": "hero",
@@ -65,6 +65,30 @@
       "photographer": "Patrice CALATAYU",
       "photographer_url": "https://www.flickr.com/people/131689338@N05/",
       "url": "https://www.flickr.com/photos/131689338@N05/19890821675",
+      "source": "openimages"
+    },
+    {
+      "slot": "t1",
+      "id": "9995dfc6e0eae5a1",
+      "photographer": "Kārlis Dambrāns",
+      "photographer_url": "https://www.flickr.com/people/janitors/",
+      "url": "https://www.flickr.com/photos/janitors/8469452021",
+      "source": "openimages"
+    },
+    {
+      "slot": "t2",
+      "id": "7f4a619db55d2f4f",
+      "photographer": "M 93: „Dein Nordrhein-Westfalen“",
+      "photographer_url": "https://www.flickr.com/people/55391407@N03/",
+      "url": "https://www.flickr.com/photos/55391407@N03/21361673290",
+      "source": "openimages"
+    },
+    {
+      "slot": "t3",
+      "id": "ac56348402b61565",
+      "photographer": "Jesus Abizanda",
+      "photographer_url": "https://www.flickr.com/people/jesusabizanda/",
+      "url": "https://www.flickr.com/photos/jesusabizanda/16065282375",
       "source": "openimages"
     }
   ]

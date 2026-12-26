@@ -1,7 +1,7 @@
 {
   "license": "https://creativecommons.org/licenses/by/2.0/",
   "licenseName": "CC BY 2.0",
-  "generated": "2026-09-17",
+  "generated": "2026-12-26",
   "photos": [
     {
       "slot": "hero",
@@ -65,6 +65,30 @@
       "photographer": "ChefMattRock",
       "photographer_url": "https://www.flickr.com/people/chefmattrock/",
       "url": "https://www.flickr.com/photos/chefmattrock/315140061",
+      "source": "openimages"
+    },
+    {
+      "slot": "t1",
+      "id": "6e61ee4d6f154334",
+      "photographer": "Martha W McQuade",
+      "photographer_url": "https://www.flickr.com/people/uniform-studio/",
+      "url": "https://www.flickr.com/photos/uniform-studio/3096409726",
+      "source": "openimages"
+    },
+    {
+      "slot": "t2",
+      "id": "c70d45cb28d44621",
+      "photographer": "Individual Design",
+      "photographer_url": "https://www.flickr.com/people/fluidforms/",
+      "url": "https://www.flickr.com/photos/fluidforms/4888162222",
+      "source": "openimages"
+    },
+    {
+      "slot": "t3",
+      "id": "77d8fdc5e2eddecc",
+      "photographer": "LizzieHall",
+      "photographer_url": "https://www.flickr.com/people/84452312@N06/",
+      "url": "https://www.flickr.com/photos/84452312@N06/7760673450/in/photolist-cPMtQE-ajqGJJ-eHHEGu-ajnUtc-4XEmXY-55Fzyh-awqNEJ-awqN7Y-awo5WX-55BpPV-awqMZ3-awqLRN-awo5De-awo6zH-awqLCh-awo4gF-awo4Et-awo3TM-avZmdF-eucHH7-avZmwV-55FzYj-eu9zWT-eu9zcB",
       "source": "openimages"
     }
   ]

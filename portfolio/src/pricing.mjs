@@ -10,12 +10,12 @@
 // за да е сравнима. Числата на сайта и тук са едни и същи; тестът ги пази равни.
 //
 // Пазарната референция (`market`) е средна агенцийна цена в EUR без ДДС, изведена от публични
-// ценови прегледи за 2026 (BG · IT · ЕС) — виж docs/PRICING-RESEARCH.md за диапазоните и
+// ценови прегледи, препрочетени през декември 2026 (BG · IT · ЕС) — виж docs/PRICING-RESEARCH.md за диапазоните и
 // източниците. Правилото на собственика: нашата цена е ПОНЕ 15% под референцията (гейтвано).
 
 export const MIN_DISCOUNT = 0.15;
 export const CURRENCY = "EUR";
-export const RESEARCH_DATE = "2026-09-17";
+export const RESEARCH_DATE = "2026-12-26";
 
 /** Пакети: id · цена · пазарна референция · срок (работни дни). */
 export const TIERS = [
@@ -59,12 +59,12 @@ export const HOURLY_GROSS = 54;
 
 /** Пазарни диапазони, показани на страницата като доказателство (EUR без ДДС). */
 export const MARKET_RANGES = [
-  { id: "landing",   bg: [360, 770],   it: [400, 1500],  eu: [300, 800] },
-  { id: "business",  bg: [770, 2560],  it: [2000, 5000], eu: [2500, 6000] },
-  { id: "corporate", bg: [2050, 7670], it: [3500, 8500], eu: [4500, 15000] },
-  { id: "ecommerce", bg: [1280, 4090], it: [1400, 6500], eu: [2000, 8000] },
-  { id: "maint",     bg: [67, 100],    it: [50, 200],    eu: [50, 200] },
-  { id: "seo",       bg: [150, 500],   it: [400, 3000],  eu: [400, 2000] },
+  { id: "landing",   bg: [250, 1200],  it: [400, 1500],  eu: [800, 5000] },
+  { id: "business",  bg: [800, 2050],  it: [2000, 5000], eu: [2500, 10000] },
+  { id: "corporate", bg: [1500, 5000], it: [3500, 8500], eu: [5000, 40000] },
+  { id: "ecommerce", bg: [1300, 9000], it: [1400, 6500], eu: [5000, 60000] },
+  { id: "maint",     bg: [50, 350],    it: [50, 200],    eu: [20, 300] },
+  { id: "seo",       bg: [300, 2000],  it: [400, 3000],  eu: [400, 2000] },
 ];
 
 /** Публичните източници на прегледа (цитирани на страницата — нищо измислено). */
@@ -72,10 +72,9 @@ export const SOURCES = [
   { name: "saitami.bg — Колко струва сайт в България през 2026", url: "https://saitami.bg/kolko-struva-sait-2026" },
   { name: "denvelkoff.studio — Цена за изработка на сайт (2026)", url: "https://denvelkoff.studio/blog/cena-za-izrabotka-na-sait/" },
   { name: "codingturtles.com — Реални цени (2026)", url: "https://codingturtles.com/kolko-struva-izrabotka-na-sait" },
-  { name: "tedbg.com — Цени за изработка на онлайн магазин 2026", url: "https://tedbg.com/ceni-za-izrabotka-na-onlayn-magazin" },
+  { name: "ascend.bg — Website prices in Bulgaria: 2026 breakdown", url: "https://ascend.bg/blog/website-cost-breakdown-bulgaria" },
   { name: "spinfludigital.com — SEO цени и пакети в България (2026)", url: "https://spinfludigital.com/blog-bg/seo-optimizacia-ceni-bulgaria" },
-  { name: "artworkstudios.it — Quanto costa un sito web nel 2026", url: "https://www.artworkstudios.it/sito-web/quanto-costa-un-sito-web-nel-2026/" },
-  { name: "lorenzoalbano.it — Prezzi reali 2026", url: "https://www.lorenzoalbano.it/quanto-costa-sito-web-2026/" },
+  { name: "artworkstudios.it — Quanto costa un sito web nel 2027", url: "https://www.artworkstudios.it/sito-web/quanto-costa-un-sito-web-nel-2026/" },
   { name: "dueelleweb.it — Costo manutenzione sito web 2026", url: "https://dueelleweb.it/blog/sito-web/costo-manutenzione-sito-web-annuale-guida-completa-ai-prezzi-2026.html" },
   { name: "valentinomea.it — Costi SEO 2026", url: "https://www.valentinomea.it/costi-seo/" },
   { name: "webars.at — Website costs in Europe 2026", url: "https://webars.at/en/blog/website-cost-europe" },

@@ -1,7 +1,7 @@
 {
   "license": "https://creativecommons.org/licenses/by/2.0/",
   "licenseName": "CC BY 2.0",
-  "generated": "2026-09-18",
+  "generated": "2026-12-26",
   "photos": [
     {
       "slot": "hero",
@@ -29,18 +29,18 @@
     },
     {
       "slot": "g2",
-      "id": "0b62e5acebb52a74",
-      "photographer": "Arjan Richter",
-      "photographer_url": "https://www.flickr.com/people/arjanrichter/",
-      "url": "https://www.flickr.com/photos/arjanrichter/5423992325",
+      "id": "ee870ca1ba2d1567",
+      "photographer": "Jaguar MENA",
+      "photographer_url": "https://www.flickr.com/people/jaguarcarsmena/",
+      "url": "https://www.flickr.com/photos/jaguarcarsmena/14707174008",
       "source": "openimages"
     },
     {
       "slot": "g3",
-      "id": "41ce945562a86e60",
-      "photographer": "Jamie",
-      "photographer_url": "https://www.flickr.com/people/jamiesrabbits/",
-      "url": "https://www.flickr.com/photos/jamiesrabbits/3681406949",
+      "id": "d7cc47716335f8cb",
+      "photographer": "Alan Klim",
+      "photographer_url": "https://www.flickr.com/people/igraph/",
+      "url": "https://www.flickr.com/photos/igraph/7847365028",
       "source": "openimages"
     },
     {
@@ -65,6 +65,30 @@
       "photographer": "Roger H. Goun",
       "photographer_url": "https://www.flickr.com/people/sskennel/",
       "url": "https://www.flickr.com/photos/sskennel/16056784596",
+      "source": "openimages"
+    },
+    {
+      "slot": "t1",
+      "id": "b6035017c76ba8d9",
+      "photographer": "JVCAmerica",
+      "photographer_url": "https://www.flickr.com/people/jvcamerica/",
+      "url": "https://www.flickr.com/photos/jvcamerica/8003937763",
+      "source": "openimages"
+    },
+    {
+      "slot": "t2",
+      "id": "ee870ca1ba2d1567",
+      "photographer": "Jaguar MENA",
+      "photographer_url": "https://www.flickr.com/people/jaguarcarsmena/",
+      "url": "https://www.flickr.com/photos/jaguarcarsmena/14707174008",
+      "source": "openimages"
+    },
+    {
+      "slot": "t3",
+      "id": "d7cc47716335f8cb",
+      "photographer": "Alan Klim",
+      "photographer_url": "https://www.flickr.com/people/igraph/",
+      "url": "https://www.flickr.com/photos/igraph/7847365028",
       "source": "openimages"
     }
   ]

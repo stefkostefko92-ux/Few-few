@@ -170,13 +170,13 @@ test("производителност: статични превюта за в�
   assert.ok(siteCss.includes(".lite .hero-scan i") && rd("assets/premium.css").includes(".lite .hero-bg picture{animation:none"), "LITE режим в CSS");
 });
 
-test("реални проекти: 10-те от carbonstealth.eu ×3 езика, 6 в хъба, снимка или типографска обложка, външни линкове с noopener, в llms.txt и sitemap", () => {
+test("реални проекти: 14 от carbonstealth.eu ×3 езика, 6 в хъба, снимка или типографска обложка, външни линкове с noopener, в llms.txt и sitemap", () => {
   const rd = (p) => readFileSync(join(OUT, p), "utf8");
-  assert.strictEqual(PROJECTS.length, 10);
+  assert.strictEqual(PROJECTS.length, 14);
   for (const pr of PROJECTS) { for (const l of LANGS) { const t = pr.t[l]; assert.ok(t.name && t.category && t.desc && t.facts.length >= 3, `${pr.id}/${l}`); } assert.ok(/^https:\/\//.test(pr.url)); if (pr.shot) assert.ok(existsSync(join(OUT, "img", "projects", `${pr.id}.webp`)), `${pr.id}.webp`); }
   for (const l of LANGS) {
     const page = rd(`${l}/${{ bg: "proekti", en: "projects", it: "progetti" }[l]}/index.html`), hub = rd(`${l}/index.html`);
-    assert.strictEqual((page.match(/class="cell pj reveal"/g) || []).length, 10, `${l}: 10 карти`);
+    assert.strictEqual((page.match(/class="cell pj reveal"/g) || []).length, PROJECTS.length, `${l}: карта за всеки проект`);
     assert.strictEqual((hub.match(/class="cell pj reveal"/g) || []).length, 6, `${l}: 6 в хъба`);
     assert.strictEqual((page.match(/class="pj-shot"/g) || []).length, PROJECTS.filter((p) => p.shot).length);
     assert.strictEqual((page.match(/class="pj-type"/g) || []).length, PROJECTS.filter((p) => !p.shot).length);
@@ -201,9 +201,18 @@ test("лабораторни резултати: perf/lab.json покрива х
   for (const d of DEMOS) assert.ok(hub.includes(`>${lab.pages[d.id].mobile.score}</i><i class="ok">${lab.pages[d.id].desktop.score}</i>`), `${d.id}: числата в баджа са от lab.json`);
 });
 
-test("блог и локални страници: 5 статии ×3 езика с Article JSON-LD, автор, дати, източници; RSS на всеки език; 8 града с geo meta + ProfessionalService/areaServed; всичко в sitemap", () => {
+test("блог и локални страници: 8 статии ×3 езика с Article JSON-LD, автор, дати, източници; RSS на всеки език; 8 града с geo meta + ProfessionalService/areaServed; всичко в sitemap", () => {
   const rd = (p) => readFileSync(join(OUT, p), "utf8");
-  assert.strictEqual(ARTICLES.length, 5);
+  assert.strictEqual(ARTICLES.length, 8);
+  // Сроковете в статията са тези от pricing.mjs, не втори източник.
+  const days = ARTICLES.find((a) => a.id === "kolko-vreme-otnema-sait");
+  for (const l of LANGS) for (const t of TIERS) assert.ok(days.t[l].lede.includes(t.days.join("–")), `срок ${t.id}/${l}`);
+  // Преместен адрес: 301 в nginx.conf към новия, а старият не се строи и не е в sitemap.
+  const ngx = readFileSync(join(OUT, "..", "nginx.conf"), "utf8"), map = rd("sitemap.xml");
+  for (const a of ARTICLES.filter((x) => x.moved)) for (const l of LANGS) {
+    assert.ok(ngx.replace(/ +/g, " ").includes(`location = /${l}/blog/${a.moved[l]}/ { return 301 /${l}/blog/${a.slug[l]}/; }`), `${a.id}/${l}: 301`);
+    assert.ok(!existsSync(join(OUT, l, "blog", a.moved[l])) && !map.includes(`/${a.moved[l]}/`), `${a.id}/${l}: старият адрес`);
+  }
   for (const l of LANGS) {
     const idx = rd(`${l}/blog/index.html`); assert.ok(idx.includes('"@type":"Blog"') && idx.includes('type="application/rss+xml"'));
     const feed = rd(`${l}/blog/feed.xml`); assert.ok(feed.startsWith("<?xml") && (feed.match(/<item>/g) || []).length === ARTICLES.length, `${l}: RSS`);
@@ -213,6 +222,7 @@ test("блог и локални страници: 5 статии ×3 езика
       assert.ok(html.includes('"@type":"Article"') && html.includes(`"datePublished":"${a.date}"`) && html.includes(`"dateModified":"${a.updated}"`) && html.includes('"author":{"@type":"Organization"'), `${a.id}/${l}: Article JSON-LD`);
       assert.ok(html.includes(`datetime="${a.updated}"`) && html.includes("post-author") && html.includes("post-sources"), `${a.id}/${l}: видими дати/автор/източници`);
       for (const s of a.sources) assert.ok(html.includes(`href="${s.url}"`), `${a.id}/${l}: ${s.url}`);
+      assert.ok(html.includes(`<img class="post-cover-img" src="/img/previews/${l}/`), `${a.id}/${l}: корица на езика на страницата`);
     }
     assert.strictEqual(CITIES.length, 8);
     for (const c of CITIES) {
@@ -331,12 +341,15 @@ test("маркетинг слой: proof ред, оферта, линк във �
   for (const banned of ['class="curtain"', 'class="grain"', 'class="scroll-cue"', 'class="sec-num"', 'class="word"', 'class="marquee"', 'class="foot-word"', 'class="num"', "fx/avtoservis.js"]) assert.ok(!html.includes(banned), `забранено: ${banned}`);
   if (existsSync(join(OUT, "img/avtoservis/credits.json"))) assert.ok(/data-cap="[^"]+"/.test(html) && html.includes('class="tint"'), "галерия с надписи и тониран hero");
   const tiles = readFileSync(join(OUT, "bg/demo/barzo-hranene/index.html"), "utf8");
-  if (existsSync(join(OUT, "img/burger/g1-sm.webp"))) assert.ok(tiles.includes('style="background-image:url(/img/burger/g1-sm.webp)"'), "плочките носят реални снимки");
+  if (existsSync(join(OUT, "img/burger/g1-sm.webp"))) assert.ok(tiles.includes('style="background-image:url(/img/burger/t1.webp)"'), "плочките носят собствената си снимка (t1–t3)");
+  assert.match(readFileSync(join(OUT, "assets/premium.css"), "utf8"), /\.tile \.tile-art\[style\]\{[^}]*background-size:cover/, "снимката в плочката се побира (иначе е черен/бял квадрат)");
   assert.ok(readFileSync(join(OUT, "bg/demo/salon-za-krasota/index.html"), "utf8").includes("/assets/fx/salon.js"), "салонът има проба на цвят");
   for (const f of ["assets/premium.css", "assets/premium.js", "assets/fx/core.js", "assets/fx/salon.js", "assets/fx/mebeli.js", "assets/fx/schetovodstvo.js", "assets/fx/avtokashta.js"]) assert.ok(existsSync(join(OUT, f)), f);
   for (const d of DEMOS) for (const l of LANGS) assert.ok(d.t[l].offer?.title && d.t[l].hero.proof, `${d.id}/${l}: offer + proof`);
   const hub = readFileSync(join(OUT, "bg/index.html"), "utf8");
   assert.ok(hub.includes('id="devmodal"') && (hub.match(/class="dev-btn"/g) || []).length === DEMOS.length, "device preview за всяко демо");
+  const branches = [...hub.matchAll(/data-branch="([^"]+)"/g)].map((m) => m[1]), chips = [...hub.matchAll(/data-filter="([^"]+)"/g)].map((m) => m[1]).filter((c) => c !== "all");
+  assert.strictEqual(branches.length, DEMOS.length, "всяка демо карта има бранш"); assert.deepStrictEqual([...new Set(branches)].sort(), [...new Set(chips)].sort(), "филтърът покрива точно браншовете на картите");
   assert.ok(hub.includes('class="hero-proof"') && (hub.match(/class="inc"/g) || []).length === DEMOS.length, "proof ред + „включва“ на всяка карта");
 });
 

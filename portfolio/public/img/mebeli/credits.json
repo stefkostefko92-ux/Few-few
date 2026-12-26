@@ -1,7 +1,7 @@
 {
   "license": "https://creativecommons.org/licenses/by/2.0/",
   "licenseName": "CC BY 2.0",
-  "generated": "2026-09-17",
+  "generated": "2026-12-26",
   "photos": [
     {
       "slot": "hero",
@@ -37,10 +37,10 @@
     },
     {
       "slot": "g3",
-      "id": "8bb6998c8359c300",
-      "photographer": "Dèsirèe Tonus",
-      "photographer_url": "https://www.flickr.com/people/interno2/",
-      "url": "https://www.flickr.com/photos/interno2/4527354695",
+      "id": "857b31d5463e0943",
+      "photographer": "Sebastiaan ter Burg",
+      "photographer_url": "https://www.flickr.com/people/ter-burg/",
+      "url": "https://www.flickr.com/photos/ter-burg/14893517887",
       "source": "openimages"
     },
     {
@@ -65,6 +65,30 @@
       "photographer": "Fabio Ingrosso",
       "photographer_url": "https://www.flickr.com/people/vinofamily/",
       "url": "https://www.flickr.com/photos/vinofamily/4094653647",
+      "source": "openimages"
+    },
+    {
+      "slot": "t1",
+      "id": "4078711d23623b16",
+      "photographer": "Wicker Paradise",
+      "photographer_url": "https://www.flickr.com/people/wicker-furniture/",
+      "url": "https://www.flickr.com/photos/wicker-furniture/7324714466",
+      "source": "openimages"
+    },
+    {
+      "slot": "t2",
+      "id": "3beb90926420dae1",
+      "photographer": "Jackie ModernMiami",
+      "photographer_url": "https://www.flickr.com/people/117019363@N07/",
+      "url": "https://www.flickr.com/photos/117019363@N07/12640398463",
+      "source": "openimages"
+    },
+    {
+      "slot": "t3",
+      "id": "5a5128018f135a17",
+      "photographer": "David Costa",
+      "photographer_url": "https://www.flickr.com/people/101899087@N06/",
+      "url": "https://www.flickr.com/photos/101899087@N06/10191716465",
       "source": "openimages"
     }
   ]
