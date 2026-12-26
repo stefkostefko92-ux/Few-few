@@ -7,36 +7,46 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DUMP_DIR } from './databases.js';
 import { panelBackupLines } from './panelbackup.js';
+import { sealLib, sealOldLines, pruneLines, openCmd, isSealed } from './seal.js';
 
 // САМО дъмпове на бази. Архивите на томове (`vol-*`/`dir-*`) живеят в същата
 // папка, но не са снимки на база: ако попаднат тук, „най-новият бекъп" става
 // tar.gz, `assertDumpName` го отхвърля и планираната проба се проваля ВЕЧНО с
 // критична аларма. Освен това един том-архив „подмладява" бекъпа на базата и
 // гаси алармата за остарял дъмп — точно обратното на смисъла ѝ.
-export function listDumps() {
+export function listDumps(limit = 100) {
   try {
     return fs
       .readdirSync(DUMP_DIR)
       .filter((name) => DUMP_RX.test(name))
       .map((name) => {
         const st = fs.statSync(path.join(DUMP_DIR, name));
-        return { name, sizeBytes: st.size, mtime: st.mtime.toISOString() };
+        return { name, base: baseOf(name), sealed: isSealed(name), sizeBytes: st.size, mtime: st.mtime.toISOString() };
       })
       .sort((a, b) => b.mtime.localeCompare(a.mtime))
-      .slice(0, 100);
+      .slice(0, limit);
   } catch {
     return [];
   }
 }
 
+// Името на базата в снимката — всичко преди датата. Защитните снимки („преди
+// възстановяване") не са бекъп на базата и нямат такова.
+export function baseOf(name) {
+  if (String(name).startsWith('pre-restore-')) return null;
+  return /^(.+)-\d{8}-\d{6}\.(?:sqlite|sql)\.gz(?:\.enc)?$/.exec(name)?.[1] || null;
+}
+
 // Снимка на ВСИЧКИ намерени бази с едно действие (SQLite + Postgres в Docker).
-// Пише в DUMP_DIR, компресира и чисти по-стари от 30 дни.
+// Шифрована (seal.js); списъкът на намереното отива в `.last-run.tsv` (backupinv.js).
 export function backupAllSpec(cfg = null) {
   const script = [
     'set -uo pipefail',
-    `mkdir -p ${DUMP_DIR}`,
+    ...sealLib(DUMP_DIR),
     'TS=$(date +%Y%m%d-%H%M%S)',
     'rc=0',
+    'RUN="$D/.last-run.tsv"; : > "$RUN.part"',
+    "rec() { printf '%s\\t%s\\t%s\\t%s\\t%s\\n' \"$@\" >> \"$RUN.part\"; }", // състояние · вид · стек · източник · име
     'echo "▸ SQLite бази…"',
     // Същото откриване като таба „Бази" (databases.js): всяка data папка под /opt.
     // Затвореният списък (medqr, vizitka, nexus) пропускаше panev — онлайн магазин
@@ -51,48 +61,57 @@ export function backupAllSpec(cfg = null) {
     '  product=$(echo "$db" | cut -d/ -f3); base=$(basename "$db")',
     '  case "$base" in "$product"*) ;; *) base="$product-$base" ;; esac',
     '  name=$(printf %s "$base" | tr -c "A-Za-z0-9._-" "_")',
-    `  out="${DUMP_DIR}/\${name}-\${TS}.sqlite"`,
-    '  if sqlite3 "$db" ".backup \'$out\'" && gzip -f "$out"; then echo "  ✔ $db"; else echo "  ✘ $db"; rc=1; fi',
+    '  if dump_sqlite "$db" "$D/$name-$TS.sqlite.gz.enc"; then echo "  ✔ $db"; rec ok sqlite "$product" "$db" "$name"',
+    '  else echo "  ✘ $db"; rec fail sqlite "$product" "$db" "$name"; rc=1; fi',
     'done',
     'echo "▸ PostgreSQL в Docker…"',
-    'if command -v docker >/dev/null; then',
-        // `--clean --if-exists` е в самия дъмп, не при възстановяването: без него
-    // връщането в НЕПРАЗНА база дава „relation already exists" на всеки CREATE,
-    // а COPY след това налива в СТАРИТЕ таблици. Резултатът е слята база, която
-    // изглежда като успешно възстановяване. Дъмпът трябва да носи почистването си.
-    '  for c in $(docker ps --filter "ancestor=postgres" --format "{{.Names}}"; docker ps --format "{{.Names}} {{.Image}}" | awk "/postgres|pgvector/ {print \\$1}"); do',
+    'if ! command -v docker >/dev/null; then echo "  (няма docker — пропускам)"',
+    // Мълчащ docker не значи „нула бази": без тази проверка нощта минаваше зелена.
+    'elif ! CT=$(docker ps --format \'{{.Names}}|{{.Image}}|{{.Label "com.docker.compose.project"}}\'); then echo "  ✘ docker не отговори"; rc=1',
+    'else',
+    "  while IFS='|' read -r c img proj; do",
+    '    case "$img" in *exporter*) continue ;; *postgres*|*pgvector*) ;; *) continue ;; esac',
+    '    proj=${proj:-$c}',
     // Суперпотребителят се КАЗВА $POSTGRES_USER, не „postgres". Официалният образ
     // прави `initdb --username="$POSTGRES_USER"`, а нашите стекове го задават:
     // zabobovdol, bot (Supreme), eternaltouch. Заковано „-U postgres" значи
     // „role postgres does not exist" → празен списък бази → вътрешният цикъл не
     // се върти → rc остава 0 → задачата рапортува УСПЕХ с празна секция. Тоест
     // трите ни Postgres бази не се бекъпваха ИЗОБЩО, а панелът рисуваше зелено.
-    '    PGU=$(docker exec "$c" printenv POSTGRES_USER 2>/dev/null || echo postgres)',
+    '    PGU=$(docker exec "$c" printenv POSTGRES_USER 2>/dev/null </dev/null || echo postgres)',
     // `-d postgres` е ЗАДЪЛЖИТЕЛНО: без него psql се свързва с база на ИМЕТО НА
     // ПОТРЕБИТЕЛЯ. Стек с POSTGRES_USER=sklad_user и POSTGRES_DB=sklad няма база
     // „sklad_user" → FATAL → „psql не отговори" → базите му НЕ СЕ БЕКЪПВАХА (живо:
     // sklad и erp, от инсталирането им), а задачата падаше с код 1 всяка нощ.
     // `postgres` е служебната база, която initdb създава винаги.
-    '    dbs=$(docker exec "$c" psql -U "$PGU" -d postgres -At -c "SELECT datname FROM pg_database WHERE datistemplate = false AND datname <> \'postgres\';") || { echo "  ✘ $c: psql не отговори (потребител $PGU)"; rc=1; continue; }',
-    '    [ -n "$dbs" ] || { echo "  ✘ $c: нула бази (потребител $PGU) — това не е успех"; rc=1; continue; }',
+    '    dbs=$(docker exec "$c" psql -U "$PGU" -d postgres -At -c "SELECT datname FROM pg_database WHERE datistemplate = false AND datname <> \'postgres\';" </dev/null) || { echo "  ✘ $c: psql не отговори (потребител $PGU)"; rec fail postgres "$proj" "$c" ""; rc=1; continue; }',
+    '    [ -n "$dbs" ] || { echo "  ✘ $c: нула бази (потребител $PGU) — това не е успех"; rec fail postgres "$proj" "$c" ""; rc=1; continue; }',
     '    for d in $dbs; do',
-    `      out="${DUMP_DIR}/\${d}-\${TS}.sql.gz"`,
-    '      if docker exec "$c" pg_dump -U "$PGU" --clean --if-exists -d "$d" | gzip > "$out" && [ -s "$out" ]; then echo "  ✔ $c/$d"; else echo "  ✘ $c/$d"; rm -f "$out"; rc=1; fi',
+    // Базата „chatchat" я има и в chatchat, и в chatchat-staging: само с името си
+    // втората презаписваше първата в същата секунда.
+    '      case "$d" in "$proj"*) name=$d ;; *) name="$proj.$d" ;; esac',
+    '      name=$(printf %s "$name" | tr -c "A-Za-z0-9._-" "_")',
+    // `--clean --if-exists` е в самия дъмп (dump_pg), не при възстановяването: без
+    // него връщането в НЕПРАЗНА база дава „relation already exists" на всеки
+    // CREATE, а COPY след това налива в СТАРИТЕ таблици — слята база, която
+    // изглежда като успешно възстановяване.
+    '      if dump_pg "$c" "$PGU" "$d" "$D/$name-$TS.sql.gz.enc"; then echo "  ✔ $c/$d"; rec ok postgres "$proj" "$c" "$name"',
+    '      else echo "  ✘ $c/$d"; rec fail postgres "$proj" "$c" "$name"; rc=1; fi',
     '    done',
-    '  done',
-    'else echo "  (няма docker — пропускам)"; fi',
-    // Панелът снима и себе си — шифрирано (ключът пътува през env, не през
-    // shell реда: той влиза в одита и в изгледа на задачата).
+    '  done <<< "$CT"',
+    'fi',
+    'mv "$RUN.part" "$RUN"',
+    // Панелът снима и себе си — със същия ключ.
     ...(cfg ? panelBackupLines(cfg) : []),
-    `echo "▸ Чистя снимки по-стари от 30 дни…"`,
-    `find ${DUMP_DIR} -type f -mtime +30 -delete 2>/dev/null || true`,
-    `ls -lh ${DUMP_DIR} | tail -20`,
+    ...pruneLines(),
+    ...sealOldLines(),
+    'ls -lh "$D" | tail -20',
     'exit $rc',
   ].join('\n');
   return {
     title: 'Снимка на всички бази',
     shell: script,
-    env: cfg?.backups?.panelKey ? { CSD_PANEL_KEY: cfg.backups.panelKey } : {},
+    needsKey: true,
     exclusive: 'backup',
     timeoutMs: 2 * 60 * 60 * 1000,
   };
@@ -134,7 +153,9 @@ export function resticConfigured() {
 //   1) „преглед" — разархивира в /tmp и показва какво има вътре (нищо не се пипа);
 //   2) „приложи" — прави снимка на ТЕКУЩОТО състояние, после презаписва.
 // Никога не се възстановява директно върху жива база без стъпка 1.
-const DUMP_RX = /^[\w.-]+\.(sqlite|sql)\.gz$/;
+const DUMP_RX = /^[\w.-]+\.(sqlite|sql)\.gz(\.enc)?$/;
+const plainName = (base) => base.replace(/\.gz(\.enc)?$/, '');
+const isSqliteDump = (base) => /\.sqlite\.gz(\.enc)?$/.test(base);
 // НЕ в /tmp. Разопакованият дъмп е ПЪЛНО копие на базата — за medqr това са
 // медицински данни по чл. 9 GDPR. В /tmp с umask 022 папката става 0755, а
 // файлът 0644, тоест всяка друга услуга на машината (ospedali върви като
@@ -173,20 +194,21 @@ export function restorePreviewSpec(name) {
 // кавичка в последния ред („Приложи" с права затваряща) правеше ВСЕКИ преглед и
 // всяка проба за възстановяване „провалени" с код 2, при напълно здрав дъмп.
 export function previewSpecFor(base, full) {
-  const isSqlite = base.endsWith('.sqlite.gz');
-  const out = `${RESTORE_PREVIEW_DIR}/${base.replace(/\.gz$/, '')}`;
+  const isSqlite = isSqliteDump(base);
+  const out = `${RESTORE_PREVIEW_DIR}/${plainName(base)}`;
   const describe = isSqlite
     ? `sqlite3 "${out}" "PRAGMA integrity_check;" && echo "--- таблици ---" && sqlite3 "${out}" ".tables" && echo "--- брой редове ---" && sqlite3 "${out}" "SELECT name FROM sqlite_master WHERE type='table';" | while read t; do printf '%s: ' "$t"; sqlite3 "${out}" "SELECT COUNT(*) FROM \\"$t\\";"; done`
-    : `echo "--- първите 40 реда от дъмпа ---" && head -40 "${out}" && echo "--- размер ---" && wc -l "${out}"`;
+    : `tail -n 5 "${out}" | grep -c "PostgreSQL database dump complete" >/dev/null || { echo "✘ Дъмпът е отрязан: липсва краят му."; exit 1; }; echo "--- първите 40 реда от дъмпа ---" && head -40 "${out}" && echo "--- размер ---" && wc -l "${out}"`;
   return {
     title: `Преглед на снимка · ${base}`,
+    needsKey: true,
     shell: [
       `set -euo pipefail`,
       // Правата се задават ПРЕДИ да има какво да се чете, не след това.
       `umask 077`,
       `install -d -m 700 ${RESTORE_PREVIEW_DIR}`,
       `rm -f "${out}"`,
-      `gzip -dc "${full}" > "${out}"`,
+      `${openCmd(full)} | gzip -dc > "${out}"`,
       `chmod 600 "${out}"`,
       `echo "Разопаковано в ${out}"`,
       `ls -lh "${out}"`,
@@ -204,9 +226,9 @@ export function previewSpecFor(base, full) {
 // това — възстановяването на грешна снимка иначе е необратимо.
 export function restoreApplySpec(name, target) {
   const { base } = assertDumpName(name);
-  const isSqlite = base.endsWith('.sqlite.gz');
-  const src = `${RESTORE_PREVIEW_DIR}/${base.replace(/\.gz$/, '')}`;
-  const stamp = 'предВъзстановяване-$(date +%Y%m%d-%H%M%S)';
+  const isSqlite = isSqliteDump(base);
+  const src = `${RESTORE_PREVIEW_DIR}/${plainName(base)}`;
+  const stamp = '$(date +%Y%m%d-%H%M%S)';
 
   if (isSqlite) {
     // Целта е или гол път (стар вид), или { path, unit } — второто позволява да
@@ -250,15 +272,13 @@ export function restoreApplySpec(name, target) {
             ].join('\n')
           : `echo "⚠ Без спряна услуга: ако нещо държи базата отворена, резултатът е неопределен."`,
         `echo "▸ Снимка на ТЕКУЩОТО състояние преди презапис…"`,
-        `mkdir -p ${DUMP_DIR}`,
+        ...sealLib(DUMP_DIR),
         // ИЗРИЧЕН if, не `A && B && C || echo`. При втората форма `||` хваща
         // провала на ВСЯКА брънка от веригата, не само на `[ -f ]`: заключена от
         // жив процес база връща „database is locked", изходът лъже „(няма текущ
         // файл)" и следващият ред презаписва данните БЕЗ точка за връщане.
         `if [ -f "${dst}" ]; then`,
-        `  sqlite3 "${dst}" ".backup '${DUMP_DIR}/${stamp}.sqlite'" || { echo "Защитната снимка се провали (заключена база?) — СПИРАМ, преди да пипна данните."; exit 1; }`,
-        `  gzip -f "${DUMP_DIR}/${stamp}.sqlite"`,
-        `  [ -s "${DUMP_DIR}/${stamp}.sqlite.gz" ] || { echo "Защитната снимка е празна — СПИРАМ."; exit 1; }`,
+        `  dump_sqlite "${dst}" "$D/pre-restore-${path.basename(dst).replace(/\W+/g, '_')}-${stamp}.sqlite.gz.enc" || { echo "Защитната снимка се провали (заключена база?) — СПИРАМ, преди да пипна данните."; exit 1; }`,
         `else echo "(няма текущ файл — няма какво да се пази)"; fi`,
         `echo "▸ Възстановявам…"`,
         `cp "${src}" "${dst}"`,
@@ -277,6 +297,7 @@ export function restoreApplySpec(name, target) {
           : `echo "✔ Рестартирай услугата, която ползва тази база."`,
         `echo "✔ Готово."`,
       ].join('\n'),
+      needsKey: true,
       exclusive: 'backup',
       timeoutMs: 60 * 60 * 1000,
     };
@@ -296,14 +317,14 @@ export function restoreApplySpec(name, target) {
       `set -euo pipefail`,
       `[ -f "${src}" ] || { echo "Първо направи преглед — няма разопакован файл."; exit 1; }`,
       `echo "▸ Снимка на ТЕКУЩОТО състояние преди презапис…"`,
-      `mkdir -p ${DUMP_DIR}`,
+      ...sealLib(DUMP_DIR),
       // Пак: потребителят се чете ОТ контейнера. „postgres" не съществува в нито
       // един от нашите стекове (zabobovdol / bot / eternaltouch).
       `PGU=$(docker exec ${container} printenv POSTGRES_USER 2>/dev/null || echo postgres)`,
-      `docker exec ${container} pg_dump -U "$PGU" --clean --if-exists -d ${database} | gzip > "${DUMP_DIR}/${database}-${stamp}.sql.gz"`,
       // Празна „защитна" снимка е по-лоша от липсваща: тя дава увереност да
-      // натиснеш „Приложи", а после няма към какво да се върнеш.
-      `[ -s "${DUMP_DIR}/${database}-${stamp}.sql.gz" ] || { echo "Защитната снимка е празна — СПИРАМ преди да пипна базата."; exit 1; }`,
+      // натиснеш „Приложи", а после няма към какво да се върнеш. dump_pg отваря
+      // записаното и иска да види края му.
+      `dump_pg ${container} "$PGU" ${database} "$D/pre-restore-${database}-${stamp}.sql.gz.enc" || { echo "Защитната снимка се провали — СПИРАМ преди да пипна базата."; exit 1; }`,
       `echo "▸ Възстановявам (psql)…"`,
       // Двете флагчета са разликата между възстановяване и мълчаливо
       // полувъзстановяване:
@@ -314,6 +335,7 @@ export function restoreApplySpec(name, target) {
       `cat "${src}" | docker exec -i ${container} psql -U "$PGU" -v ON_ERROR_STOP=1 --single-transaction -d ${database}`,
       `echo "✔ Готово. Рестартирай приложението, което ползва тази база."`,
     ].join('\n'),
+    needsKey: true,
     exclusive: 'backup',
     timeoutMs: 60 * 60 * 1000,
   };

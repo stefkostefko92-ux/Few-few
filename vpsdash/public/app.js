@@ -1643,10 +1643,10 @@ function businessCard(d) {
 
 // „Пусни пак" направо от алармата: паднала услуга се оправя оттам, където я
 // виждаш. Резултатът се КАЗВА — рестарт, след който тя пак пада, не е успех.
-function retryBtn(unit) {
+function retryBtn(unit, label = '⟳ Пусни пак') {
   return el('button', {
     class: 'btn btn-sm',
-    text: '⟳ Пусни пак',
+    text: label,
     title: 'Рестартира услугата и казва дали е тръгнала.',
     onclick: async (e) => {
       const btn = e.currentTarget;
@@ -2903,7 +2903,7 @@ async function renderDatabases() {
 // Възстановяването е най-опасното действие в панела: иска изрично изписване на
 // целта и обяснява какво точно ще стане.
 async function restoreDialog(dump, db) {
-  const isSqlite = dump.name.endsWith('.sqlite.gz');
+  const isSqlite = /\.sqlite\.gz(\.enc)?$/.test(dump.name);
   let target;
   let sqlitePath = null;
   if (isSqlite) {
@@ -4799,6 +4799,71 @@ function volumeRestoreCard(archives, vols) {
 
 // Бекъпът на САМИЯ панел: конфигът (тайните) + паметта (одит, базови линии,
 // история). Иронията, която това затваря: панелът пазеше всичко освен себе си.
+// „Ако дискът умре сега, какво имам?" — ред на продукт, проблемните отгоре.
+function productBackupsCard(p) {
+  const days = (at) => Math.floor((Date.now() - at) / 86400000);
+  const ago = (at) => (!at ? '—' : days(at) < 1 ? 'днес' : `преди ${plural(days(at), 'ден', 'дни')}`);
+  const dbState = (d) => (!d.at ? ['bad', 'няма снимка'] : !d.found ? ['bad', 'не е намерена'] : !d.ok ? ['bad', 'провалена'] : d.stale ? ['warn', ago(d.at)] : ['ok', ago(d.at)]);
+  const proof = (d) => (d.provenOk === false ? ['bad', 'не се отваря'] : d.provenAt ? ['ok', ago(d.provenAt)] : ['dim', 'предстои']);
+  const off = p.offsite || {};
+  const offCell = off.unknown ? ['dim', '—'] : !off.configured ? ['bad', 'няма'] : off.stale || off.failed ? ['warn', ago(off.lastOkAt)] : ['ok', ago(off.lastOkAt)];
+  const rows = p.rows.flatMap((r) => {
+    const out = r.dbs.map((d) => el('tr', {}, [
+      el('td', {}, [el('strong', { raw: r.product }), d.base === r.product ? '' : el('div', { class: 'metric-sub mono', raw: d.base })]),
+      el('td', {}, [pill(...dbState(d)), d.at && (!d.found || !d.ok) ? el('div', { class: 'metric-sub', text: `последна: ${ago(d.at)}` }) : '']),
+      el('td', { text: d.sizeBytes == null ? '—' : fmtBytes(d.sizeBytes) }),
+      el('td', {}, [pill(...offCell)]),
+      el('td', {}, [pill(...proof(d))]),
+      el('td', { class: 'muted', text: d.sealed === false ? '⚠ още не е шифрована' : '' }),
+    ]));
+    if (r.own) {
+      const o = r.own;
+      out.push(el('tr', {}, [
+        el('td', {}, [el('strong', { raw: r.product }), el('div', { class: 'metric-sub', text: 'собствен бекъп на продукта' })]),
+        el('td', {}, [pill(o.failed ? 'bad' : o.running ? 'ok' : o.stale || !o.lastOkAt ? 'warn' : 'ok', o.failed ? 'падна' : o.running ? 'върви сега' : o.lastOkAt ? ago(o.lastOkAt) : 'още не е минавал')]),
+        el('td', { text: '—' }),
+        el('td', {}, [pill(...offCell)]),
+        el('td', { class: 'muted', text: '—' }),
+        el('td', {}, [o.failed || o.stale ? retryBtn(o.unit) : null]),
+      ]));
+    }
+    return out;
+  });
+  const bad = p.rows.filter((r) => r.level === 'bad').length;
+  return el('div', { class: 'card', style: 'margin-bottom:16px' }, [
+    el('div', { class: 'card-head' }, [
+      el('h3', { text: 'Бекъпи по продукт' }),
+      pill(!p.rows.length ? 'warn' : bad ? 'bad' : 'ok', !p.rows.length ? 'още няма данни' : bad ? `${plural(bad, 'продукт', 'продукта')} с проблем` : 'всички имат бекъп'),
+    ]),
+    el('div', { class: 'metric-sub', text: `Снимките са шифровани и се пазят ${plural(p.keepDays, 'ден', 'дни')}. Последното копие на база остава до 45 дни, ако бекъпът ѝ е спрял.` }),
+    p.plain ? el('div', { class: 'metric-sub', style: 'color:var(--warn)', text: `⚠ ${plural(p.plain, 'стара снимка е', 'стари снимки са')} в чист вид. Шифроват се при следващия бекъп („Пусни сега“ по-долу).` }) : '',
+    p.unknownUnits ? el('div', { class: 'metric-sub', style: 'color:var(--warn)', text: '⚠ systemd не отговори: собствените бекъпи на продуктите не се виждат.' }) : '',
+    p.rows.length
+      ? el('div', { class: 'table-wrap' }, [tableEl(['Продукт', 'Последен бекъп', 'Размер', 'Извън сървъра', 'Отваря ли се', ''], rows)])
+      : el('div', { class: 'empty', text: 'Списъкът се пълни от нощната снимка. Пусни я сега от „Пусни сега“ по-долу.' }),
+  ]);
+}
+
+function offsiteCard(off) {
+  const o = off || { unknown: true };
+  const ok = o.configured && !o.stale && !o.failed;
+  return el('div', { class: 'card' }, [
+    el('div', { class: 'card-head' }, [
+      el('h3', { text: 'Копие извън сървъра' }),
+      pill(o.unknown ? 'dim' : ok ? 'ok' : 'bad', o.unknown ? 'не знам' : !o.configured ? 'няма' : o.failed ? 'последното падна' : o.stale ? 'старо' : 'работи'),
+    ]),
+    el('div', { class: 'metric-sub', text: o.unknown
+      ? 'systemd не отговори и не мога да проверя.'
+      : o.configured
+        ? 'Нощно копие на целия сървър през restic: базите, качените файлове и настройките. Шифровано е и е на друга машина.'
+        : 'Всички бекъпи са на същия диск. Умре ли той, отиват си с данните. Нужно е хранилище в ЕС (например Hetzner Storage Box); стъпките са в tools/vps/README.md.' }),
+    o.halfWay ? el('div', { class: 'metric-sub', style: 'color:var(--warn)', text: '⚠ Настроено е наполовина: има само файл с настройки или само услуга.' }) : '',
+    o.configured ? el('div', { class: 'metric-sub', text: o.lastOkAt ? `Последно успешно: ${fmtWhen(new Date(o.lastOkAt).toISOString())}` : 'Още няма успешно копие.' }) : '',
+    o.configured ? el('div', { class: 'metric-sub', style: o.verifyFailed ? 'color:var(--danger)' : '', text: o.verifyFailed ? '⚠ Последното пробно възстановяване от него се провали.' : o.verifiedAt ? `Пробно възстановено: ${fmtWhen(new Date(o.verifiedAt).toISOString())}` : 'Още не е пробвано възстановяване от него.' }) : '',
+    o.configured ? el('div', { class: 'toolbar', style: 'margin-top:10px' }, [retryBtn(o.unit, '▶ Копирай сега')]) : '',
+  ]);
+}
+
 function panelBackupCard(panel) {
   const out = el('div', { style: 'margin-top:12px' });
   return el('div', { class: 'card', style: 'margin-bottom:16px' }, [
@@ -4844,7 +4909,8 @@ function panelBackupCard(panel) {
 
 async function renderBackups() {
   const view = document.getElementById('view');
-  const [b, h, vols, sch, archives] = await Promise.all([
+  const [prod, b, h, vols, sch, archives] = await Promise.all([
+    api('/backups/products').catch(() => null),
     api('/backups'),
     api('/backups/health').catch(() => null),
     api('/volumes').catch(() => null),
@@ -4853,35 +4919,23 @@ async function renderBackups() {
   ]);
   view.innerHTML = '';
 
+  if (prod) view.appendChild(productBackupsCard(prod));
+
   // Двата тихи провала на бекъпите: спрял е (никой не забелязва липсата на файл)
   // и е боклук (файлът е там, но не се възстановява). Затова здравето е най-горе.
   if (h) {
-    const age = h.backup || {};
-    const ageKind = !age.hasBackup ? 'bad' : age.suspiciouslySmall ? 'bad' : age.ageDays > h.maxAgeDays ? 'warn' : 'ok';
     const drillKind = !h.lastOkAt ? 'warn' : h.lastResult && !h.lastResult.ok ? 'bad' : 'ok';
     view.appendChild(
       el('div', { class: 'grid grid-2', style: 'margin-bottom:16px' }, [
-        el('div', { class: 'card' }, [
-          el('div', { class: 'card-head' }, [
-            el('h3', { text: 'Възраст на бекъпа' }),
-            pill(ageKind, age.hasBackup ? `${plural(age.ageDays, 'ден', 'дни')}` : 'НЯМА'),
-          ]),
-          el('div', { class: 'metric-sub', text: age.hasBackup
-            ? `Най-нов: ${age.newest} · ${fmtBytes(age.sizeBytes)} · ${fmtWhen(age.at)}`
-            : 'В папката с дъмпове няма нищо. Спрял крон не вдига грешка сам — затова се следи възрастта.' }),
-          el('div', { class: 'metric-sub', text: `Праг за аларма: ${plural(h.maxAgeDays, 'ден', 'дни')}.` }),
-          age.suspiciouslySmall
-            ? el('div', { class: 'metric-sub', style: 'color:var(--danger)', text: '⚠ Файлът е практически празен — по-опасно от липсващ, защото изглежда като успех.' })
-            : '',
-        ]),
+        offsiteCard(prod?.offsite),
         el('div', { class: 'card' }, [
           el('div', { class: 'card-head' }, [
             el('h3', { text: 'Проба за възстановяване' }),
-            pill(drillKind, h.lastOkAt ? `преди ${plural(h.lastOkAgeDays, 'ден', 'дни')}` : 'никога'),
+            pill(drillKind, !h.lastOkAt ? 'никога' : h.lastOkAgeDays < 1 ? 'днес' : `преди ${plural(Math.floor(h.lastOkAgeDays), 'ден', 'дни')}`),
           ]),
           el('div', { class: 'metric-sub', text:
-            'Бекъп, който никога не си възстановявал, е обещание, не гаранция. Пробата разопакова най-новия дъмп в /tmp, ' +
-            'проверява целостта и брои таблиците — живото остава недокоснато.' }),
+            'Всяка нощ една база се разшифрова, разопакова и проверява, после копието се трие. Живото не се пипа. Това доказва, ' +
+            'че снимката е цяла и се отваря, а не че продуктът тръгва с нея.' }),
           el('div', { class: 'metric-sub', text: `Каданс: на ${plural(h.drillIntervalDays, 'ден', 'дни')}${h.due ? ' · дължи се сега' : ''}.` }),
           h.lastResult && !h.lastResult.ok
             ? el('div', { class: 'metric-sub', style: 'color:var(--danger)', text: `⚠ Последната проба се провали (${fmtWhen(h.lastResult.ts)}).` })

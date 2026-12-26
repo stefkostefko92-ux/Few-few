@@ -42,11 +42,12 @@ import { plural } from './text.js';
 export const MAX_NOTIFY_RETRIES = 3;
 
 export class AlertEngine {
-  constructor({ cfg, metrics, audit, history, slo, logminer, drill, accesslog, portBaseline, backupSchedule, traffic, revoked, shipper }) {
+  constructor({ cfg, metrics, audit, history, slo, logminer, drill, accesslog, portBaseline, backupSchedule, traffic, revoked, shipper, inventory }) {
     this.guardians = new Guardians(cfg.paths.stateDir); // /etc дрейф + SSH входове
     this.digest = new DigestSchedule(cfg.paths.stateDir); // седмичният пулс към човека
     this.business = new DigestSchedule(cfg.paths.stateDir, BUSINESS_SCHEDULE); // петъчните числа на бизнеса
     this.portBaseline = portBaseline; // базова линия за „НОВО изложен порт"
+    this.inventory = inventory; // коя база има пресен бекъп (backupinv.js)
     this.drill = drill; // за алармите „липсващ/остарял бекъп" и „провалена проба"
     this.backupSchedule = backupSchedule; // за алармите на самия ГРАФИК
     this.traffic = traffic; // месечен трафик срещу квотата на хостера
@@ -410,7 +411,11 @@ export class AlertEngine {
     for (const c of this.productChecks(probes)) out.push(c);
 
     for (const b of this.burnChecks()) out.push(b);
-    for (const b of backupChecks(this.cfg, this.drill)) out.push(b);
+    if (this.inventory) {
+      this.inventory.absorb();
+      await this.inventory.poll().catch(() => null);
+    }
+    for (const b of backupChecks(this.cfg, this.drill, Date.now(), this.inventory)) out.push(b);
     // Графикът на бекъпа е отделен сигнал от възрастта на бекъпа: включен график,
     // който не се пуска, изглежда като покритие, а не е.
     for (const b of scheduleChecks(this.cfg, this.backupSchedule)) out.push(b);

@@ -14,6 +14,7 @@ import { SloStore } from './src/slo.js';
 import { LogMiner } from './src/logmine.js';
 import { AccessLogReader } from './src/accesslog.js';
 import { DrillStore, drillSpec } from './src/drill.js';
+import { BackupInventory } from './src/backupinv.js';
 import { buildRouter, ipGateAllows } from './src/routes.js';
 import { SudoGrants } from './src/sudo.js';
 import { RevokedSessions } from './src/revoked.js';
@@ -56,6 +57,7 @@ try {
 }
 const audit = new Audit(cfg.paths.stateDir);
 const jobs = new Jobs(audit);
+jobs.panelKey = () => cfg.backups?.panelKey || null; // само за задачи с needsKey (seal.js)
 // Discord (v1.21): канал за известията + табло + прогрес на задачите + одит на
 // живо + обобщения. Конфигът се чете при всяко пращане — смяна на уебхук важи
 // веднага, без рестарт.
@@ -72,6 +74,7 @@ const slo = new SloStore(cfg.paths.stateDir);
 const logminer = new LogMiner(cfg.paths.stateDir);
 const accesslog = new AccessLogReader(cfg.paths.stateDir);
 const drill = new DrillStore(cfg.paths.stateDir);
+const inventory = new BackupInventory(cfg.paths.stateDir);
 const portBaseline = new PortBaseline(cfg.paths.stateDir);
 const backupSchedule = new BackupSchedule(cfg.paths.stateDir);
 // Ключът за шифрирания бекъп на самия панел: генерира се веднъж и се записва в
@@ -93,6 +96,7 @@ const alerts = new AlertEngine({
   cfg, metrics, audit, history, slo, logminer, drill, accesslog, portBaseline, backupSchedule, traffic,
   revoked: revokedSessions,
   shipper,
+  inventory,
 });
 alerts.start();
 
@@ -102,7 +106,7 @@ alerts.start();
 function runDrill(reason) {
   let spec;
   try {
-    spec = drillSpec();
+    spec = drillSpec(drill);
   } catch (err) {
     // „Няма какво да се пробва" е находка, не мълчалив пропуск — но алармата за
     // липсващ бекъп вече го казва, затова тук само отбелязваме.
@@ -129,17 +133,8 @@ function watchDrill(jobId, dumpName) {
     const j = jobs.get(jobId);
     if (!j || !j.endedAt) return;
     clearInterval(iv);
-    const entry = drill.record({ ok: j.code === 0, name: dumpName, output: j.output, code: j.code });
-    if (!entry.ok) {
-      alerts
-        .event({
-          key: 'backup:drill',
-          severity: 'critical',
-          title: 'Пробата за възстановяване се провали',
-          body: `Дъмп „${dumpName}" не мина проверката (изход ${j.code}).\n${String(j.output || '').slice(-600)}`,
-        })
-        .catch(() => {});
-    }
+    // Провалът вдига `backup:drill` при следващата проверка на алармите — по база.
+    drill.record({ ok: j.code === 0, name: dumpName, output: j.output, code: j.code });
   }, 3000);
   iv.unref?.();
 }
@@ -343,6 +338,7 @@ const router = buildRouter({
   watchPortChange,
   portBaseline,
   backupSchedule,
+  inventory,
   offsite,
   runScheduledBackup,
   diskScan,

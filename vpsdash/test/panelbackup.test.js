@@ -28,7 +28,7 @@ test('панел-бекъп: името се разпознава и ПЪТУВ�
 test('панел-бекъп: ключът НЕ влиза в shell реда — минава през env', () => {
   const spec = backupAllSpec(CFG);
   assert.equal(spec.shell.includes(CFG.backups.panelKey), false, 'ключ в shell текста = ключ в одита');
-  assert.equal(spec.env.CSD_PANEL_KEY, CFG.backups.panelKey);
+  assert.equal(spec.needsKey, true, 'jobs.js слага ключа в средата (test/seal.test.js)');
   assert.match(spec.shell, /pass env:CSD_PANEL_KEY/, 'openssl чете ключа от средата');
   execFileSync('bash', ['-n', '-c', spec.shell]);
 });
@@ -43,7 +43,6 @@ test('панел-бекъп: offsite/ и restore/ се ИЗКЛЮЧВАТ (ин�
 
 test('панел-бекъп: без ключ секцията се пропуска ВИДИМО, не пада', () => {
   const spec = backupAllSpec({ ...CFG, backups: {} });
-  assert.equal(spec.env.CSD_PANEL_KEY, undefined);
   assert.match(spec.shell, /пропуснато — няма ключ/);
   execFileSync('bash', ['-n', '-c', spec.shell]);
 });

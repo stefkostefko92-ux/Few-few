@@ -272,9 +272,9 @@ export function panelFindings(cfg = {}) {
 // дъмп продължава да минава, възрастта е наред, всичко е зелено, а умре ли дискът
 // (или вземе ли някой root), бекъпът си отива заедно с данните. Чиста функция:
 // `restic` е отделен вход, за да се тества без файловата система.
-export function offsiteFindings(cfg = {}, { restic = false } = {}) {
+export function offsiteFindings(cfg = {}, { restic = false, offsite = false } = {}) {
   const viaPeer = (cfg.peers || []).length > 0 && Boolean(cfg.backups?.offsite?.enabled);
-  if (viaPeer || restic) return [];
+  if (viaPeer || restic || offsite) return [];
   return [{
     id: 'backup-no-offsite',
     severity: 'high',
@@ -290,7 +290,7 @@ export async function posture(cfg = {}) {
 
   // Самият панел ПЪРВИ: най-правата услуга на машината.
   for (const f of panelFindings(cfg)) add(f);
-  for (const f of offsiteFindings(cfg, { restic: fs.existsSync('/etc/vps-dashboard/restic.env') })) add(f);
+  for (const f of offsiteFindings(cfg, { restic: fs.existsSync('/etc/vps-dashboard/restic.env'), offsite: fs.existsSync('/etc/offsite-backup.env') })) add(f);
 
   const [sshd, ufw, unattended, listen, f2b, sudoers, passwd] = await Promise.all([
     run('sshd', ['-T'], { timeout: 10000 }),

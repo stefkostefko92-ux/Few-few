@@ -61,7 +61,8 @@ test('compose: валидира проект, действие и compose фай
 
 test('бази: dump спецификациите валидират имената', () => {
   const spec = postgresDumpSpec({ container: 'zbd-postgres-1', database: 'zabobovdol' });
-  assert.match(spec.shell, /pg_dump -U "\$PGU" --clean --if-exists -d zabobovdol/);
+  assert.match(spec.shell, /pg_dump -U "\$2" --clean --if-exists -d "\$3"/);
+  assert.match(spec.shell, /dump_pg zbd-postgres-1 "\$PGU" zabobovdol "\$out"/);
   // Роля „postgres" НЕ съществува в нито един наш стек (zabobovdol/bot/
   // eternaltouch) — заковаването ѝ значеше тих провал на бекъпа.
   assert.match(spec.shell, /printenv POSTGRES_USER/, 'потребителят се чете ОТ контейнера');

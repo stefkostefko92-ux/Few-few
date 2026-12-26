@@ -26,6 +26,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DUMP_DIR } from './databases.js';
 import { CONFIG_PATH } from './config.js';
+import { SEAL } from './seal.js';
 
 // Името минава по offsite пътя → трябва да се разпознава от SHIP_RX (разширен
 // с .tar.gz.enc). „panel-" префиксът го държи извън възстановяването на томове
@@ -53,8 +54,7 @@ export function panelBackupLines(cfg) {
     // иначе рекурсия) и restore/ (разопаковани прегледи) не влизат.
     `  if tar czf - --exclude=${JSON.stringify(`${stateDir}/offsite`)} --exclude=${JSON.stringify(`${stateDir}/restore`)} ` +
       `-C / ${JSON.stringify(etcDir.replace(/^\//, ''))} ${JSON.stringify(stateDir.replace(/^\//, ''))} 2>/dev/null ` +
-      `| openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:CSD_PANEL_KEY ` +
-      `-out "${DUMP_DIR}/panel-${node}-$TS.tar.gz.enc" && [ -s "${DUMP_DIR}/panel-${node}-$TS.tar.gz.enc" ]; then`,
+      `| ${SEAL} -out "${DUMP_DIR}/panel-${node}-$TS.tar.gz.enc" && [ -s "${DUMP_DIR}/panel-${node}-$TS.tar.gz.enc" ]; then`,
     '    echo "  ✔ панелът е сниман (шифрирано)"',
     '  else echo "  ✘ снимката на панела се провали"; rc=1; fi',
     // Пазим последните 5 — панелният архив е малък, но е на всеки бекъп.
@@ -75,6 +75,8 @@ export function restoreInstructions(name) {
     `systemctl stop vps-dashboard`,
     `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass pass:'<КЛЮЧЪТ>' -in ${DUMP_DIR}/${base} | tar xzf - -C /`,
     `systemctl start vps-dashboard`,
+    `# 3) Снимка на база се отваря със същия ключ (.sql.gz.enc, .sqlite.gz.enc, .tar.gz.enc):`,
+    `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass pass:'<КЛЮЧЪТ>' -in <файл>.sql.gz.enc | gzip -dc > <файл>.sql`,
   ].join('\n');
 }
 

@@ -88,7 +88,7 @@ const cookieName = (c) => (c?.trustProxy ? COOKIE_HOST : COOKIE_BASE);
 // Версията се показва в подножието на панела и се праща на съседа при `/api/ping`.
 // 1.0.0: всичките 37 секции работят, гейтът е 14 проверки, а шестте кръга одит
 // (числа · необратими действия · известия · съсед · обеми · документи) са затворени.
-export const VERSION = '1.24.0';
+export const VERSION = '1.25.0';
 
 // Маршрути, които peer НИКОГА не пипа при обхват „read" (дори с GET) — това са
 // входовете, които биха дали контрол над машината на компрометиран съсед.
@@ -2254,12 +2254,22 @@ export function buildRouter(ctx) {
   );
 
   // ── Бекъпи: възраст + проба за възстановяване ──────────────────────────────
+  r.get(
+    '/api/backups/products',
+    guard(
+      J(async () => {
+        ctx.inventory.absorb();
+        await ctx.inventory.poll(Date.now(), { maxAgeMs: 20000 });
+        return ctx.inventory.view(ctx.drill, { maxDays: Number(cfg.backups?.maxAgeDays ?? 2) });
+      })
+    )
+  );
   r.get('/api/backups/health', guard(J(() => ctx.drill.status(cfg))));
   r.post(
     '/api/backups/drill',
     guard(
       J(async (req) => {
-        const spec = drillSpec();
+        const spec = drillSpec(ctx.drill);
         audit.log({ action: 'backup.drill', dump: spec.dumpName, user: req.user });
         const job = jobs.start(spec, { user: req.user });
         // Резултатът се записва при приключване — така „последна успешна проба"
@@ -2519,6 +2529,8 @@ export function buildRouter(ctx) {
     guard(
       J(async (req) => {
         const { key, fresh } = panelbackup.ensurePanelKey(cfg, saveConfig);
+        // Видян ключ гаси напомнянето „ключът е само на сървъра".
+        saveConfig(cfg, { backups: { ...cfg.backups, keySeenAt: new Date().toISOString() } });
         audit.log({ action: 'backup.panelKey.reveal', fresh, user: req.user });
         return { key, fresh };
       }),
