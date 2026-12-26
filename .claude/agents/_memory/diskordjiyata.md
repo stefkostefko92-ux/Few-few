@@ -6,6 +6,8 @@
 (verified → тук; друго → Карантина); `tools/memory/curate.mjs` дедупира и пази от дрейф.
 **Закон:** само проверено става факт; източник или нищо; противоречие → стоп (човек решава).
 ## Проверени поуки (verified)
+- **2026-12-26:** В discord.js 14 GuildMember без joined_at е partial, затова тестов сървър от истински класове трябва да подава joined_at, иначе кодът с „partial → fetch“ мълчаливо прескача члена. _(тестове с истински discord.js класове и подменена само мрежата; verified; npx vitest run с и без joined_at → без него няма PUT за члена, с него има)_
+- **2026-12-26:** В подменен client.rest.put тялото на overwrite носи PermissionsBitField обекти, затова моделът трябва да го прекара през JSON.stringify преди да го върне в кеша. _(тестове на permissionOverwrites.edit/create с подменена мрежа; verified; npx vitest run → „Cannot convert [object Object] to a BigInt“ без JSON сериализация)_
 - **2026-12-25:** discord.js 14.28.1 пропуска GUILD_MEMBER_ADD през BeforeReadyWhitelist, но излъчва guildMemberAdd само при shard.status Ready, затова влизане, докато сървърите още пристигат, попада само в кеша _(наваксване след старт или нова връзка; verified; SupremeDiscordBot/bot/node_modules/discord.js/src/client/websocket/handlers/GUILD_MEMBER_ADD.js + WebSocketManager.js (BeforeReadyWhitelist))_
 - **2026-12-25:** Discord праща GUILD_BAN_ADD само на ботове с BAN_MEMBERS или VIEW_AUDIT_LOG _(изтриване на състояние при бан и описание на нужните права; verified; https://docs.discord.com/developers/events/gateway-events)_
 - **2026-12-25:** Discord пази записите в одитния дневник 45 дни _(възстановяване на пропуснати изгонвания и банове след престой; verified; https://docs.discord.com/developers/resources/audit-log)_
