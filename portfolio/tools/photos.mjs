@@ -24,8 +24,8 @@ const KEY = process.env.PEXELS_API_KEY;
 if (!FROM && !OI && !KEY) { console.error("Нужен е --openimages, PEXELS_API_KEY (https://www.pexels.com/api/) или --from <папка>."); process.exit(2); }
 
 const sharp = (await import("sharp")).default;
-const SLOTS = ["hero", "about", "g1", "g2", "g3", "g4", "g5", "g6"];
-const sizeOf = (slot) => MANIFEST.sizes[slot.startsWith("g") ? "g" : slot];
+const SLOTS = ["hero", "about", "g1", "g2", "g3", "g4", "g5", "g6", "t1", "t2", "t3"]; // t1–t3: квадратните плочки в hero картата (снимката = продуктът на реда)
+const sizeOf = (slot) => (slot.startsWith("t") ? 360 : MANIFEST.sizes[slot.startsWith("g") ? "g" : slot]);
 const PICKS = OI ? JSON.parse(readFileSync(join(ROOT, "photos.picks.json"), "utf8")).demos : null;
 const OI_URL = (p) => `https://open-images-dataset.s3.amazonaws.com/${p.subset}/${p.id}.jpg`;
 const CACHE = process.env.OPENIMAGES_CACHE || "";
@@ -57,11 +57,15 @@ async function openImage(p) {
 }
 
 /** 3:2 изрязване по „вниманието" в кадъра + лек грейд; -sm е половин ширина за телефони. */
-async function convert(buf, dest, width) {
+async function convert(buf, dest, width, square = false, fit = "cover") {
+  // fit: "contain" в подбора = предметна снимка на бял фон, която изрязването би съсипало (чантата в magazin)
+  if (fit === "contain") buf = await sharp(buf).rotate().trim({ threshold: 12 }).extend({ top: 60, bottom: 60, left: 60, right: 60, background: "#fff" }).toBuffer();
+  const crop = fit === "contain" ? { fit, background: "#fff" } : { fit: "cover", position: sharp.strategy.attention };
   const base = sharp(buf).rotate().linear(1.06, -6).sharpen({ sigma: 0.8 });
+  if (square) { await base.resize({ width, height: width, ...crop }).webp({ quality: 80 }).toFile(dest); return; }
   const height = Math.round((width * 2) / 3);
-  await base.clone().resize({ width, height, fit: "cover", position: sharp.strategy.attention, withoutEnlargement: false }).webp({ quality: 80 }).toFile(dest);
-  await base.clone().resize({ width: Math.round(width / 2), height: Math.round(height / 2), fit: "cover", position: sharp.strategy.attention }).webp({ quality: 78 }).toFile(dest.replace(/\.webp$/, "-sm.webp"));
+  await base.clone().resize({ width, height, ...crop, withoutEnlargement: false }).webp({ quality: 80 }).toFile(dest);
+  await base.clone().resize({ width: Math.round(width / 2), height: Math.round(height / 2), ...crop }).webp({ quality: 78 }).toFile(dest.replace(/\.webp$/, "-sm.webp"));
 }
 
 for (const [id, spec] of Object.entries(MANIFEST.demos)) {
@@ -72,6 +76,7 @@ for (const [id, spec] of Object.entries(MANIFEST.demos)) {
   const credits = [];
   const queries = { hero: spec.hero, about: spec.about, ...Object.fromEntries(spec.gallery.map((q, i) => [`g${i + 1}`, q])) };
   for (const slot of SLOTS) {
+    if (slot.startsWith("t") && !OI && !FROM) continue; // плочките се подбират на ръка
     const dest = join(dir, `${slot}.webp`);
     let buf, credit;
     if (FROM) {
@@ -88,7 +93,7 @@ for (const [id, spec] of Object.entries(MANIFEST.demos)) {
       buf = await fetchBuf(p.src.large2x || p.src.original, p.id);
       credit = { slot, id: p.id, photographer: p.photographer, photographer_url: p.photographer_url, url: p.url, alt: p.alt || queries[slot], source: "pexels" };
     }
-    await convert(buf, dest, sizeOf(slot));
+    await convert(buf, dest, sizeOf(slot), slot.startsWith("t"), OI ? PICKS[id][slot].fit : undefined);
     credits.push(credit);
     console.log(`  ✓ ${id}/${slot}.webp ← ${credit.photographer}`);
   }

@@ -31,7 +31,7 @@ function demoBar(lang, demo, ui) {
 
 function nav(t, c, phone, hasGallery) {
   const links = [t.catalog ? ["#catalog", c.nav.catalog] : null, ["#services", c.nav.services], ["#about", c.nav.about], hasGallery ? ["#gallery", c.nav.gallery] : null, ["#reviews", c.nav.reviews], ["#faq", c.nav.faq], ["#contact", c.nav.contact]].filter(Boolean);
-  return `<header class="nav" id="top"><a class="brand" href="#top">${esc(t.name)}</a><button class="burger" aria-expanded="false" aria-controls="menu" aria-label="${esc(c.nav.menu)}">${ICON.menu}</button><nav id="menu" class="menu">${links.map(([h, l]) => `<a href="${h}">${esc(l)}</a>`).join("")}</nav><a class="btn btn-nav" href="tel:${phone.replace(/\s/g, "")}">${ICON.phone}<span>${esc(c.call)}</span></a>${t.catalog ? `<button type="button" class="cart-btn" data-cart-open aria-label="${esc(c.shop.cart)}">${ICON.cart}<b data-cart-count hidden>0</b></button>` : ""}</header>`;
+  return `<header class="nav" id="top"><a class="brand" href="#top">${esc(t.name)}</a><button class="burger" aria-expanded="false" aria-controls="menu" aria-label="${esc(c.nav.menu)}">${ICON.menu}</button><nav id="menu" class="menu">${links.map(([h, l]) => `<a href="${h}">${esc(l)}</a>`).join("")}</nav><a class="btn btn-nav" href="tel:${phone.replace(/\s/g, "")}" aria-label="${esc(c.call)}: ${esc(phone)}">${ICON.phone}<span>${esc(c.call)}</span></a>${t.catalog ? `<button type="button" class="cart-btn" data-cart-open aria-label="${esc(c.shop.cart)}">${ICON.cart}<b data-cart-count hidden>0</b></button>` : ""}</header>`;
 }
 
 function hero(t, th, c, demo, photos) {
@@ -41,8 +41,9 @@ function hero(t, th, c, demo, photos) {
 <div class="badges" aria-label="highlights">${t.badges.map((b) => `<span>${ICON.check}${esc(b)}</span>`).join("")}</div>`;
 }
 
-/** Снимките от галерията стават „обложки" на плочките в hero картата (вместо цветни квадрати). */
+/** Плочките в hero картата: собствените квадратни снимки t1–t3 (показват точно продукта от реда), иначе галерията. */
 function tileImgs(demo, photos) {
+  if (photos?.slots.t1) return ["t1", "t2", "t3"].filter((s) => photos.slots[s]).map((s) => `/img/${demo.id}/${s}.webp`);
   return photos ? ["g1", "g2", "g3", "g4", "g5", "g6"].filter((s) => photos.slots[s]).map((s) => `/img/${demo.id}/${s}-sm.webp`) : [];
 }
 

@@ -72,7 +72,7 @@ const cfgPath = path.join(dir, 'config.json');
 const { hashPassword } = await import(path.join(ROOT, 'src/auth.js'));
 const PASS = 'парола-за-одита-на-съседа';
 fs.writeFileSync(cfgPath, JSON.stringify({
-  passwordHash: hashPassword(PASS),
+  healthChecks: [], passwordHash: hashPassword(PASS),
   sessionSecret: 'x'.repeat(64),
   peerToken: 'VHODQSHT-TOKEN-NA-TOZI-VAZEL',
   nodeId: 'peer-a',

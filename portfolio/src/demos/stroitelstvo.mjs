@@ -34,7 +34,7 @@ export default {
         widget: { kind: "consult", title: "Безплатен оглед и оферта за 48 часа", rows: ["Инженер на място, замерване и снимки", "Оферта по позиции с материали и труд", "Фиксирана цена и дата на предаване", "Неустойка 100 € на ден закъснение"], cta: "Заяви оглед" },
       },
       badges: ["Фиксирана цена", "Неустойка при закъснение", "5 години гаранция", "Собствени екипи, не подизпълнители"],
-      offer: { tag: "Есен 2026", title: "Баня до ключ за 14 дни — от 4 900 €", text: "Демонтаж, ВиК и ел. инсталация, хидроизолация, плочки до 60 €/м², окачен таван, санитария Grohe/Ideal Standard. Цената включва материалите и извозването.", cta: "Заяви оглед", note: "Цените са примерни за демото." },
+      offer: { tag: "Оферта", title: "Баня до ключ за 14 дни — от 4 900 €", text: "Демонтаж, ВиК и ел. инсталация, хидроизолация, плочки до 60 €/м², окачен таван, санитария Grohe/Ideal Standard. Цената включва материалите и извозването.", cta: "Заяви оглед", note: "Цените са примерни за демото." },
       servicesTitle: "Какво <em>строим и ремонтираме</em>",
       servicesLede: "Ценоразписът е публичен, защото и без това ще го научите от съседа.",
       services: [
@@ -89,7 +89,7 @@ export default {
         widget: { kind: "consult", title: "Free site visit and quote in 48 hours", rows: ["Engineer on site, measurements and photos", "Itemised quote with materials and labour", "Fixed price and handover date", "€100 penalty per day of delay"], cta: "Request a visit" },
       },
       badges: ["Fixed price", "Delay penalty", "5-year warranty", "Own crews, no subcontractors"],
-      offer: { tag: "Autumn 2026", title: "Turnkey bathroom in 14 days — from €4,900", text: "Demolition, plumbing and wiring, waterproofing, tiles up to €60/m², suspended ceiling, Grohe/Ideal Standard fittings. Price includes materials and waste removal.", cta: "Request a visit", note: "Prices are examples for the demo." },
+      offer: { tag: "Offer", title: "Turnkey bathroom in 14 days — from €4,900", text: "Demolition, plumbing and wiring, waterproofing, tiles up to €60/m², suspended ceiling, Grohe/Ideal Standard fittings. Price includes materials and waste removal.", cta: "Request a visit", note: "Prices are examples for the demo." },
       servicesTitle: "What <em>we build and renovate</em>",
       servicesLede: "The price list is public because you would find it out from a neighbour anyway.",
       services: [
@@ -144,7 +144,7 @@ export default {
         widget: { kind: "consult", title: "Sopralluogo gratuito e preventivo in 48 ore", rows: ["Ingegnere sul posto, misure e foto", "Preventivo a voci con materiali e manodopera", "Prezzo fisso e data di consegna", "Penale di 100 € per ogni giorno di ritardo"], cta: "Richiedi il sopralluogo" },
       },
       badges: ["Prezzo fisso", "Penale per ritardo", "Garanzia 5 anni", "Squadre proprie, niente subappalti"],
-      offer: { tag: "Autunno 2026", title: "Bagno chiavi in mano in 14 giorni — da 4.900 €", text: "Demolizione, idraulica ed elettrico, impermeabilizzazione, piastrelle fino a 60 €/m², controsoffitto, sanitari Grohe/Ideal Standard. Il prezzo include materiali e smaltimento.", cta: "Richiedi il sopralluogo", note: "I prezzi sono esempi per la demo." },
+      offer: { tag: "Offerta", title: "Bagno chiavi in mano in 14 giorni — da 4.900 €", text: "Demolizione, idraulica ed elettrico, impermeabilizzazione, piastrelle fino a 60 €/m², controsoffitto, sanitari Grohe/Ideal Standard. Il prezzo include materiali e smaltimento.", cta: "Richiedi il sopralluogo", note: "I prezzi sono esempi per la demo." },
       servicesTitle: "Cosa <em>costruiamo e ristrutturiamo</em>",
       servicesLede: "Il listino è pubblico perché tanto lo sapreste dal vicino.",
       services: [

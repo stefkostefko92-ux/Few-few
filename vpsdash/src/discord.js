@@ -34,6 +34,16 @@ export function isDiscordWebhook(url) {
   if (tb && url.startsWith(`${tb}/api/webhooks/`) && /\/webhooks\/\d{17,21}\/[A-Za-z0-9_-]{40,100}$/.test(url)) return true;
   return HOOK_RX.test(url);
 }
+// По-широко от горното: ВСЕКИ адрес на Discord уебхук, включително /slack, /github
+// и с query. За общия webhook и те са грешни — форматът му Discord връща с 400.
+export function isDiscordUrl(url) {
+  try {
+    const u = new URL(String(url || ''));
+    return /^(?:[\w-]+\.)?discord(?:app)?\.com$/.test(u.hostname) && /^\/api\/(?:v\d+\/)?webhooks\//.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
 const hookId = (url) => (/\/webhooks\/(\d{17,21})\//.exec(url) || [])[1] || null;
 export function webhookLabel(url) {
   const id = hookId(String(url || ''));
@@ -74,13 +84,18 @@ export function escapeMd(s) {
 // Тайните в чужд текст (изход на задача, журнал) — същите правила като
 // маскирането в logmine.js, без да пипат числата и пътищата: изходът на деплоя
 // трябва да остане четим. Плюс адресът на Discord уебхук и вградено име:парола.
+//
+// Имейлът: `postgresql@16-main.service` е ИМЕ НА УСЛУГА, не адрес. Скрито, то
+// оставяше аларма „«имейл» се рестартира в цикъл" — без да се знае кое.
+export const EMAIL =
+  /(?<![\w.+-])(?![\w.+-]+@[\w.-]+\.(?:service|timer|socket|target|mount|path|slice|scope)(?![\w-]|\.\w))[\w.+-]+@[\w-]+\.[\w.]{2,}\b/g;
 const SECRETS = [
   [/https?:\/\/[^\s/]+\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+/gi, '«уебхук»'],
   [/\b([a-z][\w+.-]*:\/\/)[^\s/:@]+:[^\s/@]+@/gi, '$1«скрито»@'],
   [/\bBearer\s+[\w.\-+/=]+/gi, 'Bearer «скрито»'],
   [/\b(password|passwd|pwd|secret|token|api[_-]?key)(["']?\s*[=:]\s*)\S+/gi, '$1$2«скрито»'],
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/g, '«jwt»'],
-  [/\b[\w.+-]+@[\w-]+\.[\w.]{2,}\b/g, '«имейл»'],
+  [EMAIL, '«имейл»'],
   [/\b[0-9a-f]{32,}\b/gi, '«хеш»'],
 ];
 export function maskSecrets(text) {

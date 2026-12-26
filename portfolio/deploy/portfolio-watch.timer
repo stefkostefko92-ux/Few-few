@@ -1,0 +1,10 @@
+[Unit]
+Description=Carbon Stealth Portfolio — проверка на формата и сайта на всеки 5 минути
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

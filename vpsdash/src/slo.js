@@ -59,6 +59,11 @@ export class SloStore {
     for (const k of done) this.current.delete(k);
   }
 
+  // Имало ли е изобщо успешна проба за това име.
+  seen(name) {
+    return this.read().some((a) => a.name === name && a.total > a.bad);
+  }
+
   read(sinceMs = 0) {
     let raw = '';
     try {

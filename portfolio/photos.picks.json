@@ -147,6 +147,33 @@
         "landing": "https://www.flickr.com/photos/131689338@N05/19890821675",
         "title": "MG",
         "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t1": {
+        "id": "9995dfc6e0eae5a1",
+        "subset": "validation",
+        "author": "Kārlis Dambrāns",
+        "authorUrl": "https://www.flickr.com/people/janitors/",
+        "landing": "https://www.flickr.com/photos/janitors/8469452021",
+        "title": "BMW 320d 2012 16",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t2": {
+        "id": "7f4a619db55d2f4f",
+        "subset": "train",
+        "author": "M 93: „Dein Nordrhein-Westfalen“",
+        "authorUrl": "https://www.flickr.com/people/55391407@N03/",
+        "landing": "https://www.flickr.com/photos/55391407@N03/21361673290",
+        "title": "VW Tiguan 2.0 TDI 4MOTION R-Line (II) – Frontansicht (1), 19. September 2015, Frankfurt",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t3": {
+        "id": "ac56348402b61565",
+        "subset": "test",
+        "author": "Jesus Abizanda",
+        "authorUrl": "https://www.flickr.com/people/jesusabizanda/",
+        "landing": "https://www.flickr.com/photos/jesusabizanda/16065282375",
+        "title": "Toyota RAV4 2014",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
       }
     },
     "fitnes": {
@@ -261,12 +288,12 @@
         "license": "https://creativecommons.org/licenses/by/2.0/"
       },
       "g3": {
-        "id": "8bb6998c8359c300",
+        "id": "857b31d5463e0943",
         "subset": "test",
-        "author": "Dèsirèe Tonus",
-        "authorUrl": "https://www.flickr.com/people/interno2/",
-        "landing": "https://www.flickr.com/photos/interno2/4527354695",
-        "title": "fuori salone'10",
+        "author": "Sebastiaan ter Burg",
+        "authorUrl": "https://www.flickr.com/people/ter-burg/",
+        "landing": "https://www.flickr.com/photos/ter-burg/14893517887",
+        "title": "For sale: Chesterfield four seater sofa",
         "license": "https://creativecommons.org/licenses/by/2.0/"
       },
       "g4": {
@@ -294,6 +321,33 @@
         "authorUrl": "https://www.flickr.com/people/vinofamily/",
         "landing": "https://www.flickr.com/photos/vinofamily/4094653647",
         "title": "Immagini della linea di sedie &quot;Le sedie del Torchio&quot;",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t1": {
+        "id": "4078711d23623b16",
+        "subset": "train",
+        "author": "Wicker Paradise",
+        "authorUrl": "https://www.flickr.com/people/wicker-furniture/",
+        "landing": "https://www.flickr.com/photos/wicker-furniture/7324714466",
+        "title": "Drop Table | eco-friendly modern dining table | FSC walnut, FSC white oak, bamboo",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t2": {
+        "id": "3beb90926420dae1",
+        "subset": "train",
+        "author": "Jackie ModernMiami",
+        "authorUrl": "https://www.flickr.com/people/117019363@N07/",
+        "landing": "https://www.flickr.com/photos/117019363@N07/12640398463",
+        "title": "Modern Wood Platform Bed furniture in Wenge color - VGKCCURVE",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t3": {
+        "id": "5a5128018f135a17",
+        "subset": "train",
+        "author": "David Costa",
+        "authorUrl": "https://www.flickr.com/people/101899087@N06/",
+        "landing": "https://www.flickr.com/photos/101899087@N06/10191716465",
+        "title": "(2) Walnut Dressers 4",
         "license": "https://creativecommons.org/licenses/by/2.0/"
       }
     },
@@ -665,6 +719,33 @@
         "landing": "https://www.flickr.com/photos/chefmattrock/315140061",
         "title": "Matthew1forweb",
         "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t1": {
+        "id": "6e61ee4d6f154334",
+        "subset": "test",
+        "author": "Martha W McQuade",
+        "authorUrl": "https://www.flickr.com/people/uniform-studio/",
+        "landing": "https://www.flickr.com/photos/uniform-studio/3096409726",
+        "title": "wrap sweater",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t2": {
+        "id": "c70d45cb28d44621",
+        "subset": "train",
+        "author": "Individual Design",
+        "authorUrl": "https://www.flickr.com/people/fluidforms/",
+        "landing": "https://www.flickr.com/photos/fluidforms/4888162222",
+        "title": "Photo Necklace - Skull - Herwig White Shirt",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t3": {
+        "id": "77d8fdc5e2eddecc",
+        "subset": "validation",
+        "author": "LizzieHall",
+        "authorUrl": "https://www.flickr.com/people/84452312@N06/",
+        "landing": "https://www.flickr.com/photos/84452312@N06/7760673450/in/photolist-cPMtQE-ajqGJJ-eHHEGu-ajnUtc-4XEmXY-55Fzyh-awqNEJ-awqN7Y-awo5WX-55BpPV-awqMZ3-awqLRN-awo5De-awo6zH-awqLCh-awo4gF-awo4Et-awo3TM-avZmdF-eucHH7-avZmwV-55FzYj-eu9zWT-eu9zcB",
+        "title": "chinos",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
       }
     },
     "burger": {
@@ -739,6 +820,33 @@
         "landing": "https://www.flickr.com/photos/taylar/4118784372",
         "title": "Backlit Sidecar",
         "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t1": {
+        "id": "1b1d44dee7b4ed84",
+        "subset": "validation",
+        "author": "Gary Stevens",
+        "authorUrl": "https://www.flickr.com/people/garysoup/",
+        "landing": "https://www.flickr.com/photos/garysoup/7179711730",
+        "title": "Mini Chipotle Cheeseburger from EatOnMonday at Off the Grid: Fort Mason Center",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t2": {
+        "id": "a64f1f6d0eac0635",
+        "subset": "test",
+        "author": "Hajime NAKANO",
+        "authorUrl": "https://www.flickr.com/people/jetalone/",
+        "landing": "https://www.flickr.com/photos/jetalone/383227143",
+        "title": "Fried Chicken (Chicago Delita)",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t3": {
+        "id": "9a441743fe08b52f",
+        "subset": "test",
+        "author": "Charleston&#x27;s TheDigitel",
+        "authorUrl": "https://www.flickr.com/people/29456235@N04/",
+        "landing": "https://www.flickr.com/photos/29456235@N04/5283150518",
+        "title": "Truffled Pomme Frites",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
       }
     },
     "magazin": {
@@ -770,22 +878,23 @@
         "license": "https://creativecommons.org/licenses/by/2.0/"
       },
       "g2": {
-        "id": "0b62e5acebb52a74",
+        "id": "ee870ca1ba2d1567",
         "subset": "train",
-        "author": "Arjan Richter",
-        "authorUrl": "https://www.flickr.com/people/arjanrichter/",
-        "landing": "https://www.flickr.com/photos/arjanrichter/5423992325",
-        "title": "The unknown side of the Shinjuku i-land Astronomical Clock Tower in Shinjuku Tokyo Japan",
+        "author": "Jaguar MENA",
+        "authorUrl": "https://www.flickr.com/people/jaguarcarsmena/",
+        "landing": "https://www.flickr.com/photos/jaguarcarsmena/14707174008",
+        "title": "Jaguar and Bremont Launch Bespoke Wristwatch in Celebration of the Lightweight E-type",
         "license": "https://creativecommons.org/licenses/by/2.0/"
       },
       "g3": {
-        "id": "41ce945562a86e60",
+        "id": "d7cc47716335f8cb",
         "subset": "test",
-        "author": "Jamie",
-        "authorUrl": "https://www.flickr.com/people/jamiesrabbits/",
-        "landing": "https://www.flickr.com/photos/jamiesrabbits/3681406949",
-        "title": "Yellow Handbag",
-        "license": "https://creativecommons.org/licenses/by/2.0/"
+        "author": "Alan Klim",
+        "authorUrl": "https://www.flickr.com/people/igraph/",
+        "landing": "https://www.flickr.com/photos/igraph/7847365028",
+        "title": "Leather bag (used)",
+        "license": "https://creativecommons.org/licenses/by/2.0/",
+        "fit": "contain"
       },
       "g4": {
         "id": "27276eeae6a5b81e",
@@ -813,6 +922,34 @@
         "landing": "https://www.flickr.com/photos/sskennel/16056784596",
         "title": "Voitgtländer 15mm f/4.5 Super Wide-Heliar Aspherical",
         "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t1": {
+        "id": "b6035017c76ba8d9",
+        "subset": "train",
+        "author": "JVCAmerica",
+        "authorUrl": "https://www.flickr.com/people/jvcamerica/",
+        "landing": "https://www.flickr.com/photos/jvcamerica/8003937763",
+        "title": "JVC HA-S400",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t2": {
+        "id": "ee870ca1ba2d1567",
+        "subset": "train",
+        "author": "Jaguar MENA",
+        "authorUrl": "https://www.flickr.com/people/jaguarcarsmena/",
+        "landing": "https://www.flickr.com/photos/jaguarcarsmena/14707174008",
+        "title": "Jaguar and Bremont Launch Bespoke Wristwatch in Celebration of the Lightweight E-type",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t3": {
+        "id": "d7cc47716335f8cb",
+        "subset": "test",
+        "author": "Alan Klim",
+        "authorUrl": "https://www.flickr.com/people/igraph/",
+        "landing": "https://www.flickr.com/photos/igraph/7847365028",
+        "title": "Leather bag (used)",
+        "license": "https://creativecommons.org/licenses/by/2.0/",
+        "fit": "contain"
       }
     },
     "restorant": {
@@ -862,12 +999,12 @@
         "license": "https://creativecommons.org/licenses/by/2.0/"
       },
       "g4": {
-        "id": "30eb70aede18d431",
-        "subset": "validation",
-        "author": "Jennifer",
-        "authorUrl": "https://www.flickr.com/people/sweetonveg/",
-        "landing": "https://www.flickr.com/photos/sweetonveg/4505029621",
-        "title": "Raw Vegan Ganache in Vancouver",
+        "id": "972f7e0829f582b5",
+        "subset": "test",
+        "author": "Adventures of Pam &amp; Frank",
+        "authorUrl": "https://www.flickr.com/people/adventurespf/",
+        "landing": "https://www.flickr.com/photos/adventurespf/2949805548",
+        "title": "Tiramisu, instead of birthday cake",
         "license": "https://creativecommons.org/licenses/by/2.0/"
       },
       "g5": {
@@ -886,6 +1023,33 @@
         "authorUrl": "https://www.flickr.com/people/hoskeebo/",
         "landing": "https://www.flickr.com/photos/hoskeebo/3792990794",
         "title": "harmony-house-cafe-2",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t1": {
+        "id": "aa2a742a5e301012",
+        "subset": "train",
+        "author": "Steven Depolo",
+        "authorUrl": "https://www.flickr.com/people/stevendepolo/",
+        "landing": "https://www.flickr.com/photos/stevendepolo/20059085273",
+        "title": "Pappardelle Pasta Bolognese Meat Sauce Siena Italy Food",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t2": {
+        "id": "0e879de8da144061",
+        "subset": "train",
+        "author": "Shoichi Iwashita",
+        "authorUrl": "https://www.flickr.com/people/iwashitashoichi/",
+        "landing": "https://www.flickr.com/photos/iwashitashoichi/22132311531",
+        "title": "Quando você mora numa cidade com milhares de pizzarias e só encontra uma autêntica pizza margherita não num restaurante, mas num mercado. Aqui na filial do Eataly de São Paulo, são duas opções de pizza margherita: uma &quot;básica&quot; a R$ 25 e uma &quot;verdadeira&quot;,",
+        "license": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "t3": {
+        "id": "9e08301fe51ce5f9",
+        "subset": "test",
+        "author": "Jeffrey_Allen",
+        "authorUrl": "https://www.flickr.com/people/jeffreyallen/",
+        "landing": "https://www.flickr.com/photos/jeffreyallen/3219700020",
+        "title": "Tiramisu at Motorino",
         "license": "https://creativecommons.org/licenses/by/2.0/"
       }
     },

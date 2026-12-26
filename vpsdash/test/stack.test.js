@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseInfo, parseKeyspace, summarize, evictionChecks, saveSpec, assertName, parseHostRedis, hostPort, readInfo, INFO_SH, BGSAVE_SH, HOST_BGSAVE_SH } from '../src/redis.js';
 import { assertVolume, parseSize, volumeBackupSpec, backupAllVolumesSpec, archiveName } from '../src/volumes.js';
-import { loadConfig } from '../src/config.js';
+import { DEFAULTS } from '../src/config.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -274,7 +274,8 @@ test('груповият архив ПРОПУСКА базите и го каз
 
 // ── Продуктови проверки ───────────────────────────────────────────────────────
 test('всички деплойвани продукти имат health проверка', () => {
-  const cfg = loadConfig({ configPath: '/несъществуващ', allowDev: true });
+  // Подразбирането за ПРОДУКЦИЯ: dev режимът маха публичните проби (probes.test.js).
+  const cfg = DEFAULTS;
   const names = cfg.healthChecks.map((c) => c.name);
   // Точно списъкът от deploy/autodeploy.sh, без самия панел.
   for (const p of ['zabobovdol', 'medqr', 'vizitka', 'ospedali', 'nexus', 'mastilko', 'supreme', 'eternaltouch', 'adblock']) {

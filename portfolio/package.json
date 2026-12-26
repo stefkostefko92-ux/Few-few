@@ -10,8 +10,8 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/build.test.mjs test/raven.test.mjs api/server.test.mjs",
-    "check": "node build.mjs && node --test test/build.test.mjs test/raven.test.mjs api/server.test.mjs && node ../tools/qa/static-site-check.mjs dist",
+    "test": "node --test test/build.test.mjs test/raven.test.mjs api/server.test.mjs api/ops.test.mjs",
+    "check": "node build.mjs && node --test test/build.test.mjs test/raven.test.mjs api/server.test.mjs api/ops.test.mjs && node ../tools/qa/static-site-check.mjs dist",
     "serve": "node serve.mjs",
     "fonts": "node tools/fonts.mjs",
     "photos": "node tools/photos.mjs",

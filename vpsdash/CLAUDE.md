@@ -174,6 +174,10 @@ src/
   selfcheck.js           „Проверка на панела": конфигът срещу ТАЗИ машина
   machine.js             SSH ключовете на root, пакети по план, swap, часовник
   pty.js                 интерактивни PTY сесии през `script` (нула зависимости)
+  probefix.js            остарели адреси на проби: сменят се при ЗАРЕЖДАНЕ (записан
+                         конфиг държи целия стар списък) + „пита ли самата машина“
+  cause.js               ЗАЩО падна услугата: последните редове от журнала ѝ, маскирани,
+                         в самата аларма (medqr — нищо; DETAIL/CONTEXT отпадат)
   probe.js               HTTP проба (статус, време, очакван текст)
   audit-ship.js          изнасяне на одита към другия VPS (копие извън машината)
   revoked.js             отменени сесии, които ПРЕЖИВЯВАТ рестарт
@@ -243,7 +247,7 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
                          forecast · slo · manage · security · investigate ·
                          observe · stack · ux · guard · deployfiles · ports · backupsched · diskusage · traffic · volrestore · i18n · panelbackup ·
                          maintenance · guardians · digest · apthealth · reclaim · coverage · fileops · selfcheck ·
-                         machine · desktopgate · proposals · nav · topo · looks · overview-live · discord · sitedeploy · smoke (642 теста)
+                         machine · desktopgate · proposals · nav · topo · looks · overview-live · discord · sitedeploy · probes · cause · smoke (665 теста)
 ```
 
 ## Конвенции (важни)
@@ -566,6 +570,11 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
   равно на „ослепи всички дялове", а ключ от една буква — целия регистър. Цяло
   семейство се заглушава изрично, със звездичка (`disk:*`).
   Безсрочното заглушаване е начинът да забравиш, че си сляп.
+- **Паднал продукт = една аларма** (v1.24, `mergeOutages`): `slo:X` мълчи, докато `product:X` е пламнала
+  и 6 ч след нея (прозорците на SLO-то помнят същия инцидент). Мигащ сайт, чийто провал не се
+  задържа, няма `product:` — там SLO-то е единственият глас. Вече пламнала `slo:` не се маха: би
+  пратила „Възстановено“, докато сайтът лежи. Проба с `auto` (сложена от панела, `probefix.js`) е `info`
+  и не влиза в SLO, докато не мине поне веднъж.
 - **Един проблем = една аларма.** Дял на 97%, който се пълни за 5 дни, не е два
   проблема: прагът и прогнозата се СЛИВАТ в `disk:<mount>` с по-тежката тежест.
   Прогнозата обогатява текста със срока, но никога не смъква тежестта на прага.
@@ -1395,7 +1404,7 @@ node -e "import('/opt/node22/lib/node_modules/playwright/index.mjs')…"
 отворен по дизайн. Ползвай `domcontentloaded`.
 
 ## Тестове
-642 теста, `node --test`, без мокове на системата — тестват се само детерминистични
+665 теста, `node --test`, без мокове на системата — тестват се само детерминистични
 чисти функции: пароли/сесии, TOTP (с контролните вектори на RFC 4226), парсване на
 `/proc`, рутера, allowlist-ите (unit имена, архиви, ufw правила, compose, dump),
 историята, сливането на конфига, файловия запис, SLO математиката (бюджет,

@@ -48,7 +48,9 @@
 .card:hover{transform:translateY(-3px)}
 
 /* Плочки с реални снимки от галерията */
-.tile-art{background-size:cover;background-position:center}
+/* по-специфично от .tile-1/.tile-2 .tile-art в demo.css: тяхното съкратено background нулираше размера и
+   снимката се показваше в естествен размер, от горния ляв ъгъл (почти черен/бял квадрат) */
+.tile .tile-art[style]{background-size:cover;background-position:center;opacity:1;border:0}
 
 /* Галерия: надпис при hover; lightbox: размазан фон, надпис, брояч */
 .g-item{position:relative}
@@ -90,3 +92,7 @@
 .ico-arrow{--ico:url(/assets/ico/arrow.png)}.ico-check{--ico:url(/assets/ico/check.png)}.ico-phone{--ico:url(/assets/ico/phone.png)}.ico-mail{--ico:url(/assets/ico/mail.png)}.ico-pin{--ico:url(/assets/ico/pin.png)}.ico-clock{--ico:url(/assets/ico/clock.png)}.ico-star{--ico:url(/assets/ico/star.png)}.ico-globe{--ico:url(/assets/ico/globe.png)}.ico-cart{--ico:url(/assets/ico/cart.png)}.ico-bolt{--ico:url(/assets/ico/bolt.png)}.ico-shield{--ico:url(/assets/ico/shield.png)}.ico-search{--ico:url(/assets/ico/search.png)}.ico-layers{--ico:url(/assets/ico/layers.png)}.ico-euro{--ico:url(/assets/ico/euro.png)}.ico-heart{--ico:url(/assets/ico/heart.png)}.ico-menu{--ico:url(/assets/ico/menu.png)}
 .ico-star{width:16px;height:16px}.ico-cart{width:20px;height:20px}.ico-bolt,.ico-shield,.ico-search,.ico-layers,.ico-euro,.ico-heart{width:22px;height:22px}.ico-menu{width:24px;height:24px}
 .ico-demo{width:48px;height:48px}.ico-demo-wrench{--ico:url(/assets/ico/demo-wrench.png)}.ico-demo-dumbbell{--ico:url(/assets/ico/demo-dumbbell.png)}.ico-demo-chair{--ico:url(/assets/ico/demo-chair.png)}.ico-demo-scales{--ico:url(/assets/ico/demo-scales.png)}.ico-demo-scissors{--ico:url(/assets/ico/demo-scissors.png)}.ico-demo-bell{--ico:url(/assets/ico/demo-bell.png)}.ico-demo-calc{--ico:url(/assets/ico/demo-calc.png)}.ico-demo-car{--ico:url(/assets/ico/demo-car.png)}.ico-demo-hanger{--ico:url(/assets/ico/demo-hanger.png)}.ico-demo-bag{--ico:url(/assets/ico/demo-bag.png)}.ico-demo-tooth{--ico:url(/assets/ico/demo-tooth.png)}.ico-demo-fork{--ico:url(/assets/ico/demo-fork.png)}.ico-demo-key{--ico:url(/assets/ico/demo-key.png)}.ico-demo-hardhat{--ico:url(/assets/ico/demo-hardhat.png)}.ico-demo-burger{--ico:url(/assets/ico/demo-burger.png)}
+
+/* Четимост: на телефон текстът лежи върху цялата снимка, а при центрираните hero-та — и на десктоп */
+.hero-center .hero-bg::after{background:linear-gradient(0deg,var(--bg) 0%,color-mix(in srgb,var(--bg) 80%,transparent) 55%,color-mix(in srgb,var(--bg) 60%,transparent) 100%)}
+@media(max-width:900px){.hero .hero-bg::after{background:linear-gradient(0deg,var(--bg) 0%,color-mix(in srgb,var(--bg) 88%,transparent) 55%,color-mix(in srgb,var(--bg) 74%,transparent) 100%)}}
