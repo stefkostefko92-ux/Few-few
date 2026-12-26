@@ -1,0 +1,31 @@
+# deploy/portfolio-report.service — седмичният отчет (api/report.mjs). Инсталира го deploy.sh; пуска го portfolio-report.timer.
+[Unit]
+Description=Carbon Stealth Portfolio — weekly report
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+# логовете на Nginx са www-data:adm 640
+SupplementaryGroups=adm
+WorkingDirectory=/opt/portfolio-api
+EnvironmentFile=/etc/portfolio-api.env
+ExecStart=/usr/bin/env node /opt/portfolio-api/report.mjs
+TimeoutStartSec=2min
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+SystemCallArchitectures=native
+MemoryMax=512M
+CapabilityBoundingSet=

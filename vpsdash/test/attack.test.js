@@ -20,7 +20,7 @@ import { hashPassword } from '../src/auth.js';
 const PORT = 7791;
 const BASE = `http://127.0.0.1:${PORT}`;
 const PASS = 'атака-парола-9931';
-const PEER_TOKEN = 'p'.repeat(48);
+const PEER_TOKEN = 'p'.repeat(48); // от времето на втория сървър: стар конфиг още може да го носи
 const AGENT_KEY = 'k'.repeat(43);
 const AGENT_HDR = { authorization: 'CSD-Agent ' + AGENT_KEY };
 let child;
@@ -92,12 +92,11 @@ test('атака: обхождам всичко като админ и търс�
     ['sessionSecret', 'S'.repeat(64)],
     ['peerToken', PEER_TOKEN],
     ['agentKey', AGENT_KEY],
-    ['паролата на десктопа', 'DESKTOP_PASSWORD='],
   ];
   const ROUTES = [
-    '/api/me', '/api/overview', '/api/settings/access', '/api/sessions', '/api/nodes',
+    '/api/me', '/api/overview', '/api/settings/access', '/api/sessions',
     '/api/alerts', '/api/security', '/api/security/posture', '/api/backups/panel',
-    '/api/audit', '/api/audit/ship', '/api/desktop', '/api/env', '/api/updates/health',
+    '/api/audit', '/api/env', '/api/updates/health',
     '/api/deploy/state', '/api/agents/tools', '/api/jobs', '/api/traffic', '/api/slo',
     '/api/agent/key', '/api/agent/proposals', '/api/agent/actions',
   ];
@@ -193,7 +192,7 @@ test('атака: агентският ключ стига само до чет�
   const забранени = [
     ['GET', '/api/env'], ['GET', '/api/logs'], ['GET', '/api/files/read?path=/etc/passwd'],
     ['GET', '/api/audit'], ['GET', '/api/sessions'], ['GET', '/api/agent/key'],
-    ['POST', '/api/services/action'], ['POST', '/api/pty/open'], ['POST', '/api/terminal/run'],
+    ['POST', '/api/services/action'], ['POST', '/api/pty/open'],
     ['POST', '/api/agents/tools/run'], ['POST', '/api/agent/key'], ['POST', '/api/proposals/0123456789abcdef/approve'],
   ];
   for (const [method, p] of забранени) {
@@ -244,41 +243,40 @@ test('атака: агентският ключ стига само до чет�
   assert.ok([401, 429].includes(wrong.status), `грешен ключ: ${wrong.status}`);
 });
 
-// ── 6. Bearer налучкване ─────────────────────────────────────────────────────
-test('атака: налучкването на peerToken се СПИРА, не само се отбелязва', async () => {
+// ── 6. Налучкване на ключа ───────────────────────────────────────────────────
+test('атака: налучкването на агентския ключ се СПИРА, не само се отбелязва', async () => {
   const кодове = [];
   for (let i = 0; i < 25; i++) {
-    const res = await fetch(BASE + '/api/overview', { headers: { authorization: `Bearer ${'x'.repeat(48)}` } });
+    const res = await fetch(BASE + '/api/overview', { headers: { authorization: `CSD-Agent ${'x'.repeat(43)}` } });
     кодове.push(res.status);
   }
-  assert.equal(кодове.filter((s) => s === 200).length, 0, 'нито един грешен токен не бива да мине');
-  // ТОЧНО ТОВА хвана дефекта в първата версия на лимитера: тя спираше само
-  // писането в одита, тоест 25 грешни токена даваха 25 отговора 401 и нула 429.
-  // Лимит, който не отказва, е брояч, не защита.
+  assert.equal(кодове.filter((s) => s === 200).length, 0, 'нито един грешен ключ не бива да мине');
+  // Първата версия на лимитера спираше само писането в одита: 25 грешни опита
+  // даваха 25 отговора 401 и нула 429. Лимит, който не отказва, е брояч.
   assert.ok(кодове.includes(429), `лимитерът трябва да ОТКАЗВА след прага; получени кодове: ${[...new Set(кодове)].join(',')}`);
   assert.ok(кодове.filter((s) => s === 401).length <= 10, 'прагът е 10 опита на прозорец');
+  // Верният ключ не е заложник на чужди опити от същия адрес: сравнението е
+  // ПРЕДИ лимитера.
+  const ok = await fetch(BASE + '/api/overview', { headers: AGENT_HDR });
+  assert.equal(ok.status, 200);
+});
 
-  // А ВЕРНИЯТ токен продължава да работи, и това е нарочно.
-  //
-  // Първо написах теста с очакване 429 и той падна — грешката беше моя, не на
-  // кода. Сравнението е ПРЕДИ лимитера, значи легитимният съсед не може да бъде
-  // заключен от чужди опити с неговия адрес. Това не е дупка: нападател, който
-  // вече знае токена, и без това има достъп, тоест 429 не би скрил нищо. Обратното
-  // обаче би било реален дефект — зад CGNAT/споделено прокси един нападател би
-  // свалил федерацията, без изобщо да познае токена.
-  const ok = await fetch(BASE + '/api/overview', { headers: { authorization: `Bearer ${PEER_TOKEN}` } });
-  assert.equal(ok.status, 200, 'верният жетон не бива да е заложник на чужди опити от същия адрес');
+test('атака: жетонът от времето на втория сървър вече не отваря нищо', async () => {
+  for (const p of ['/api/overview', '/api/ping', '/api/nodes']) {
+    const res = await fetch(BASE + p, { headers: { authorization: `Bearer ${PEER_TOKEN}` } });
+    assert.equal(res.status, 401, p);
+  }
 });
 
 // ── 6б. Чужда схема в Authorization не е налучкване на жетон ───────────────────
-test('атака: `Authorization: Basic` (паролата на десктопа) не чупи сесията и не се брои за налучкване', async () => {
-  // Браузърът праща Basic към ЦЕЛИЯ произход, щом човек въведе паролата на
-  // десктопа. Преди поправката това минаваше за грешен Bearer: вписаният
+test('атака: `Authorization: Basic` (паролата на Nginx) не чупи сесията и не се брои за налучкване', async () => {
+  // Браузърът праща Basic към ЦЕЛИЯ произход, щом човек въведе паролата
+  // пред панела. Преди поправката това минаваше за грешен Bearer: вписаният
   // собственик получаваше 401 + `X-Frame-Options: DENY` (сива рамка), а след
   // 10 заявки — 429 за собствения си адрес. Тестът върви СЛЕД налучкването
   // горе, тоест лимитерът за този адрес вече е задействан — Basic пак не бива
   // да го вижда.
-  const basic = `Basic ${Buffer.from('csd:десктоп-парола').toString('base64')}`;
+  const basic = `Basic ${Buffer.from('csd:парола-пред-панела').toString('base64')}`;
   const сесия = await fetch(BASE + '/api/overview', { headers: { cookie, authorization: basic } });
   assert.equal(сесия.status, 200, 'вписан човек с Basic заглавка трябва да мине по бисквитката');
   const кодове = [];

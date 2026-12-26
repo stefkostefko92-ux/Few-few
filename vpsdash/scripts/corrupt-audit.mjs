@@ -79,7 +79,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'csd-corrupt-'));
   for (const p of [
     '/api/metrics', '/api/alerts', '/api/audit', '/api/sessions', '/api/history?hours=1',
     '/api/overview', '/api/security', '/api/slo', '/api/guardians', '/api/backups',
-    '/api/probe/targets', '/api/traffic', '/api/posture', '/api/domains', '/api/agents/fleet',
+    '/api/traffic', '/api/posture', '/api/domains', '/api/agents/fleet',
   ]) {
     await fetch(BASE + p, { headers: { cookie } }).catch(() => {});
   }
@@ -125,7 +125,7 @@ for (const file of files) {
   const cdir = fs.mkdtempSync(path.join(os.tmpdir(), 'csd-cfg-'));
   const cfgPath = path.join(cdir, 'config.json');
   const good = {
-    passwordHash: null, // попълва се долу с истински хеш
+    healthChecks: [], passwordHash: null, // попълва се долу с истински хеш
     sessionSecret: 'x'.repeat(64),
     nodeName: 'ОТ-КОПИЕТО',
     host: '127.0.0.1',

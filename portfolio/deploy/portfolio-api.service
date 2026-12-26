@@ -6,6 +6,8 @@
 [Unit]
 Description=Carbon Stealth Portfolio — contact API (127.0.0.1:4187)
 After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=10
 Wants=network-online.target
 
 [Service]
@@ -20,6 +22,8 @@ Environment=PORT=4187
 ExecStart=/usr/bin/env node /opt/portfolio-api/server.mjs
 Restart=on-failure
 RestartSec=3
+# Липсващ ключ (78) и повтарящ се провал свършват с „failed" — видим, вместо вечен цикъл.
+RestartPreventExitStatus=78
 TimeoutStopSec=10
 StandardOutput=journal
 StandardError=journal

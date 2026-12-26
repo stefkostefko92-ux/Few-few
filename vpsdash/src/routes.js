@@ -1,4 +1,4 @@
-// Всички API маршрути + защитите: сесия/Bearer, CSRF маркер, одит.
+// Всички API маршрути + защитите: сесия, агентски ключ, CSRF маркер, одит.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { Router, sendJson, sendError, readJson, parseCookies, openSse, clientIp } from './httpd.js';
@@ -24,7 +24,6 @@ import * as deploy from './deploy.js';
 import * as agents from './agents.js';
 import * as proposals from './proposals.js';
 import * as files from './files.js';
-import * as nodes from './nodes.js';
 import * as upload from './upload.js';
 import * as firewall from './firewall.js';
 import * as webserver from './webserver.js';
@@ -34,10 +33,9 @@ import * as backups from './backups.js';
 import { verifyTotp, generateSecret, otpauthUri, generateRecoveryCodes, hashRecoveryCode, verifyRecoveryCode, acceptStep } from './totp.js';
 import { saveConfig } from './config.js';
 import { configuredChannels } from './notify.js';
-import { TOPICS as DISCORD_TOPICS, isDiscordWebhook, webhookLabel } from './discord.js';
+import { TOPICS as DISCORD_TOPICS, isDiscordUrl, isDiscordWebhook, webhookLabel } from './discord.js';
 import { RANGES, diskSeries, knownMounts, memPercent } from './history.js';
 import { forecastToLimit, detectAnomaly, changePoint, fmtDuration } from './forecast.js';
-import { probe, resolveHost } from './probe.js';
 import { evaluateBurn, budgetRemaining, windowStats } from './slo.js';
 import { LogMiner } from './logmine.js';
 import * as env from './env.js';
@@ -51,16 +49,15 @@ import * as fileops from './fileops.js';
 import * as machine from './machine.js';
 import * as investigate from './investigate.js';
 import { AccessLogReader, discoverLogs } from './accesslog.js';
-import { drillSpec, backupAge } from './drill.js';
+import { drillSpec } from './drill.js';
 import * as health from './health.js';
 import * as redis from './redis.js';
 import * as volumes from './volumes.js';
-import * as desktop from './desktop.js';
 import * as ports from './ports.js';
 import * as portchange from './portchange.js';
-import { receiveOffsite } from './backupsched.js';
 import * as diskusage from './diskusage.js';
 import * as panelbackup from './panelbackup.js';
+import * as bootwatch from './bootwatch.js';
 import {
   SudoGrants, needsSudo, confirmSudo, SUDO_TTL_MS,
   sudoAllowed, sudoFailed, sudoSucceeded, ipAllowed, validateAllowlist,
@@ -85,72 +82,11 @@ import {
 const COOKIE_BASE = 'csd_sess';
 const COOKIE_HOST = `__Host-${COOKIE_BASE}`;
 const cookieName = (c) => (c?.trustProxy ? COOKIE_HOST : COOKIE_BASE);
-// Версията се показва в подножието на панела и се праща на съседа при `/api/ping`.
+// Версията се показва в подножието на панела и в `/api/ping`.
 // 1.0.0: всичките 37 секции работят, гейтът е 14 проверки, а шестте кръга одит
-// (числа · необратими действия · известия · съсед · обеми · документи) са затворени.
-export const VERSION = '1.23.3';
+// (числа · необратими действия · известия · обеми · документи) са затворени.
+export const VERSION = '2.1.1';
 
-// Маршрути, които peer НИКОГА не пипа при обхват „read" (дори с GET) — това са
-// входовете, които биха дали контрол над машината на компрометиран съсед.
-export const PEER_DENY = [
-  /^\/api\/terminal\//,
-  /^\/api\/pty(\/|$)/,
-  /^\/api\/power$/,
-  /^\/api\/files(\/|$)/, // файловете на машината — не на съседа (дори списъкът носи имена)
-  /^\/api\/deploy\//,
-  /^\/api\/firewall\//,
-  /^\/api\/webserver\/site$/,
-  /^\/api\/agents\/tools\/run$/,
-  /^\/api\/totp\//,
-  /^\/api\/auth\/password$/, // съседът никога не сменя паролата на собственика
-  /^\/api\/alerts\/(settings|channels)$/,
-  // Заглушаването е ослепяване — съседът няма работа да ни го прави, дори днес
-  // маршрутът да е само POST (утре GET-вариант би го отворил безшумно).
-  /^\/api\/alerts\/silence$/,
-  /^\/api\/backups\/restore\//,
-  /^\/api\/env(\/|$)/, // тайните на продуктите не тръгват към съседа
-  /^\/api\/limits(\/|$)/,
-  /^\/api\/cron\//,
-  /^\/api\/domains\/issue$/,
-  // ИЗХОДЯЩИ GET маршрути. Обхватът „read" пази от контрол над машината, но
-  // тези три правят заявка към адрес, ИЗБРАН ОТ ВИКАЩИЯ — значи компрометиран
-  // съсед ни ползва като SSRF-прокси към 127.0.0.1, вътрешната мрежа и
-  // метаданните на облака. „Заглавки за сигурност" връща ЦЕЛИТЕ заглавки на
-  // произволен адрес, а пробата дава оракул за съдържание през `expect`.
-  /^\/api\/probe$/,
-  /^\/api\/security\/headers$/,
-  /^\/api\/domains\/registration$/,
-  // Разузнаване: одитът носи IP-та на админа, действия и jti; списъкът със
-  // сесии — jti/браузър/изтичане; настройките за достъп — целия IP allowlist.
-  // Съседът няма работа с тях дори „само за четене".
-  /^\/api\/audit(\/|$)/,
-  /^\/api\/sessions(\/|$)/,
-  /^\/api\/settings\/access$/,
-  // Десктопът е графична сесия НА нашата машина — съседът няма работа с нея,
-  // нито да я пуска, нито да гледа през нея.
-  /^\/api\/desktop(\/|$)/,
-  // Картата на изложеността е разузнаване, а смяната на порт е промяна по
-  // машината — и двете са наши, не на съседа.
-  /^\/api\/ports(\/|$)/,
-  // Peer НИКОГА не бива да ни ползва като прокси към трети възел: иначе
-  // компрометиран съсед, който знае само НАШИЯ входящ токен, стига до другите
-  // ни възли с ТЕХНИТЕ токени, които ние пазим (confused deputy). Може и да
-  // верижи: /api/nodes/B/api/nodes/C/…
-  /^\/api\/nodes\//,
-  // Предложенията на агентите се одобряват САМО от човек на ТОЗИ възел.
-  // Съсед, който одобрява наши поправки, би бил root по заобиколен път.
-  /^\/api\/proposals\//,
-  /^\/api\/agent\//,
-  // Изходът на задачите е ковертен канал около защитата на тайните: ако някой
-  // е пуснал дъмп или `cat` в терминала, тайната стои в изхода на задачата.
-  /^\/api\/jobs(\/|$)/,
-];
-
-// Изключения: маршрути, които peer-ът ТРЯБВА да ползва въпреки обхвата „read" —
-// огледалото на одита се ПРАЩА от него по дизайн (това е целта на изнасянето).
-// Копието на бекъпа СЕ ПРАЩА от съседа по дизайн — точно като огледалото на
-// одита. Останалите `/api/backups/*` мутации му остават забранени (той не пипа
-// нашия график и не пуска нашите бекъпи).
 // Агентският ключ (`Authorization: CSD-Agent <ключ>`) стига САМО дотук: четене
 // на състоянието и подаване на предложение. Изпълнение — никога; то е бутонът
 // „Одобри", зад паролата на човека. Логовете влизат само като МАСКИРАНИ групи
@@ -177,22 +113,6 @@ export const AGENT_ALLOW = [
   ['GET', /^\/api\/agent\/proposals(\/[0-9a-f]{16})?$/],
   ['POST', /^\/api\/agent\/proposals$/],
 ];
-
-export const PEER_ALLOW = [/^\/api\/audit\/mirror$/, /^\/api\/backups\/offsite\/receive$/];
-
-// Затворено за съседа ВИНАГИ, дори при „peerScope": "full". Пълният обхват дава
-// контрол над ТАЗИ машина, не право да я ползваш като прокси към трети възел с
-// НЕГОВИЯ жетон (confused deputy, верижи /api/nodes/B/api/nodes/C/…), нито да
-// решаваш колко ти се доверява тя — обхватът е решение на човека ТУК.
-// SSH ключовете са смяна на ДОВЕРИЕТО като peer настройката: ключ, добавен през
-// съседа, е root достъп тук, даден от машина, а не от човек пред тази.
-export const PEER_NEVER = [/^\/api\/nodes(\/|$)/, /^\/api\/settings\/peer$/, /^\/api\/machine\/ssh-keys(\/|$)/];
-
-// Кой човек стои зад заявка от съседа. Проксито на другия възел го слага като
-// `потребител@възел`, след като е проверило НЕГОВАТА сесия и sudo; тук само го
-// вписваме в одита. Заглавката се приема единствено с верен peerToken — иначе
-// всеки би си написал чуждо име.
-const ACTOR_RX = /^[A-Za-z0-9._-]{1,64}@[A-Za-z0-9._-]{1,64}$/;
 
 // Единственото изключение от списъка с разрешени адреси: GitHub чука отвън и
 // адресите му не са наши. Маршрутът носи защитата си сам (HMAC подпис).
@@ -283,6 +203,11 @@ export function sanitizeNotify(input) {
       if (chan === 'discord' && DISCORD_TOPICS.includes(f) && v && !isDiscordWebhook(v)) {
         throw Object.assign(new Error(`Адресът за „${f}“ не е Discord уебхук (очаква се https://discord.com/api/webhooks/<id>/<жетон>).`), { status: 400 });
       }
+      // Общият webhook праща формат, който Discord връща с 400 — на живо това беше
+      // „известията не стигат до никого“. И тук грешката не повтаря адреса.
+      if (chan === 'webhook' && f === 'url' && isDiscordUrl(v)) {
+        throw Object.assign(new Error('Това е адрес на Discord. Сложи го в карта „Discord“, тема „Аларми“ — общият webhook праща формат, който Discord отказва.'), { status: 400 });
+      }
       if (chan === 'discord' && f === 'pingRole' && v && !/^\d{17,21}$/.test(v)) {
         throw Object.assign(new Error('Ролята за пинг е числото на ролята в Discord (17–21 цифри).'), { status: 400 });
       }
@@ -303,45 +228,10 @@ export function buildRouter(ctx) {
 
   // ── Помощници ──────────────────────────────────────────────────────────────
   const auth = (req) => {
-    // 1) Federation: Bearer peerToken (другият VPS / прокси).
-    //
-    // САМО схемата `Bearer` е жетон. Преди `replace` махаше префикса, ако го
-    // има, и всяка ДРУГА заглавка оставаше цяла и минаваше за грешен жетон —
-    // а браузърът праща `Authorization: Basic …` към целия произход, щом човек
-    // въведе паролата на ДЕСКТОПА (вторият му слой). Резултатът: вписаният
-    // собственик получаваше 401 с `X-Frame-Options: DENY` → сива икона в
-    // рамката; всеки опит влизаше в одита като налучкване на жетон, а след 10 —
-    // 429 за собствения му адрес. Видяно на живо. `Basic` не е наш — пада към
-    // бисквитката (и проксито на десктопа го препраща нагоре, виж forwardAuth).
-    const m = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || '');
-    const bearer = m ? m[1].trim() : '';
-    if (bearer && cfg.peerToken) {
-      if (tokenEqual(bearer, cfg.peerToken)) {
-        const actor = String(req.headers['x-csd-actor'] || '');
-        return { user: ACTOR_RX.test(actor) ? `peer:${actor}` : 'peer', peer: true };
-      }
-      // Грешен Bearer беше безплатен опит: без брояч, без ред в одита, без
-      // аларма — тоест налучкването на токена, който дава пълен достъп, беше
-      // не просто възможно, а НЕВИДИМО.
-      const bip = clientIp(req, cfg.trustProxy);
-      if (bearerAllowed(bip)) {
-        bearerFailed(bip);
-        audit.log({ action: 'auth.bearerFail', ip: bip });
-      } else {
-        // Лимитерът трябва да СПИРА, не само да млъква.
-        //
-        // Първата версия на тази поправка спираше единствено писането в одита —
-        // тоест нападателят получаваше неограничени опити, просто по-тихо.
-        // Открито от активния тест (`attack.test.js`), не от четене на кода:
-        // 25 грешни токена минаха с 401, нито един с 429. Лимит, който не
-        // отказва, е брояч, не защита.
-        req._bearerThrottled = true;
-      }
-      return null;
-    }
-    // 1б) Агент: `CSD-Agent <ключ>`. Отделна схема и отделен ключ от peerToken —
-    // агентът е в облака, съседът е наш сървър; двата не бива да се заместват.
-    // Грешният ключ се брои в СЪЩИЯ лимитер като грешния жетон.
+    // Външен ключ носи само агентът: `CSD-Agent <ключ>`. Всяка друга заглавка
+    // (`Bearer`, `Basic`) не е наша и пада към бисквитката — браузърът праща
+    // `Basic` към целия произход, щом Nginx е поискал парола пред панела.
+    // Грешният ключ се брои: налучкването му не бива да е безплатно и невидимо.
     const am = /^CSD-Agent\s+(.+)$/i.exec(req.headers.authorization || '');
     if (am) {
       const key = am[1].trim();
@@ -360,14 +250,14 @@ export function buildRouter(ctx) {
       gen: cfg.sessionGen || 0,
       revoked: ctx.revokedSessions,
     });
-    return sess ? { user: sess.user, peer: false, sess } : null;
+    return sess ? { user: sess.user, sess } : null;
   };
 
   // Плъзгащ се прозорец: всяка заявка подновява бисквитката до `idleMinutes`
   // напред, но никога отвъд абсолютния таван в токена. Забравена сесия умира
   // сама, вместо да е root shell цели 12 часа.
   const slideSession = (req, res, who) => {
-    if (!who?.sess || who.peer) return;
+    if (!who?.sess) return;
     const idleMs = (cfg.idleMinutes || 30) * 60 * 1000;
     const remaining = who.sess.absolute ? who.sess.absolute - Date.now() : idleMs;
     if (remaining <= 0) return;
@@ -387,21 +277,10 @@ export function buildRouter(ctx) {
     res.setHeader('set-cookie', `${cookieName(cfg)}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSec}${secure}`);
   };
 
-  // Federation обхват: по подразбиране peer-ът е САМО ЗА ЧЕТЕНЕ. Компрометиран
-  // втори VPS иначе получава root shell на първия през /api/nodes/<id>/…
-  // Разрешава се изрично с "peerScope": "full" в конфига.
-  const peerAllowed = (req, url) => {
-    if (PEER_NEVER.some((rx) => rx.test(url.pathname))) return false;
-    if (PEER_ALLOW.some((rx) => rx.test(url.pathname))) return true;
-    if ((cfg.peerScope || 'read') === 'full') return true;
-    if (req.method !== 'GET') return false;
-    return !PEER_DENY.some((rx) => rx.test(url.pathname));
-  };
-
   // CSRF за мутации: SameSite=Strict куки + задължителен custom header (не може
   // да се прати cross-site) + Origin проверка, когато браузърът го праща.
   const csrfOk = (req, who) => {
-    if (who?.peer || who?.agent) return true;
+    if (who?.agent) return true;
     if (req.headers['x-csd'] !== '1') return false;
     const origin = req.headers.origin;
     if (origin) {
@@ -419,7 +298,7 @@ export function buildRouter(ctx) {
     return async (req, res, params, url) => {
       const who = auth(req);
       if (!who) {
-        if (req._bearerThrottled) return sendError(res, 429, 'Твърде много опити с жетон — изчакай.');
+        if (req._bearerThrottled) return sendError(res, 429, 'Твърде много опити с ключ — изчакай.');
         return sendError(res, 401, 'Не си вписан.');
       }
       if (who.agent && !AGENT_ALLOW.some(([m, rx]) => m === req.method && rx.test(url.pathname))) {
@@ -427,18 +306,9 @@ export function buildRouter(ctx) {
         return sendError(res, 403, 'Агентският ключ стига само до четене и предложения.');
       }
       if (mutating && !csrfOk(req, who)) return sendError(res, 403, 'Отхвърлена заявка (CSRF).');
-      if (who.peer && !peerAllowed(req, url)) {
-        audit.log({ action: 'peer.denied', path: url.pathname, method: req.method, user: who.user });
-        if (PEER_NEVER.some((rx) => rx.test(url.pathname))) {
-          return sendError(res, 403, 'Това съседът не прави дори при пълен достъп (верига към трети възел или обхвата на доверието).');
-        }
-        return sendError(res, 403, 'Съседът има само достъп за четене. За пълен контрол: в панела на ТОЗИ възел „Достъп по IP“ → „Достъп на съседа“ → „пълен контрол“.');
-      }
       // Режим „sudo": повторна автентикация точно преди необратимото. Открадната
       // сесия вече не е достатъчна за изтрит продукт или изключен сървър.
-      // Peer-ът е изключен — той няма браузър, който да покаже диалога, а
-      // достъпът му и без това е ограничен от peerScope.
-      if (!who.peer && !who.agent && needsSudo(url.pathname, cfg, { mutating }) && !sudo.has(who.sess?.jti)) {
+      if (!who.agent && needsSudo(url.pathname, cfg, { mutating }) && !sudo.has(who.sess?.jti)) {
         audit.log({ action: 'sudo.required', path: url.pathname, user: who.user });
         return sendError(res, 428, 'Това действие иска повторно потвърждаване с парола.');
       }
@@ -510,7 +380,7 @@ export function buildRouter(ctx) {
   r.get('/api/ping', (req, res) => {
     const who = auth(req);
     if (!who) return sendJson(res, 401, { error: 'unauthorized', app: 'vps-dashboard' });
-    sendJson(res, 200, { ok: true, app: 'vps-dashboard', nodeId: cfg.nodeId, nodeName: cfg.nodeName, version: VERSION, instance: nodes.INSTANCE });
+    sendJson(res, 200, { ok: true, app: 'vps-dashboard', nodeId: cfg.nodeId, nodeName: cfg.nodeName, version: VERSION });
   });
 
   r.post('/api/login', async (req, res) => {
@@ -665,7 +535,6 @@ export function buildRouter(ctx) {
         nodeId: cfg.nodeId,
         nodeName: cfg.nodeName,
         version: VERSION,
-        peers: (cfg.peers || []).map((p) => ({ id: p.id, name: p.name })),
         totpEnabled: Boolean(cfg.totp?.enabled),
         recoveryLeft: (cfg.totp?.recoveryHashes || []).length,
         // Панелът върви от резервния конфиг → лентата отгоре го КАЗВА. Тихото
@@ -994,6 +863,29 @@ export function buildRouter(ctx) {
   );
 
   // ── Деплой + продуктов health ──────────────────────────────────────────────
+  // ── Коя версия върви ───────────────────────────────────────────────────────
+  // Отварянето на секцията не чака GitHub: показва наученото, а обиколката
+  // (веднъж на 6 часа) върви отзад.
+  r.get(
+    '/api/deploy/versions',
+    guard(
+      J(() => {
+        ctx.versions.refreshIfOld().catch(() => {});
+        return { ...ctx.versions.view(), checking: Boolean(ctx.versions.running) };
+      })
+    )
+  );
+  r.post(
+    '/api/deploy/versions/refresh',
+    guard(
+      J(async (req) => {
+        audit.log({ action: 'deploy.versions.refresh', user: req.user });
+        await ctx.versions.refresh();
+        return ctx.versions.view();
+      }),
+      { mutating: true }
+    )
+  );
   r.get('/api/deploy/state', guard(J(() => deploy.deployState(cfg))));
   r.get('/api/health/products', guard(J(() => deploy.productHealth(cfg))));
   r.post(
@@ -1374,11 +1266,32 @@ export function buildRouter(ctx) {
       { mutating: true }
     )
   );
+  r.get(
+    '/api/power/check',
+    guard(
+      J(async () => {
+        await ctx.inventory.poll().catch(() => null);
+        const failed = await system.failedServicesSafe();
+        return {
+          checks: bootwatch.rebootChecks({
+            jobs: jobs.list(),
+            backup: ctx.backupSchedule.state,
+            missing: ctx.inventory.missing(Date.now(), Number(cfg.backups?.maxAgeDays ?? 2)),
+            failed: failed.ok ? failed.units : null,
+            offsite: ctx.inventory.offsite(),
+          }),
+          after: ctx.bootwatch.status(),
+        };
+      })
+    )
+  );
   r.post(
     '/api/power',
     guard(
       J(async (req) => {
         const b = await readJson(req);
+        // Прясна снимка на вървящото: по нея се вижда какво не се е върнало.
+        await ctx.bootwatch.tick().catch(() => {});
         return system.powerAction(b.action, audit, req.user);
       }),
       { mutating: true }
@@ -1713,25 +1626,6 @@ export function buildRouter(ctx) {
       s.listeners.add(listener);
       res.on('close', () => s.listeners.delete(listener));
     })
-  );
-
-  // ── Терминал (еднократна команда, одитиран) ────────────────────────────────
-  r.post(
-    '/api/terminal/run',
-    guard(
-      J(async (req) => {
-        const b = await readJson(req);
-        const cmd = String(b.cmd || '').trim();
-        if (!cmd) throw Object.assign(new Error('Празна команда'), { status: 400 });
-        if (cmd.length > 4000) throw Object.assign(new Error('Твърде дълга команда'), { status: 400 });
-        audit.log({ action: 'terminal.run', cmd: cmd.slice(0, 500), user: req.user });
-        return jobs.start(
-          { title: 'Терминал', shell: cmd, cwd: b.cwd || '/root', timeoutMs: 15 * 60 * 1000 },
-          { user: req.user }
-        );
-      }),
-      { mutating: true }
-    )
   );
 
   // ── Задачи ─────────────────────────────────────────────────────────────────
@@ -2096,21 +1990,6 @@ export function buildRouter(ctx) {
     )
   );
 
-  // ── Десктоп (незадължителен) ───────────────────────────────────────────────
-  r.get('/api/desktop', guard(J(() => desktop.status(cfg))));
-  r.post(
-    '/api/desktop/:action',
-    guard(
-      J(async (req, res, params) => {
-        const spec = desktop.actionSpec(cfg, params.action);
-        const job = jobs.start(spec, { user: req.user });
-        audit.log({ action: `desktop.${params.action}`, user: req.user });
-        return job;
-      }),
-      { mutating: true }
-    )
-  );
-
   // ── Портове: карта на ИЗЛОЖЕНОСТТА ─────────────────────────────────────────
   r.get('/api/ports', guard(J(() => ports.exposureMap(cfg))));
   // „Приемам текущото състояние за нормално" — след това алармата е за НОВО
@@ -2249,12 +2128,22 @@ export function buildRouter(ctx) {
   );
 
   // ── Бекъпи: възраст + проба за възстановяване ──────────────────────────────
+  r.get(
+    '/api/backups/products',
+    guard(
+      J(async () => {
+        ctx.inventory.absorb();
+        await ctx.inventory.poll(Date.now(), { maxAgeMs: 20000 });
+        return ctx.inventory.view(ctx.drill, { maxDays: Number(cfg.backups?.maxAgeDays ?? 2) });
+      })
+    )
+  );
   r.get('/api/backups/health', guard(J(() => ctx.drill.status(cfg))));
   r.post(
     '/api/backups/drill',
     guard(
       J(async (req) => {
-        const spec = drillSpec();
+        const spec = drillSpec(ctx.drill);
         audit.log({ action: 'backup.drill', dump: spec.dumpName, user: req.user });
         const job = jobs.start(spec, { user: req.user });
         // Резултатът се записва при приключване — така „последна успешна проба"
@@ -2266,7 +2155,7 @@ export function buildRouter(ctx) {
     )
   );
 
-  // ── Бекъпи: ГРАФИК + копие извън машината (3-2-1) ──────────────────────────
+  // ── Бекъпи: ГРАФИК ─────────────────────────────────────────────────────────
   r.get('/api/backups/schedule', guard(J(() => ctx.backupSchedule.status(cfg))));
   r.post(
     '/api/backups/schedule',
@@ -2274,7 +2163,6 @@ export function buildRouter(ctx) {
       J(async (req) => {
         const b = await readJson(req);
         const s = cfg.backups?.schedule || {};
-        const o = cfg.backups?.offsite || {};
         const num = (v, fallback, min, max) => {
           if (v === undefined || v === null || v === '') return fallback;
           const n = Number(v);
@@ -2290,20 +2178,12 @@ export function buildRouter(ctx) {
             everyHours: num(b.everyHours, s.everyHours ?? 24, 1, 24 * 30),
             atHour: num(b.atHour, s.atHour ?? 3, 0, 23),
           },
-          offsite: {
-            ...o,
-            enabled: b.offsiteEnabled === undefined ? Boolean(o.enabled) : Boolean(b.offsiteEnabled),
-            perRun: num(b.perRun, o.perRun ?? 3, 1, 50),
-            maxMB: num(b.maxMB, o.maxMB ?? 4096, 1, 1024 * 100),
-            keep: num(b.keep, o.keep ?? 10, 1, 500),
-          },
         };
         saveConfig(cfg, { backups: next });
         audit.log({
           action: 'backup.schedule.set',
           enabled: next.schedule.enabled,
           atHour: next.schedule.atHour,
-          offsite: next.offsite.enabled,
           user: req.user,
         });
         return ctx.backupSchedule.status(cfg);
@@ -2325,37 +2205,6 @@ export function buildRouter(ctx) {
       { mutating: true }
     )
   );
-  r.post(
-    '/api/backups/offsite/now',
-    guard(
-      J(async (req) => {
-        audit.log({ action: 'backup.offsite.now', user: req.user });
-        return { results: await ctx.offsite.shipAll() };
-      }),
-      { mutating: true }
-    )
-  );
-  // Приемащата страна. Тялото е СУРОВ поток (гигабайти), затова НЕ минава през
-  // readJson. Името на възела е ЕТИКЕТ от подателя, не доказана самоличност
-  // (`peerToken` е общ) — `assertNodeId` го свежда до безопасна частица от път.
-  r.post(
-    '/api/backups/offsite/receive',
-    guard(
-      J(async (req, res, params, url) =>
-        receiveOffsite(req, {
-          node: url.searchParams.get('node'),
-          name: url.searchParams.get('name'),
-          sha256: req.headers['x-csd-sha256'],
-          keep: Number(cfg.backups?.offsite?.keep) || 10,
-          dir: ctx.backupSchedule.offsite,
-          audit,
-          user: req.user,
-        })
-      ),
-      { mutating: true }
-    )
-  );
-
   // ── Кой яде диска ──────────────────────────────────────────────────────────
   r.get('/api/disk', guard(J(() => diskusage.overview(cfg, ctx.diskScan))));
   r.post(
@@ -2514,6 +2363,8 @@ export function buildRouter(ctx) {
     guard(
       J(async (req) => {
         const { key, fresh } = panelbackup.ensurePanelKey(cfg, saveConfig);
+        // Видян ключ гаси напомнянето „ключът е само на сървъра".
+        saveConfig(cfg, { backups: { ...cfg.backups, keySeenAt: new Date().toISOString() } });
         audit.log({ action: 'backup.panelKey.reveal', fresh, user: req.user });
         return { key, fresh };
       }),
@@ -2656,64 +2507,6 @@ export function buildRouter(ctx) {
     )
   );
 
-  // ── Колко се доверява ТОЗИ възел на съседа ─────────────────────────────────
-  // „read" (подразбиране): съседът чете и не пипа нищо опасно. „full": съседът
-  // прави всичко, което можеш тук — терминал, деплой, файлове, одобрения. Тогава
-  // паролата и 2FA се искат от ДРУГИЯ панел (проксито), а в одита тук стои
-  // `peer:<човек>@<възел>`. Цената: компрометиран съсед = root и тук. Затова е
-  // решение на човека НА ТОЗИ възел, зад sudo, и съседът не може да го пипне
-  // (`PEER_NEVER`).
-  r.get('/api/settings/peer', guard(J(() => ({
-    scope: cfg.peerScope === 'full' ? 'full' : 'read',
-    peers: (cfg.peers || []).map((p) => {
-      let host = null;
-      try {
-        host = new URL(p.url).host;
-      } catch {
-        /* невалиден адрес — показва се като липсващ */
-      }
-      return { id: p.id, name: p.name, host };
-    }),
-    tokenSet: Boolean(cfg.peerToken),
-  }))));
-  // Три отделни действия, по ЕДНО на заявка — одитът казва точно кое:
-  //   {scope}       колко се доверява този възел на съседа;
-  //   {removePeer}  махане на съсед от НАШИЯ списък (ние спираме да го викаме,
-  //                 да му пращаме бекъп и одит). Нужно, когато машината я няма —
-  //                 иначе стар DNS запис може да сочи към чужд или към нас самите;
-  //   {inbound:'off'} изтрива входящия жетон: никой не вика този панел с Bearer.
-  //                 Връща и обхвата на „read" — пълен контрол без жетон е празно
-  //                 обещание, което после се включва тихо с нов жетон.
-  r.post(
-    '/api/settings/peer',
-    guard(
-      J(async (req) => {
-        humanOnly(req);
-        const b = await readJson(req);
-        if (typeof b.removePeer === 'string') {
-          const list = cfg.peers || [];
-          if (!list.some((p) => p.id === b.removePeer)) throw Object.assign(new Error('Няма такъв съсед.'), { status: 404 });
-          const rest = list.filter((p) => p.id !== b.removePeer);
-          saveConfig(cfg, { peers: rest });
-          audit.log({ action: 'settings.peerRemove', peer: b.removePeer, left: rest.length, user: req.user });
-          return { ok: true, peers: rest.length };
-        }
-        if (b.inbound === 'off') {
-          saveConfig(cfg, { peerToken: '', peerScope: 'read' });
-          audit.log({ action: 'settings.peerInboundOff', user: req.user });
-          return { ok: true, tokenSet: false, scope: 'read' };
-        }
-        if (b.scope !== 'read' && b.scope !== 'full') {
-          throw Object.assign(new Error('Обхватът е „read" или „full".'), { status: 400 });
-        }
-        saveConfig(cfg, { peerScope: b.scope });
-        audit.log({ action: 'settings.peerScope', scope: b.scope, user: req.user });
-        return { ok: true, scope: b.scope };
-      }),
-      { mutating: true }
-    )
-  );
-
   // ── Webhook от GitHub (БЕЗ сесия — носи защитата си сам) ────────────────────
   // Единственият маршрут без guard(). Подписът е автентикацията; тялото е ДАННИ.
   r.post('/api/webhook/github', async (req, res) => {
@@ -2752,59 +2545,6 @@ export function buildRouter(ctx) {
     )
   );
 
-  // ── Синтетични проби (по фази) ─────────────────────────────────────────────
-  r.get(
-    '/api/probe',
-    guard(
-      J(async (req, res, p, url) => {
-        const target = url.searchParams.get('url');
-        if (!target) throw Object.assign(new Error('Липсва url'), { status: 400 });
-        const expectText = url.searchParams.get('expect') || undefined;
-        const result = await probe({ name: url.searchParams.get('name') || target, url: target, expectText });
-        let dnsInfo = null;
-        try {
-          dnsInfo = await resolveHost(new URL(target).hostname);
-        } catch {
-          /* невалиден URL вече е обработен в probe */
-        }
-        return { ...result, dns: dnsInfo };
-      })
-    )
-  );
-  // Кръстосана проба: НИЕ сондираме публичните адреси на другия възел — външна
-  // гледна точка, каквато локалната проба по дефиниция не може да даде.
-  r.get(
-    '/api/nodes/:id/crossprobe',
-    guard(J(async (req, res, params) => nodes.crossProbe(cfg, params.id)))
-  );
-  r.get('/api/probe/targets', guard(J(() => ({ own: nodes.ownProbeTargets(cfg), peers: (cfg.peers || []).map((p) => ({ id: p.id, name: p.name, targets: p.probeTargets || [] })) }))));
-
-  // ── Огледало на одита (приемане от друг възел) ─────────────────────────────
-  r.post(
-    '/api/audit/mirror',
-    guard(
-      J(async (req) => {
-        // Само peer праща огледало; локалният админ няма причина да го вика.
-        const b = await readJson(req);
-        return audit.acceptMirror(b.node, b.entries);
-      }),
-      { mutating: true }
-    )
-  );
-  r.get('/api/audit/ship', guard(J(() => (ctx.shipper ? ctx.shipper.status() : { enabled: false }))));
-  r.post(
-    '/api/audit/ship/now',
-    guard(
-      J(async (req) => {
-        if (!ctx.shipper) throw Object.assign(new Error('Изнасянето не е включено'), { status: 400 });
-        audit.log({ action: 'audit.shipNow', user: req.user });
-        return { results: await ctx.shipper.shipAll() };
-      }),
-      { mutating: true }
-    )
-  );
-
-  // ── Federation ─────────────────────────────────────────────────────────────
   // Проверка на панела срещу машината — след местене конфигът помни СТАРАТА.
   r.get('/api/selfcheck', guard(J((req) => selfcheck.selfCheck(cfg, { audit, drill: ctx.drill }, req))));
 
@@ -2858,45 +2598,7 @@ export function buildRouter(ctx) {
   r.post('/api/machine/swap/swappiness', guard(J(async (req) => machine.setSwappiness((await readJson(req)).value, audit, req.user)), { mutating: true }));
   r.post('/api/machine/time', guard(J(async (req) => machine.setTime(await readJson(req), audit, req.user)), { mutating: true }));
   r.post('/api/machine/daemon-reload', guard(J((req) => machine.daemonReload(audit, req.user)), { mutating: true }));
-  r.get('/api/nodes', guard(J(() => nodes.nodesStatus(cfg))));
-  r.on(
-    '*',
-    '/api/nodes/:id/*',
-    guard(
-      (req, res, params, url) => {
-        const peer = nodes.findPeer(cfg, params.id);
-        if (!peer) return sendError(res, 404, 'Непознат възел');
-        const mutating = req.method !== 'GET';
-        // Мутациите към peer също изискват CSRF маркера локално.
-        if (mutating && !csrfOk(req, null)) return sendError(res, 403, 'Отхвърлена заявка (CSRF).');
-        // Пътят ОТ ДРУГАТА СТРАНА. Съседът пропуска sudo за заявки с жетон (няма
-        // браузър, който да покаже диалога), значи паролата се иска ТУК, срещу
-        // НЕГОВИЯ път. Без това `/api/nodes/vps2/terminal/run` минаваше покрай
-        // `needsSudo` (той вижда `/api/nodes/…`, не `/api/terminal/…`) — при
-        // пълен обхват на съседа това е root shell там с открадната сесия тук.
-        const rest = String(params.rest || '');
-        if (!rest || rest.startsWith('/') || rest.includes('//') || rest.includes('\\')) {
-          return sendError(res, 400, 'Невалиден път към съседа.');
-        }
-        const inner = `/api/${rest}`;
-        if (PEER_NEVER.some((rx) => rx.test(inner)) || /^\/api\/(sudo|login|logout)(\/|$)/.test(inner)) {
-          return sendError(res, 403, 'Това се прави на ТОЗИ възел, не през съседа.');
-        }
-        if (needsSudo(inner, cfg, { mutating }) && !sudo.has(req.jti)) {
-          audit.log({ action: 'sudo.required', path: url.pathname, user: req.user });
-          return sendError(res, 428, 'Това действие иска повторно потвърждаване с парола.');
-        }
-        // Следа и ТУК: одитът на съседа е негов, а откраднатата сесия е наша.
-        if (mutating) audit.log({ action: 'peer.proxy', node: peer.id, method: req.method, path: inner, user: req.user });
-        nodes.proxyToPeer(peer, req, res, rest, url.search, { actor: `${req.user}@${cfg.nodeId || 'local'}` });
-      }
-    )
-  );
-
-  // Изнесено НАВЪН, защото десктопът се проксира ИЗВЪН рутера: пътят му е
-  // `/desktop/…` (не `/api/…`), а WebSocket надграждането изобщо не минава през
-  // обикновения път на заявките. И двете места трябва да питат СЪЩАТА функция
-  // за автентикация — иначе рамката се превръща във втора врата без вход.
+  // `server.js` пита същата функция, за да реши 401 или 404 за непознат път.
   r.authenticate = (req) => auth(req);
   return r;
 }

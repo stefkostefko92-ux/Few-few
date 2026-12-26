@@ -1,0 +1,10 @@
+[Unit]
+Description=Carbon Stealth Portfolio — седмичен отчет от логовете (понеделник сутрин)
+
+[Timer]
+OnCalendar=Mon *-*-* 08:11:00 Europe/Sofia
+# Пропуснат пуск (сървърът е бил спрян) се наваксва при следващото включване.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

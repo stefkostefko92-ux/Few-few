@@ -1,5 +1,5 @@
 // misc.mjs — правна страница, коренов избор на език, 404, robots, llms, sitemap, security.txt.
-import { esc, join, head, credit, jsonLd, PATHS, demoPath, SITE, LANGS, ORG, BRAND_URL, fontPreloads } from "../lib/html.mjs";
+import { esc, join, head, credit, jsonLd, PATHS, demoPath, SITE, LANGS, ORG, BRAND_URL, BRAND_PHONES, fontPreloads } from "../lib/html.mjs";
 import { PROJECTS } from "../projects.mjs";
 import { I18N } from "../i18n/index.mjs";
 import { DEMOS } from "../demos/index.mjs";
@@ -86,12 +86,12 @@ export function llms() {
   const addons = ADDONS.map((a) => `- ${I18N.en.pricing.addons[a.id]}: ${fmt(net(a.price), "en")} EUR excl. VAT (${fmt(a.price, "en")} EUR incl. VAT in Bulgaria) ${a.kind === "monthly" ? "per month" : "one-off"}`).join("\n");
   return `# Carbon Stealth Portfolio
 
-> Портфолио на Carbon Stealth VCC (${BRAND_URL}) — уеб студио от България, работещо с клиенти в България и Италия. Сайтът показва ${DEMOS.length} напълно работещи демо сайта за ${DEMOS.length} вида бизнес (${DEMOS.map((d) => d.t.bg.category.toLowerCase()).join(", ")}) на български, английски и италиански, плюс прозрачни цени, поне 15% под пазарните за 2026 г.
+> Портфолио на Carbon Stealth VCC (${BRAND_URL}) — уеб студио от България, работещо с клиенти в България и Италия. Сайтът показва ${DEMOS.length} напълно работещи демо сайта за ${DEMOS.length} вида бизнес (${DEMOS.map((d) => d.t.bg.category.toLowerCase()).join(", ")}) на български, английски и италиански, плюс прозрачни цени, поне 15% под средната агенцийна цена в проучването ни от декември 2026 г.
 
-> Portfolio of Carbon Stealth VCC — a web studio from Bulgaria serving clients in Bulgaria and Italy. ${DEMOS.length} fully working demo landing pages for ${DEMOS.length} kinds of business, in Bulgarian, English and Italian, plus transparent pricing at least 15% below the 2026 market.
+> Portfolio of Carbon Stealth VCC — a web studio from Bulgaria serving clients in Bulgaria and Italy. ${DEMOS.length} fully working demo landing pages for ${DEMOS.length} kinds of business, in Bulgarian, English and Italian, plus transparent pricing at least 15% below the average agency price in our December 2026 review.
 
 ## Компания / Company
-- Carbon Stealth VCC · ЕИК/VAT BG208725180 · ул. Самуил 3, 2670 Бобов дол, България · info@carbonstealth.eu
+- Carbon Stealth VCC · ЕИК/VAT BG208725180 · ул. Самуил 3, 2670 Бобов дол, България · info@carbonstealth.eu · ${BRAND_PHONES.bg.label} (BG) · ${BRAND_PHONES.it.label} (IT, WhatsApp)
 - Услуги: уеб сайтове, лендинг страници, онлайн магазини, софтуер по поръчка, SEO/GEO/AEO, хостинг в ЕС.
 - Езици: български, английски, италиански.
 

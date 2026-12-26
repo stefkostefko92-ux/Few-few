@@ -1437,3 +1437,5 @@
 {"t":"handoff","ts":"2026-12-25T11:38:02.866Z","id":"r505a0cf3","from":"diskordjiyata","to":"друг","status":"има бележки (кодът), блокер за подаване на формуляра (Б1, Б2, Дейност 24)","run":"cd1d9cb8","toRaw":"водещия агент (К1-К5"}
 {"t":"start","ts":"2026-12-25T11:40:25.986Z","id":"rb61684fd","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-25T11:40:25.986Z","id":"rb61684fd","from":"kodadjiyata","to":"човек","status":"блокер","run":"9cd48ef1"}
+{"t":"start","ts":"2026-12-26T14:48:04.257Z","id":"r0e4c5ca0","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-26T14:48:04.258Z","id":"r0e4c5ca0","from":"kodadjiyata","to":"оркестратор","status":"има бележки","run":"e685a6e8"}

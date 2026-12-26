@@ -95,6 +95,11 @@ try {
         // „Грешка: …" е как `go()` съобщава провалил се рендер — точно това търсим.
         // На чужд език префиксът е преведен, затова се търси и по двата варианта.
         if (/^(Грешка|Error|Errore):/.test(txt)) problems.push(`[${lang}] ${label}: ${txt.slice(0, 100)}`);
+        // Слетите секции (v2.0) хващат грешката по части: тя стои ВЪТРЕ, а изгледът
+        // започва с връзките към частите. Така изчезнал маршрут мина незабелязан.
+        for (const e of await pg.locator('#view .empty').allTextContents()) {
+          if (/^(Грешка|Error|Errore):/.test(e.trim())) problems.push(`[${lang}] ${label}: ${e.trim().slice(0, 100)}`);
+        }
         if (!txt) problems.push(`[${lang}] ${label}: празен изглед`);
       }
     }

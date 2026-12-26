@@ -14,6 +14,7 @@
 // с `include`, променливи и map блокове. Тук не се строи парсер — вадят се
 // `server_name` редовете и толкова. Ако някой домейн бъде пропуснат, резултатът е
 // „предлагаме по-малко", не „твърдим покритие, каквото няма".
+import { currentProbes } from './probefix.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -183,5 +184,6 @@ export function healthCheckFor(domain) {
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) {
     throw Object.assign(new Error(`Невалиден домейн: ${String(domain).slice(0, 60)}`), { status: 400 });
   }
-  return { name: d, url: `https://${d}/`, expectStatus: 200 };
+  // През същата поправка като записаните проби: Wings отговаря 401 на „/“ винаги.
+  return currentProbes([{ name: d, url: `https://${d}/`, expectStatus: 200 }])[0];
 }

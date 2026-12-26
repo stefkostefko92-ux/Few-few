@@ -6,7 +6,7 @@
 //                       или application/x-www-form-urlencoded (форма без JS → малка HTML страница)
 //   GET  /api/health    {"ok":true}
 //
-// Имейлът се праща през Brevo (transactional API, HTTPS 443) — Hetzner блокира 25/465/587. Нищо не се
+// Имейлът се праща през Brevo (transactional API, HTTPS 443) — изходящите 25/465/587 често са блокирани на VPS. Нищо не се
 // записва в база; логовете са структуриран JSON без лични данни (нито имейл, нито IP, нито съобщение).
 import { createServer } from "node:http";
 
@@ -167,7 +167,9 @@ export function createApp({ send = (d) => sendViaBrevo(buildEmail(d)), allow = r
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-  if (!process.env.BREVO_API_KEY) { log("error", "config.missing", { env: "BREVO_API_KEY" }); process.exit(1); }
+  // 78 (EX_CONFIG): услугата не опитва пак (RestartPreventExitStatus). Липсващ ключ не се оправя с рестарт — на
+  // 26.12.2026 тя се въртя 2401 пъти, без да се вижда като паднала.
+  if (!(process.env.BREVO_API_KEY || "").trim()) { log("error", "config.missing", { env: "BREVO_API_KEY" }); process.exit(78); }
   const server = createServer(createApp());
   server.requestTimeout = 15_000;
   server.headersTimeout = 10_000;

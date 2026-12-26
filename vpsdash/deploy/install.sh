@@ -8,7 +8,6 @@
 # Употреба:
 #   sudo bash deploy/install.sh                       # интерактивно (пита за парола)
 #   sudo CSD_ADMIN_PASSWORD=... bash deploy/install.sh # без питане
-#   sudo CSD_PEER_TOKEN=... bash deploy/install.sh      # + federation токен
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
@@ -87,7 +86,6 @@ else
     ADMIN_PW="$(node -e 'console.log(require("crypto").randomBytes(12).toString("base64url"))')"
     GENERATED=1
   fi
-  PEER_TOKEN="${CSD_PEER_TOKEN:-}"
 
   # trustProxy: зад Nginx клиентският адрес идва от X-Forwarded-For/X-Real-IP.
   # Без него панелът вижда 127.0.0.1 за ВСЕКИ — списъкът с разрешени адреси става
@@ -132,7 +130,7 @@ else
   # APP_DIR_ESM е абсолютен път, защото import() иска такъв за ESM модула.
   APP_DIR_ESM="$APP_DIR" \
   CSD_OUT="$CONFIG" CSD_ADMIN_PW="$ADMIN_PW" CSD_NODE_ID="$NODE_ID" \
-  CSD_NODE_NAME="$NODE_NAME" CSD_PORT="$PORT" CSD_PEER_TOKEN_VAL="$PEER_TOKEN" \
+  CSD_NODE_NAME="$NODE_NAME" CSD_PORT="$PORT" \
   CSD_STATE_DIR="$STATE_DIR" CSD_TRUST_PROXY_VAL="$TRUST_PROXY" CSD_HEALTH_JSON="$HEALTH_JSON" \
   node -e '
     const crypto = require("crypto");
@@ -144,7 +142,6 @@ else
         nodeId: process.env.CSD_NODE_ID, nodeName: process.env.CSD_NODE_NAME,
         adminUser: "admin", sessionTtlHours: 12,
         trustProxy: process.env.CSD_TRUST_PROXY_VAL === "true",
-        peerToken: process.env.CSD_PEER_TOKEN_VAL || "", peers: [],
         passwordHash: auth.hashPassword(process.env.CSD_ADMIN_PW),
         sessionSecret: crypto.randomBytes(32).toString("hex"),
         paths: { stateDir: process.env.CSD_STATE_DIR, releasesDir: "/opt/few-few/releases",

@@ -1,11 +1,16 @@
-# Проучване на пазарните цени за уеб услуги (2026) — основата на `src/pricing.mjs`
+# Проучване на пазарните цени за уеб услуги (за 2027) — основата на `src/pricing.mjs`
 
-**Дата на проверката:** 2026-09-17 · **Метод:** публични ценови прегледи и ценоразписи на агенции/студиа
-в България, Италия и ЕС, намерени през уеб търсене (резюмета на резултатите; страниците са изброени
-по-долу). Числата са **диапазони в EUR без ДДС** (българските източници, публикувани в лева, са
-преизчислени по фиксирания курс 1,95583 — България е в еврозоната от 1 януари 2026 г.).
+**Дата на проверката:** 2026-12-26 · **Метод:** 10 публични ценови прегледа и ценоразписа на агенции и
+студиа в България, Италия и ЕС, **отворени и прочетени направо** (предишното проучване от 2026-09-17 беше по
+резюмета от търсачка). Числата са **диапазони в EUR без ДДС**, освен където е отбелязано друго.
 **Правилото на собственика:** всяка наша цена е **поне 15% под пазарната референция** (гейтвано в
 `test/build.test.mjs` през `MIN_DISCOUNT`).
+
+**Какво се промени от септември:** `price` и `market` са същите; сменени са показаните диапазони. Долният край
+в България е по-нисък (фрийлансъри от 150–250 € за визитка), горният край на магазините и на ЕС е по-висок.
+**Внимание към твърдението „15% под пазара“:** референцията е средна агенцийна цена за трите пазара. Само за
+България фирмен сайт се намира и за 800 €, тоест под нашата цена — затова текстовете казват „под средната
+агенцийна цена в проучването ни“, а не „най-евтини“.
 
 ## ДДС конвенция (решение на собственика, 2026-09-17) — същата като на carbonstealth.eu
 
@@ -33,18 +38,18 @@
 | Хостинг / мес. | 15 € | 13 € | 23 € | 19 € |
 | Час извън обхвата | 54 € | 45 € | — | — |
 
-## Намерени диапазони
+## Намерени диапазони (прочетени на 2026-12-26)
 
-| Услуга | България | Италия | ЕС (средно) | Бележки |
+| Услуга | България | Италия | ЕС | Откъде |
 |---|---|---|---|---|
-| Лендинг / сайт-визитка | 700–1 500 лв (≈ 360–770 €) | 400–1 500 € | 300–800 € (проста) | BG фрийлансър долу, агенция горе |
-| Фирмен сайт 5–8 стр. | фрийланс 800–2 000 лв · агенция 1 500–5 000 лв (≈ 770–2 560 €) | фрийланс 800–2 500 € · агенция 2 000–5 000 € | 2 500–6 000 € | „фирмен сайт 800–1 800 EUR“ (BG) |
-| Корпоративен / многоезичен | агенция 4 000–15 000 лв (≈ 2 050–7 670 €) | 3 500–8 500 € (2 000–8 000 € „ben fatto“) | 4 500–15 000 € | DACH агенции: 27–50 k€ за среден проект |
-| Онлайн магазин | 1 000–2 500 €+ (базов→професионален); 2 500–8 000 лв | 1 399–6 500 € | 2 000–8 000 € | Shopify/WooCommerce от 1 350 лв с ДДС |
-| Поддръжка | 500–1 700 €/год.; „надеждна“ 800–1 200 €/год. (≈ 67–100 €/мес.); 50–200 лв/мес. | 50–200 €/мес.; сложни сайтове 100–300 €/мес. | 50–200 $/мес. | |
-| SEO месечно | 150–500+ €/мес.; 50–100 €/мес. = отчети без работа | 400–3 000 €/мес.; малък бизнес 500–2 000 € | 400–2 000 € | международно SEO ~800 €/държава/мес. |
-| Допълнителен език | — | 500–2 000 € еднократно (настройка) + превод | — | |
-| Хостинг + домейн | ~100 €/год.; малки сайтове 5–15 лв/мес. | 300–600 €/год. вкл. поддръжка | 20–100 €/мес. | |
+| Лендинг / визитка | 250–1 200 € | 400–1 500 € ¹ | 800–5 000 € | codingturtles 250–800 · denvelkoff 360–770 · ascend 150–1 200 · artwork от 790 · webars 800–1 500+ · sunbytes 2 000–15 000 |
+| Фирмен сайт 5–8 стр. | 800–2 050 € | 2 000–5 000 € | 2 500–10 000 € | codingturtles 800–1 800 · denvelkoff 920–2 050 · saitami 500–5 000 · artwork от 2 500 · webars (агенция) 2 500–10 000 |
+| Корпоративен / многоезичен | 1 500–5 000 € | 3 500–8 500 € ¹ | 5 000–40 000 € | ascend 1 500–4 500 · saitami до 5 000 · artwork от 4 500 · sunbytes 5 000–40 000 |
+| Онлайн магазин | 1 300–9 000 € | 1 400–6 500 € ¹ | 5 000–60 000 € | denvelkoff 1 300–4 100 · saitami 840–6 300 · codingturtles 1 500–4 000+ · ascend 4 000–9 000 · artwork от 3 500 · webars от 5 000 · sunbytes 8 000–60 000 |
+| Поддръжка / мес. | 50–350 € | 50–200 € | 20–300 € | ascend 50–200 · saitami 100–350 · dueelle 200–500 до 1 500–5 000+ €/год. · webars 20–100, магазин 50–300 |
+| SEO / мес. | 300–2 000 € | 400–3 000 € ¹ | 400–2 000 € ¹ | spinflu 300–500 / 600–1 000 / 1 000–2 000 · valentinomea 500, local 600, e-commerce 1 000 |
+
+¹ Крайните стойности са от септемврийското проучване и този път не са потвърдени напълно от прочетените страници.
 
 ## Референция и нашите цени (пазар — EUR без ДДС; Carbon Stealth — брутна цена с 20% ДДС)
 
@@ -83,28 +88,26 @@ SEO от €242/мес. + VAT — число по число същото кат
 - **Фирми извън ЕС**: мястото на изпълнение е извън България → без български ДДС.
 - **Частни лица от ЕС извън България**: ДДС по правилата за B2C.
 
-## Източници (както са намерени при търсенето; страниците не бяха достъпни за пълно четене от
-изолираната среда — числата са от резюметата на резултатите и трябва да се сверят при следващо обновяване)
+## Източници (прочетени на 2026-12-26)
 
 - https://saitami.bg/kolko-struva-sait-2026
-- https://denvelkoff.studio/blog/cena-za-izrabotka-na-sait/ · https://denvelkoff.studio/blog/seo-optimizacia-cena/
+- https://denvelkoff.studio/blog/cena-za-izrabotka-na-sait/
 - https://codingturtles.com/kolko-struva-izrabotka-na-sait
-- https://swiftsite.bg/blog/izrabotka-na-firmen-sait/
-- https://tedbg.com/ceni-za-izrabotka-na-onlayn-magazin · https://wp-site.bg/kolko-struva-izrabotka-na-sait-prez-2026/
-- https://spinfludigital.com/blog-bg/seo-optimizacia-ceni-bulgaria · https://buildifyer.com/bg/blog/seo-optimizaciya-ceni-v-bulgaria-2026
-- https://www.artworkstudios.it/sito-web/quanto-costa-un-sito-web-nel-2026/
-- https://www.lorenzoalbano.it/quanto-costa-sito-web-2026/ · https://lampositi.it/blog/quanto-costa-sito-web
+- https://ascend.bg/blog/website-cost-breakdown-bulgaria
+- https://spinfludigital.com/blog-bg/seo-optimizacia-ceni-bulgaria
+- https://www.artworkstudios.it/sito-web/quanto-costa-un-sito-web-nel-2026/ (адресът е стар, статията вече е за 2027)
 - https://dueelleweb.it/blog/sito-web/costo-manutenzione-sito-web-annuale-guida-completa-ai-prezzi-2026.html
-- https://www.valentinomea.it/costi-seo/ · https://www.okseo.it/prezzi-seo-quanto-costa-posizionare-un-sito-su-google-nel-2026/
-- https://blog.marketrock.it/costi-sito-internet-in-pi%C3%B9-lingue-quanto-costa-tradurre-e-internazionalizzare-il-tuo-business
-- https://webars.at/en/blog/website-cost-europe · https://sunbytes.io/blog/software-development/website-development-cost-europe/
-- https://agency.alveraluxe.com/en/ressourcen/webdesign-kosten-guide
-- Reverse charge: https://invoxo.eu/learn/reverse-charge-explained · https://www.fonoa.com/resources/blog/eu-reverse-charge-what-is-it-and-who-is-it-for
-- ЗДДС чл. 21 ал. 2: https://www.portalschetovodstvo.bg/prilojimost-na-chl-21-al-2-zdds-pri-dostavka-na-uslugi-kam-neregistrirano-po-dds-litse-ot-es-28380.htm
-- Carbon Stealth „от“ цени: https://carbonstealth.eu/en/geo/bologna/ · https://carbonstealth.eu/en/local-services/ecommerce-bologna/
+- https://www.valentinomea.it/costi-seo/
+- https://webars.at/en/blog/website-cost-europe
+- https://sunbytes.io/blog/software-development/website-development-cost-europe/
+
+Махнати от списъка: tedbg.com и lorenzoalbano.it (дават проверка за бот, не можаха да се прочетат).
+
+ДДС: https://invoxo.eu/learn/reverse-charge-explained · https://www.fonoa.com/resources/blog/eu-reverse-charge-what-is-it-and-who-is-it-for ·
+ЗДДС чл. 21 ал. 2: https://www.portalschetovodstvo.bg/prilojimost-na-chl-21-al-2-zdds-pri-dostavka-na-uslugi-kam-neregistrirano-po-dds-litse-ot-es-28380.htm
 
 ## Как се обновява
 
-1. Повтори търсенето (BG · IT · ЕС) и обнови таблицата и `RESEARCH_DATE` в `src/pricing.mjs`.
+1. Отвори всеки източник (BG · IT · ЕС), прочети числата направо и обнови таблицата и `RESEARCH_DATE` в `src/pricing.mjs`.
 2. Смени `market` стойностите; `price` трябва да остане ≥15% под тях — тестът пада иначе.
 3. `node build.mjs && node --test test/build.test.mjs` → деплой → IndexNow.

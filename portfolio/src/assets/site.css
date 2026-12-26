@@ -448,6 +448,40 @@ h1.tag,h2.tag,h3.tag{font-family:var(--mono);font-weight:700;font-size:9px;line-
 
 /* Икони — PNG маски (никога SVG): цветът е currentColor, формата — /assets/ico/*.png */
 .ico{display:inline-block;flex:none;width:18px;height:18px;background-color:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.ico-arrow{--ico:url(/assets/ico/arrow.png)}.ico-check{--ico:url(/assets/ico/check.png)}.ico-phone{--ico:url(/assets/ico/phone.png)}.ico-mail{--ico:url(/assets/ico/mail.png)}.ico-pin{--ico:url(/assets/ico/pin.png)}.ico-clock{--ico:url(/assets/ico/clock.png)}.ico-star{--ico:url(/assets/ico/star.png)}.ico-globe{--ico:url(/assets/ico/globe.png)}.ico-cart{--ico:url(/assets/ico/cart.png)}.ico-bolt{--ico:url(/assets/ico/bolt.png)}.ico-shield{--ico:url(/assets/ico/shield.png)}.ico-search{--ico:url(/assets/ico/search.png)}.ico-layers{--ico:url(/assets/ico/layers.png)}.ico-euro{--ico:url(/assets/ico/euro.png)}.ico-heart{--ico:url(/assets/ico/heart.png)}.ico-menu{--ico:url(/assets/ico/menu.png)}
+.ico-arrow{--ico:url(/assets/ico/arrow.png)}.ico-check{--ico:url(/assets/ico/check.png)}.ico-phone{--ico:url(/assets/ico/phone.png)}.ico-chat{--ico:url(/assets/ico/chat.png)}.ico-mail{--ico:url(/assets/ico/mail.png)}.ico-pin{--ico:url(/assets/ico/pin.png)}.ico-clock{--ico:url(/assets/ico/clock.png)}.ico-star{--ico:url(/assets/ico/star.png)}.ico-globe{--ico:url(/assets/ico/globe.png)}.ico-cart{--ico:url(/assets/ico/cart.png)}.ico-bolt{--ico:url(/assets/ico/bolt.png)}.ico-shield{--ico:url(/assets/ico/shield.png)}.ico-search{--ico:url(/assets/ico/search.png)}.ico-layers{--ico:url(/assets/ico/layers.png)}.ico-euro{--ico:url(/assets/ico/euro.png)}.ico-heart{--ico:url(/assets/ico/heart.png)}.ico-menu{--ico:url(/assets/ico/menu.png)}
 .ico-star{width:16px;height:16px}.ico-cart{width:20px;height:20px}.ico-bolt,.ico-shield,.ico-search,.ico-layers,.ico-euro,.ico-heart{width:22px;height:22px}.ico-menu{width:24px;height:24px}
 .ico-demo{width:48px;height:48px}.ico-demo-wrench{--ico:url(/assets/ico/demo-wrench.png)}.ico-demo-dumbbell{--ico:url(/assets/ico/demo-dumbbell.png)}.ico-demo-chair{--ico:url(/assets/ico/demo-chair.png)}.ico-demo-scales{--ico:url(/assets/ico/demo-scales.png)}.ico-demo-scissors{--ico:url(/assets/ico/demo-scissors.png)}.ico-demo-bell{--ico:url(/assets/ico/demo-bell.png)}.ico-demo-calc{--ico:url(/assets/ico/demo-calc.png)}.ico-demo-car{--ico:url(/assets/ico/demo-car.png)}.ico-demo-hanger{--ico:url(/assets/ico/demo-hanger.png)}.ico-demo-bag{--ico:url(/assets/ico/demo-bag.png)}.ico-demo-tooth{--ico:url(/assets/ico/demo-tooth.png)}.ico-demo-fork{--ico:url(/assets/ico/demo-fork.png)}.ico-demo-key{--ico:url(/assets/ico/demo-key.png)}.ico-demo-hardhat{--ico:url(/assets/ico/demo-hardhat.png)}.ico-demo-burger{--ico:url(/assets/ico/demo-burger.png)}
+
+/* Преки контакти: над формата и в мобилното меню */
+.c-direct{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(var(--off-rgb),.1);border:1px solid rgba(var(--off-rgb),.1);max-width:860px}
+.c-direct a{display:flex;align-items:center;gap:14px;min-height:72px;padding:14px 18px;background:var(--bg);color:var(--off);transition:background .3s}
+.c-direct a:hover,.c-direct a:focus-visible{background:rgba(var(--cyan-rgb),.1)}
+.c-direct .ico{color:var(--cyan);width:20px;height:20px}
+.c-direct small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ph)}
+.c-direct b{display:block;margin-top:4px;font-family:var(--sans);font-size:15px;font-weight:600;white-space:nowrap}
+.menu-direct{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:auto;padding-top:20px;border-top:1px solid rgba(var(--off-rgb),.12)}
+.mobile-menu .menu-direct a{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-family:var(--sans);font-size:15px;font-weight:600;text-transform:none;color:var(--cyan)}
+@media(max-width:900px){.c-direct{grid-template-columns:1fr}.mobile-menu{gap:18px;padding-top:84px;overflow-y:auto}}
+
+/* Филтър по бранш над демотата */
+.demo-filter{display:none;flex-wrap:wrap;gap:8px;margin:0 0 28px}
+.js .demo-filter{display:flex}
+.demo-filter button{min-height:44px;padding:0 18px;background:transparent;border:1px solid rgba(var(--off-rgb),.18);color:var(--off);font:inherit;font-size:12px;letter-spacing:.06em;cursor:pointer;transition:border-color .2s,background .2s,color .2s}
+.demo-filter button:hover{border-color:var(--cyan);color:var(--cyan)}
+.demo-filter button[aria-pressed=true]{background:var(--cyan);border-color:var(--cyan);color:#000;font-weight:700}
+.demo-card[hidden]{display:none}
+
+/* Телефон: демотата и проектите в хъба са редове (снимка + бранш + име), не цели карти — страницата беше 21 500px */
+@media(max-width:560px){
+  .demo-filter{gap:6px;margin-bottom:20px}
+  .demo-filter button{padding:0 13px}
+  .compact .demo-card,.compact .pj{position:relative;display:grid;grid-template-columns:42% 1fr;align-items:center}
+  .compact .demo-card[hidden]{display:none}
+  .compact .demo-cover,.compact .pj-cover{border-bottom:0;border-right:1px solid rgba(var(--off-rgb),.06)}
+  .compact .demo-meta,.compact .pj-meta{display:block;padding:10px 14px}
+  .compact .demo-meta h3,.compact .pj-meta h3{font-size:1.05rem;margin:4px 0 0;line-height:1.25}
+  .compact .cat{display:block;letter-spacing:.08em;line-height:1.5}
+  .compact .mono-num,.compact .inc,.compact .sw,.compact .lab,.compact .dev-btn,.compact .v-link,.compact .live,.compact .pj-meta p,.compact .pj-stack,.compact .pj-cs{display:none!important}
+  .compact .demo-actions,.compact .pj-links{display:block;margin:4px 0 0;padding:0;border:0}
+  .compact .open::after,.compact .pj-visit::after{content:"";position:absolute;inset:0;z-index:3}
+}

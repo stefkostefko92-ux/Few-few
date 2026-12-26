@@ -19,6 +19,9 @@ import {
   volumeRestoreApplySpec,
 } from '../src/volumes.js';
 import { DUMP_DIR } from '../src/databases.js';
+import { openCmd } from '../src/seal.js';
+
+const ENV = { ...process.env, CSD_PANEL_KEY: 'klyuch-za-testa' };
 
 // ── Имена ────────────────────────────────────────────────────────────────────
 test('томове: името на архива се разбира до цел', () => {
@@ -111,7 +114,7 @@ test('томове: dir веригата НАИСТИНА връща старо�
   fs.writeFileSync(path.join(target, 'старо.txt'), 'ПРЕЗАПИСАНО');
 
   const spec = volumeRestoreApplySpec(name, { target, containers: [] });
-  const out = execFileSync('bash', ['-c', spec.args[1]], { encoding: 'utf8' });
+  const out = execFileSync('bash', ['-c', spec.args[1]], { encoding: 'utf8', env: ENV });
 
   assert.equal(fs.readFileSync(path.join(target, 'старо.txt'), 'utf8'), 'от архива', 'старото съдържание е върнато');
   assert.equal(fs.existsSync(path.join(target, 'нов-след-архива.txt')), false, 'файлът СЛЕД архива не оцелява — не смесваме състояния');
@@ -122,7 +125,8 @@ test('томове: dir веригата НАИСТИНА връща старо�
   const pre = fs.readdirSync(DUMP_DIR).filter((n) => n.startsWith(`pre-restore-dir-${archiveName(target)}`));
   assert.equal(pre.length, 1, 'защитната снимка остава след успех');
   const check = fs.mkdtempSync(path.join(os.tmpdir(), 'csd-volr-pre-'));
-  execFileSync('tar', ['xzf', path.join(DUMP_DIR, pre[0]), '-C', check]);
+  assert.match(pre[0], /\.enc$/, 'и защитната снимка е шифрована');
+  execFileSync('bash', ['-c', `${openCmd(path.join(DUMP_DIR, pre[0]))} | tar xzf - -C ${check}`], { env: ENV });
   assert.equal(fs.readFileSync(path.join(check, 'старо.txt'), 'utf8'), 'ПРЕЗАПИСАНО', 'снимката пази точно това, което възстановяването заличи');
 
   // Чистене (тестът не оставя следи в живата папка с дъмпове).
@@ -130,7 +134,7 @@ test('томове: dir веригата НАИСТИНА връща старо�
   fs.rmSync(path.join(DUMP_DIR, pre[0]), { force: true });
 });
 
-test('томове: счупен архив → откат връща текущото (изпълнена)', () => {
+test('томове: счупен архив се отказва, преди да е пипнато живото (изпълнена)', () => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'csd-volr2-'));
   const target = path.join(base, 'uploads');
   fs.mkdirSync(target, { recursive: true });
@@ -144,14 +148,14 @@ test('томове: счупен архив → откат връща текущ
   let code = 0;
   let out = '';
   try {
-    out = execFileSync('bash', ['-c', spec.args[1]], { encoding: 'utf8' });
+    out = execFileSync('bash', ['-c', spec.args[1]], { encoding: 'utf8', env: ENV });
   } catch (err) {
     code = err.status;
     out = String(err.stdout || '') + String(err.stderr || '');
   }
   assert.notEqual(code, 0, 'счупеният архив е провал, не тих успех');
-  assert.match(out, /връщам защитната снимка/);
-  assert.equal(fs.readFileSync(path.join(target, 'ценно.txt'), 'utf8'), 'текущото състояние', 'откатът върна точно каквото имаше');
+  assert.match(out, /не се отваря — НЕ пипам нищо/);
+  assert.equal(fs.readFileSync(path.join(target, 'ценно.txt'), 'utf8'), 'текущото състояние', 'целта е непокътната');
 
   for (const n of fs.readdirSync(DUMP_DIR)) {
     if (n.includes(archiveName(target))) fs.rmSync(path.join(DUMP_DIR, n), { force: true });

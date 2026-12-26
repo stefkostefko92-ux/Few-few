@@ -326,6 +326,7 @@ export async function productHealth(cfg) {
             resolve({
               name: c.name,
               url: c.url,
+              ...(c.auto ? { auto: true } : {}),
               host: c.host || null,
               up: res.statusCode >= 200 && res.statusCode < 400,
               status: res.statusCode,
@@ -335,7 +336,7 @@ export async function productHealth(cfg) {
           });
           req.on('timeout', () => req.destroy(new Error('timeout')));
           req.on('error', (err) =>
-            resolve({ name: c.name, url: c.url, up: false, error: err.message, ms: Date.now() - started })
+            resolve({ name: c.name, url: c.url, ...(c.auto ? { auto: true } : {}), up: false, error: err.message, ms: Date.now() - started })
           );
           req.end();
         })

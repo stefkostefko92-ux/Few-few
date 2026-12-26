@@ -14,7 +14,7 @@
 // Живото остава недокоснато — иначе „проверката" сама става инцидент.
 import fs from 'node:fs';
 import path from 'node:path';
-import { listDumps, restorePreviewSpec, resticConfigured } from './backups.js';
+import { listDumps, baseOf, restorePreviewSpec, resticConfigured, RESTORE_PREVIEW_DIR } from './backups.js';
 import { plural } from './text.js';
 
 const STATE = 'drill.json';
@@ -25,6 +25,22 @@ export function newestDump() {
   if (!dumps.length) return null;
   // listDumps подрежда по mtime низходящо, но не разчитаме на това мълчаливо.
   return dumps.reduce((a, b) => (a.mtime > b.mtime ? a : b));
+}
+
+// Най-новата снимка на ВСЯКА база (защитните не са бекъп).
+export function newestPerBase() {
+  const out = new Map();
+  for (const d of listDumps(Infinity)) if (d.base && !out.has(d.base)) out.set(d.base, d);
+  return out;
+}
+
+// Коя база е наред за проба: никога пробваните първо, после най-отдавна
+// пробваните. Провалената се пробва пак след ден, не на всеки час.
+export function nextToProve(state, dumps, intervalDays = 30, now = Date.now()) {
+  const last = (b) => Date.parse(state?.bases?.[b]?.lastAt || 0) || 0;
+  return [...dumps.entries()]
+    .filter(([b]) => now - last(b) >= (state?.bases?.[b]?.ok === false ? 1 : intervalDays) * DAY_MS)
+    .sort((x, y) => last(x[0]) - last(y[0]))[0]?.[1] || null;
 }
 
 export function backupAge(now = Date.now()) {
@@ -78,6 +94,12 @@ export class DrillStore {
     this.state.lastRunAt = entry.ts;
     this.state.lastResult = entry;
     if (ok) this.state.lastOkAt = entry.ts;
+    const base = baseOf(name || '');
+    if (base) {
+      const b = ((this.state.bases ||= {})[base] ||= {});
+      Object.assign(b, { ok: entry.ok, lastAt: entry.ts, dump: name, output: ok ? '' : entry.output.slice(-400) });
+      if (ok) b.lastOkAt = entry.ts;
+    }
     this.state.history = [...(this.state.history || []), entry];
     this.save();
     return entry;
@@ -86,7 +108,10 @@ export class DrillStore {
   // Кога следва проба. Отделен, по-бавен каданс от алармите — пробата е скъпа.
   due(intervalDays = 30, now = Date.now()) {
     if (!this.state.lastRunAt) return true;
-    return now - new Date(this.state.lastRunAt).getTime() >= intervalDays * 86400000;
+    const since = now - new Date(this.state.lastRunAt).getTime();
+    if (since >= intervalDays * 86400000) return true;
+    // По една база на ден, докато всяка мине през пробата за срока си.
+    return since >= 20 * 3600000 && Boolean(nextToProve(this.state, newestPerBase(), intervalDays, now));
   }
 
   status(cfg) {
@@ -111,19 +136,22 @@ export class DrillStore {
   }
 }
 
-// Задачата за пробата — най-новият дъмп минава през същия преглед, който човек
-// би пуснал ръчно. Ако няма какво да се пробва, това САМО по себе си е находка.
-export function drillSpec() {
-  const newest = newestDump();
-  if (!newest) {
+// Задачата за пробата минава през същия преглед, който човек би пуснал ръчно, и
+// обикаля БАЗИТЕ. Дълго гледаше само най-новия файл — вечно една и съща база,
+// докато за другите двайсет никой не знаеше дали се отварят.
+export function drillSpec(store = null) {
+  const pick = nextToProve(store?.state, newestPerBase(), 0) || newestDump();
+  if (!pick) {
     throw Object.assign(new Error('Няма нито един бекъп за проба — това е находката.'), { status: 400 });
   }
-  const spec = restorePreviewSpec(newest.name);
-  return { ...spec, title: `Проба за възстановяване: ${newest.name}`, dumpName: newest.name };
+  const spec = restorePreviewSpec(pick.name);
+  const out = `${RESTORE_PREVIEW_DIR}/${pick.name.replace(/\.gz(\.enc)?$/, '')}`;
+  // Разопакованото е цялата база: след пробата не остава.
+  return { ...spec, shell: `trap 'rm -f "${out}"' EXIT\n${spec.shell}`, title: `Проба за възстановяване: ${pick.name}`, dumpName: pick.name };
 }
 
 // Правилата за аларма. Отделени от alerts.js, за да са тестваеми без система.
-export function backupChecks(cfg, drillStore, now = Date.now()) {
+export function backupChecks(cfg, drillStore, now = Date.now(), inventory = null) {
   const out = [];
   if (cfg?.backups?.alertEnabled === false) return out;
   // Хоризонтът на бекъп-алармите е ДНИ, не минути → повторно известие веднъж на
@@ -165,10 +193,26 @@ export function backupChecks(cfg, drillStore, now = Date.now()) {
     }
   }
 
+  if (inventory) for (const c of inventory.checks(cfg, now)) out.push(c);
+
   // Провалена или никога непускана проба.
   const st = drillStore?.state;
   if (cfg?.backups?.drillEnabled !== false && st) {
-    if (st.lastResult && !st.lastResult.ok) {
+    // По база: успехът на една не гаси провала на друга. Базите, които вече нямат
+    // снимка, отпадат. Стар запис без бази → последният резултат, както досега.
+    const live = newestPerBase();
+    const failed = Object.entries(st.bases || {}).filter(([b, v]) => v.ok === false && live.has(b));
+    if (failed.length) {
+      out.push({
+        key: 'backup:drill',
+        severity: 'critical',
+        title: 'Пробата за възстановяване се провали',
+        body: `Снимка има, но не се отваря. Бази: ${failed.map(([b]) => b).join(', ')}.`,
+        detail: failed[0][1].output || null,
+        sustain: false,
+        repeatEvery: DAY_MS,
+      });
+    } else if (!st.bases && st.lastResult && !st.lastResult.ok) {
       out.push({
         key: 'backup:drill',
         severity: 'critical',

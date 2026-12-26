@@ -15,7 +15,6 @@ test('самопроверка: vhost без редовете, без които
   assert.match(titles, /413/);
   assert.match(titles, /SSE/);
   assert.match(titles, /адрес/);
-  assert.match(titles, /WebSocket/);
 });
 
 test('самопроверка: „записваема" значи РЕАЛЕН запис, не права на хартия', () => {

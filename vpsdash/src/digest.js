@@ -61,8 +61,11 @@ export function composeDigest(d) {
     const b = d.backup;
     if (!b.hasBackup) lines.push('❌ Бекъп: НЯМА нито един дъмп.');
     else lines.push(`${b.ageDays <= (b.maxAgeDays ?? 2) ? '✅' : '❌'} Бекъп: най-новият е на ${plural(b.ageDays, 'ден', 'дни')}${b.lastDrillOkDays != null ? `, последна успешна проба преди ${plural(b.lastDrillOkDays, 'ден', 'дни')}` : ', проба за възстановяване няма'}.`);
-    if (b.offsiteEnabled) lines.push(`   · копия на другия VPS: включено${b.offsiteShipped ? ` (изнесени ${b.offsiteShipped})` : ''}`);
-    else lines.push('   · offsite изнасяне: ИЗКЛЮЧЕНО (бекъп на същия диск не е бекъп)');
+    const o = b.offsite;
+    if (o && !o.unknown) {
+      if (!o.configured) lines.push('   · копие извън сървъра: НЯМА (бекъп на същия диск не е бекъп)');
+      else lines.push(`   · копие извън сървъра: ${o.stale || o.failed ? 'СТАРО или провалено' : 'работи'}`);
+    }
   }
 
   // Трафик срещу квотата.

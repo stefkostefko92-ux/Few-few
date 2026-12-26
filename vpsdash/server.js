@@ -9,18 +9,19 @@ import { MetricsCollector } from './src/metrics.js';
 import { MetricsHistory } from './src/history.js';
 import { AlertEngine } from './src/alerts.js';
 import { PtySessions } from './src/pty.js';
-import { AuditShipper } from './src/audit-ship.js';
 import { SloStore } from './src/slo.js';
 import { LogMiner } from './src/logmine.js';
 import { AccessLogReader } from './src/accesslog.js';
 import { DrillStore, drillSpec } from './src/drill.js';
+import { BackupInventory } from './src/backupinv.js';
+import { BootWatch } from './src/bootwatch.js';
+import { Versions } from './src/versions.js';
 import { buildRouter, ipGateAllows } from './src/routes.js';
 import { SudoGrants } from './src/sudo.js';
 import { RevokedSessions } from './src/revoked.js';
 import { serveStatic, sendError, clientIp } from './src/httpd.js';
-import * as desktop from './src/desktop.js';
 import { PortBaseline } from './src/ports.js';
-import { BackupSchedule, OffsiteShipper } from './src/backupsched.js';
+import { BackupSchedule } from './src/backupsched.js';
 import { DiskScanStore } from './src/diskusage.js';
 import { TrafficStore } from './src/traffic.js';
 import { backupAllSpec } from './src/backups.js';
@@ -56,6 +57,7 @@ try {
 }
 const audit = new Audit(cfg.paths.stateDir);
 const jobs = new Jobs(audit);
+jobs.panelKey = () => cfg.backups?.panelKey || null; // само за задачи с needsKey (seal.js)
 // Discord (v1.21): канал за известията + табло + прогрес на задачите + одит на
 // живо + обобщения. Конфигът се чете при всяко пращане — смяна на уебхук важи
 // веднага, без рестарт.
@@ -72,6 +74,9 @@ const slo = new SloStore(cfg.paths.stateDir);
 const logminer = new LogMiner(cfg.paths.stateDir);
 const accesslog = new AccessLogReader(cfg.paths.stateDir);
 const drill = new DrillStore(cfg.paths.stateDir);
+const inventory = new BackupInventory(cfg.paths.stateDir);
+const bootwatch = new BootWatch(cfg.paths.stateDir);
+const versions = new Versions(cfg.paths.stateDir);
 const portBaseline = new PortBaseline(cfg.paths.stateDir);
 const backupSchedule = new BackupSchedule(cfg.paths.stateDir);
 // Ключът за шифрирания бекъп на самия панел: генерира се веднъж и се записва в
@@ -80,19 +85,14 @@ const backupSchedule = new BackupSchedule(cfg.paths.stateDir);
 ensurePanelKey(cfg, saveConfig);
 const diskScan = new DiskScanStore(cfg.paths.stateDir);
 const traffic = new TrafficStore(cfg.paths.stateDir);
-// Копие на другия VPS. Обявен ТУК, преди графика, който го вика — иначе
-// препратката е в мъртва зона до края на модула.
-const offsite = new OffsiteShipper({ cfg, audit, schedule: backupSchedule });
-offsite.start();
-// Обявени ТУК, преди алармите, защото `custodyChecks` ги чете: провалът и на
-// двата контрола не личи по нищо друго (отменена сесия, която не е стигнала до
-// диска; спряло копие на одита към другия VPS).
+// Обявен ТУК, преди алармите, защото `custodyChecks` го чете: отменена сесия,
+// която не е стигнала до диска, не личи по нищо друго.
 const revokedSessions = new RevokedSessions(cfg.paths.stateDir);
-const shipper = new AuditShipper({ cfg, audit });
 const alerts = new AlertEngine({
   cfg, metrics, audit, history, slo, logminer, drill, accesslog, portBaseline, backupSchedule, traffic,
   revoked: revokedSessions,
-  shipper,
+  inventory,
+  bootwatch,
 });
 alerts.start();
 
@@ -102,7 +102,7 @@ alerts.start();
 function runDrill(reason) {
   let spec;
   try {
-    spec = drillSpec();
+    spec = drillSpec(drill);
   } catch (err) {
     // „Няма какво да се пробва" е находка, не мълчалив пропуск — но алармата за
     // липсващ бекъп вече го казва, затова тук само отбелязваме.
@@ -129,17 +129,8 @@ function watchDrill(jobId, dumpName) {
     const j = jobs.get(jobId);
     if (!j || !j.endedAt) return;
     clearInterval(iv);
-    const entry = drill.record({ ok: j.code === 0, name: dumpName, output: j.output, code: j.code });
-    if (!entry.ok) {
-      alerts
-        .event({
-          key: 'backup:drill',
-          severity: 'critical',
-          title: 'Пробата за възстановяване се провали',
-          body: `Дъмп „${dumpName}" не мина проверката (изход ${j.code}).\n${String(j.output || '').slice(-600)}`,
-        })
-        .catch(() => {});
-    }
+    // Провалът вдига `backup:drill` при следващата проверка на алармите — по база.
+    drill.record({ ok: j.code === 0, name: dumpName, output: j.output, code: j.code });
   }, 3000);
   iv.unref?.();
 }
@@ -171,9 +162,6 @@ function runScheduledBackup(reason) {
     if (!j || !j.endedAt) return;
     clearInterval(iv);
     backupSchedule.record({ ok: j.code === 0, output: j.output, code: j.code, reason });
-    // Свежият дъмп си струва да пътува веднага, а не да чака следващия каданс на
-    // изнасянето — точно между двете стои прозорецът, в който машината умира.
-    if (j.code === 0) offsite.shipAll().catch(() => {});
   }, 5000);
   iv.unref?.();
 }
@@ -185,6 +173,17 @@ function runScheduledBackup(reason) {
   setTimeout(check, 6 * 60000).unref?.();
   const t = setInterval(check, 3600 * 1000);
   t.unref?.();
+}
+
+// Какво върви на машината: снимка през десет минути, а след рестарт — сравнение
+// (bootwatch.js). Първата минута чака Docker да се отзове.
+{
+  const look = () => bootwatch.tick().catch(() => {});
+  setTimeout(look, 60000).unref?.();
+  setInterval(look, 10 * 60000).unref?.();
+  // Докато стековете се вдигат, проверката е по-честа: човекът чака отговора.
+  const early = setInterval(() => (bootwatch.settling ? look() : null), 60000);
+  early.unref?.();
 }
 
 // Разбивката на диска се записва при ПРИКЛЮЧВАНЕ и носи дали е ПЪЛНА. Прекъснато
@@ -279,10 +278,6 @@ function watchPortChange(jobId, plan) {
 
 const pty = new PtySessions(audit);
 
-// Копие на одита към другия VPS (ако е включено) — хеш-веригата открива
-// подправяне, но само копие извън машината го прави безполезно.
-shipper.start();
-
 // Провалът на одита е шумен: дневник, който тихо не пише, е по-лош от липсващ.
 audit.onWriteFailure = (err) => {
   alerts
@@ -334,7 +329,6 @@ const router = buildRouter({
   history,
   alerts,
   pty,
-  shipper,
   slo,
   logminer,
   accesslog,
@@ -343,7 +337,9 @@ const router = buildRouter({
   watchPortChange,
   portBaseline,
   backupSchedule,
-  offsite,
+  inventory,
+  bootwatch,
+  versions,
   runScheduledBackup,
   diskScan,
   watchDiskScan,
@@ -376,11 +372,7 @@ const server = http.createServer(async (req, res) => {
     'content-security-policy',
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
       "connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; " +
-      // Незадължителният десктоп се показва в рамка. Понеже минава ПРЕЗ панела
-      // (`/desktop/…`), произходът е същият и „self" стига — не отваряме нищо
-      // чуждо. `frame-ancestors 'none'` отгоре остава: панелът не бива да бъде
-      // рамкиран ОТ никого.
-      "frame-src 'self'"
+      "frame-src 'none'"
   );
   // Панелът не иска НИТО ЕДНО от тези устройства. Без изричен отказ, дупка в
   // рамкирано съдържание може да ги поиска от името на нашия произход.
@@ -413,31 +405,6 @@ const server = http.createServer(async (req, res) => {
   // изключено (иначе едно погрешно записване заключва собственика отвън).
   if (!ipGateAllows(req, cfg, url.pathname, clientIp)) {
     return sendError(res, 403, 'Достъпът от този адрес не е разрешен.');
-  }
-
-  // Десктопът се проксира ИЗВЪН рутера: пътят му е `/desktop/…`, а не `/api/…`,
-  // защото контейнерът очаква точно този префикс (`SUBFOLDER=/desktop/`).
-  // Автентикацията обаче е СЪЩАТА — иначе рамката става втора врата към
-  // машината без вход.
-  if (url.pathname === desktop.PREFIX || url.pathname.startsWith(`${desktop.PREFIX}/`)) {
-    const who = router.authenticate(req);
-    if (!who) return sendError(res, 401, 'Не си вписан.');
-    // Този път е ИЗВЪН рутера, значи и извън guard(): там живеят AGENT_ALLOW и
-    // peerScope. Само `authenticate` пускаше и агентския ключ (облакът), и жетона
-    // на съседа до графична root сесия — `/api/desktop` им отказваше, а
-    // `/desktop/` ги проксираше (поука на Кодаджията, доказана с жива заявка).
-    if (desktopDenied(who)) return sendError(res, 403, 'Десктопът е само за човек, влязъл в ТОЗИ панел.');
-    // Заглавките на ПАНЕЛА трябва да отпаднат от отговора на десктопа, иначе
-    // рамката остава черна без нито едно съобщение за грешка:
-    //   • `x-frame-options: DENY` забранява рамкирането ДОРИ от същия произход
-    //     (за същия произход е нужно SAMEORIGIN, не DENY);
-    //   • `frame-ancestors 'none'` в CSP-то прави същото.
-    // Панелът си запазва и двете за собствените си страници — маха ги само за
-    // този път, който сам проксира и сам е автентикирал.
-    res.removeHeader('x-frame-options');
-    res.removeHeader('content-security-policy');
-    res.setHeader('x-frame-options', 'SAMEORIGIN');
-    return desktop.proxyHttp(cfg, req, res);
   }
 
   try {
@@ -475,43 +442,6 @@ const server = http.createServer(async (req, res) => {
     // което превръща „Вътрешна грешка" от задънена улица в следваща стъпка.
     sendError(res, status, status >= 500 && !err?.safe ? 'Вътрешна грешка' : err.message);
   }
-});
-
-// WebSocket за десктопа. `node:http` не проксира надграждане сам, а VNC е
-// WebSocket от първата до последната си заявка: без това рамката се зарежда и
-// остава черна.
-//
-// Автентикацията е ЗАДЪЛЖИТЕЛНА и тук. Пропускът ѝ е класическата дупка при
-// такова прокси: обикновените заявки са зад вход, а сокетът — не.
-// Десктопът е само за ЧОВЕК с браузърна сесия на ТОЗИ панел. Агентът по
-// конструкция стига само до четене и предложения; съседът — дори при „пълен
-// контрол“ — не рамкира чужд десктоп (`/desktop/` е нашият произход). Одит,
-// защото опит оттук е сигнал: ключът или жетонът са попаднали другаде.
-function desktopDenied(who) {
-  if (!who.agent && !who.peer) return false;
-  audit.log({ action: 'desktop.denied', by: who.agent ? 'agent' : 'peer', user: who.user });
-  return true;
-}
-
-server.on('upgrade', (req, socket, head) => {
-  let url;
-  try {
-    url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  } catch {
-    return socket.destroy();
-  }
-  if (!ipGateAllows(req, cfg, url.pathname, clientIp)) return socket.destroy();
-  if (url.pathname !== desktop.PREFIX && !url.pathname.startsWith(`${desktop.PREFIX}/`)) return socket.destroy();
-  const who = router.authenticate(req);
-  if (!who) {
-    socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-    return socket.destroy();
-  }
-  if (desktopDenied(who)) {
-    socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
-    return socket.destroy();
-  }
-  desktop.proxyUpgrade(cfg, req, socket, head);
 });
 
 server.headersTimeout = 30000;

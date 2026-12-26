@@ -9,7 +9,6 @@ import path from 'node:path';
 import { notify, notifyDiscordFeed, configuredChannels, heartbeat } from './notify.js';
 import { failedServicesSafe, tlsCertsSafe } from './system.js';
 import { productHealth } from './deploy.js';
-import { nodesStatus } from './nodes.js';
 import { forecastToLimit, fmtDuration, detectAnomaly } from './forecast.js';
 import { diskSeries, knownMounts, memPercent } from './history.js';
 import { bruteForceState } from './auth.js';
@@ -21,6 +20,8 @@ const BRUTE_ALERT_FAILS = 15;
 const BRUTE_ALERT_ADDRESSES = 5;
 import { evaluateBurn } from './slo.js';
 import { backupChecks } from './drill.js';
+import { restoreChecks } from './volumes.js';
+import { unitCause } from './cause.js';
 import { scheduleChecks } from './backupsched.js';
 import { trafficChecks } from './traffic.js';
 import { restartCounts, detectFlapping, domainExpiry, registrableDomain } from './health.js';
@@ -30,6 +31,7 @@ import { exposureMap, portChecks } from './ports.js';
 import { saveConfig } from './config.js';
 import { Guardians } from './guardians.js';
 import { aptHealth, aptConditions } from './apthealth.js';
+import { isDiscordUrl } from './discord.js';
 import { composeDigest, DigestSchedule } from './digest.js';
 import { composeBusiness, businessData, BUSINESS_SCHEDULE } from './business.js';
 import { backupAge } from './drill.js';
@@ -40,17 +42,18 @@ import { plural } from './text.js';
 export const MAX_NOTIFY_RETRIES = 3;
 
 export class AlertEngine {
-  constructor({ cfg, metrics, audit, history, slo, logminer, drill, accesslog, portBaseline, backupSchedule, traffic, revoked, shipper }) {
+  constructor({ cfg, metrics, audit, history, slo, logminer, drill, accesslog, portBaseline, backupSchedule, traffic, revoked, inventory, bootwatch }) {
     this.guardians = new Guardians(cfg.paths.stateDir); // /etc дрейф + SSH входове
     this.digest = new DigestSchedule(cfg.paths.stateDir); // седмичният пулс към човека
     this.business = new DigestSchedule(cfg.paths.stateDir, BUSINESS_SCHEDULE); // петъчните числа на бизнеса
     this.portBaseline = portBaseline; // базова линия за „НОВО изложен порт"
+    this.bootwatch = bootwatch; // какво не се е вдигнало след рестарт (bootwatch.js)
+    this.inventory = inventory; // коя база има пресен бекъп (backupinv.js)
     this.drill = drill; // за алармите „липсващ/остарял бекъп" и „провалена проба"
     this.backupSchedule = backupSchedule; // за алармите на самия ГРАФИК
     this.traffic = traffic; // месечен трафик срещу квотата на хостера
-    // Двата контрола, чийто провал не личи по нищо друго (виж custodyChecks).
+    // Контрол, чийто провал не личи по нищо друго (виж custodyChecks).
     this.revoked = revoked; // отменените сесии стигат ли до диска
-    this.shipper = shipper; // копието на одита стига ли до другия VPS
     this.accesslog = accesslog; // за дела 5xx от РЕАЛНИЯ трафик
     this.cfg = cfg;
     this.metrics = metrics;
@@ -387,34 +390,32 @@ export class AlertEngine {
     // показва се дословно. Слети в един низ, те дават шаблон, който се мени с
     // всяка машина и затова не може да се преведе на нито един език.
     if (!svc.ok) this.stale.set('service:', { reason: 'systemd не отговори', detail: svc.error });
-    for (const unit of svc.units) {
+    // Причината се чете за първите десет: при масов срив списъкът е новината, а
+    // не шейсет извиквания на journalctl на всеки каданс.
+    const causes = await Promise.all(svc.units.slice(0, 10).map((u) => this.causeOf(u)));
+    svc.units.forEach((unit, i) => {
       out.push({
         key: `service:${unit}`,
         severity: 'critical',
         title: 'Паднала услуга',
         body: `${unit} е в състояние failed`,
+        detail: causes[i] || null,
+        unit,
         sustain: false,
       });
-    }
+    });
 
     const probes = await productHealth(this.cfg);
     // За живото табло в Discord: последната проба на всеки продукт, с часа ѝ.
     this.lastProducts = { ts: Date.now(), list: probes.map((p) => ({ name: p.name, up: p.up })) };
-    for (const p of probes) {
-      // Всяка проба влиза в SLO историята — оттам идват burn-rate алармите.
-      this.slo?.record(p.name, { up: p.up, ms: p.ms, latencyTargetMs: this.cfg.slo?.latencyTargetMs });
-      if (!p.up) {
-        out.push({
-          key: `product:${p.name}`,
-          severity: 'critical',
-          title: `Продукт не отговаря: ${p.name}`,
-          body: `${p.url} → ${p.error || 'статус ' + (p.status ?? '?')}`,
-        });
-      }
-    }
+    for (const c of this.productChecks(probes)) out.push(c);
 
     for (const b of this.burnChecks()) out.push(b);
-    for (const b of backupChecks(this.cfg, this.drill)) out.push(b);
+    if (this.inventory) {
+      this.inventory.absorb();
+      await this.inventory.poll().catch(() => null);
+    }
+    for (const b of backupChecks(this.cfg, this.drill, Date.now(), this.inventory)) out.push(b);
     // Графикът на бекъпа е отделен сигнал от възрастта на бекъпа: включен график,
     // който не се пуска, изглежда като покритие, а не е.
     for (const b of scheduleChecks(this.cfg, this.backupSchedule)) out.push(b);
@@ -433,6 +434,8 @@ export class AlertEngine {
     // Без този сигнал машината мълчи месеци и после се оказва без нито един
     // ъпдейт за сигурност — най-тихата от всички повреди.
     for (const c of await this.aptChecks()) out.push(c);
+    for (const b of this.bootwatch?.checks?.() || []) out.push(b);
+    for (const b of restoreChecks()) out.push(b);
     for (const b of await this.flappingChecks()) out.push(b);
     for (const b of await this.domainChecks()) out.push(b);
     for (const b of await this.redisChecks()) out.push(b);
@@ -468,29 +471,6 @@ export class AlertEngine {
             // Хоризонт седмици → напомняне веднъж на ден. При плоския час това
             // бяха 336 критични съобщения за един изтичащ сертификат.
             repeatEvery: 24 * 3600000,
-          });
-        }
-      }
-    }
-
-    if ((this.cfg.peers || []).length) {
-      const st = await nodesStatus(this.cfg);
-      for (const p of st.peers) {
-        if (p.self) {
-          // Не „недостъпен" — той отговаря, просто е самият ние. Различна поправка:
-          // не мрежа и жетон, а махане на съседа и на стария DNS запис.
-          out.push({
-            key: `peer:${p.id}`,
-            severity: 'warning',
-            title: 'Съседът в конфига е самата тази машина',
-            body: `${p.name} (${p.id}): ${p.error}`,
-          });
-        } else if (!p.up) {
-          out.push({
-            key: `peer:${p.id}`,
-            severity: 'warning',
-            title: 'Другият сървър не отговаря',
-            body: `${p.name} (${p.id}) е недостъпен: ${p.error || 'няма отговор'}`,
           });
         }
       }
@@ -544,6 +524,40 @@ export class AlertEngine {
           ? `Вече е на 100%. Записите се провалят СЕГА — освободи място или разшири дяла.`
           : `При сегашния темп (${f.slopePerDay.toFixed(1)}%/ден) стига 100% след ${fmtDuration(f.etaMs)} — около ${new Date(Date.now() + f.etaMs).toLocaleDateString('bg-BG')}.`,
       });
+    }
+    return out;
+  }
+
+  // Защо падна — мълчи при грешка: липсата на причина не бива да скрие алармата.
+  async causeOf(unit) {
+    try {
+      return await unitCause(unit);
+    } catch {
+      return null;
+    }
+  }
+
+  // Пробите на продуктите → аларми + SLO историята (оттам идва burn-rate).
+  productChecks(probes) {
+    const out = [];
+    this.everUp ||= new Set();
+    for (const p of probes) {
+      const why = `${p.url} → ${p.error || 'статус ' + (p.status ?? '?')}`;
+      if (p.up || this.slo?.seen == null) this.everUp.add(p.name);
+      else if (p.auto && !this.everUp.has(p.name) && this.slo.seen(p.name)) this.everUp.add(p.name);
+      if (p.auto && !this.everUp.has(p.name)) {
+        out.push({
+          key: `product:${p.name}`,
+          severity: 'info',
+          title: `Пробата още не е минавала: ${p.name}`,
+          body: 'Панелът сложи тази проба сам, защото продуктът е качен на машината. Провери адреса в „Продукти“.',
+          detail: why,
+          repeatEvery: 7 * 24 * 3600000,
+        });
+        continue;
+      }
+      this.slo?.record(p.name, { up: p.up, ms: p.ms, latencyTargetMs: this.cfg.slo?.latencyTargetMs });
+      if (!p.up) out.push({ key: `product:${p.name}`, severity: 'critical', title: `Продукт не отговаря: ${p.name}`, body: why });
     }
     return out;
   }
@@ -621,8 +635,6 @@ export class AlertEngine {
   //  · Отмяна на сесия, която не е стигнала до диска — „Изход от всички
   //    устройства" е свършил работа само привидно: списъкът е в паметта, а при
   //    първия рестарт откраднатият токен оживява.
-  //  · Спряло копие на одита към другия VPS — ако някой вземе root, локалният
-  //    дневник е негов; единственото останало доказателство е копието отвън.
   custodyChecks() {
     const out = [];
     const rev = this.revoked?.health?.();
@@ -640,38 +652,6 @@ export class AlertEngine {
       });
     }
 
-    const ship = this.shipper?.status?.();
-    if (ship?.enabled) {
-      const every = Math.max(60, Number(ship.intervalSec) || 300) * 1000;
-      const silentFor = ship.lastOkAt ? Date.now() - ship.lastOkAt : null;
-      // Търпим няколко пропуснати цикъла (мрежата мига), но не и час мълчание.
-      const tolerance = Math.max(6 * every, 3600 * 1000);
-      if (silentFor === null && ship.lastRunAt) {
-        out.push({
-          key: 'audit-ship-never',
-          severity: 'critical',
-          title: 'Одитът НИКОГА не е стигал до другия VPS',
-          body:
-            'Изнасянето е включено, но нито един пробег не е успял: ' +
-            ((ship.lastResults || []).find((r) => !r.ok)?.error || 'без подробности') +
-            '. Копието отвън е единственото доказателство, което оцелява, ако някой вземе root.',
-          sustain: false,
-          repeatEvery: 12 * 3600 * 1000,
-        });
-      } else if (silentFor !== null && silentFor > tolerance) {
-        out.push({
-          key: 'audit-ship-stale',
-          severity: 'warning',
-          title: 'Копието на одита изостава',
-          body:
-            `Последно успешно изнасяне преди ${fmtDuration(silentFor)}. ` +
-            ((ship.lastResults || []).find((r) => !r.ok)?.error || '') +
-            ' Мълчаливо спряло копие е по-лошо от липсващо — създава увереност.',
-          sustain: false,
-          repeatEvery: 12 * 3600 * 1000,
-        });
-      }
-    }
     return out;
   }
 
@@ -765,6 +745,8 @@ export class AlertEngine {
         body:
           `${f.delta} рестарта от последната проверка (общо ${f.total}). systemd я показва като жива, ` +
           `защото тя наистина се вдига — и пада отново. Виж защо: journalctl -u ${f.unit} -n 100`,
+        detail: await this.causeOf(f.unit),
+        unit: f.unit,
         sustain: false,
         transient: true,
       });
@@ -883,8 +865,11 @@ export class AlertEngine {
       key: 'notify:down',
       severity: 'critical',
       title: 'Известията не стигат до никого',
-      body:
-        `Последното известие (${new Date(h.ts).toLocaleString('bg-BG')}) не мина по нито един от ${plural(h.attempted, 'канал', 'канала')}: ` +
+      // Най-честата причина на живо: адрес на Discord в общия webhook. Казваме
+      // какво да се направи, а не „webhook:400“.
+      body: isDiscordUrl(this.cfg.notify?.webhook?.url)
+        ? 'В общия webhook е сложен адрес на Discord, а Discord отказва неговия формат. Премести адреса в карта „Discord“, тема „Аларми“, и изчисти общия webhook. Дотогава този панел е единственото място, където виждаш алармите.'
+        : `Последното известие (${new Date(h.ts).toLocaleString('bg-BG')}) не мина по нито един от ${plural(h.attempted, 'канал', 'канала')}: ` +
         `${(h.failures || []).join(', ') || 'без подробности'}. Този панел е единственото място, където виждаш алармите.`,
       sustain: false,
     });
@@ -1114,7 +1099,13 @@ export class AlertEngine {
       });
     }
 
-    const conditions = await this.collect();
+    const conditions = mergeOutages(await this.collect(), {
+      seen: (this.outages ||= new Map()),
+      active: this.active,
+      streaks: this.streaks,
+      need,
+      now,
+    });
 
     // „Не знам" НЕ е „възстановено". Ключ от източник, който не е отговорил,
     // остава активен и НЕ праща фалшиво „Възстановено".
@@ -1170,6 +1161,8 @@ export class AlertEngine {
           severity: c.severity,
           title: c.title,
           body: c.body,
+          detail: c.detail || null,
+          unit: c.unit || null,
         });
         events.push({ type: 'firing', ...c });
       } else {
@@ -1179,6 +1172,8 @@ export class AlertEngine {
         // от момента на пламване, а тялото — днешната, и двете си противоречаха.
         prev.title = c.title;
         prev.body = c.body;
+        prev.detail = c.detail || null;
+        prev.unit = c.unit || null;
         // Повторението е съразмерно на ВРЕМЕТО ЗА ДЕЙСТВИЕ, не на един плосък
         // час. Изтичащ след 30 дни домейн, напомнян на всеки час, е 720
         // критични съобщения — точно начинът да приучиш човека да мълчи канала.
@@ -1315,7 +1310,6 @@ export class AlertEngine {
       byTitle.set(e.title, (byTitle.get(e.title) || 0) + 1);
     }
     const age = backupAge(now);
-    const sched = this.backupSchedule?.status?.(this.cfg);
     const drillOk = this.drill?.state?.lastOkAt ? Math.round((now - Date.parse(this.drill.state.lastOkAt)) / 86400000) : null;
     const text = composeDigest({
       nodeId: this.cfg.nodeId,
@@ -1329,9 +1323,7 @@ export class AlertEngine {
         ageDays: age.ageDays,
         maxAgeDays: Number(this.cfg.backups?.maxAgeDays ?? 2),
         lastDrillOkDays: drillOk,
-        offsiteEnabled: Boolean(this.cfg.backups?.offsite?.enabled),
-        offsitePending: null, // броят чакащи иска обход на диска — редът казва само включено/изключено
-        offsiteShipped: sched?.offsite?.peers?.reduce((a, p) => a + (p.shipped || 0), 0) ?? 0,
+        offsite: this.inventory?.offsite?.(now) || null,
       },
       traffic: this.traffic?.status?.(this.cfg, now) || null,
       slo: this.sloWeek(now),
@@ -1422,6 +1414,8 @@ export class AlertEngine {
       severity: ev.severity,
       title: ev.title,
       body: ev.body,
+      ...(ev.detail ? { detail: ev.detail } : {}),
+      ...(ev.unit ? { unit: ev.unit } : {}),
     };
     this.log.push(entry);
     if (this.log.length > 200) this.log.shift();
@@ -1485,7 +1479,7 @@ export class AlertEngine {
     return [...this.active.entries()].map(([key, v]) => ({ key, ...v, silenced: this.silencedBy(key) || null }));
   }
 
-  // Здравето на САМИЯ мониторинг — за панела и за другия VPS. „Няма аларми"
+  // Здравето на САМИЯ мониторинг — за панела. „Няма аларми"
   // значи нещо съвсем различно според това дали проверката върви или е спряла.
   health() {
     const now = Date.now();
@@ -1534,6 +1528,23 @@ export function shouldFire({ sustain, streak, need }) {
 // всяка машина — значи не може да се преведе на нито един език и завинаги стои в
 // списъка „непреведени". Разделени: изречението е стабилно, изходът се показва
 // дословно, а известието ги слепва веднъж на изхода (`notify`).
+// Един проблем = една аларма. Паднал продукт гори и бюджета си за грешки, тоест
+// вдигаше `product:X` И `slo:X` — две критични за едно и също. Докато продуктът е
+// долу и докато прозорците на SLO-то още помнят ТОЗИ инцидент (6 ч), говори само
+// първата. Брои се само ПЛАМНАЛА аларма: мигащ сайт, чийто провал никога не се
+// задържа, няма първа аларма и SLO-то е единственият му глас. Вече пламнала SLO
+// аларма не се маха: изчезването ѝ би пратило „Възстановено", докато сайтът лежи.
+const OUTAGE_MEMORY_MS = 6 * 3600000;
+export function mergeOutages(list, { seen, active = new Map(), streaks = new Map(), need = 1, now = Date.now() }) {
+  for (const c of list) {
+    if (!c.key.startsWith('product:') || c.severity !== 'critical') continue;
+    // Редицата се брои СЛЕД тук, затова +1 за текущата проверка.
+    if (active.has(c.key) || (streaks.get(c.key) || 0) + 1 >= need) seen.set(c.key.slice(8), now);
+  }
+  for (const [name, ts] of seen) if (now - ts > OUTAGE_MEMORY_MS) seen.delete(name);
+  return list.filter((c) => !(c.key.startsWith('slo:') && seen.has(c.key.slice(4)) && !active.has(c.key)));
+}
+
 export function staleConditions(stale, active = new Map()) {
   const out = [];
   for (const [prefix, info] of stale || new Map()) {

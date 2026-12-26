@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { run } from './exec.js';
+import { sealLib } from './seal.js';
 
 const SQLITE_SPOTS = [
   { product: 'medqr', file: '/opt/medqr/data/medqr.sqlite' },
@@ -104,6 +105,13 @@ function assertSqlite(file) {
 }
 
 // Postgres обикновено върви в Docker контейнер — питаме през docker exec.
+// По името на образа, БЕЗ тага: `umami:postgresql-latest` е приложение, не база, а
+// износителят на метрики носи „postgres" в името си. Същото правило е и в backups.js.
+export function isPgImage(image) {
+  const name = String(image || '').split('/').pop().replace(/[:@].*$/, '');
+  return /postgres|pgvector|postgis/i.test(name) && !/exporter/i.test(name);
+}
+
 async function postgresOverview() {
   const ps = await run('docker', ['ps', '--format', '{{json .}}'], { timeout: 15000 });
   if (!ps.ok) return { available: false, instances: [] };
@@ -117,7 +125,7 @@ async function postgresOverview() {
         return null;
       }
     })
-    .filter((c) => c && /postgres|pgvector/i.test(c.Image || ''));
+    .filter((c) => c && isPgImage(c.Image));
 
   const instances = [];
   for (const c of containers) {
@@ -177,10 +185,15 @@ export const DUMP_DIR = process.env.CSD_DUMP_DIR || '/opt/few-few/shared/db-dump
 export function sqliteDumpSpec(file) {
   const f = assertSqlite(file);
   const name = path.basename(f).replace(/\W+/g, '_');
-  // .backup прави КОНСИСТЕНТНА снимка (не cp — заради WAL). Същият подход като autodeploy.sh.
   return {
     title: `SQLite снимка · ${path.basename(f)}`,
-    shell: `mkdir -p ${DUMP_DIR} && out="${DUMP_DIR}/${name}-$(date +%Y%m%d-%H%M%S).sqlite" && sqlite3 "${f}" ".backup '$out'" && gzip -f "$out" && ls -lh "$out.gz"`,
+    shell: [
+      'set -uo pipefail',
+      ...sealLib(DUMP_DIR),
+      `out="$D/${name}-$(date +%Y%m%d-%H%M%S).sqlite.gz.enc"`,
+      `dump_sqlite "${f}" "$out" && ls -lh "$out"`,
+    ].join('\n'),
+    needsKey: true,
     exclusive: 'backup',
     timeoutMs: 30 * 60 * 1000,
   };
@@ -198,7 +211,15 @@ export function postgresDumpSpec({ container, database }) {
     // Потребителят се чете от контейнера: официалният образ прави
     // `initdb --username="$POSTGRES_USER"`, значи роля „postgres" няма да
     // съществува в нито един наш стек (zabobovdol / bot / eternaltouch).
-    shell: `mkdir -p ${DUMP_DIR} && PGU=$(docker exec ${container} printenv POSTGRES_USER 2>/dev/null || echo postgres) && out="${DUMP_DIR}/${database}-$(date +%Y%m%d-%H%M%S).sql.gz" && docker exec ${container} pg_dump -U "$PGU" --clean --if-exists -d ${database} | gzip > "$out" && [ -s "$out" ] && ls -lh "$out"`,
+    shell: [
+      'set -uo pipefail',
+      ...sealLib(DUMP_DIR),
+      `PGU=$(docker exec ${container} printenv POSTGRES_USER 2>/dev/null || echo postgres)`,
+      `proj=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' ${container} 2>/dev/null || true)`,
+      `out="$D/$(pg_name "\${proj:-${container}}" ${database})-$(date +%Y%m%d-%H%M%S).sql.gz.enc"`,
+      `dump_pg ${container} "$PGU" ${database} "$out" && ls -lh "$out"`,
+    ].join('\n'),
+    needsKey: true,
     exclusive: 'backup',
     timeoutMs: 60 * 60 * 1000,
   };

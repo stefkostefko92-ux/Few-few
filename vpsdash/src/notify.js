@@ -4,7 +4,7 @@
 import { request as httpsRequest } from 'node:https';
 import { request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
-import { isDiscordWebhook } from './discord.js';
+import { isDiscordUrl, isDiscordWebhook } from './discord.js';
 
 const SEV_EMOJI = { critical: '🔴', warning: '🟠', info: '🔵', ok: '🟢' };
 
@@ -113,6 +113,8 @@ async function sendWebhook(cfg, alert) {
   const url = cfg.notify?.webhook?.url;
   if (!url) return null;
   if (!passesSeverity(alert, cfg.notify?.webhook?.minSeverity)) return { channel: 'webhook', ok: true, skipped: 'под прага' };
+  // Discord връща 400 на общия формат, а „webhook:400“ не казва нищо на човека.
+  if (isDiscordUrl(url)) return { channel: 'webhook', ok: false, error: 'адрес на Discord' };
   const r = await post(url, {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -266,7 +268,7 @@ export function configuredChannels(cfg) {
 // Спрял процес, увиснало `evaluate()`, изтрит таймер — панелът не праща нищо и
 // точно това изглежда като „всичко е наред". Никоя вътрешна проверка не хваща
 // собствената си смърт, затова сигналът трябва да излиза НАВЪН: външна услуга
-// (healthchecks.io, Uptime Kuma, cron-monitor на другия VPS) чака пинг по
+// (healthchecks.io, Uptime Kuma, cron-monitor на друга машина) чака пинг по
 // каданс и вдига тревога, когато пингът СПРЕ.
 //
 // Обратната логика е целта: тук успехът мълчи, а мълчанието е алармата.

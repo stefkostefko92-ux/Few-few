@@ -14,13 +14,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { run } from './exec.js';
+import { EMAIL } from './discord.js';
 
 // Редът на замените има значение: първо тайните, после общите шаблони.
 const MASKS = [
   [/\bBearer\s+[\w.\-+/=]+/gi, 'Bearer «скрито»'],
   [/\b(password|passwd|pwd|secret|token|api[_-]?key)\s*[=:]\s*\S+/gi, '$1=«скрито»'],
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/g, '«jwt»'], // JSON Web Token
-  [/\b[\w.+-]+@[\w-]+\.[\w.]{2,}\b/g, '«имейл»'],
+  [EMAIL, '«имейл»'],
   [/\b[0-9a-f]{32,}\b/gi, '«хеш»'],
   [/\b\d{1,3}(\.\d{1,3}){3}\b/g, '«ip»'],
   [/\b[0-9a-f]{4}(:[0-9a-f]{0,4}){2,7}\b/gi, '«ipv6»'],

@@ -81,8 +81,6 @@ ansible-playbook -i tools/vps/ansible/inventory.ini tools/vps/ansible/site.yml
    (`/etc/systemd/journald.conf.d/50-few-few.conf`). Docker се рестартира **само при промяна** —
    първият път това рестартира всички контейнери (кратко прекъсване; пусни в тих час). Таванът важи за
    новосъздадени контейнери — старите го поемат при следващия деплой / `up -d --force-recreate`.
-   Изключение: `vpsdash/deploy/desktop` е с `restart: 'no'` (нарочно) — след рестарта на Docker
-   остава **спрян**; ако е бил пуснат, вдигни го ръчно (`docker compose up -d` в неговата папка).
 7. auditd: промени в `/etc/ssh`, sudoers, `authorized_keys` (root и `ssh_allow_users`), cron, unit-и,
    passwd/group/shadow. Търсене: `ausearch -k authorized_keys -i`, `aureport -k`.
 8. **Последно** — `sshd_config.d/10-hardening.conf` (първата прочетена стойност печели, 10- е преди

@@ -19,6 +19,7 @@
 // Два пропуска на стария изглед, които също се затварят тук: `ss -tlnp` е САМО
 // TCP (DNS, WireGuard и QUIC бяха невидими) и няма PID/unit, тоест „какво да спра,
 // за да затворя този порт" изискваше второ търсене.
+import { isLocalProbe } from './probefix.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { run } from './exec.js';
@@ -294,6 +295,7 @@ export async function exposureMap(cfg) {
   // Кой продукт седи на кой порт — от нашите health проверки.
   const owners = new Map();
   for (const h of cfg?.healthChecks || []) {
+    if (!isLocalProbe(h?.url)) continue; // публичен адрес: 443 не е порт на един продукт
     try {
       const u = new URL(h.url);
       const p = Number(u.port) || (u.protocol === 'https:' ? 443 : 80);
@@ -303,7 +305,6 @@ export async function exposureMap(cfg) {
     }
   }
   if (cfg?.port) owners.set(Number(cfg.port), 'самият панел');
-  if (cfg?.desktop?.port) owners.set(Number(cfg.desktop.port), 'десктоп');
 
   const rows = sock.sockets
     .map((s) => {
@@ -394,7 +395,7 @@ export function portChecks(map, baseline) {
         key: 'ports:baseline',
         severity: 'info',
         title: `${map.counts.изложени} изложени порта, без приета базова линия`,
-        body: 'Отвори „Портове" и приеми текущото състояние за нормално. След това всеки НОВО изложен порт вдига аларма — а „порт 443 е отворен" не е новина.',
+        body: 'Отвори „Мрежа" и приеми текущото състояние за нормално. След това всеки НОВО изложен порт вдига аларма — а „порт 443 е отворен" не е новина.',
         sustain: false,
         repeatEvery: 7 * 24 * 3600000,
       });
@@ -408,7 +409,7 @@ export function portChecks(map, baseline) {
       title: `Нов изложен порт: ${r.port}/${r.proto}`,
       body:
         `${r.why} Процес: ${r.process || '?'}${r.unit ? ` (${r.unit})` : ''}${r.owner ? ` · ${r.owner}` : ''}. ` +
-        'Ако е нарочно, приеми новата базова линия от секция „Портове".',
+        'Ако е нарочно, приеми новата базова линия от секция „Мрежа".',
     });
   }
   // Изчезнал изложен порт е ИНФОРМАЦИЯ, не проблем — но е информация, която

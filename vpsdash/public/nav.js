@@ -1,4 +1,4 @@
-// Навигацията на „Топокарта" (v1.19): 40 секции в 7 хъба.
+// Навигацията на „Топокарта" (v1.19): 34 секции в 7 хъба (v2.0; бяха 40).
 //
 // Чист модул — нула DOM, за да се тества с `node --test` (test/nav.test.js).
 // Хъбът отговаря на ВЪПРОС, не на технология („какво върви?", „кой влиза?").
@@ -15,12 +15,19 @@ export const HUBS = [
   { id: 'data', label: 'Данни', q: 'Какво пазя и колко място има?', icon: 'nav-databases',
     sections: ['backups', 'databases', 'redis', 'disk', 'files'] },
   { id: 'defense', label: 'Защита', q: 'Кой може да влезе?', icon: 'nav-security',
-    sections: ['security', 'ports', 'firewall', 'fail2ban', 'integrity', 'access'] },
+    sections: ['security', 'network', 'fail2ban', 'integrity'] },
   { id: 'analysis', label: 'Анализ', q: 'Какво се случи и защо?', icon: 'nav-diagnostics',
-    sections: ['investigate', 'diagnostics', 'selfcheck', 'audit', 'jobs'] },
+    sections: ['investigate', 'diagnostics', 'audit', 'jobs'] },
   { id: 'control', label: 'Управление', q: 'Как пипам самата машина и панела?', icon: 'nav-terminal',
-    sections: ['terminal', 'runonce', 'desktop', 'agents', 'machine', 'settings', 'power'] },
+    sections: ['terminal', 'machine', 'agents', 'settings'] },
 ];
+
+// Слети и махнати секции: старият адрес (отметка, връзка от известие) води там,
+// където е съдържанието сега.
+export const MOVED = {
+  ports: 'network', firewall: 'network', access: 'network',
+  selfcheck: 'diagnostics', power: 'machine', runonce: 'terminal',
+};
 
 const BY_SECTION = new Map(HUBS.flatMap((h) => h.sections.map((s) => [s, h.id])));
 
@@ -42,8 +49,6 @@ const ALERT_PREFIX = [
   ['release', ['apt', 'github', 'cert', 'domain', 'domain-hold']],
   ['data', ['backup', 'disk', 'disk-eta', 'inode', 'ro', 'redis-bgsave', 'redis-evict', 'redis-mem', 'redis-persist', 'redis-rejected']],
   ['defense', ['ports', 'etc', 'ssh', 'brute-force', 'posture', 'revoke-not-persisted']],
-  ['analysis', ['audit-ship-never', 'audit-ship-stale']],
-  ['control', ['peer']],
 ];
 const BY_PREFIX = new Map(ALERT_PREFIX.flatMap(([hub, ps]) => ps.map((p) => [p, hub])));
 

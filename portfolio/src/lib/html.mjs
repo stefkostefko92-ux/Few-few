@@ -8,6 +8,10 @@ export const SITE = "https://portfolio.carbonstealth.eu";
 export const BRAND = "Carbon Stealth VCC";
 export const BRAND_URL = "https://carbonstealth.eu";
 export const BRAND_EMAIL = "info@carbonstealth.eu";
+/** Телефоните са тези от carbonstealth.eu (NAP еднакъв навсякъде); WhatsApp е на италианския номер. */
+export const BRAND_PHONES = { bg: { tel: "+359877414874", label: "+359 877 414 874" }, it: { tel: "+393792969699", label: "+39 379 296 9699" } };
+export const phoneOrder = (lang) => (lang === "it" ? ["it", "bg"] : ["bg", "it"]);
+export const whatsapp = (text) => `https://wa.me/${BRAND_PHONES.it.tel.slice(1)}?text=${encodeURIComponent(text)}`;
 export const BRAND_EIK = "BG208725180";
 export const BRAND_ADDRESS = { street: "ул. Самуил 3", city: "Бобов дол", zip: "2670", country: "BG" };
 
@@ -150,6 +154,11 @@ export const ORG = {
   name: BRAND,
   url: BRAND_URL,
   email: BRAND_EMAIL,
+  telephone: BRAND_PHONES.bg.tel,
+  contactPoint: [
+    { "@type": "ContactPoint", contactType: "sales", telephone: BRAND_PHONES.bg.tel, areaServed: "BG", availableLanguage: ["bg", "en", "it"] },
+    { "@type": "ContactPoint", contactType: "sales", telephone: BRAND_PHONES.it.tel, areaServed: "IT", availableLanguage: ["it", "en", "bg"] },
+  ],
   vatID: BRAND_EIK,
   logo: { "@type": "ImageObject", url: `${SITE}/logo-square.png`, width: 1024, height: 1024 },
   address: { "@type": "PostalAddress", streetAddress: BRAND_ADDRESS.street, addressLocality: BRAND_ADDRESS.city, postalCode: BRAND_ADDRESS.zip, addressCountry: BRAND_ADDRESS.country },
@@ -161,6 +170,7 @@ export const ICON = {
   arrow: `<span class="ico ico-arrow" aria-hidden="true"></span>`,
   check: `<span class="ico ico-check" aria-hidden="true"></span>`,
   phone: `<span class="ico ico-phone" aria-hidden="true"></span>`,
+  chat: `<span class="ico ico-chat" aria-hidden="true"></span>`,
   mail: `<span class="ico ico-mail" aria-hidden="true"></span>`,
   pin: `<span class="ico ico-pin" aria-hidden="true"></span>`,
   clock: `<span class="ico ico-clock" aria-hidden="true"></span>`,

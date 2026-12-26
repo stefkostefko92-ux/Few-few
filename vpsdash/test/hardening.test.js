@@ -8,7 +8,6 @@ import path from 'node:path';
 import { clientIp, sendJson, openSse } from '../src/httpd.js';
 import { loginAllowed, loginFailed, _resetLoginLimiter, attemptStart, globalDelayMs, bruteForceState, bearerAllowed, bearerFailed } from '../src/auth.js';
 import { stripEditing } from '../src/pty.js';
-import { forwardCookies } from '../src/desktop.js';
 import { run, runOk } from '../src/exec.js';
 import { Audit } from '../src/audit.js';
 import { redactSecrets, writeFile, readFilePreview } from '../src/files.js';
@@ -81,6 +80,10 @@ test('тайните на панела се скриват при четене �
   assert.match(r.text, /"port": 7700/); // нетайното остава видимо
 
   // .env форма
+  // Ключът за бекъпите, ключът на агента и адресът на Discord уебхук са също тайни.
+  const more = redactSecrets('/etc/vps-dashboard/config.json', JSON.stringify({ agentKey: 'agent-1', backups: { panelKey: 'panel-1' }, notify: { discord: { url: 'https://discord.com/api/webhooks/1/uebhuk-1' } }, port: 1 }, null, 2)).text;
+  assert.doesNotMatch(more, /agent-1|panel-1|uebhuk-1/);
+  assert.match(more, /"port": 1/);
   const env = redactSecrets('/etc/vps-dashboard/restic.env', 'RESTIC_PASSWORD=таен\nRESTIC_REPOSITORY=/mnt/b\n');
   assert.doesNotMatch(env.text, /таен/);
 
@@ -335,7 +338,7 @@ test('грешен Bearer вече се брои и спира — беше бе
   _resetLoginLimiter();
   assert.equal(bearerAllowed('7.7.7.7'), true);
   for (let i = 0; i < 10; i++) bearerFailed('7.7.7.7');
-  assert.equal(bearerAllowed('7.7.7.7'), false, 'налучкването на peerToken трябва да спре');
+  assert.equal(bearerAllowed('7.7.7.7'), false, 'налучкването на ключа трябва да спре');
   assert.equal(bearerAllowed('7.7.7.8'), true, 'друг адрес не е засегнат');
   // Провалите по Bearer хранят и глобалния брояч — иначе атака по този вход
   // остава невидима за забавянето.
@@ -381,16 +384,6 @@ test('сесийната бисквитка носи __Host- зад прокси
   assert.ok(!/parseCookies\(req\)\[COOKIE\]/.test(src), 'четенето трябва да минава през cookieName');
   // Изходът чисти и двете — иначе стара бисквитка виси до изтичането си.
   assert.ok(src.includes('${COOKIE_BASE}=; Path=/'), 'старото име също се чисти при изход');
-});
-
-test('десктоп проксито реже И ДВЕТЕ имена на панелната сесия', () => {
-  // Филтър само по голото име би пропуснал точно работещия в производство
-  // вариант — тоест защитата от префикса щеше да отвори друга дупка.
-  const out = forwardCookies('__Host-csd_sess=таен; kasm=1; csd_sess=старо; other=2');
-  assert.ok(!/csd_sess/.test(out), `сесията на панела НЕ бива да стига до контейнера: ${out}`);
-  assert.match(out, /kasm=1/);
-  assert.match(out, /other=2/);
-  assert.equal(forwardCookies('__Host-csd_sess=таен'), undefined, 'ако остане само тя — нищо не се праща');
 });
 
 test('панелът праща пълния набор защитни хедъри', () => {

@@ -47,11 +47,9 @@
 
       <main class="main">
         <header class="topbar">
-          <!-- „Къде съм": името на възела стои ПРЕД пътя хъб › секция. Панелът може
-               да управлява и съсед — бутон, натиснат на грешната машина,
-               рестартира грешния сървър. -->
+          <!-- „Къде съм": името на сървъра стои ПРЕД пътя хъб › секция. -->
           <div class="where">
-            <div class="where-path"><span class="node-chip"><span id="host-badge"></span><span class="remote-tag">отдалечен</span></span><span id="hub-crumb" class="hub-crumb"></span></div>
+            <div class="where-path"><span class="node-chip"><span id="host-badge"></span></span><span id="hub-crumb" class="hub-crumb"></span></div>
             <h1 id="section-title">Обзор</h1>
           </div>
           <div class="cmdbar">
@@ -59,12 +57,10 @@
             <div id="recent" class="recent" role="group" aria-label="Последни секции"></div>
           </div>
           <div class="topbar-right">
-            <span class="node-switch hidden"><select id="node-select" aria-label="Възел"></select></span>
-            <span id="node-status" class="sr-only"></span>
-            <!-- Главна сигнализация (master caution): активните аларми на ТЕКУЩИЯ
-                 възел, видими от всяка секция. Иначе „всичко гори" се разбира само
+            <!-- Главна сигнализация (master caution): активните аларми,
+                 видими от всяка секция. Иначе „всичко гори" се разбира само
                  ако случайно отвориш „Аларми". -->
-            <button id="annun" class="annun hidden" title="Активни аларми на този възел"></button>
+            <button id="annun" class="annun hidden" title="Активни аларми"></button>
             <span id="stale-banner" class="stale hidden"></span>
             <!-- Живо състояние на повишените права. Дотук те бяха НЕВИДИМИ: даваш
                  парола за едно действие и оставаш с отключен панел още пет минути,
