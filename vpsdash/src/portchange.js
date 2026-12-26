@@ -14,6 +14,7 @@
 // алармите. Затова целият модул е на две стъпки: „план" (нищо не се пипа, но се
 // казва точно какво ще се пипне) и „приложи" (с копия, проверка и автоматичен
 // откат). Същият патърн като възстановяването на база.
+import { isLocalProbe } from './probefix.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { discover as discoverEnv, parseEnv } from './env.js';
@@ -48,6 +49,14 @@ export function plan(cfg, { product, newPort }) {
   if (!health) {
     throw Object.assign(
       new Error(`Не познавам продукт „${name}" — трябва да е в healthChecks на конфига.`),
+      { status: 400 }
+    );
+  }
+  // Публичният адрес е на порт 443 — общ за всички сайтове. Без този отказ планът
+  // би търсил „443“ по vhost-овете и би предложил да ги смени всичките.
+  if (/^https?:/.test(String(health.url)) && !isLocalProbe(health.url)) {
+    throw Object.assign(
+      new Error(`„${name}“ се следи по публичния адрес (${health.url}) и портът му не се вижда оттам. Смени порта от .env на продукта и vhost-а.`),
       { status: 400 }
     );
   }

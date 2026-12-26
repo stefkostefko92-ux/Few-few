@@ -30,6 +30,7 @@ import { exposureMap, portChecks } from './ports.js';
 import { saveConfig } from './config.js';
 import { Guardians } from './guardians.js';
 import { aptHealth, aptConditions } from './apthealth.js';
+import { isDiscordUrl } from './discord.js';
 import { composeDigest, DigestSchedule } from './digest.js';
 import { composeBusiness, businessData, BUSINESS_SCHEDULE } from './business.js';
 import { backupAge } from './drill.js';
@@ -883,8 +884,11 @@ export class AlertEngine {
       key: 'notify:down',
       severity: 'critical',
       title: 'Известията не стигат до никого',
-      body:
-        `Последното известие (${new Date(h.ts).toLocaleString('bg-BG')}) не мина по нито един от ${plural(h.attempted, 'канал', 'канала')}: ` +
+      // Най-честата причина на живо: адрес на Discord в общия webhook. Казваме
+      // какво да се направи, а не „webhook:400“.
+      body: isDiscordUrl(this.cfg.notify?.webhook?.url)
+        ? 'В общия webhook е сложен адрес на Discord, а Discord отказва неговия формат. Премести адреса в карта „Discord“, тема „Аларми“, и изчисти общия webhook. Дотогава този панел е единственото място, където виждаш алармите.'
+        : `Последното известие (${new Date(h.ts).toLocaleString('bg-BG')}) не мина по нито един от ${plural(h.attempted, 'канал', 'канала')}: ` +
         `${(h.failures || []).join(', ') || 'без подробности'}. Този панел е единственото място, където виждаш алармите.`,
       sustain: false,
     });

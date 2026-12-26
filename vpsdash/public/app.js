@@ -1654,7 +1654,7 @@ async function renderAlerts() {
   if (digest) view.appendChild(digestCard(digest));
   if (business) view.appendChild(businessCard(business));
 
-  const chNames = { telegram: 'Telegram', ntfy: 'ntfy', webhook: 'Webhook', email: 'Имейл' };
+  const chNames = { telegram: 'Telegram', ntfy: 'ntfy', webhook: 'Webhook', email: 'Имейл', discord: 'Discord' };
   const anyChannel = Object.values(a.channels).some(Boolean);
 
   view.appendChild(
@@ -1997,7 +1997,12 @@ function notifyChannelsCard(a) {
     el('div', { class: 'metric-sub', text: 'Попълни само това, което ползваш. Полетата са празни по подразбиране — тайните не се връщат обратно към браузъра. Празно поле = без промяна. „Възстановено" винаги минава по канала, който е получил самата аларма.' }),
     el('div', { class: 'toolbar' }, [el('span', { class: 'muted', style: 'width:90px', text: 'Telegram' }), inp('tgToken', 'bot token'), inp('tgChat', 'chat id'), sevSel('telegram')]),
     el('div', { class: 'toolbar' }, [el('span', { class: 'muted', style: 'width:90px', text: 'ntfy' }), inp('ntfyServer', 'https://ntfy.sh'), inp('ntfyTopic', 'тема (topic)'), inp('ntfyToken', 'токен (по избор)'), sevSel('ntfy')]),
-    el('div', { class: 'toolbar' }, [el('span', { class: 'muted', style: 'width:90px', text: 'Webhook' }), inp('hook', 'https://…'), sevSel('webhook')]),
+    el('div', { class: 'toolbar' }, [el('span', { class: 'muted', style: 'width:90px', text: 'Webhook' }), inp('hook', a.channels?.webhook ? 'зададен — остави празно, за да го запазиш' : 'https://…'), sevSel('webhook'),
+      // Празно поле = без промяна, значи грешен адрес нямаше как да се махне оттук.
+      a.channels?.webhook ? el('button', { class: 'btn btn-sm', text: 'Изчисти', 'aria-label': 'Изчисти общия webhook', onclick: async () => {
+        try { await api('/alerts/channels', { method: 'POST', body: { notify: { webhook: { url: '' } } } }); toast('Общият webhook е изключен'); go('alerts'); }
+        catch (err) { toast(err.message, 'bad'); }
+      } }) : '']),
     el('div', { class: 'toolbar' }, [el('span', { class: 'muted', style: 'width:90px', text: 'Имейл' }), inp('mailTo', 'до: адрес (иска sendmail на сървъра)'), sevSel('email')]),
     el('h3', { text: 'Мъртвецът-ключ', style: 'margin-top:18px' }),
     el('div', { class: 'metric-sub', text: 'Адрес, който панелът пинга след ВСЯКА успешна проверка (healthchecks.io, Uptime Kuma push, крон-монитор на другия VPS). Спре ли пингът, външният наблюдател вдига тревога вместо него — вътрешна проверка не открива собствената си смърт. Не бива да сочи към самата машина.' }),

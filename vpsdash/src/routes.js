@@ -34,7 +34,7 @@ import * as backups from './backups.js';
 import { verifyTotp, generateSecret, otpauthUri, generateRecoveryCodes, hashRecoveryCode, verifyRecoveryCode, acceptStep } from './totp.js';
 import { saveConfig } from './config.js';
 import { configuredChannels } from './notify.js';
-import { TOPICS as DISCORD_TOPICS, isDiscordWebhook, webhookLabel } from './discord.js';
+import { TOPICS as DISCORD_TOPICS, isDiscordUrl, isDiscordWebhook, webhookLabel } from './discord.js';
 import { RANGES, diskSeries, knownMounts, memPercent } from './history.js';
 import { forecastToLimit, detectAnomaly, changePoint, fmtDuration } from './forecast.js';
 import { probe, resolveHost } from './probe.js';
@@ -88,7 +88,7 @@ const cookieName = (c) => (c?.trustProxy ? COOKIE_HOST : COOKIE_BASE);
 // Версията се показва в подножието на панела и се праща на съседа при `/api/ping`.
 // 1.0.0: всичките 37 секции работят, гейтът е 14 проверки, а шестте кръга одит
 // (числа · необратими действия · известия · съсед · обеми · документи) са затворени.
-export const VERSION = '1.23.3';
+export const VERSION = '1.23.4';
 
 // Маршрути, които peer НИКОГА не пипа при обхват „read" (дори с GET) — това са
 // входовете, които биха дали контрол над машината на компрометиран съсед.
@@ -282,6 +282,11 @@ export function sanitizeNotify(input) {
       // стойността: тя носи жетона.
       if (chan === 'discord' && DISCORD_TOPICS.includes(f) && v && !isDiscordWebhook(v)) {
         throw Object.assign(new Error(`Адресът за „${f}“ не е Discord уебхук (очаква се https://discord.com/api/webhooks/<id>/<жетон>).`), { status: 400 });
+      }
+      // Общият webhook праща формат, който Discord връща с 400 — на живо това беше
+      // „известията не стигат до никого“. И тук грешката не повтаря адреса.
+      if (chan === 'webhook' && f === 'url' && isDiscordUrl(v)) {
+        throw Object.assign(new Error('Това е адрес на Discord. Сложи го в карта „Discord“, тема „Аларми“ — общият webhook праща формат, който Discord отказва.'), { status: 400 });
       }
       if (chan === 'discord' && f === 'pingRole' && v && !/^\d{17,21}$/.test(v)) {
         throw Object.assign(new Error('Ролята за пинг е числото на ролята в Discord (17–21 цифри).'), { status: 400 });

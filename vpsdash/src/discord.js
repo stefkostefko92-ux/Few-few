@@ -34,6 +34,16 @@ export function isDiscordWebhook(url) {
   if (tb && url.startsWith(`${tb}/api/webhooks/`) && /\/webhooks\/\d{17,21}\/[A-Za-z0-9_-]{40,100}$/.test(url)) return true;
   return HOOK_RX.test(url);
 }
+// По-широко от горното: ВСЕКИ адрес на Discord уебхук, включително /slack, /github
+// и с query. За общия webhook и те са грешни — форматът му Discord връща с 400.
+export function isDiscordUrl(url) {
+  try {
+    const u = new URL(String(url || ''));
+    return /^(?:[\w-]+\.)?discord(?:app)?\.com$/.test(u.hostname) && /^\/api\/(?:v\d+\/)?webhooks\//.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
 const hookId = (url) => (/\/webhooks\/(\d{17,21})\//.exec(url) || [])[1] || null;
 export function webhookLabel(url) {
   const id = hookId(String(url || ''));

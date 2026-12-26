@@ -79,7 +79,7 @@ const cfgPath = path.join(dir, 'config.json');
 const { hashPassword } = await import(path.join(ROOT, 'src/auth.js'));
 const PASS = 'parola-za-odita-na-obemi';
 fs.writeFileSync(cfgPath, JSON.stringify({
-  passwordHash: hashPassword(PASS),
+  healthChecks: [], passwordHash: hashPassword(PASS),
   sessionSecret: 'x'.repeat(64),
   nodeId: 'vol', nodeName: 'ОБЕМИ',
   host: '127.0.0.1', port: PORT,

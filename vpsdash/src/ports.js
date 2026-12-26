@@ -19,6 +19,7 @@
 // Два пропуска на стария изглед, които също се затварят тук: `ss -tlnp` е САМО
 // TCP (DNS, WireGuard и QUIC бяха невидими) и няма PID/unit, тоест „какво да спра,
 // за да затворя този порт" изискваше второ търсене.
+import { isLocalProbe } from './probefix.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { run } from './exec.js';
@@ -294,6 +295,7 @@ export async function exposureMap(cfg) {
   // Кой продукт седи на кой порт — от нашите health проверки.
   const owners = new Map();
   for (const h of cfg?.healthChecks || []) {
+    if (!isLocalProbe(h?.url)) continue; // публичен адрес: 443 не е порт на един продукт
     try {
       const u = new URL(h.url);
       const p = Number(u.port) || (u.protocol === 'https:' ? 443 : 80);

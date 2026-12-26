@@ -5,10 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { hashPassword } from './auth.js';
+import { currentProbes, isLocalProbe } from './probefix.js';
 
 export const CONFIG_PATH = process.env.CSD_CONFIG || '/etc/vps-dashboard/config.json';
 
-const DEFAULTS = {
+export const DEFAULTS = {
   host: '127.0.0.1',
   port: 7700,
   nodeId: 'local',
@@ -178,11 +179,13 @@ const DEFAULTS = {
   uploads: { maxBytes: 3 * 1024 * 1024 * 1024 },
   // Кошчето на файловия мениджър: колко дни стои изтритото, преди да се чисти само.
   files: { trashDays: 7 },
-  // Продуктови health проверки (име + локален URL). Съвпадат с autodeploy.sh.
+  // Продуктови health проверки (име + URL). Публичен адрес, където портът се мени
+  // или е зад nginx по домейн. Смениш ли адрес тук, впиши стария в probefix.js —
+  // записан конфиг държи цялото старо копие на списъка.
   healthChecks: [
-    { name: 'zabobovdol', url: 'http://127.0.0.1:80/' },
+    { name: 'zabobovdol', url: 'https://zabobovdol.carbonstealth.eu/api/health' },
     { name: 'medqr', url: 'http://127.0.0.1:3000/healthz' },
-    { name: 'vizitka', url: 'http://127.0.0.1:3100/' },
+    { name: 'vizitka', url: 'https://vizitka-bg.com/healthz' },
     { name: 'mastilko', url: 'http://127.0.0.1:3200/' },
     { name: 'nexus', url: 'http://127.0.0.1:4000/api/health' },
     { name: 'supreme', url: 'http://127.0.0.1:8080/' },
@@ -293,6 +296,8 @@ export function loadConfig({ configPath = CONFIG_PATH, allowDev = true } = {}) {
       port: Number(process.env.CSD_PORT) || DEFAULTS.port,
       paths: { stateDir: process.env.CSD_STATE_DIR || path.resolve('.state') },
       dev: true,
+      // Проверките и обиколките вървят в dev: да не чукат живите сайтове.
+      healthChecks: DEFAULTS.healthChecks.filter((h) => isLocalProbe(h.url)),
     });
     // eslint-disable-next-line no-console
     console.log(`\n▸ DEV режим: потребител "${cfg.adminUser}", парола "${password}" (еднократна)\n`);
@@ -300,6 +305,7 @@ export function loadConfig({ configPath = CONFIG_PATH, allowDev = true } = {}) {
   }
 
   const cfg = deepMerge(DEFAULTS, raw);
+  cfg.healthChecks = currentProbes(cfg.healthChecks);
   if (recovered) cfg.recovered = recovered; // панелът го показва, не мълчи
   return finalize(cfg);
 }
