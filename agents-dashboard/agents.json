@@ -1344,7 +1344,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 994
+        "lessons": 995
       },
       "evolution": [
         {
@@ -2264,9 +2264,20 @@
           "date": "2026-12-27",
           "event": "v94.5 — учене",
           "detail": "Научи: Ако при таймаут записът се върне назад, а изпълнителят довърши, повторният опит изравня… (+17 още)"
+        },
+        {
+          "version": "94.6.0",
+          "date": "2026-12-27",
+          "event": "v94.6 — учене",
+          "detail": "Научи: В React Query 5 onSuccess от опциите на useMutation се изпълнява и след като компонентъ…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „В React Query 5 onSuccess от опциите на useMutation се изпълнява и след като компонентъ…\""
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
@@ -14185,7 +14196,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 273
+        "lessons": 276
       },
       "evolution": [
         {
@@ -14559,9 +14570,31 @@
           "date": "2026-12-27",
           "event": "v27.0 — учене",
           "detail": "Научи: В discord.js 14 GuildChannel._patch чисти permissionOverwrites.cache, щом ключът permis… (+14 още)"
+        },
+        {
+          "version": "27.1.0",
+          "date": "2026-12-27",
+          "event": "v27.1 — учене",
+          "detail": "Научи: В discord.js 14.28.1 channels.edit и setParent винаги слагат ключовете name и topic в т…"
+        },
+        {
+          "version": "27.3.0",
+          "date": "2026-12-27",
+          "event": "v27.3 — учене",
+          "detail": "Научи: Описанието на Discord приложение е ограничено до 400 знака по официалната OpenAPI специ… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „Описанието на Discord приложение е ограничено до 400 знака по официалната OpenAPI специ…\" (+1 още)"
+        },
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „В discord.js 14.28.1 channels.edit и setParent винаги слагат ключовете name и topic в т…\""
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
@@ -17550,7 +17583,7 @@
           "Метод сензор ≠ съдия + adversarial verify (.claude/agents/_evals/reliability.md)",
           "Границата: Кодаджията (пасивен ревю), Изпитателят (функционални тестове), Правния (закон)"
         ],
-        "lessons": 311
+        "lessons": 313
       },
       "evolution": [
         {
@@ -17702,9 +17735,20 @@
           "date": "2026-12-23",
           "event": "v40.6 — учене",
           "detail": "Научи: worker_threads resourceLimits.maxOldGenerationSizeMb ограничава само V8 old-gen heap, Н… (+1 още)"
+        },
+        {
+          "version": "40.8.0",
+          "date": "2026-12-27",
+          "event": "v40.8 — учене",
+          "detail": "Научи: При запис на две стъпки (намерение, после потвърждение) атакувай изгубеното потвърждени… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „При запис на две стъпки (намерение, после потвърждение) атакувай изгубеното потвърждени…\" (+1 още)"
+        },
         {
           "date": "2026-12-23",
           "type": "learning",
