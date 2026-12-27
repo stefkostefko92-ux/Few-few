@@ -14185,7 +14185,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 274
+        "lessons": 276
       },
       "evolution": [
         {
@@ -14565,9 +14565,20 @@
           "date": "2026-12-27",
           "event": "v27.1 — учене",
           "detail": "Научи: В discord.js 14.28.1 channels.edit и setParent винаги слагат ключовете name и topic в т…"
+        },
+        {
+          "version": "27.3.0",
+          "date": "2026-12-27",
+          "event": "v27.3 — учене",
+          "detail": "Научи: Описанието на Discord приложение е ограничено до 400 знака по официалната OpenAPI специ… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „Описанието на Discord приложение е ограничено до 400 знака по официалната OpenAPI специ…\" (+1 още)"
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
