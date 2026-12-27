@@ -1355,7 +1355,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 997
+        "lessons": 998
       },
       "evolution": [
         {
@@ -2293,9 +2293,20 @@
           "date": "2026-12-27",
           "event": "v94.8 — учене",
           "detail": "Научи: В React Query 5 при networkMode \"always\" refetchOnReconnect по подразбиране става false…"
+        },
+        {
+          "version": "94.9.0",
+          "date": "2026-12-27",
+          "event": "v94.9 — учене",
+          "detail": "Научи: PR, който сменя .claude/agents/<id>.md, трябва да носи и нов tools/agents/evals/live-ga…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „PR, който сменя .claude/agents/<id>.md, трябва да носи и нов tools/agents/evals/live-ga…\""
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
