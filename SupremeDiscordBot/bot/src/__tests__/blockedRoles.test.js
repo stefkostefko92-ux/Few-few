@@ -212,7 +212,8 @@ const closeClient = { user: { id: BOT }, users: { fetch: vi.fn(async () => null)
 const staffPanel = { name: "Поддръжка", counterPadding: 4, supportRoleIds: [SUPPORT], observerRoleIds: [OBS] };
 
 function overwritesChannel(entries, order) {
-  const cache = new Map(entries.map(([id, type]) => [id, { id, type }]));
+  // Личният запис е като след /ticket add: човекът вижда канала (Discord винаги връща и двете полета).
+  const cache = new Map(entries.map(([id, type]) => [id, { id, type, allow: { has: () => type === 1 }, deny: { has: () => false } }]));
   return {
     id: "ch1", guildId: GUILD, name: "ticket-0001", isThread: () => false, parent: { id: "open" },
     setParent: vi.fn(async () => {}),

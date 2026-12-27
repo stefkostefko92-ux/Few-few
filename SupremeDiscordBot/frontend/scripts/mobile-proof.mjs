@@ -28,6 +28,10 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DICT = (await import(`../src/i18n/dashboard/${process.env.MP_LANG || "en"}.js`)).default;
 const ADD_ROLE = DICT["picker.addRole"];
+// „Remove {name}“, но „{name} entfernen“ на немски и нидерландски: търси се и по началото, и по края —
+// празно начало в CSS не намира нищо и проверката падаше с „0→0“.
+const [REMOVE_PRE, REMOVE_POST] = DICT["picker.removeRole"].split("{name}");
+const REMOVE_ROLE = `button${REMOVE_PRE && `[aria-label^="${REMOVE_PRE}"]`}${REMOVE_POST && `[aria-label$="${REMOVE_POST}"]`}`;
 // Бутоните и разделите — от речника на езика на акаунта, за да работи проверката на всеки език
 // (MP_LANG=bg падаше на разделите на играта, защото имената им бяха зашити на английски).
 const BACKUP_VIEW = DICT["backups.view"];
@@ -177,6 +181,8 @@ const FIX = {
     { id: "tk000000000000000000000001", number: 41, status: "OPEN", priority: "HIGH", createdAt: new Date().toISOString(), panelId: "p1", panel: { name: "Общи въпроси и поддръжка на играчи" }, creator: { username: "a-very-long-username-that-should-wrap", avatar: null }, assignee: null, archiveUrl: null },
     { id: "tk000000000000000000000002", number: 42, status: "CLAIMED", priority: "URGENT", createdAt: new Date().toISOString(), panelId: "p1", panel: { name: "Плащания" }, creator: { username: "ivan", avatar: null }, assignee: { username: "maria" }, archiveUrl: null },
   ] },
+  // 3.24.0 — друга категория: дълги бележки и никой, който да управлява (остават в прозореца).
+  [`POST /api/tickets/${SID}/tk000000000000000000000001/category`]: { ok: true, teamRoleIds: [], warnings: ["people", "private", "partial"] },
   // v52 — канал-стръв (секцията на страница Verification); вътрешният път е /honeypot.
   [`GET /api/honeypot/${SID}`]: { enabled: true, channelId: "223", action: "softban", logChannelId: "224", dmUser: true, warningMessageId: "1", caughtCount: 17, lastCaughtAt: new Date().toISOString() },
   [`GET /api/reactionroles/${SID}`]: [],
@@ -301,6 +307,17 @@ const PAGES = [
   { path: `/dashboard/${SID}/game`, name: "game-quests", tab: GAME_TAB("quests") },
   { path: `/dashboard/${SID}/tickets`, name: "tickets" },
   { path: `/dashboard/${SID}/tickets`, name: "tickets-manage", click: TICKET_MANAGE },
+  // 3.24.0 — местене в категория: бележките на бота се четат в самия прозорец.
+  { path: `/dashboard/${SID}/tickets`, name: "tickets-category", click: TICKET_MANAGE, after: async (page) => {
+    await page.locator("#tm-category").selectOption("331");
+    await page.getByRole("button", { name: DICT["tickets.manage.categorySave"], exact: true }).last().click();
+    await page.getByText(DICT["tickets.manage.categoryNoTeam"]).waitFor({ timeout: 5000 });
+  } },
+  // 3.24.0 — „Приоритет и роли“ във формата, отворена.
+  { path: `/dashboard/${SID}/forms`, name: "forms-priority", click: `^${DICT["forms.new"]}$`, after: async (page) => {
+    await page.locator("summary", { hasText: DICT["panels.sec.priorityRoles"] }).click();
+    await page.getByText(DICT["panels.prio.intro"]).scrollIntoViewIfNeeded({ timeout: 5000 });
+  } },
   { path: `/dashboard/${SID}/premium`, name: "premium" },
   { path: `/dashboard/${SID}/verification`, name: "verification" },
   { path: `/dashboard/${SID}/webhooks`, name: "webhooks" },
@@ -465,7 +482,7 @@ for (const view of VIEWS.filter((v) => !VIEWS_ONLY.length || VIEWS_ONLY.includes
   console.log(`\n── ${view.tag} ${view.viewport.width}×${view.viewport.height} ──`);
   // MP_ONLY=overview,game — само тези страници (диагностика; пълният гейт е без него).
   const ONLY = (process.env.MP_ONLY || "").split(",").filter(Boolean);
-  for (const { path, name, tab, click } of PAGES.filter((x) => !ONLY.length || ONLY.includes(x.name))) {
+  for (const { path, name, tab, click, after } of PAGES.filter((x) => !ONLY.length || ONLY.includes(x.name))) {
     // НЕ networkidle: refetchInterval-ите на React Query държат мрежата будна
     // и „idle" никога не идва — таймаут, който изглежда като счупена страница.
     // domcontentloaded + ограничено чакане на `load`: проверката мери оформлението и
@@ -487,6 +504,12 @@ for (const view of VIEWS.filter((v) => !VIEWS_ONLY.length || VIEWS_ONLY.includes
       const found = await b.count();
       note(found > 0, `${name}: бутонът „${click}“ съществува`);
       if (found) { await b.first().click(); await page.waitForTimeout(900); }
+    }
+    // `after` = още стъпки след клика (избор, отваряне на секция); паднат ли — екранът не е проверен.
+    if (after) {
+      const err = await after(page).then(() => null, (e) => e.message.split("\n")[0]);
+      note(!err, `${name}: стъпките след клика минаха${err ? ` → ${err}` : ""}`);
+      await page.waitForTimeout(400);
     }
     // Резервният екран на ErrorBoundary = страницата НЕ работи, каквото и да казва прелива.
     // По маркер, не по текст: екранът вече е на езика на страницата (23.10.2026).
@@ -839,10 +862,10 @@ for (const view of VIEWS.filter((v) => !VIEWS_ONLY.length || VIEWS_ONLY.includes
     await search.fill("o");
     await page.waitForTimeout(200);
     await search.fill("");
-    const chipsBefore = await dialog.locator('button[aria-label^="' + DICT["picker.removeRole"].split("{")[0] + '"]').count();
+    const chipsBefore = await dialog.locator(REMOVE_ROLE).count();
     await list.first().locator("[role=option] button").first().click();
     await page.waitForTimeout(300);
-    const chipsAfter = await dialog.locator('button[aria-label^="' + DICT["picker.removeRole"].split("{")[0] + '"]').count();
+    const chipsAfter = await dialog.locator(REMOVE_ROLE).count();
     const crashedT = await page.evaluate(() => !!document.querySelector("[data-error-boundary]"));
     note(!crashedT && await openCount() === 1 && chipsAfter === chipsBefore + 1,
       `${view.tag}: списъкът оцелява превод на страницата (избор ${chipsBefore}→${chipsAfter})`);
@@ -859,10 +882,10 @@ for (const view of VIEWS.filter((v) => !VIEWS_ONLY.length || VIEWS_ONLY.includes
 
     // aria-labelledby = „<надписът на полето> <видимият текст на бутона>“ — първото е надписът.
     const labelId = (await add.getAttribute("aria-labelledby"))?.split(" ")[0];
-    const before = await dialog.locator('button[aria-label^="' + DICT["picker.removeRole"].split("{")[0] + '"]').count();
+    const before = await dialog.locator(REMOVE_ROLE).count();
     if (labelId) await page.locator(`[id="${labelId}"]`).click();
     await page.waitForTimeout(300);
-    const after = await dialog.locator('button[aria-label^="' + DICT["picker.removeRole"].split("{")[0] + '"]').count();
+    const after = await dialog.locator(REMOVE_ROLE).count();
     note(!!labelId && before > 0 && after === before && await openCount() === 0,
       `${view.tag}: клик върху името на полето не маха роля (${before}→${after})`);
     await shot(page, join(SHOTS, `${view.tag}-forms-role-picker.png`));

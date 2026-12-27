@@ -602,6 +602,10 @@ model Ticket {
   // v60 — формата, от която е отворен тикетът. Настройките му идват от нея
   // (lib/ticketSettings.js); NULL = бутон без форма → колоните на панела.
   formId                  String?
+  // v73 (3.24.0) — тикет, преместен с /ticket move: категорията и екипът от нея
+  // (docs/TICKET_MOVE_PRIORITY_SPEC.md). NULL = не е местен → екипът е на формата/панела.
+  movedCategoryId         String?
+  teamRoleIds             String[]       @default([])
   creatorId               String
   assigneeId              String?
   status                  TicketStatus   @default(OPEN)

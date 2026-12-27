@@ -16,7 +16,8 @@ import { BRAND, DANGER } from "./colors.js";
 import { logTicketEvent } from "./ticketLog.js";
 import { invalidateTicketChannel } from "./ticketCaches.js";
 import { interpolate } from "./variables.js";
-import { channelFor, guildFor } from "../services/guildScope.js";
+import { channelFor, ourBotIds, guildFor } from "../services/guildScope.js";
+import { deniedByCategory } from "./ticketCategory.js";
 
 export const CLOSE_REASON_MAX = 1000;
 
@@ -104,10 +105,12 @@ async function hideClosedChannel(client, guild, channel, ticket, panel) {
   if (!po?.edit) return { failed: false };
   const botId = client?.user?.id || null;
   const ids = new Set(ticket?.creatorId ? [ticket.creatorId] : []);
-  // Запис, който вече отказва „вижда“, е ръчно скриване — не се пипа: edit слива битовете
-  // и „вижда“ би станало „вижда + пише“, а „Отвори отново“ връща точно тази двойка.
+  // Скрива се само човек с ЛИЧЕН достъп. Запис, който отказва „вижда“ (ръчно скриване) или само нещо
+  // друго (напр. забрана за прикачване от категорията, 3.24.0), не се пипа: edit би го направил
+  // „вижда + пише“, а „Отвори отново“ връща точно тази двойка — чужд човек би видял тикета.
+  const ours = ourBotIds(guild?.id, client); // и вторият ни бот (White-label) остава в тикета
   for (const [id, ow] of po.cache ?? []) {
-    if (ow?.type === OverwriteType.Member && id !== botId && !ow.deny?.has?.(PermissionFlagsBits.ViewChannel)) ids.add(id);
+    if (ow?.type === OverwriteType.Member && !ours.has(id) && ow.allow?.has?.(PermissionFlagsBits.ViewChannel)) ids.add(id);
   }
   const staffRoles = staffRoleSet(panel);
   let failed = false;
@@ -404,7 +407,9 @@ export async function reopenTicketChannel(channel, panel, ticket) {
     if (ticket?.id) await setClaimButtonDisabled(channel, ticket.id, false);
     return { warnings };
   }
-  const openCategory = panel?.categoryOpenId || panel?.categoryId;
+  // 3.24.0: преместен с /ticket move → в неговата категория; изтрита ли е — в тази на формата.
+  const moved = ticket?.movedCategoryId && channel?.guild?.channels?.cache?.get?.(ticket.movedCategoryId);
+  const openCategory = moved?.id || panel?.categoryOpenId || panel?.categoryId;
   if (openCategory && channel?.parent?.id !== openCategory) {
     await channel.setParent(openCategory, { lockPermissions: false }).catch(() => warnings.push("category"));
   }
@@ -413,11 +418,12 @@ export async function reopenTicketChannel(channel, panel, ticket) {
   // от администратор и не се връща (ревю на 3.12).
   const po = channel?.permissionOverwrites;
   if (po?.edit) {
-    const botId = channel.client?.user?.id || null;
+    // Другият ни бот, скрит при затваряне, докато не е бил свързан (White-label), също си връща достъпа.
+    const self = channel.client?.user?.id || null;
     const ids = new Set(ticket?.creatorId ? [ticket.creatorId] : []);
     const hiddenOnClose = (ow) => !!ow.deny?.has?.(PermissionFlagsBits.ViewChannel) && !!ow.deny?.has?.(PermissionFlagsBits.SendMessages);
     for (const [id, ow] of po.cache ?? []) {
-      if (ow?.type === OverwriteType.Member && id !== botId && hiddenOnClose(ow)) ids.add(id);
+      if (ow?.type === OverwriteType.Member && id !== self && hiddenOnClose(ow)) ids.add(id);
     }
     for (const id of ids) {
       await po.edit(id, { ViewChannel: true, SendMessages: true }, MEMBER_OVERWRITE).catch(() => warnings.push("permissions"));
@@ -427,17 +433,24 @@ export async function reopenTicketChannel(channel, panel, ticket) {
   return { warnings };
 }
 
+/** Ролите с права в канала, без @everyone. */
+const channelRoleIds = (channel, guild) => [...(channel.permissionOverwrites?.cache?.values?.() || [])]
+  .filter((ow) => ow.type === OverwriteType.Role && ow.id !== guild.id).map((ow) => ow.id);
+
 /**
  * Discord частта на ескалация към друг панел. Нишка: без категория/overwrites —
  * екипът на новия панел се добавя като членове (best effort).
+ * `currentPanel.categorySynced` (3.24.0): ролите в канала са от категорията на /ticket move —
+ * махат се всичките заедно със забраните ѝ за хора, а новият екип и наблюдателите получават стандартните права наново.
  * @returns {Promise<{added:string[], removed:string[], warnings:string[]}>}
  */
 export async function moveTicketToPanel(channel, guild, currentPanel, targetPanel) {
   const warnings = [];
-  const oldRoles = new Set(currentPanel?.supportRoleIds || []);
+  const synced = currentPanel?.categorySynced === true;
+  const oldRoles = new Set(synced ? channelRoleIds(channel, guild) : currentPanel?.supportRoleIds || []);
   const newRoles = new Set(targetPanel?.supportRoleIds || []);
   const removed = [...oldRoles].filter((r) => !newRoles.has(r));
-  const added = [...newRoles].filter((r) => !oldRoles.has(r));
+  const added = [...newRoles].filter((r) => synced || !oldRoles.has(r));
 
   if (isThreadChannel(channel)) {
     for (const roleId of added) {
@@ -449,17 +462,26 @@ export async function moveTicketToPanel(channel, guild, currentPanel, targetPane
     return { added, removed: [], warnings };
   }
 
+  // Преди setParent: после каналът вече не знае от коя категория са забраните.
+  const denied = synced
+    ? [...channel.permissionOverwrites.cache.values()].filter((ow) => deniedByCategory(ow, channel.parent)).map((ow) => ow.id)
+    : [];
   const newCategory = targetPanel?.categoryOpenId || targetPanel?.categoryId;
   if (newCategory && channel.parent?.id !== newCategory) {
     await channel.setParent(newCategory, { lockPermissions: false }).catch(() => warnings.push("category"));
   }
-  for (const roleId of removed) {
-    await channel.permissionOverwrites.delete(roleId).catch(() => warnings.push("permissions"));
+  for (const id of [...removed, ...denied]) {
+    await channel.permissionOverwrites.delete(id).catch(() => warnings.push("permissions"));
   }
   for (const roleId of added) {
     await channel.permissionOverwrites.create(roleId, {
       ViewChannel: true, SendMessages: true, ReadMessageHistory: true, ManageMessages: true,
     }).catch(() => warnings.push("permissions"));
+  }
+  const observers = synced ? (targetPanel?.observerRoleIds || []).filter((r) => !newRoles.has(r) && guild.roles.cache.has(r)) : [];
+  for (const roleId of observers) {
+    await channel.permissionOverwrites.create(roleId, { ViewChannel: true, ReadMessageHistory: true, SendMessages: false })
+      .catch(() => warnings.push("permissions"));
   }
   return { added, removed, warnings };
 }

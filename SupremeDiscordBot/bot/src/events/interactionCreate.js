@@ -25,6 +25,7 @@ import { invalidateTicketChannel } from "../utils/ticketCaches.js";
 import { loadVerificationPanelCapped } from "../utils/verificationPanelCache.js";
 import { resetSelectMenu } from "../utils/selectReset.js";
 import { ticketPingPayload } from "../utils/ticketPing.js";
+import { botAccessOverwrite } from "../utils/ticketAccess.js";
 import { answerLimits } from "../utils/answerLimits.js";
 import { answerPairs, buildTicketWelcomeMessages, plainMessages } from "../utils/ticketWelcome.js";
 import { handledByCollector, isCollectorComponent } from "../utils/liveComponents.js";
@@ -800,6 +801,14 @@ async function handleFormDirectClick(interaction, formId) {
   await runFormSession(interaction, form, { id: null, name: form.name, supportRoleIds: [], categoryId: null });
 }
 
+/** Ролите на човека, ЗА КОГОТО е тикетът; не може да се зареди → без роли (приоритетът по подразбиране). */
+async function creatorRoleIds(interaction, onBehalfOf) {
+  const member = onBehalfOf
+    ? await Promise.resolve(interaction.guild.members?.fetch?.(onBehalfOf.id)).catch(() => null)
+    : interaction.member;
+  return [...(member?.roles?.cache?.keys?.() || [])];
+}
+
 // ─── Create Ticket from Panel ─────────────────────────────────────────────────
 // v2.9: also reused by the two ticket context-menu commands (Message → "Create
 // ticket from message", User → "Open ticket for user") via `opts` — kept
@@ -926,6 +935,8 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
     const permissionOverwrites = [
       { id: guild.id, deny: ["ViewChannel"] },
       { id: creator.id, allow: ["ViewChannel", "SendMessages", "ReadMessageHistory", "AttachFiles", "EmbedLinks"] },
+      // Самият бот: иначе без Administrator не вижда собствения си тикет (забраната горе важи и за него).
+      ...[botAccessOverwrite(guild)].filter(Boolean),
       // Изтрита роля (id още в конфига на панела) не е в кеша → discord.js хвърля
       // InvalidType и целият channels.create пада; затова само съществуващите роли.
       ...(panel.supportRoleIds || []).filter((roleId) => guild.roles.cache.has(roleId)).map((roleId) => ({
@@ -969,6 +980,7 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
       creator.id,
       channel.id,
       panel.formId || null, // v60: тикет от форма — лимитите и настройките са нейни
+      panel.formId ? await creatorRoleIds(interaction, onBehalfOf) : [],
     );
   } catch (err) {
     console.error(`[ticket] регистрацията се провали за guild=${guild.id} panel=${panel.id}: ${err?.message}`);
@@ -1017,6 +1029,7 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
   const ping = ticketPingPayload(panel, {
     guildId: guild.id,
     hasRole: (id) => guild.roles.cache.has(id),
+    priority: ticketResult.priority,
     // Частна нишка: таг може да добави хора → само ролите, които и без това са вътре.
     restrictTo: isThreadMode ? (panel.supportRoleIds || []) : undefined,
   });

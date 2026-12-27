@@ -368,7 +368,9 @@ describe("Д10.2 — каналът за обсъждане не остава п
     // Истинската библиотека: без вид и без кеш хвърля InvalidType и канал няма.
     const sent = permissionOverwrites.filter((o) => o.id !== SID).map((o) => PermissionOverwrites.resolve(o, guild));
     expect(sent.map((o) => [o.id, o.type])).toEqual([
-      [APPLICANT, OverwriteType.Member], ["555555555555555555", OverwriteType.Member], ["666666666666666666", OverwriteType.Role],
+      [APPLICANT, OverwriteType.Member], ["555555555555555555", OverwriteType.Member],
+      [guild.members.me.id, OverwriteType.Member], // 3.24.0: ботът вижда канала, който създава (Б1)
+      ["666666666666666666", OverwriteType.Role],
     ]);
   });
 });

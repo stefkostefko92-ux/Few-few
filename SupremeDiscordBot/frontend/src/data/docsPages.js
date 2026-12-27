@@ -345,8 +345,10 @@ export const DOCS_PAGES = [
         list: [
           "Claim (Premium): click Claim in the ticket, run `/ticket claim`, or use Claim ticket in Support → Tickets. Only an open ticket can be claimed, and you cannot take over someone else's claim. `/ticket unclaim` or Release ticket in the dashboard releases it.",
           "Priority (Free): `/ticket priority` sets Low, Normal, High or Urgent. A panel's Default ticket priority sets the starting value. The priority shows on the ticket's first message when it is not Normal.",
+          "Priority by role (Free): in the form, open Priority & roles. Pick roles whose tickets start with a priority, such as VIP → Urgent, and roles the bot pings when a ticket gets that priority. If several roles match, the highest priority wins.",
           "Rename (Premium): `/rename` changes the channel name.",
           "Escalate (Premium): `/escalate` moves the ticket to another panel and its support team.",
+          "Move to another category (Premium): `/ticket move` moves the ticket channel to another Discord category. Roles get that category's permissions; the member who opened the ticket and anyone you added stay. The old team keeps access only if the new category gives it to them. The ticket never becomes public. If you change the category's permissions later, run the command again with the same category.",
           "People: `/ticket add` and `/ticket remove` let a member see and write in the ticket, or take that away.",
         ],
         note: "All of these also work from the dashboard: in Support → Tickets, click Manage on an open ticket. Search a member by name instead of copying an ID. The bot makes the change in Discord first, so if Discord refuses (for example, the bot's role lacks Manage Channels), nothing is saved.",

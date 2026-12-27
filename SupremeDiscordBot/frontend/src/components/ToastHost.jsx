@@ -34,7 +34,7 @@ export default function ToastHost() {
             type="button"
             onClick={() => ctx.dismiss(item.id)}
             aria-label={t("toast.dismiss")}
-            className="text-cs-dim hover:text-white p-0.5 -m-0.5 flex-shrink-0"
+            className="text-cs-dim hover:text-white p-1 -m-1 flex-shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

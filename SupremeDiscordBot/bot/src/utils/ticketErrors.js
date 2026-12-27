@@ -39,7 +39,8 @@ export function describeActionConflict(code, lang) {
   switch (code) {
     case "ALREADY_CLOSED": return t("tkt.alreadyClosed", lang);
     case "ALREADY_CLAIMED": return t("tkt.alreadyClaimed", lang);
-    case "NOT_OPEN": return t("tkt.notOpen", lang);
+    case "NOT_OPEN":
+    case "TICKET_NOT_OPEN": return t("tkt.notOpen", lang);
     case "NOT_CLOSED": return t("tkt.notClosed", lang);
     case "PREMIUM_REQUIRED": return t("tkt.premiumRequired", lang);
     default: return t("tkt.err.generic", lang);

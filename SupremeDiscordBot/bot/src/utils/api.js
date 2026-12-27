@@ -36,12 +36,13 @@ export async function registerServer(guild) {
 
 // 3.16.0: причината от /new не се праща при създаването на тикета — тя остава в
 // самия тикет и служи само за търсене в базата знания (suggestKbArticle).
-export async function createTicket(serverId, panelId, creatorId, channelId, formId = null) {
+export async function createTicket(serverId, panelId, creatorId, channelId, formId = null, creatorRoleIds = []) {
   try {
     const { data } = await api.post("/bot/ticket/create", {
       serverId, panelId, creatorId, channelId,
-      // v60: формата, от която е тикетът (настройките и лимитите са нейни).
-      ...(formId && { formId }),
+      // v60: формата, от която е тикетът (настройките и лимитите са нейни). Ролите на човека са за
+      // приоритета по роля (3.24.0) — бекендът ги сверява с формата и не ги пази.
+      ...(formId && { formId, creatorRoleIds }),
     });
     return data;
   } catch (err) {

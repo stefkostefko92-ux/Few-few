@@ -12,6 +12,7 @@
 |---|---|
 | Основни | `namingTemplate`, `maxOpenPerUser`, `defaultPriority` |
 | Екип и тагване | `supportRoleIds`, `observerRoleIds`, `pingMode`, `pingRoleIds` |
+| Приоритет и роли (3.24.0, docs/TICKET_MOVE_PRIORITY_SPEC.md) | `autoPriority{Low,Normal,High,Urgent}RoleIds`, `priorityPing{Low,Normal,High,Urgent}RoleIds` |
 | Категории и канали | `categoryOpenId`, `categoryClosedId`, `logChannelId`, `transcriptChannelId`, `channelNamePrefix`, `counterPadding` |
 | Приветствие | `welcomeMessage`, `welcomeEmbedColor`, `maxOpenPerUserPanel` (вече „на тази форма“) |
 | Затваряне | `closeAskEnabled`, `closeAskMessage` |

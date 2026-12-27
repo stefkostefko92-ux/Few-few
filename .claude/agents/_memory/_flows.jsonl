@@ -1439,3 +1439,8 @@
 {"t":"handoff","ts":"2026-12-25T11:40:25.986Z","id":"rb61684fd","from":"kodadjiyata","to":"човек","status":"блокер","run":"9cd48ef1"}
 {"t":"start","ts":"2026-12-26T14:48:04.257Z","id":"r0e4c5ca0","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-26T14:48:04.258Z","id":"r0e4c5ca0","from":"kodadjiyata","to":"оркестратор","status":"има бележки","run":"e685a6e8"}
+{"t":"start","ts":"2026-12-26T19:13:51.354Z","id":"r1a12a38a","flow":"авто","lead":"diskordjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-26T19:13:51.354Z","id":"r1a12a38a","from":"diskordjiyata","to":"kodadjiyata","status":"блокер","run":"f292539f"}
+{"t":"handoff","ts":"2026-12-26T19:14:03.336Z","id":"r1a12a38a","from":"kodadjiyata","to":"друг","status":"има бележки","run":"0261f558","toRaw":"агентът, който пусна ревюто"}
+{"t":"handoff","ts":"2026-12-26T19:27:52.515Z","id":"r1a12a38a","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"a542b6ba"}
+{"t":"handoff","ts":"2026-12-26T19:28:43.085Z","id":"r1a12a38a","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"acf4ba4e"}
