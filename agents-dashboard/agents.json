@@ -15380,7 +15380,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 454
+        "lessons": 456
       },
       "evolution": [
         {
@@ -15604,9 +15604,20 @@
           "date": "2026-12-24",
           "event": "v44.1 — учене",
           "detail": "Научи: planFor в live-gate.mjs пуска за сменен некритичен агент само spec-а със същото id (<аг…"
+        },
+        {
+          "version": "44.3.0",
+          "date": "2026-12-27",
+          "event": "v44.3 — учене",
+          "detail": "Научи: Живият гейт пуска за сменена дефиниция само spec-а с името на агента (<агент>:<агент>),… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „Живият гейт пуска за сменена дефиниция само spec-а с името на агента (<агент>:<агент>),…\" (+1 още)"
+        },
         {
           "date": "2026-12-24",
           "type": "learning",
