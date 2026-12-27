@@ -1344,7 +1344,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 995
+        "lessons": 996
       },
       "evolution": [
         {
@@ -2270,9 +2270,20 @@
           "date": "2026-12-27",
           "event": "v94.6 — учене",
           "detail": "Научи: В React Query 5 onSuccess от опциите на useMutation се изпълнява и след като компонентъ…"
+        },
+        {
+          "version": "94.7.0",
+          "date": "2026-12-27",
+          "event": "v94.7 — учене",
+          "detail": "Научи: В React Query 5 с networkMode по подразбиране заявка без данни, пусната offline (и чрез…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „В React Query 5 с networkMode по подразбиране заявка без данни, пусната offline (и чрез…\""
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
