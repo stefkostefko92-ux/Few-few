@@ -103,6 +103,16 @@ log = io.StringIO()
 with contextlib.redirect_stdout(log), contextlib.suppress(OSError):
     mod["create_meshy_asset"]("text-to-3d", {"prompt": "x"}, str(out))
 want("номерът на платената задача се вижда", "task-123" in log.getvalue(), True)
+sent = []
+def capture(path, payload=None):
+    sent.append(payload)
+    return {}
+mod["meshy_json"] = capture
+for params in ({"prompt": "x"}, {"prompt": "x", "should_texture": False}):
+    with contextlib.suppress(RuntimeError):
+        mod["create_meshy_asset"]("text-to-3d", params, str(out))
+want("текстуриран text-to-3d носи texture_model (без него Meshy го отказва)", sent[0].get("texture_model"), "meshy-7")
+want("само геометрия — без texture_model", "texture_model" in sent[1], False)
 sys.exit("\\n".join(bad) or 0)
 `;
 

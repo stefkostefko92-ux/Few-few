@@ -1449,3 +1449,5 @@
 {"t":"start","ts":"2026-12-27T06:07:50.709Z","id":"r9d342d99","flow":"авто","lead":"razbivacha","auto":true}
 {"t":"handoff","ts":"2026-12-27T06:07:50.709Z","id":"r9d342d99","from":"razbivacha","to":"ai-studio","status":"има бележки","run":"f2b32ff6"}
 {"t":"handoff","ts":"2026-12-27T06:07:53.073Z","id":"r9d342d99","from":"pravniyat-razbirach","to":"оркестратор","status":"има бележки","run":"69a24807"}
+{"t":"start","ts":"2026-12-27T09:52:41.518Z","id":"r25c77a8e","flow":"авто","lead":"pravniyat-razbirach","auto":true}
+{"t":"handoff","ts":"2026-12-27T09:52:41.518Z","id":"r25c77a8e","from":"pravniyat-razbirach","to":"човек","status":"има бележки","run":"8ccb5c3c"}

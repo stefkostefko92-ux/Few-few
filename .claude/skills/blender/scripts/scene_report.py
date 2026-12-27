@@ -40,9 +40,10 @@ def report():
     rows, counted = {}, set()
     for instance in depsgraph.object_instances:
         obj = instance.object
-        if not instance.is_instance:
-            counted.add(obj.original.name)
-        if obj.type not in GEOMETRY or not instance.show_self:
+        parent = obj.original.parent
+        # при инстансиране по върхове и лица самото дете е само шаблон — Blender не го рисува на мястото му
+        template = not instance.is_instance and parent and parent.instance_type in {"VERTS", "FACES"}
+        if obj.type not in GEOMETRY or not instance.show_self or template:
             continue
         key = (obj.name, obj.data.as_pointer())
         if key not in rows:
@@ -51,6 +52,7 @@ def report():
                 continue
             rows[key] = {**row, "copies": 0}
         rows[key]["copies"] += 1
+        counted.add(obj.original.name)  # чак след като е влязъл в сумата
     scene = bpy.context.scene
     return {
         "blender": bpy.app.version_string,

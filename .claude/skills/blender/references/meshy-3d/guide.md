@@ -111,6 +111,8 @@ def create_meshy_asset(operation, params, output_path):
         payload.setdefault("texture_model", "meshy-7")
     else:
         payload["ai_model"] = "latest"
+        if operation == "text-to-3d" and payload.get("should_texture", True):
+            payload.setdefault("texture_model", "meshy-7")  # a textured request is rejected without it
     created = meshy_json(path, payload)
     task_id = created.get("id") or created.get("result")
     if not task_id:
@@ -157,6 +159,7 @@ def import_glb(output_path):
 ### MUST NOT DO
 - Put the API key in the skill or in command arguments. Never send the bearer token to the GLB download host.
 - Overwrite the source file or replace scene objects when importing the result.
+- Resubmit after a timeout or network error while creating a task: it may already be paid for. List the existing tasks first (`GET` on the same API version, `/openapi/v2/tasks` for v2).
 
 ## Reference Guide
 
