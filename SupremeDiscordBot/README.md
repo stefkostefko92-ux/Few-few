@@ -324,7 +324,7 @@ The full, searchable reference is the [/commands](https://supremebot.carbonsteal
 
 | Area | Commands |
 |---|---|
-| Tickets | `/new`, `/ticket add\|remove\|claim\|unclaim\|close\|priority`, `/rename`, `/escalate`; context menus "Create ticket from message", "Open ticket for user" |
+| Tickets | `/new`, `/ticket add\|remove\|claim\|unclaim\|close\|priority\|move`, `/rename`, `/escalate`; context menus "Create ticket from message", "Open ticket for user" |
 | Canned replies | `/tag use\|add\|remove\|list`; context menu "Reply with tag" |
 | Panels and setup | `/panel spawn <name>`, `/setup wizard`, `/setup sync` |
 | Forms | `/apply <form>`, `/form spawn <name>`, `/form review <id> approve\|deny` |

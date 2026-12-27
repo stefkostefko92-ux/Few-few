@@ -5,7 +5,8 @@
 **EIK:** 208725180 · **VAT (ЗДДС):** BG208725180  
 **Address:** ul. Samuil 3, Bobov Dol, Kyustendil Province, Bulgaria  
 **Contact:** info@carbonstealth.eu  
-**Last updated:** 2026-12-25  
+**Last updated:** 2026-12-26  
+**Version:** 1.19 — version 3.24.0: Activity 2 — when a member opens a ticket from a form, the bot sends the role IDs the member holds to the backend, which compares them with the roles the operator set for ticket priority; the role IDs are used for this one check and are not stored  
 **Version:** 1.18 — version 3.23.0: Activities 13 and 24 — after the bot was offline it checks the members with a saved or temporary role, against their current state in Discord (are they in the server, when they last joined, which roles they hold) and, first, against the kicks and bans in the server's audit log (Discord keeps it for 45 days). Nothing new is stored; records of people who were kicked or banned in the meantime are now deleted too, and lifting a ban deletes both kinds of record  
 **Version:** 1.17 — version 3.22.1: Activity 24 — an expired role from the server's game shop that the bot could not remove is kept in the same record until it is removed, at most 30 days; `/privacy delete` tells the person how many roles could not be removed; the export of the person who gave a role no longer carries the recipient's ID in the audit log entries  
 **Version:** 1.16 — version 3.22.0: Activity 24 — the answer to `/trleft` is posted in the channel where the command is used, like the answer to `/tr` (before: shown only to the person who asked)  
@@ -64,7 +65,7 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 |---|---|
 | **Purpose** | Manage customer support tickets for Customer's Discord communities |
 | **Legal basis** | Article 6(1)(b) — Contract performance; Article 6(1)(f) — Legitimate interest of Customer |
-| **Data categories** | Ticket content (messages), Discord IDs of participants, attachments URLs, timestamps; Discord IDs of the staff members the operator picks for round-robin assignment (up to 25, in the server's settings) |
+| **Data categories** | Ticket content (messages), Discord IDs of participants, attachments URLs, timestamps; the role IDs held by the member who opens a ticket from a form (compared once with the form's priority roles, not stored); Discord IDs of the staff members the operator picks for round-robin assignment (up to 25, in the server's settings) |
 | **Data subjects** | Discord community members who open tickets; the Customer's staff members picked for round-robin assignment (processed on behalf of the Customer under Article 28, typically Article 6(1)(f) — not under a contract with the staff member) |
 | **Recipients** | Customer's authorized staff only; Supreme Bot internal staff for technical support (rare) |
 | **3rd country transfers** | USA (Discord Inc.) — the ticket channel itself is on Discord and the bot posts the closing transcript to the server's archive channel; SCC (TIA transfer 1). Ticket records kept by Supreme Bot are stored in the EU (netcup, Germany) |

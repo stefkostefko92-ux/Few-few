@@ -72,6 +72,19 @@ async function applicationDiscussionPanel(applicationId, serverId) {
 
 /** Панелът, по който ботът работи с тикета: панел/форма, екипът на кандидатурата или null. */
 export async function loadTicketPanel(ticket) {
+  const panel = await originalPanel(ticket);
+  // v73: преместен тикет (/ticket move) — екипът е от новата категория, останалото си е на формата.
+  // Празен екип е празен: старият не се връща, той вече не вижда канала. `homeTeam` е екипът на формата —
+  // за връщане в собствения панел и за наблюдателите при следващо местене; права не дава.
+  if (!ticket?.movedCategoryId) return panel;
+  return {
+    ...(panel || { serverId: ticket.serverId, name: null }),
+    supportRoleIds: [...(ticket.teamRoleIds || [])], observerRoleIds: [], categorySynced: true,
+    homeTeam: { supportRoleIds: [...(panel?.supportRoleIds || [])], observerRoleIds: [...(panel?.observerRoleIds || [])] },
+  };
+}
+
+async function originalPanel(ticket) {
   if (!ticket) return null;
   if (ticket.panelId || ticket.formId) return loadSanitizedPanel(ticket.panelId, ticket.serverId, ticket.formId);
   if (ticket.applicationId) return applicationDiscussionPanel(ticket.applicationId, ticket.serverId);

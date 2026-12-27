@@ -35,6 +35,7 @@ import { pagedEmbeds } from "./utils/ticketWelcome.js";
 import { captureGuild } from "./utils/backupCapture.js";
 import { runRestoreJob, preflightGuild } from "./utils/backupRestoreJob.js";
 import { manageTicket, searchMembers } from "./utils/ticketManage.js";
+import { botAccessOverwrite } from "./utils/ticketAccess.js";
 import { roleAssignabilityReason } from "./utils/reactionRoles.js";
 import { presentMembers } from "./utils/giveawayMembers.js";
 import { memberCacheWarmer } from "./utils/memberCacheWarm.js";
@@ -780,6 +781,8 @@ app.post("/internal/application-discuss", async (req, res) => {
       { id: guild.id, type: OverwriteType.Role, deny: ["ViewChannel"] },
       { id: applicantId, type: OverwriteType.Member, allow: ["ViewChannel", "SendMessages", "ReadMessageHistory", "AttachFiles"] },
       { id: reviewerId, type: OverwriteType.Member, allow: ["ViewChannel", "SendMessages", "ReadMessageHistory", "ManageMessages"] },
+      // Самият бот: иначе без Administrator не вижда канала, който създава.
+      ...[botAccessOverwrite(guild)].filter(Boolean),
       ...managerRoleIds.filter((roleId) => guild.roles.cache.has(roleId)).map((roleId) => ({
         id: roleId, type: OverwriteType.Role,
         allow: ["ViewChannel", "SendMessages", "ReadMessageHistory", "ManageMessages"],
@@ -1422,11 +1425,12 @@ app.post("/internal/admin-broadcast", async (req, res) => {
 // ─── Действия с тикет от таблото (паритет с командите, 28.11.2026) ─────────────
 // Backend-ът вече е проверил правата, Premium и че тикетът е на този сървър; тук каналът се
 // търси САМО в този сървър (guildChannel), така че чужд channelId не може да се пипне.
-const TICKET_ACTIONS = new Set(["priority", "rename", "add", "remove", "move"]);
+const TICKET_ACTIONS = new Set(["priority", "rename", "add", "remove", "move", "category"]);
 app.post("/internal/ticket-manage", async (req, res) => {
   const b = req.body || {};
   if (!TICKET_ACTIONS.has(b.action)) return res.status(400).json({ ok: false, error: "unknown action" });
   if (["add", "remove"].includes(b.action) && !/^\d{15,22}$/.test(String(b.userId || ""))) return res.status(400).json({ ok: false, error: "invalid userId" });
+  if (b.action === "category" && !/^\d{15,22}$/.test(String(b.categoryId || ""))) return res.status(400).json({ ok: false, error: "invalid categoryId" });
   try {
     const channel = await guildChannel(b.serverId, b.channelId);
     if (!channel) return res.status(404).json({ ok: false, error: "Channel not found" });

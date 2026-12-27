@@ -50,7 +50,24 @@ export const TICKET_SETTING_DEFAULTS = Object.freeze({
   defaultPriority: "NORMAL",
   slaFirstResponseMinutes: null,
   slaResolutionMinutes: null,
+  // 3.24.0 — приоритет и роля в двете посоки (docs/TICKET_MOVE_PRIORITY_SPEC.md, §2).
+  autoPriorityUrgentRoleIds: [],
+  autoPriorityHighRoleIds: [],
+  autoPriorityNormalRoleIds: [],
+  autoPriorityLowRoleIds: [],
+  priorityPingUrgentRoleIds: [],
+  priorityPingHighRoleIds: [],
+  priorityPingNormalRoleIds: [],
+  priorityPingLowRoleIds: [],
 });
+
+// От най-високия: при няколко съвпадащи роли печели първият.
+const PRIORITY_ROLE_KEYS = Object.freeze([
+  ["URGENT", "autoPriorityUrgentRoleIds", "priorityPingUrgentRoleIds"],
+  ["HIGH", "autoPriorityHighRoleIds", "priorityPingHighRoleIds"],
+  ["NORMAL", "autoPriorityNormalRoleIds", "priorityPingNormalRoleIds"],
+  ["LOW", "autoPriorityLowRoleIds", "priorityPingLowRoleIds"],
+]);
 
 export const TICKET_SETTING_KEYS = Object.freeze(Object.keys(TICKET_SETTING_DEFAULTS));
 
@@ -107,18 +124,20 @@ export const ticketSettingsSchema = z.object({
   defaultPriority:        z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]),
   slaFirstResponseMinutes: intOrNull(1, 20160),
   slaResolutionMinutes:    intOrNull(1, 20160),
+  ...Object.fromEntries(PRIORITY_ROLE_KEYS.flatMap(([, auto, ping]) => [[auto, roleList(PING_MAX)], [ping, roleList(PING_MAX)]])),
 }).partial().strict();
 
 // ─── Четене от базата (търпеливо) ───────────────────────────────────────────
 // Записаното може да е от миграцията или от по-стара версия — нормализираме по
 // ключ: валидно → остава, иначе подразбиране. Никога не хвърля.
+const SHORT_ROLE_LISTS = new Set(["pingRoleIds", ...PRIORITY_ROLE_KEYS.flatMap(([, auto, ping]) => [auto, ping])]);
 const SHAPE = ticketSettingsSchema._def.schema?.shape || ticketSettingsSchema.shape;
 
 function normalizeKey(key, value) {
   const def = TICKET_SETTING_DEFAULTS[key];
   if (Array.isArray(def)) {
     if (!Array.isArray(value)) return [];
-    const max = key === "pingRoleIds" ? PING_MAX : ROLE_MAX;
+    const max = SHORT_ROLE_LISTS.has(key) ? PING_MAX : ROLE_MAX;
     return [...new Set(value.filter((v) => typeof v === "string" && SNOWFLAKE.test(v)))].slice(0, max);
   }
   const field = SHAPE[key];
@@ -191,6 +210,21 @@ export function changedTicketSettings(stored, incoming) {
     if (JSON.stringify(a[key]) !== JSON.stringify(b[key])) out[key] = incoming[key];
   }
   return out;
+}
+
+// ─── Приоритет и роля (3.24.0) ──────────────────────────────────────────────
+
+/** Приоритетът на нов тикет по ролите на човека: най-високият съвпаднал, иначе подразбирането. */
+export function priorityForRoles(settings, roleIds) {
+  const mine = new Set(Array.isArray(roleIds) ? roleIds : []);
+  const hit = PRIORITY_ROLE_KEYS.find(([, auto]) => (settings?.[auto] || []).some((r) => mine.has(r)));
+  return hit ? hit[0] : settings?.defaultPriority || "NORMAL";
+}
+
+/** Кои роли тагва ботът при този приоритет. */
+export function priorityPingRoleIds(settings, priority) {
+  const row = PRIORITY_ROLE_KEYS.find(([p]) => p === priority);
+  return row ? [...(settings?.[row[2]] || [])] : [];
 }
 
 // ─── Планировчикът ─────────────────────────────────────────────────────────
