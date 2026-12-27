@@ -77,7 +77,10 @@ export default {
     } catch { return interaction.editReply(t("tkt.escalateTargetMissing", lang)); }
 
     if (targetPanel.id === currentPanel?.id || targetPanel.id === ticket.panelId) {
-      return interaction.editReply(t("tkt.escalateSamePanel", lang));
+      if (!ticket.movedCategoryId) return interaction.editReply(t("tkt.escalateSamePanel", lang));
+      // Преместен с /ticket move (3.24.0): връща се в собствения си панел — с категорията и хората на
+      // формата, от която е отворен.
+      targetPanel = { ...currentPanel, ...currentPanel.homeTeam, id: targetPanel.id, name: targetPanel.name };
     }
 
     // Call backend to update association (премиум гейт и изолация са там)
@@ -96,7 +99,8 @@ export default {
     // канал → нова категория + роли. Провал на Discord частта не е тих: казваме го.
     // Канал за обсъждане на кандидатура (3.12.1): „панелът“ му е екипът на формата, не истински
     // панел — ролите-мениджъри не се махат от канала (както преди, когато панелът беше null).
-    const sourcePanel = ticket.applicationId && !ticket.panelId ? null : currentPanel;
+    // Преместен с /ticket move (3.24.0): ролите в канала вече са от категорията, не от формата.
+    const sourcePanel = ticket.applicationId && !ticket.panelId && !currentPanel?.categorySynced ? null : currentPanel;
     let moved;
     try {
       moved = await moveTicketToPanel(interaction.channel, interaction.guild, sourcePanel, targetPanel);

@@ -2,14 +2,15 @@
 // „Управлявай тикет“ — всичко, което персоналът прави с команди в канала на тикета, и от таблото
 // (собственикът, 28.11.2026: „каквото може ботът, да го има в web панела“):
 // приоритет (/ticket priority), освобождаване (/ticket unclaim), име (/rename),
-// друг панел (/escalate), добави/махни човек (/ticket add|remove).
+// друг панел (/escalate), друга категория (/ticket move), добави/махни човек (/ticket add|remove).
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Modal from "../Modal";
-import { setTicketPriority, unclaimTicket, renameTicket, moveTicket, ticketMember, searchServerMembers, getPanels } from "../../api";
+import { setTicketPriority, unclaimTicket, renameTicket, moveTicket, moveTicketCategory, ticketMember, searchServerMembers, getPanels } from "../../api";
 import { useT } from "../../contexts/I18nContext";
 import { useToast } from "../../contexts/ToastContext";
 import HelpTip from "../HelpTip";
+import DiscordChannelSelect from "../DiscordPicker";
 
 const PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"];
 
@@ -19,7 +20,21 @@ function manageError(err, t) {
   if (code === "BOT_ACTION_FAILED") return t("tickets.manage.botFailed");
   if (code === "TICKET_NOT_OPEN") return t("tickets.manage.closed");
   if (code === "NOT_A_MEMBER") return t("tickets.manage.noResults");
+  if (code === "THREAD") return t("tickets.manage.categoryThread");
+  if (code === "BAD_CATEGORY") return t("tickets.manage.categoryBad");
+  if (code === "CATEGORY_FULL") return t("tickets.manage.categoryFull");
+  if (code === "MOVE_NOT_SAVED") return t("tickets.manage.categoryNotSaved");
+  if (code === "MOVED_CLOSED") return t("tickets.manage.categoryClosed");
+  if (code === "BOT_TIMEOUT") return t("tickets.manage.slow");
   return t("tickets.manage.error");
+}
+
+/** Какво да знае човекът след местенето в друга категория: бележките на бота и дали има кой да управлява. */
+function categoryNotes(result, t) {
+  const warnings = Array.isArray(result?.warnings) ? result.warnings : [];
+  const notes = ["people", "private", "partial", "nobody"].filter((w) => warnings.includes(w)).map((w) => t(`tickets.manage.warn.${w}`));
+  if (!result?.teamRoleIds?.length && !warnings.includes("nobody")) notes.push(t("tickets.manage.categoryNoTeam"));
+  return notes;
 }
 
 export default function TicketManageDialog({ serverId, ticket, onClose }) {
@@ -30,6 +45,8 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
   const [priority, setPriority] = useState(ticket.priority || "NORMAL");
   const [name, setName] = useState("");
   const [panelId, setPanelId] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [moveNotes, setMoveNotes] = useState([]);
   const [query, setQuery] = useState("");
   const [searchFor, setSearchFor] = useState("");
 
@@ -55,13 +72,27 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
     },
     onError: onErr,
   });
+  const moveCategory = useMutation({
+    mutationFn: () => moveTicketCategory(serverId, ticket.id, categoryId),
+    onMutate: () => setMoveNotes([]),
+    onSuccess: (r) => {
+      toast.success(t("tickets.manage.categoryMoved"));
+      refresh();
+      // Бележките остават в прозореца: известието изчезва след няколко секунди.
+      const notes = categoryNotes(r, t);
+      if (notes.length) setMoveNotes(notes);
+      else onClose();
+    },
+    onError: onErr,
+  });
   const member = useMutation({
     mutationFn: ({ userId, action }) => ticketMember(serverId, ticket.id, userId, action),
     onSuccess: (_d, v) => toast.success(t(v.action === "add" ? "tickets.manage.added" : "tickets.manage.removed", { name: v.name })),
     onError: onErr,
   });
 
-  const otherPanels = (Array.isArray(panels) ? panels : []).filter((p) => p.id !== ticket.panelId);
+  // Преместен в друга категория тикет може да се върне в собствения си панел.
+  const otherPanels = (Array.isArray(panels) ? panels : []).filter((p) => p.id !== ticket.panelId || !!ticket.movedCategoryId);
   const number = ticket.number != null ? String(ticket.number).padStart(4, "0") : ticket.id.slice(0, 6);
   const section = "border-t border-cs-border pt-4 mt-4";
 
@@ -106,6 +137,23 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
           </div>
         </div>
       )}
+
+      <div className={section}>
+        <label className="cs-label" htmlFor="tm-category">{t("tickets.manage.category")}<HelpTip k="help.ticketManage.category" /></label>
+        <div className="flex flex-wrap gap-2">
+          <div className="flex-1 min-w-[10rem]">
+            <DiscordChannelSelect id="tm-category" kind="category" value={categoryId} onChange={setCategoryId} />
+          </div>
+          <button type="button" className="cs-btn-secondary self-start" disabled={moveCategory.isPending || !categoryId} onClick={() => moveCategory.mutate()}>{t("tickets.manage.categorySave")}</button>
+        </div>
+        <div role="status">
+          {moveNotes.length > 0 && (
+            <ul className="mt-3 space-y-2">
+              {moveNotes.map((note) => <li key={note} className="text-sm text-warning">{note}</li>)}
+            </ul>
+          )}
+        </div>
+      </div>
 
       <div className={section}>
         <p className="cs-label">{t("tickets.manage.people")}<HelpTip k="help.ticketManage.people" /></p>

@@ -173,6 +173,9 @@ export const setTicketPriority = (serverId, ticketId, priority) =>
 export const unclaimTicket = (serverId, ticketId) => api.post(`/tickets/${serverId}/${ticketId}/unclaim`).then((r) => r.data);
 export const renameTicket = (serverId, ticketId, name) => api.post(`/tickets/${serverId}/${ticketId}/rename`, { name }).then((r) => r.data);
 export const moveTicket = (serverId, ticketId, panelId) => api.post(`/tickets/${serverId}/${ticketId}/move`, { panelId }).then((r) => r.data);
+// 3.24.0: /ticket move — друга категория в Discord, правата идват от нея
+export const moveTicketCategory = (serverId, ticketId, categoryId) =>
+  api.post(`/tickets/${serverId}/${ticketId}/category`, { categoryId }).then((r) => r.data);
 export const ticketMember = (serverId, ticketId, userId, action) =>
   api.post(`/tickets/${serverId}/${ticketId}/members`, { userId, action }).then((r) => r.data);
 export const searchServerMembers = (serverId, q) => api.get(`/tickets/${serverId}/member-search`, { params: { q } }).then((r) => r.data);

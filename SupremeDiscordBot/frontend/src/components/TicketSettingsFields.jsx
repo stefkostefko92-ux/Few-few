@@ -11,7 +11,7 @@ import { AlertTriangle } from "./icons";
 import { PremiumBadge } from "./PremiumBadge";
 import { useT } from "../contexts/I18nContext";
 import HelpTip from "./HelpTip";
-import { gateRoleOverlap } from "./ticketSettings";
+import { PRIORITY_LEVELS, gateRoleOverlap, priorityPingOutside } from "./ticketSettings";
 
 const PING_MODES = ["SUPPORT", "CUSTOM", "NONE"];
 const csvIds = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -81,6 +81,28 @@ function TeamPingSection({ value, set, t }) {
           {outside && <PingWarn>{t("panels.ping.outside")}</PingWarn>}
           {observerOnly && <PingWarn>{t("panels.ping.outsideThread")}</PingWarn>}
         </fieldset>
+      </div>
+    </details>
+  );
+}
+
+/** „Приоритет и роли“ (3.24.0): ролята дава приоритет при отваряне, приоритетът тагва роля. */
+function PriorityRolesSection({ value, set, t }) {
+  return (
+    <details className="cs-card !p-4 !bg-cs-panel">
+      <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.priorityRoles")}</summary>
+      <div className="pt-4 space-y-4">
+        <p className="text-xs text-cs-dim">{t("panels.prio.intro")}</p>
+        {PRIORITY_LEVELS.map((p) => (
+          <fieldset key={p.value} className="space-y-3 border-t border-cs-border pt-3">
+            <legend className="text-sm font-semibold text-cs-text pr-2">{t(`priority.${p.value.toLowerCase()}`)}</legend>
+            <RoleField label={t("panels.prio.autoFor")} help="help.ticket.autoPriority" multi value={value[p.autoKey]}
+              onChange={(v) => set({ [p.autoKey]: v })} requireAssignable={false} />
+            <RoleField label={t("panels.prio.pingFor")} help="help.ticket.priorityPing" multi value={value[p.pingKey]}
+              onChange={(v) => set({ [p.pingKey]: v })} requireAssignable={false} requireMentionable />
+          </fieldset>
+        ))}
+        {priorityPingOutside(value).length > 0 && <PingWarn>{t("panels.prio.outside")}</PingWarn>}
       </div>
     </details>
   );
@@ -165,6 +187,8 @@ export default function TicketSettingsFields({ value, onChange, isPremium, only 
 
       {/* Отворено: без него никой не вижда и не научава за новия тикет (заявка 15.12.2026). */}
       <TeamPingSection value={value} set={set} t={t} />
+
+      <PriorityRolesSection value={value} set={set} t={t} />
 
       <details className="cs-card !p-4 !bg-cs-panel">
         <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.channels")}</summary>

@@ -11,7 +11,9 @@ import { requirePremium } from "../lib/premium.js";
 import { tokenizedArchiveUrl, archiveTokenMatches, archiveTokenFresh, ensureArchiveToken } from "../lib/archiveToken.js";
 import { closeTicketIfOpen, archiveBase } from "../lib/ticketClose.js";
 import { writeAudit } from "../lib/auditLog.js";
-import { normalizeTicketSettings } from "../lib/ticketSettings.js";
+import { normalizeTicketSettings, priorityPingRoleIds } from "../lib/ticketSettings.js";
+import { ACTIVE_TICKET, CLEAR_MOVE, recordTicketMove, ticketMoveSchema } from "../lib/ticketMove.js";
+import { loadTicketPanel } from "../lib/ticketPanel.js";
 import { PUBLIC_USER, TICKET_COLUMNS, publicTicket } from "../lib/publicRows.js";
 
 const router = Router();
@@ -174,26 +176,32 @@ router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
 // става ПРЕДИ записа (ботът през /internal/ticket-manage) — ако Discord откаже, нищо не се
 // записва и човекът вижда защо. Изключение е приоритетът: той е наше поле, а обявата в
 // канала е вторична.
-const ACTIVE_TICKET = ["OPEN", "CLAIMED"];
 const PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"];
 const SNOWFLAKE = /^\d{15,22}$/;
 
 async function activeTicket(req, res) {
   const tk = await prisma.ticket.findFirst({
     where: { id: req.params.ticketId, serverId: req.params.serverId },
-    select: { id: true, serverId: true, status: true, channelId: true, panelId: true, formId: true, priority: true },
+    select: { id: true, serverId: true, status: true, channelId: true, panelId: true, formId: true, applicationId: true, priority: true, movedCategoryId: true, teamRoleIds: true },
   });
   if (!tk) { res.status(404).json({ error: "Ticket not found" }); return null; }
   if (!ACTIVE_TICKET.includes(tk.status)) { res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" }); return null; }
   return tk;
 }
 // Ботът прави действието в Discord. `botError` = Discord отказа или ботът не отговаря.
-async function botTicketAction(data) {
-  const r = await notifyBotVerbose("TICKET_MANAGE", data);
+async function botTicketAction(data, opts) {
+  const r = await notifyBotVerbose("TICKET_MANAGE", data, opts);
   return r && !r.botError && r.ok !== false
-    ? { ok: true, warnings: r.warnings || [], queued: !!r.queued }
-    : { ok: false, error: r?.botError || r?.error || "bot error", code: r?.code || null };
+    ? { ok: true, warnings: r.warnings || [], queued: !!r.queued, result: r }
+    : { ok: false, error: r?.botError || r?.error || "bot error", code: r?.code || null, timedOut: !!r?.timedOut };
 }
+// Местенето е по заявка на роля, а Discord ги бави при лимит: чака повече, но под 60-те секунди на nginx.
+const MOVE_TIMEOUT = { timeout: 45_000 };
+// Изтеклото време не е отказ: ботът може да довърши. Записът остава какъвто беше, затова второ местене на
+// СЪЩОТО място го изравнява с Discord. На друго място екипът от първото местене би останал в канала.
+const botTimedOut = (res) => res.status(504).json({
+  error: "Discord took too long to answer. Wait a minute, then move the ticket to the same place again to finish.", code: "BOT_TIMEOUT",
+});
 const botFailed = (res, error) => res.status(502).json({
   error: "The bot could not do this in Discord. Check that its role has Manage Channels and Manage Roles and sits above the roles it manages.",
   code: "BOT_ACTION_FAILED", detail: String(error || "").slice(0, 200),
@@ -229,7 +237,15 @@ router.patch("/:serverId/:ticketId/priority", requireServerAdmin, async (req, re
     if (!u.count) return res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" });
     await writeAudit({ actorId: req.user.id, serverId: tk.serverId, action: "TICKET_PRIORITY_CHANGED", targetId: tk.id, metadata: { priority, from: tk.priority, via: "dashboard" } });
     // Обявата в канала е като при командата — вторична: провал не връща записа назад.
-    if (tk.channelId) botTicketAction({ action: "priority", serverId: tk.serverId, channelId: tk.channelId, priority, actorId: req.user.id }).catch(() => {});
+    // 3.24.0: при реална смяна ботът тагва ролите на новия приоритет (проверява ги в Discord).
+    if (tk.channelId) {
+      // Приоритетът вече е записан: непрочетен екип значи само без таг, не грешка.
+      const panel = priority === tk.priority ? null : await loadTicketPanel(tk).catch(() => null);
+      botTicketAction({
+        action: "priority", serverId: tk.serverId, channelId: tk.channelId, priority, actorId: req.user.id,
+        pingRoleIds: priorityPingRoleIds(panel, priority), supportRoleIds: panel?.supportRoleIds || [],
+      }).catch(() => {});
+    }
     res.json(openTicket(await prisma.ticket.findUnique({ where: { id: tk.id }, select: TICKET_COLUMNS })));
   } catch (err) { next(err); }
 });
@@ -252,7 +268,7 @@ router.post("/:serverId/:ticketId/rename", requireServerAdmin, requirePremium("t
 });
 
 // ─── POST /api/tickets/:serverId/:ticketId/move ──────────────────────────────
-const PANEL_ROUTING = { id: true, name: true, supportRoleIds: true, categoryOpenId: true, categoryId: true };
+const PANEL_ROUTING = { id: true, name: true, supportRoleIds: true, observerRoleIds: true, categoryOpenId: true, categoryId: true };
 router.post("/:serverId/:ticketId/move", requireServerAdmin, requirePremium("ticket.escalate"), async (req, res, next) => {
   const panelId = String(req.body?.panelId || "");
   if (!panelId || panelId.length > 40) return res.status(400).json({ error: "Choose a panel." });
@@ -261,34 +277,76 @@ router.post("/:serverId/:ticketId/move", requireServerAdmin, requirePremium("tic
     if (!tk) return;
     const target = await prisma.panel.findFirst({ where: { id: panelId, serverId: tk.serverId }, select: PANEL_ROUTING });
     if (!target) return res.status(404).json({ error: "Panel not found" });
-    if (target.id === tk.panelId) return res.status(409).json({ error: "The ticket is already in this panel.", code: "SAME_PANEL" });
+    // v73: преместен с /ticket move тикет може да се върне в собствения си панел.
+    const goingHome = target.id === tk.panelId;
+    if (goingHome && !tk.movedCategoryId) return res.status(409).json({ error: "The ticket is already in this panel.", code: "SAME_PANEL" });
     if (!tk.channelId) return res.status(409).json({ error: "This ticket has no channel.", code: "NO_CHANNEL" });
     const current = tk.panelId ? await prisma.panel.findUnique({ where: { id: tk.panelId }, select: PANEL_ROUTING }) : null;
-    const pick = (p) => (p ? { supportRoleIds: p.supportRoleIds || [], categoryOpenId: p.categoryOpenId || null, categoryId: p.categoryId || null } : null);
+    const pick = (p) => (p ? { supportRoleIds: p.supportRoleIds || [], observerRoleIds: p.observerRoleIds || [], categoryOpenId: p.categoryOpenId || null, categoryId: p.categoryId || null } : null);
     // v60: тикет от форма — сегашният екип и категорията са на ФОРМАТА (тях маха ботът).
     const form = tk.formId
       ? await prisma.form.findFirst({ where: { id: tk.formId, serverId: tk.serverId }, select: { ticketSettings: true } })
       : null;
     const fs = form ? normalizeTicketSettings(form.ticketSettings) : null;
-    const currentRouting = fs
-      ? { supportRoleIds: fs.supportRoleIds, categoryOpenId: fs.categoryOpenId, categoryId: fs.categoryOpenId }
+    const originalRouting = fs
+      ? { supportRoleIds: fs.supportRoleIds, observerRoleIds: fs.observerRoleIds, categoryOpenId: fs.categoryOpenId, categoryId: fs.categoryOpenId }
       : pick(current);
+    // v73: преместен с /ticket move → сегашният екип е от категорията; ботът маха всичките ѝ роли.
+    const currentRouting = tk.movedCategoryId
+      ? { ...originalRouting, supportRoleIds: tk.teamRoleIds, categorySynced: true }
+      : originalRouting;
     // Първо се ЗАЕМА записът, условно по стария панел — така от две едновременни „премести“
     // само едното стига до Discord (иначе Discord остава на по-късното, а базата на по-ранното).
     // Ако Discord откаже, записът се връща (ревю на Кодаджията, 28.11.2026).
-    // v60: formId се чисти — тикетът минава изцяло под новия панел.
+    // v60: formId се чисти — тикетът минава изцяло под новия панел. При връщане в своя остава на формата си.
+    const formId = goingHome ? tk.formId : null;
     const claim = await prisma.ticket.updateMany({
-      where: { id: tk.id, serverId: tk.serverId, panelId: tk.panelId },
-      data: { panelId: target.id, formId: null, lastActivityAt: new Date() },
+      where: { id: tk.id, serverId: tk.serverId, panelId: tk.panelId, formId: tk.formId, movedCategoryId: tk.movedCategoryId },
+      data: { panelId: target.id, formId, ...CLEAR_MOVE, lastActivityAt: new Date() },
     });
     if (!claim.count) return res.status(409).json({ error: "The ticket was moved by someone else.", code: "MOVED_ELSEWHERE" });
-    const bot = await botTicketAction({ action: "move", serverId: tk.serverId, channelId: tk.channelId, currentPanel: currentRouting, targetPanel: pick(target), actorId: req.user.id });
+    const bot = await botTicketAction({ action: "move", serverId: tk.serverId, channelId: tk.channelId, currentPanel: currentRouting, targetPanel: goingHome ? originalRouting : pick(target), actorId: req.user.id }, MOVE_TIMEOUT);
     if (!bot.ok) {
-      await prisma.ticket.updateMany({ where: { id: tk.id, serverId: tk.serverId, panelId: target.id }, data: { panelId: tk.panelId, formId: tk.formId ?? null } });
-      return botFailed(res, bot.error);
+      // Връща се само нашето заемане: ако междувременно друг е местил тикета, неговият запис остава.
+      await prisma.ticket.updateMany({
+        where: { id: tk.id, serverId: tk.serverId, panelId: target.id, formId, movedCategoryId: null },
+        data: { panelId: tk.panelId, formId: tk.formId, movedCategoryId: tk.movedCategoryId, teamRoleIds: tk.teamRoleIds },
+      });
+      return bot.timedOut ? botTimedOut(res) : botFailed(res, bot.error);
     }
     await writeAudit({ actorId: req.user.id, serverId: tk.serverId, action: "TICKET_ESCALATED", targetId: tk.id, metadata: { fromPanelId: tk.panelId, toPanelId: target.id, via: "dashboard" } });
     res.json({ ok: true, panel: { id: target.id, name: target.name }, warnings: bot.warnings });
+  } catch (err) { next(err); }
+});
+
+// ─── POST /api/tickets/:serverId/:ticketId/category ──────────────────────────
+// 3.24.0: /ticket move от таблото — друга категория, правата идват от нея (docs/TICKET_MOVE_PRIORITY_SPEC.md).
+router.post("/:serverId/:ticketId/category", requireServerAdmin, requirePremium("ticket.escalate"), async (req, res, next) => {
+  const categoryId = String(req.body?.categoryId || "");
+  if (!SNOWFLAKE.test(categoryId)) return res.status(400).json({ error: "Choose a category.", code: "BAD_CATEGORY" });
+  try {
+    const tk = await activeTicket(req, res);
+    if (!tk) return;
+    if (!tk.channelId) return res.status(409).json({ error: "This ticket has no channel.", code: "NO_CHANNEL" });
+    const panel = await loadTicketPanel(tk);
+    const bot = await botTicketAction({
+      action: "category", serverId: tk.serverId, channelId: tk.channelId, categoryId, actorId: req.user.id,
+      // homeTeam: наблюдателите на формата, ако тикетът вече е местен веднъж.
+      teamRoleIds: [...(panel?.supportRoleIds || []), ...(panel?.observerRoleIds || []), ...(panel?.homeTeam?.observerRoleIds || [])],
+    }, MOVE_TIMEOUT);
+    if (bot.timedOut) return botTimedOut(res);
+    if (!bot.ok && bot.code === "THREAD") return res.status(409).json({ error: "A thread has no category.", code: "THREAD" });
+    if (!bot.ok && bot.code === "BAD_CATEGORY") return res.status(400).json({ error: "Category not found.", code: "BAD_CATEGORY" });
+    if (!bot.ok && bot.code === "CATEGORY_FULL") return res.status(409).json({ error: "This category already has 50 channels.", code: "CATEGORY_FULL" });
+    if (!bot.ok) return botFailed(res, bot.error);
+    // Каналът вече е преместен. Записът падне ли, човекът го научава: второ „Премести“ го довършва.
+    const move = ticketMoveSchema.safeParse({ ...bot.result, categoryId });
+    const { teamRoleIds, refused } = move.success
+      ? await recordTicketMove(tk, move.data, { actorId: req.user.id, via: "dashboard" }).catch((e) => { console.error(`[ticket:move] ${tk.id}: ${e?.message}`); return {}; })
+      : {};
+    if (refused === "closed") return res.status(409).json({ error: "The ticket was closed while it was being moved. Reopen it, then move it again.", code: "MOVED_CLOSED" });
+    if (!teamRoleIds) return res.status(refused ? 409 : 500).json({ error: "The channel was moved, but the change was not saved. Move it again.", code: "MOVE_NOT_SAVED" });
+    res.json({ ok: true, teamRoleIds, warnings: bot.warnings });
   } catch (err) { next(err); }
 });
 

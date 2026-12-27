@@ -26,7 +26,8 @@ import { ssrfSafeAgent, validateWebhookUrl, fireWebhooks } from "../services/web
 import { closeTicketIfOpen, archiveBase, CLOSE_REASON_MAX } from "../lib/ticketClose.js";
 import { loadTicketPanel, withSanitizedPanel, withServerLogFallback } from "../lib/ticketPanel.js";
 import { checkTicketLimits } from "../lib/ticketLimits.js";
-import { normalizeTicketSettings, prepareFormTicketSettings } from "../lib/ticketSettings.js";
+import { normalizeTicketSettings, prepareFormTicketSettings, priorityForRoles } from "../lib/ticketSettings.js";
+import { ACTIVE_TICKET, CLEAR_MOVE, recordTicketMove, ticketMoveSchema } from "../lib/ticketMove.js";
 import { fireApplicationReviewed } from "../lib/webhookEvents.js";
 import { TRANSCRIPT_INCLUDE } from "../lib/transcriptInclude.js";
 import { USER_NAME, TICKET_COLUMNS, publicTicket } from "../lib/publicRows.js";
@@ -453,7 +454,8 @@ router.get("/ticket/precheck", async (req, res, next) => {
  * отворен от форма (docs/FORM_TICKET_SETTINGS_SPEC.md), иначе от колоните на панела.
  * formId идва от бота и не се вярва: формата трябва да е от същия сървър, да не е
  * кандидатура и да стои на бутон от ТОЗИ панел — иначе 404 FORM_NOT_FOUND.
- * @returns {Promise<{error?:object, panel?:object|null, form?:object|null, limits?:object|null}>}
+ * `prioritySource` — откъде идва приоритетът: настройките на формата (вкл. ролите) или панелът.
+ * @returns {Promise<{error?:object, panel?:object|null, form?:object|null, limits?:object|null, prioritySource?:object|null}>}
  */
 async function ticketOpenConfig(serverId, panelId, formId) {
   const panel = panelId
@@ -463,7 +465,7 @@ async function ticketOpenConfig(serverId, panelId, formId) {
       })
     : null;
   if (panelId && !panel) return { error: { error: "Panel not found", code: "PANEL_NOT_FOUND" } };
-  if (formId == null || formId === "") return { panel, form: null, limits: panel, supportRoleIds: panel?.supportRoleIds || [] };
+  if (formId == null || formId === "") return { panel, form: null, limits: panel, prioritySource: panel, supportRoleIds: panel?.supportRoleIds || [] };
   const form = panel && typeof formId === "string" && formId.length <= 64
     ? await prisma.form.findFirst({
         where: { id: formId, serverId, isApplication: false, panelButtons: { some: { panelId: panel.id } } },
@@ -476,7 +478,8 @@ async function ticketOpenConfig(serverId, panelId, formId) {
     panel, form,
     // К10: ролите на формата са САМО нейните (без наследяване от панела).
     supportRoleIds: s.supportRoleIds,
-    limits: { name: form.name, maxOpenPerUser: s.maxOpenPerUser, maxOpenPerUserPanel: s.maxOpenPerUserPanel, defaultPriority: s.defaultPriority },
+    limits: { name: form.name, maxOpenPerUser: s.maxOpenPerUser, maxOpenPerUserPanel: s.maxOpenPerUserPanel },
+    prioritySource: s,
   };
 }
 
@@ -485,7 +488,8 @@ async function ticketOpenConfig(serverId, panelId, formId) {
 // Handles: maxOpenPerUser enforcement and round-robin assignment.
 
 router.post("/ticket/create", async (req, res, next) => {
-  const { serverId, panelId, creatorId, channelId, formId } = req.body;
+  // creatorRoleIds — ролите на човека в Discord; приоритетът по тях се смята ТУК (3.24.0), не в бота.
+  const { serverId, panelId, creatorId, channelId, formId, creatorRoleIds } = req.body;
 
   if (typeof serverId !== "string" || typeof creatorId !== "string" || !serverId || !creatorId) {
     return res.status(400).json({ error: "serverId and creatorId are required" });
@@ -552,7 +556,7 @@ router.post("/ticket/create", async (req, res, next) => {
           channelId: channelId || null,
           status: assigneeId ? "CLAIMED" : "OPEN",
           assigneeId: assigneeId || null,
-          priority: limits?.defaultPriority || "NORMAL",
+          priority: priorityForRoles(cfg.prioritySource, creatorRoleIds),
           number: nextNumber,
           lastActivityAt: new Date(),
         },
@@ -1048,7 +1052,7 @@ router.post("/ticket/:ticketId/escalate", async (req, res, next) => {
     if (!(await gateTicketFeature(req, res, "ticket.escalate"))) return;
     const ticket = await prisma.ticket.findUnique({
       where: { id: req.params.ticketId },
-      select: { serverId: true, panelId: true },
+      select: { serverId: true, panelId: true, formId: true, movedCategoryId: true },
     });
     if (!ticket) return res.status(404).json({ error: "Ticket not found" });
 
@@ -1062,11 +1066,15 @@ router.post("/ticket/:ticketId/escalate", async (req, res, next) => {
     }
 
     // v60: тикетът минава ИЗЦЯЛО под новия панел — formId се чисти, иначе ролите и
-    // каналите пак биха идвали от формата на стария панел.
+    // каналите пак биха идвали от формата на стария панел. Преместен тикет, който се връща в
+    // собствения си панел (v73), остава на своята форма.
+    // Условно по прочетеното: таблото може да мести същия тикет в този момент (P2025 = няма такъв ред).
+    const { panelId, formId, movedCategoryId } = ticket;
     const updated = await prisma.ticket.update({
-      where: { id: req.params.ticketId },
-      data: { panelId: newPanelId, formId: null, lastActivityAt: new Date() },
-    });
+      where: { id: req.params.ticketId, panelId, formId, movedCategoryId },
+      data: { panelId: newPanelId, formId: newPanelId === ticket.panelId ? ticket.formId : null, ...CLEAR_MOVE, lastActivityAt: new Date() },
+    }).catch((err) => { if (err?.code === "P2025") return null; throw err; });
+    if (!updated) return res.status(409).json({ error: "The ticket was moved by someone else.", code: "MOVED_ELSEWHERE" });
 
     await writeAudit({
       actorId: actorId || null,
@@ -1078,6 +1086,41 @@ router.post("/ticket/:ticketId/escalate", async (req, res, next) => {
     });
 
     res.json(publicTicket(openTicket(updated)));
+  } catch (err) { next(err); }
+});
+
+// ─── /ticket move (3.24.0, docs/TICKET_MOVE_PRIORITY_SPEC.md) ────────────────
+// Тикетът се търси в сървъра, от който е командата; отговаря null, ако вече е отговорено с отказ.
+async function movableTicket(req, res, serverId) {
+  const ticket = BOT_SNOWFLAKE.test(String(serverId || ""))
+    ? await prisma.ticket.findFirst({
+        where: { id: req.params.ticketId, serverId: String(serverId) },
+        select: { id: true, serverId: true, status: true, panelId: true, formId: true, applicationId: true, movedCategoryId: true, teamRoleIds: true },
+      })
+    : null;
+  if (!ticket) { res.status(404).json({ error: "Ticket not found", code: "NOT_FOUND" }); return null; }
+  if (!ACTIVE_TICKET.includes(ticket.status)) { res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" }); return null; }
+  return (await gateTicketFeature(req, res, "ticket.escalate")) ? ticket : null;
+}
+
+// Преди местенето: Premium и отворен тикет. Каналът се мести първо в Discord, затова отказът идва тук.
+router.get("/ticket/:ticketId/move-check", async (req, res, next) => {
+  try {
+    if (await movableTicket(req, res, req.query.serverId)) res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// След местенето: ботът казва кои роли имат достъп от новата категория; екипа го решава бекендът.
+router.post("/ticket/:ticketId/moved", async (req, res, next) => {
+  const move = ticketMoveSchema.safeParse(req.body);
+  if (!move.success) return res.status(400).json({ error: "Invalid move", code: "INVALID_MOVE" });
+  try {
+    const ticket = await movableTicket(req, res, req.body.serverId);
+    if (!ticket) return;
+    const { teamRoleIds, refused } = await recordTicketMove(ticket, move.data, { actorId: req.body.actorId || null });
+    if (refused === "closed") return res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" });
+    if (refused) return res.status(409).json({ error: "The ticket was moved by someone else.", code: "MOVED_ELSEWHERE" });
+    res.json({ teamRoleIds });
   } catch (err) { next(err); }
 });
 
