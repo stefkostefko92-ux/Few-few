@@ -117,7 +117,7 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
           closeReason: true, number: true, reopenedAt: true, reopenCount: true,
           renamedFrom: true, feedbackRating: true, feedbackComment: true, feedbackAt: true,
           lastActivityAt: true, inactivityNotifiedAt: true, createdAt: true, updatedAt: true,
-          creatorId: true, assigneeId: true,
+          creatorId: true, creatorRemoved: true, assigneeId: true,
         },
       }),
       prisma.ticketMessage.findMany({ where: { authorId: userId } }),
