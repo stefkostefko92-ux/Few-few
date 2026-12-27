@@ -64,8 +64,11 @@ export async function notifyBot(event, data) {
  * които показват причината на човека. „Bot is offline" при жив бот (одит
  * 09.08.2026: групово публикуване) беше точно това смачкване: ботът казваше
  * „Channel X not found" / „Invalid emoji", backend-ът връщаше null, UI лъжеше.
+ *
+ * `timedOut`: ботът не отговори навреме — това НЕ е отказ, той може да довърши след нас.
  */
-export async function notifyBotVerbose(event, data) {
+const NO_ANSWER = new Set(["ECONNABORTED", "ETIMEDOUT", "ECONNRESET"]);
+export async function notifyBotVerbose(event, data, { timeout = 15000 } = {}) {
   const BOT_API_URL = process.env.BOT_API_URL || "http://bot:3001";
   const API_SECRET = process.env.API_SECRET;
   if (!API_SECRET) return { botError: "API_SECRET not set" };
@@ -73,7 +76,7 @@ export async function notifyBotVerbose(event, data) {
     const res = await axios.post(
       `${BOT_API_URL}/internal/${event.toLowerCase().replace(/_/g, "-")}`,
       data,
-      { headers: { "x-bot-secret": API_SECRET }, timeout: 15000 },
+      { headers: { "x-bot-secret": API_SECRET }, timeout },
     );
     return res.data;
   } catch (err) {
@@ -85,7 +88,7 @@ export async function notifyBotVerbose(event, data) {
     // botStatus: HTTP кодът от бота (няма отговор → null). lib/announce.js различава 4xx
     // (окончателно — съобщението/каналът ги няма) от временен провал.
     // botReason: само причина, казана от самия бот (не текстът на axios).
-    return { botError: reason, botStatus: err?.response?.status ?? null, botReason };
+    return { botError: reason, botStatus: err?.response?.status ?? null, botReason, timedOut: !err?.response && NO_ANSWER.has(err?.code) };
   }
 }
 

@@ -36,6 +36,9 @@ export function clientsFor(serverId, fallback = null) {
   return unique([getClientForGuild(serverId, mainClient || fallback), mainClient, fallback]);
 }
 
+/** ID-тата на нашите ботове за сървъра: всеки от тях има лично право в тикет, който е създал. */
+export const ourBotIds = (serverId, fallback = null) => new Set(clientsFor(serverId, fallback).map((c) => c.user?.id).filter(Boolean));
+
 /**
  * Сървърът през всеки наш бот, който е в него. REST се пита само ако кешът на никого не го знае —
  * иначе махнат бранд бот би струвал по една отказана заявка на всяко действие.
