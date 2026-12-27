@@ -607,6 +607,8 @@ model Ticket {
   movedCategoryId         String?
   teamRoleIds             String[]       @default([])
   creatorId               String
+  // v74 (3.24.2) — екипът е махнал отворилия: местене и „Отвори отново“ не го връщат, връща го само човек.
+  creatorRemoved          Boolean        @default(false)
   assigneeId              String?
   status                  TicketStatus   @default(OPEN)
   // v30 — staff-set urgency, independent of status. Defaults from

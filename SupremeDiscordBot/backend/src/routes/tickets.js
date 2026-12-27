@@ -12,7 +12,7 @@ import { tokenizedArchiveUrl, archiveTokenMatches, archiveTokenFresh, ensureArch
 import { closeTicketIfOpen, archiveBase } from "../lib/ticketClose.js";
 import { writeAudit } from "../lib/auditLog.js";
 import { normalizeTicketSettings, priorityPingRoleIds } from "../lib/ticketSettings.js";
-import { ACTIVE_TICKET, CLEAR_MOVE, recordTicketMove, ticketMoveSchema } from "../lib/ticketMove.js";
+import { ACTIVE_TICKET, CLEAR_MOVE, recordTicketMove, setOpenerRemoved, ticketMoveSchema } from "../lib/ticketMove.js";
 import { loadTicketPanel } from "../lib/ticketPanel.js";
 import { setTicketPriority } from "../lib/ticketPriority.js";
 import { PUBLIC_USER, TICKET_COLUMNS, publicTicket } from "../lib/publicRows.js";
@@ -189,7 +189,7 @@ const isActive = async (tk) => (await prisma.ticket.count({ where: { id: tk.id, 
 async function activeTicket(req, res) {
   const tk = await prisma.ticket.findFirst({
     where: { id: req.params.ticketId, serverId: req.params.serverId },
-    select: { id: true, serverId: true, status: true, channelId: true, panelId: true, formId: true, applicationId: true, priority: true, movedCategoryId: true, teamRoleIds: true, creatorId: true },
+    select: { id: true, serverId: true, status: true, channelId: true, panelId: true, formId: true, applicationId: true, priority: true, movedCategoryId: true, teamRoleIds: true, creatorId: true, creatorRemoved: true },
   });
   if (!tk) { res.status(404).json({ error: "Ticket not found" }); return null; }
   if (!ACTIVE_TICKET.includes(tk.status)) { ticketClosed(res); return null; }
@@ -202,6 +202,8 @@ async function botTicketAction(data, opts) {
     ? { ok: true, warnings: r.warnings || [], queued: !!r.queued, result: r }
     : { ok: false, error: r?.botError || r?.error || "bot error", code: r?.code || null, timedOut: !!r?.timedOut };
 }
+/** При местене ботът пази достъпа на отворилия, освен ако екипът го е махнал (3.24.2). */
+const openerOf = ({ creatorId, creatorRemoved }) => ({ creatorId, creatorRemoved });
 // Местенето е по заявка на роля, а Discord ги бави при лимит: чака повече, но под 60-те секунди на nginx.
 const MOVE_TIMEOUT = { timeout: 45_000 };
 // Изтеклото време не е отказ: ботът може да довърши. Записът остава какъвто беше, затова второ местене на
@@ -308,7 +310,7 @@ router.post("/:serverId/:ticketId/move", requireServerAdmin, requirePremium("tic
       data: { panelId: target.id, formId, ...CLEAR_MOVE, lastActivityAt: new Date() },
     });
     if (!claim.count) return (await isActive(tk)) ? movedElsewhere(res) : ticketClosed(res);
-    const bot = await botTicketAction({ action: "move", serverId: tk.serverId, channelId: tk.channelId, creatorId: tk.creatorId, currentPanel: currentRouting, targetPanel: goingHome ? originalRouting : pick(target), actorId: req.user.id }, MOVE_TIMEOUT);
+    const bot = await botTicketAction({ action: "move", serverId: tk.serverId, channelId: tk.channelId, ...openerOf(tk), currentPanel: currentRouting, targetPanel: goingHome ? originalRouting : pick(target), actorId: req.user.id }, MOVE_TIMEOUT);
     // Затворен, докато ботът е местил: каналът може вече да е сред затворените, а записът да сочи панел, в
     // който тикетът никога не е бил отворен. Връща се както при отказ и човекът научава (3.24.1).
     const closed = bot.ok && !(await isActive(tk));
@@ -337,7 +339,7 @@ router.post("/:serverId/:ticketId/category", requireServerAdmin, requirePremium(
     if (!tk.channelId) return res.status(409).json({ error: "This ticket has no channel.", code: "NO_CHANNEL" });
     const panel = await loadTicketPanel(tk);
     const bot = await botTicketAction({
-      action: "category", serverId: tk.serverId, channelId: tk.channelId, creatorId: tk.creatorId, categoryId, actorId: req.user.id,
+      action: "category", serverId: tk.serverId, channelId: tk.channelId, ...openerOf(tk), categoryId, actorId: req.user.id,
       // homeTeam: наблюдателите на формата, ако тикетът вече е местен веднъж.
       teamRoleIds: [...(panel?.supportRoleIds || []), ...(panel?.observerRoleIds || []), ...(panel?.homeTeam?.observerRoleIds || [])],
     }, MOVE_TIMEOUT);
@@ -366,7 +368,14 @@ router.post("/:serverId/:ticketId/members", requireServerAdmin, async (req, res,
     const tk = await activeTicket(req, res);
     if (!tk) return;
     if (!tk.channelId) return res.status(409).json({ error: "This ticket has no channel.", code: "NO_CHANNEL" });
-    const bot = await botTicketAction({ action, serverId: tk.serverId, channelId: tk.channelId, userId, actorId: req.user.id });
+    // Отворилият (3.24.2): решението се записва преди Discord — иначе следващото местене би го върнало. Откаже ли
+    // Discord, записът се връща, но само ако тази заявка го е сменила (иначе би изтрил чуждо по-ново решение);
+    // изтече ли времето — не, защото ботът може да довърши.
+    const opener = userId === tk.creatorId;
+    const out = action === "remove";
+    if (opener && !(await setOpenerRemoved(tk, out))) return ticketClosed(res);
+    const bot = await botTicketAction({ action, serverId: tk.serverId, channelId: tk.channelId, userId, opener, actorId: req.user.id });
+    if (opener && !bot.ok && !bot.timedOut && tk.creatorRemoved !== out) await setOpenerRemoved(tk, !out);
     if (!bot.ok && bot.code === "NOT_A_MEMBER") return res.status(400).json({ error: "This is not a member of the server.", code: "NOT_A_MEMBER" });
     if (!bot.ok) return botFailed(res, bot.error);
     await writeAudit({ actorId: req.user.id, serverId: tk.serverId, action: action === "add" ? "TICKET_MEMBER_ADDED" : "TICKET_MEMBER_REMOVED", targetId: tk.id, metadata: { userId, via: "dashboard" } });
