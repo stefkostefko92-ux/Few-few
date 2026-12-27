@@ -48,6 +48,7 @@ karpathy-guidelines) е минала и двата прегледа (втори:
 | `igrovo-studio` | openai/plugins @ `981b02c0c440` · `plugins/game-studio` — 9 умения слети в едно + 16 справочника; без `scripts/`, `assets/`, `.codex-plugin/`, `agents/openai.yaml` (23.11) | MIT — обявен само в `.codex-plugin/plugin.json` (`"license": "MIT"`, автор OpenAI; sha256 `edd750d7ab6d…`); LICENSE файл в източника няма — нашият `LICENSE` е стандартният текст, произходът е в `NOTICE` | Дизайнера (плейтест — Изпитателя) |
 | `animacia` (+ `manim/` справочник) | cth9191/animate @ `7e5eb56feb2d` · `plugins/animate/skills/animate/` без `tools/capture.mjs` и `examples/history-of-ai` (реални хора); `tools/` → `scripts/` + наш `scripts/safe.mjs` (браузър без мрежа и без WebRTC, пътища и след symlink, парче със symlink → отказ, числа за ffmpeg, JSON в `<script>`); героят на crosshatch — без звездичката и теракотата на Anthropic, образците на crosshatch и isometric — наново от нашите демота · awesome-skills/manim-skill @ `f8479fa475aa` → `manim/` (24.11) | MIT · cth9191 (`LICENSE`); MIT · awesome-skills (`manim/LICENSE`) | AI Studio |
 | `blender` (95 ръководства в `references/` + наш `scripts/scene_report.py`) | arjun988/blender-skills @ `357fc8f940ec` · `.claude/skills/` (95 умения + общите справочници), без `mcp-*.md`, `.mcp.json`, `.cursor/`, `.claude-plugin/`, `site/`, `scripts/` (27.12, по изрична заявка на собственика: „всичките 95, без MCP“) | MIT · blender-skills contributors (arjun988) | AI Studio, Геймъра |
+| `spravochnik-kod` · `spravochnik-inzhenerstvo` · `spravochnik-biznes` | affaan-m/ECC @ `88e768f59660` · `skills/`, `agents/`, `commands/`, `rules/` и три ръководства — само текстовите файлове, без код, куки и инсталатори (27.12, по изрична заявка на собственика: „всичко което е добро“) | MIT · Copyright (c) 2026 Affaan Mustafa; осем справки Apache-2.0 · evos; вградени трети страни — виж по-долу | по темата на справочника |
 
 **Какво сменихме навсякъде:** описание на български; „Наши предпазители“ най-отгоре (те печелят пред
 останалия текст и оцеляват при компактиране); нищо не се изпълнява, инсталира или записва извън
@@ -111,6 +112,17 @@ Mono Project Authors) — вграден като subset през Google Fonts �
 „Wikipedia:Signs of AI writing“ © Wikipedia contributors. Тези откъси, със съкращенията, са под
 CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), не под MIT; атрибуцията е в раздел Source.
 
+**Справочниците от ECC и вградените им първоизточници.** Apache-2.0 (автор evos; променени от Carbon Stealth VCC):
+carrier-relationship-management, customs-trade-compliance, energy-procurement, inventory-demand-planning,
+logistics-exception-management, production-scheduling, quality-nonconformance, returns-reverse-logistics.
+MIT от трети страни: context-and-decisions — Copyright (c) 2026 Matt Pocock; angular-developer — Copyright 2026
+Google LLC (angular/skills); react-performance — Vercel (vercel-labs/agent-skills); postgres-patterns и
+agent-database-reviewer — Supabase (supabase/agent-skills); cmd-prp-* — Rasmus Widing (Wirasm/PRPs-agentic-eng);
+frontend-slides — вдъхновено от zarazhangrui/frontend-slides (Zara Zhang). Текстът на MIT е в `LICENSE`, на
+Apache-2.0 — в `spravochnik-biznes/LICENSE-APACHE`. Изключени по права: osint-investigation (CC BY-SA 4.0) и
+remotion-video-creation (без потвърден лиценз на първоизточника). Първоизточниците на останалите справки,
+означени в ECC като „community“, не са сверявани една по една; при претенция на носител на права справката се маха.
+
 ## Прегледани и невписани
 
 | Кандидат | Присъда | Защо |
@@ -131,7 +143,7 @@ CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), не под MIT;
 | rampstackco/claude-skills | чист, невписан | 321 умения, които се застъпват с маркетинговите; добра хигиена, но без нужда. |
 | DietrichGebert/ponytail · `skills/ponytail` + куките | не влиза | Режим „за цялата сесия“ и куки за много агенти; правилата му вече са в `PROCEDURE.md` (Karpathy, red line 9). Взети са само прегледът и одитът. |
 | thedotmack/claude-mem · headroomlabs-ai/headroom · Panniantong/Agent-Reach · mvanhorn/last30days-skill · pbakaus/impeccable | отхвърлени (триаж по README, 14.11) | Телеметрия по подразбиране и облачна синхронизация; прокси пред целия трафик към Claude (против „Claude само в ЕС“); копиране на влезлия логин в Chrome; X с бисквитки и scraping; телеметрия, двоичен файл и Claude с изключен sandbox. |
-| affaan-m/everything-claude-code · Egonex-AI/Understand-Anything · Graphify-Labs/graphify · hugohe3/ppt-master · calesthio/OpenMontage · santifer/career-ops | отхвърлени или отложени (триаж по README, 14.11) | Непроверим обем (71 агента, 314 умения) и diff към OpenAI; скъп петагентен конвейер; graphify — отложен, избира LLM доставчик по наличния ключ (вкл. извън ЕС), без измерена нужда; външни доставчици за картинки; AGPL и замразените промо клипове; scraping на кариерни страници. |
+| affaan-m/everything-claude-code · Egonex-AI/Understand-Anything · Graphify-Labs/graphify · hugohe3/ppt-master · calesthio/OpenMontage · santifer/career-ops | отхвърлени или отложени (триаж по README, 14.11) | Непроверим обем (71 агента, 314 умения) и diff към OpenAI; скъп петагентен конвейер; graphify — отложен, избира LLM доставчик по наличния ключ (вкл. извън ЕС), без измерена нужда; външни доставчици за картинки; AGPL и замразените промо клипове; scraping на кариерни страници. **everything-claude-code — преразгледано на 27.12: взет е само текстът, виж „Вписани“.** |
 | Nutlope/hallmark | само идеята (триаж 26.11) | „Под“ от твърди правила + статична проверка → наш `tools/design/design-lint.mjs` (код и правила — наши). Самото умение не влиза: шрифтове от Google Fonts/Fontshare и снимки от Wikimedia по подразбиране, картинки през Together AI (извън ЕС), кука в `~/.claude/settings.json`. |
-| wheresryan22/anatomy · affaan-m/ECC (бивш everything-claude-code) | отхвърлени (триаж, 26.11) | anatomy дублира `animacia` (изометричен стил), а `publish.mjs` прави `git push --force` и праща промпта и логина във външна галерия; ECC — 328 умения, `/astra-review` праща кода към OpenAI, куки в `~/.claude/settings.json`. impeccable — причините от 14.11 важат. |
+| wheresryan22/anatomy · affaan-m/ECC (бивш everything-claude-code) | отхвърлени (триаж, 26.11) | anatomy дублира `animacia` (изометричен стил), а `publish.mjs` прави `git push --force` и праща промпта и логина във външна галерия; ECC — 328 умения, `/astra-review` праща кода към OpenAI, куки в `~/.claude/settings.json`. impeccable — причините от 14.11 важат. **ECC — преразгледано на 27.12: взет е само текстът, виж „Вписани“.** |
 | bmad-code-org/BMAD-METHOD · gsd-build/get-shit-done · ayghri/i-have-adhd · leonxlnx/taste-skill | дублират наше (триаж, 14.11) | Процедурата, екипите и веригата план → спецификация → тест; GSD е архивиран (26.06.2026); стилът е нашият терсен; `frontend-design`. |
