@@ -28,6 +28,7 @@ import { loadTicketPanel, withSanitizedPanel, withServerLogFallback } from "../l
 import { checkTicketLimits } from "../lib/ticketLimits.js";
 import { normalizeTicketSettings, prepareFormTicketSettings, priorityForRoles } from "../lib/ticketSettings.js";
 import { ACTIVE_TICKET, CLEAR_MOVE, recordTicketMove, ticketMoveSchema } from "../lib/ticketMove.js";
+import { setTicketPriority } from "../lib/ticketPriority.js";
 import { fireApplicationReviewed } from "../lib/webhookEvents.js";
 import { TRANSCRIPT_INCLUDE } from "../lib/transcriptInclude.js";
 import { USER_NAME, TICKET_COLUMNS, publicTicket } from "../lib/publicRows.js";
@@ -788,25 +789,14 @@ router.patch("/ticket/:ticketId/priority", async (req, res, next) => {
   try {
     const existing = await prisma.ticket.findUnique({
       where: { id: req.params.ticketId },
-      select: { serverId: true },
+      select: { id: true, serverId: true, priority: true },
     });
     if (!existing) return res.status(404).json({ error: "Ticket not found" });
-
-    const updated = await prisma.ticket.update({
-      where: { id: req.params.ticketId },
-      data: { priority, lastActivityAt: new Date() },
-    });
-
-    await writeAudit({
-      actorId: actorId || null,
-      actorTag: actorId ? undefined : "SYSTEM",
-      serverId: existing.serverId,
-      action: "TICKET_PRIORITY_CHANGED",
-      targetId: req.params.ticketId,
-      metadata: { priority },
-    });
-
-    res.json(publicTicket(openTicket(updated)));
+    // `changed`: ботът тагва ролите на приоритета само когато точно тази команда го е сменила (3.24.1).
+    const saved = await setTicketPriority(existing, priority, { actorId: actorId || null, via: "discord" });
+    if (!saved) return res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" });
+    const updated = await prisma.ticket.findUnique({ where: { id: existing.id } });
+    res.json({ ...publicTicket(openTicket(updated)), changed: saved.changed });
   } catch (err) { next(err); }
 });
 
@@ -1052,9 +1042,11 @@ router.post("/ticket/:ticketId/escalate", async (req, res, next) => {
     if (!(await gateTicketFeature(req, res, "ticket.escalate"))) return;
     const ticket = await prisma.ticket.findUnique({
       where: { id: req.params.ticketId },
-      select: { serverId: true, panelId: true, formId: true, movedCategoryId: true },
+      select: { serverId: true, status: true, panelId: true, formId: true, movedCategoryId: true },
     });
     if (!ticket) return res.status(404).json({ error: "Ticket not found" });
+    // Затворен тикет не се ескалира (3.24.1): каналът би излязъл от затворените с нов екип, а тикетът — не.
+    if (!ACTIVE_TICKET.includes(ticket.status)) return res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" });
 
     const newPanel = await prisma.panel.findUnique({
       where: { id: newPanelId },
@@ -1071,7 +1063,7 @@ router.post("/ticket/:ticketId/escalate", async (req, res, next) => {
     // Условно по прочетеното: таблото може да мести същия тикет в този момент (P2025 = няма такъв ред).
     const { panelId, formId, movedCategoryId } = ticket;
     const updated = await prisma.ticket.update({
-      where: { id: req.params.ticketId, panelId, formId, movedCategoryId },
+      where: { id: req.params.ticketId, status: { in: ACTIVE_TICKET }, panelId, formId, movedCategoryId },
       data: { panelId: newPanelId, formId: newPanelId === ticket.panelId ? ticket.formId : null, ...CLEAR_MOVE, lastActivityAt: new Date() },
     }).catch((err) => { if (err?.code === "P2025") return null; throw err; });
     if (!updated) return res.status(409).json({ error: "The ticket was moved by someone else.", code: "MOVED_ELSEWHERE" });

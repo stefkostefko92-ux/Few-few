@@ -3,6 +3,7 @@
 // aria-live="polite" so screen readers announce new toasts without
 // interrupting; each toast auto-closes after 5s (ToastContext) and also
 // has a manual close button (WCAG 2.2.2 — no timing trap, user control).
+// Фонът е плътен (3.24.1): полупрозрачно известие върху отворен прозорец е текст върху текст.
 import { CheckCircle2, AlertCircle, X } from "./icons";
 import { useToastList } from "../contexts/ToastContext";
 import { useT } from "../contexts/I18nContext";
@@ -22,8 +23,8 @@ export default function ToastHost() {
         <div
           key={item.id}
           role="status"
-          className={`pointer-events-auto cs-card !p-3 flex items-start gap-2.5 shadow-cs-lift border-2 ${
-            item.type === "error" ? "border-danger/50 bg-danger/10" : "border-success/50 bg-success/10"
+          className={`pointer-events-auto cs-card !bg-cs-panel !p-3 flex items-start gap-2.5 shadow-cs-lift border-2 ${
+            item.type === "error" ? "border-danger/50" : "border-success/50"
           }`}
         >
           {item.type === "error"

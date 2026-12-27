@@ -10,6 +10,7 @@
 // по вече изтрит entitlement (до следващия reconcile). Затова изтритите id-та се помнят
 // (DELETED_TTL_MS) и повтор на create/update за тях спира; самият delete винаги се праща.
 import { sendEntitlement } from "./api.js";
+import { reconcileSoon } from "./entitlementReconcile.js";
 
 export const ENTITLEMENT_RETRY_DELAYS_MS = [2_000, 10_000, 30_000];
 /** Колко дълго помним изтрит entitlement — с запас над сбора на отлаганията. */
@@ -41,11 +42,12 @@ function retryable(err) {
 /**
  * @param {"create"|"update"|"delete"} type
  * @param {object} entitlement discord.js Entitlement
- * @param {{ send?: Function, sleep?: (ms:number) => Promise<void> }} [deps] за тестове
+ * @param {{ send?: Function, sleep?: (ms:number) => Promise<void>, onRevoked?: Function }} [deps] за тестове
  */
 export async function forwardEntitlement(type, entitlement, deps = {}) {
   const send = deps.send || sendEntitlement;
   const sleep = deps.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
+  const onRevoked = deps.onRevoked || reconcileSoon;
   const granting = type !== "delete";
   if (!granting || entitlement?.deleted === true) markEntitlementDeleted(entitlement?.id);
   let lastErr;
@@ -55,7 +57,9 @@ export async function forwardEntitlement(type, entitlement, deps = {}) {
       return { ignored: "deleted meanwhile" };
     }
     try {
-      return await send(type, entitlement);
+      const answer = await send(type, entitlement);
+      if (answer?.revoked) onRevoked();
+      return answer;
     } catch (err) {
       lastErr = err;
       if (!retryable(err) || attempt === ENTITLEMENT_RETRY_DELAYS_MS.length) break;

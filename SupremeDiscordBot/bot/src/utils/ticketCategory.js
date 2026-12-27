@@ -5,7 +5,7 @@
 // отворил тикета, губи достъп. Затова правата се сглобяват тук и отиват с една заявка заедно с новата
 // категория: или минава всичко, или нищо.
 import { ChannelType, OverwriteType, PermissionFlagsBits as F } from "discord.js";
-import { botAccessOverwrite } from "./ticketAccess.js";
+import { botAccessOverwrite, inServer, openerAccess } from "./ticketAccess.js";
 
 const MAX_IN_CATEGORY = 50; // docs.discord.com/developers/resources/channel — „up to 50 channels“
 
@@ -33,7 +33,7 @@ export function deniedByCategory(ow, category) {
 const canView = (channel, role) => channel.permissionsFor(role)?.has(F.ViewChannel) === true;
 
 /** Правата на тикета в новата категория: id → { type, allow, deny }. */
-function combine({ channel, category, guild, teamRoleIds }) {
+function combine({ channel, category, guild, teamRoleIds, openerId }) {
   const ticket = channel.permissionOverwrites.cache;
   const wanted = category.permissionOverwrites.cache;
   const team = new Set(teamRoleIds);
@@ -48,7 +48,7 @@ function combine({ channel, category, guild, teamRoleIds }) {
     // Човек: забраната се пренася, достъпът — не (иначе остава в тикета и след следващото местене).
     else if (o.deny) out.set(id, { type: o.type, allow: 0n, deny: personDeny(o.deny) });
     if (o.type === OverwriteType.Member && has(o.allow, F.ViewChannel) && !ticket.has(id)
-      && id !== bot?.id && !guild.members.cache.get(id)?.user?.bot) people = true;
+      && id !== bot?.id && id !== openerId && !guild.members.cache.get(id)?.user?.bot) people = true;
   }
 
   for (const [id, ow] of ticket) {
@@ -96,14 +96,15 @@ function withinBotRights(overwrites, guild, category) {
  * Мести тикета и подравнява правата му с категорията. Хвърля при отказ на Discord (нищо не е променено).
  * @param {import("discord.js").TextChannel} channel
  * @param {import("discord.js").CategoryChannel|null} category
- * @param {{ guild: import("discord.js").Guild, teamRoleIds?: string[], reason?: string }} opts
+ * @param {{ guild: import("discord.js").Guild, teamRoleIds?: string[], openerId?: string|null, reason?: string }} opts
  *   teamRoleIds — сегашният екип и наблюдателите на тикета
+ *   openerId — отворилият: вижда тикета и в новата категория, дори да няма или да е загубил личния си достъп
  * @returns {Promise<{ok:true, same:boolean, fromCategoryId:string|null, roleIds:string[], modRoleIds:string[], warnings:string[]}
  *   | {ok:false, code:"THREAD"|"BAD_CATEGORY"|"CATEGORY_FULL"}>}
  *   roleIds — ролите с достъп; modRoleIds — тези от тях с „Управление на съобщения“;
  *   warnings — people | private | partial | nobody
  */
-export async function moveTicketToCategory(channel, category, { guild, teamRoleIds = [], reason = "Ticket moved to another category" }) {
+export async function moveTicketToCategory(channel, category, { guild, teamRoleIds = [], openerId = null, reason = "Ticket moved to another category" }) {
   if (channel?.isThread?.()) return { ok: false, code: "THREAD" };
   const target = category?.id ? guild.channels.cache.get(category.id) : null;
   if (target?.type !== ChannelType.GuildCategory) return { ok: false, code: "BAD_CATEGORY" };
@@ -111,7 +112,9 @@ export async function moveTicketToCategory(channel, category, { guild, teamRoleI
   const same = fromCategoryId === target.id;
   if (!same && target.children.cache.size >= MAX_IN_CATEGORY) return { ok: false, code: "CATEGORY_FULL" };
 
-  const { out, people } = combine({ channel, category: target, guild, teamRoleIds });
+  const { out, people } = combine({ channel, category: target, guild, teamRoleIds, openerId });
+  const opener = openerId && openerAccess(out.get(openerId));
+  if (opener && await inServer(guild, openerId)) out.set(openerId, opener);
   const warnings = [];
   if (people) warnings.push("people");
   if (canView(target, guild.roles.everyone)) warnings.push("private");

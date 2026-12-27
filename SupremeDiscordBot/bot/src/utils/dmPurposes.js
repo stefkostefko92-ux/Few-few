@@ -7,6 +7,7 @@
 export const DM_PURPOSES = Object.freeze({
   PAYMENT_FAILED: true,
   PREMIUM_OFF_DUNNING: true,
+  PREMIUM_ENDED: true,
   SCA_REQUIRED: true,
   SLA_BREACH: true,
   SECURITY_ALERT: true,

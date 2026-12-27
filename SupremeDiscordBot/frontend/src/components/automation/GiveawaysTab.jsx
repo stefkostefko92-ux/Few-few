@@ -82,7 +82,7 @@ export default function GiveawaysTab() {
               onChange={(e) => setForm((f) => ({ ...f, durationMinutes: e.target.value }))} />
           </label>
         </div>
-        <RoleField label={t("ui.requiredRolesOpt")} help="help.giveaway.requiredRoles" multi value={form.requiredRoleIds} onChange={(v) => setForm((f) => ({ ...f, requiredRoleIds: v }))} requireAssignable={false} />
+        <RoleField label={t("ui.requiredRolesOpt")} help="help.giveaway.requiredRoles" multi max={10} value={form.requiredRoleIds} onChange={(v) => setForm((f) => ({ ...f, requiredRoleIds: v }))} requireAssignable={false} />
         {createM.isError && (
           <p className="text-danger text-sm" role="alert">
             {typeof createM.error?.response?.data?.error === "string" ? createM.error.response.data.error : t("auto.give.createFailed")}

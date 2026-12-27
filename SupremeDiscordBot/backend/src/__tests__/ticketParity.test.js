@@ -56,6 +56,7 @@ beforeEach(() => {
   getServerTier.mockResolvedValue({ plan: "premium", isPremium: true });
   prismaMock.ticket.findFirst.mockResolvedValue(ticket());
   prismaMock.ticket.findUnique.mockResolvedValue(ticket());
+  prismaMock.ticket.count.mockResolvedValue(1); // още е отворен
   prismaMock.ticket.updateMany.mockResolvedValue({ count: 1 });
   notifyBotVerbose.mockResolvedValue({ ok: true });
 });

@@ -8,12 +8,14 @@ import Seo from "../components/Seo";
 import { SUPPORT_URL } from "../lib/support";
 
 export default function StatusPage() {
-  const { data, isLoading, refetch } = useQuery({
+  const { data: answer, isLoading, isError, refetch } = useQuery({
     queryKey: ["public-status"],
     queryFn: getStatus,
     refetchInterval: 30_000,
   });
 
+  // Последният добър отговор не е текущото състояние: не отговори ли услугата, казваме „неизвестно“.
+  const data = isError ? undefined : answer;
   const overall = data?.status || "unknown";
   const overallConfig = {
     operational: { color: "text-green-400", bg: "bg-green-500/10 border-green-500/30", icon: CheckCircle2, label: "All systems operational" },
@@ -55,6 +57,7 @@ export default function StatusPage() {
                   Last checked: {new Date(data.timestamp).toLocaleString()}
                 </p>
               )}
+              {isError && <p className="text-sm text-cs-muted mt-1" role="alert">The status service did not respond. This page checks again every 30 seconds.</p>}
             </div>
           </div>
         </div>

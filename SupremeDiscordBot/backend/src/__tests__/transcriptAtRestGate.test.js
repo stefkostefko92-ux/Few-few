@@ -42,6 +42,8 @@ describe("транскриптите се пишат само шифрирани
         const v = m[1].trim();
         // `ticket = { archiveHtml: html }` в archive.js е обект в паметта за отговора, не запис.
         if (f.endsWith("routes/archive.js") && /^html\s*\}/.test(v)) continue;
+        // Условието на записа в догонването: старата стойност, за да не се презапише паралелна промяна.
+        if (f.endsWith("lib/atRestBackfill.js") && v === "html }") continue;
         if (!ALLOWED_VALUE.test(v) || /^html\b/.test(v)) bad.push(`${f}: archiveHtml: ${v}`);
       }
     }

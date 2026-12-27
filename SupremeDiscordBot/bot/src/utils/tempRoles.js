@@ -87,6 +87,24 @@ async function giveRole(guild, member, role, reason) {
   return null;
 }
 
+/**
+ * Потвърждава дадената роля. false = записът вече го няма. Бекендът може да се рестартира точно сега, затова се
+ * пробва още два пъти; и тогава ролята остава, а бекендът брои реда за даден след 5 минути (lib/tempRoles.js).
+ */
+async function confirmGrant(serverId, id, body) {
+  for (const wait of [1_000, 3_000, null]) {
+    try {
+      await api.post(`/bot/temp-roles/${serverId}/${id}/applied`, body);
+      return true;
+    } catch (err) {
+      if (err?.response?.status === 404) return false;
+      if (wait === null) console.warn(`[temp-roles] записът ${id} не беше потвърден: ${err?.message}`);
+      else await new Promise((done) => { setTimeout(done, wait); });
+    }
+  }
+  return true;
+}
+
 // ─── Даване и смяна на срока ─────────────────────────────────────────────────
 export const grantTempRole = safely(async (client, { serverId, actorId, userId, roleId, hours, via }) => {
   const { guild, role } = await guildAndRole(client, serverId, roleId);
@@ -121,12 +139,7 @@ export const grantTempRole = safely(async (client, { serverId, actorId, userId, 
     if (now === undefined) return had && !extended ? undo("UNAVAILABLE") : refuse("UNAVAILABLE");
     if (!now?.roles.cache.has(roleId)) return undo("UNAVAILABLE");
   }
-  const erased = await api.post(`/bot/temp-roles/${serverId}/${saved.id}/applied`, { hours, via, extended }).then(() => false, (err) => {
-    if (err?.response?.status === 404) return true;
-    console.warn(`[temp-roles] записът ${saved.id} не беше потвърден: ${err?.message}`);
-    return false;
-  });
-  if (erased) {
+  if (!(await confirmGrant(serverId, saved.id, { hours, via, extended, expiresAt: saved.expiresAt }))) {
     // Някой е махнал записа, докато ролята се даваше (таблото, бан, /privacy delete). Без него никой няма да я
     // свали след срока → пада сега, освен ако човекът я е имал и преди, без срок.
     if (!had || extended) {

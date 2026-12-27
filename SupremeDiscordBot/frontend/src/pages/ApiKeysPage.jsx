@@ -10,6 +10,7 @@ import { useToast } from "../contexts/ToastContext";
 import ConfirmDialog from "../components/ConfirmDialog";
 import EmptyState from "../components/EmptyState";
 import HelpTip from "../components/HelpTip";
+import LoadFailed from "../components/LoadFailed";
 
 // Литерални ключове: договорът helpEverywhere ги проверява на 8-те езика.
 const SCOPE_HELP = {
@@ -33,8 +34,8 @@ export default function ApiKeysPage() {
   const [copied, setCopied] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(null);
 
-  const { data: keys = [], isLoading } = useQuery({ queryKey: ["apikeys", serverId], queryFn: () => getApiKeys(serverId) });
-  const { data: scopes } = useQuery({ queryKey: ["apikey-scopes"], queryFn: getApiScopes });
+  const { data: keys = [], isLoading, isLoadingError, refetch } = useQuery({ queryKey: ["apikeys", serverId], queryFn: () => getApiKeys(serverId) });
+  const { data: scopes, isLoadingError: scopesFailed, refetch: refetchScopes } = useQuery({ queryKey: ["apikey-scopes"], queryFn: getApiScopes });
 
   // Провалите потъваха безследно (нямаше onError) — бутонът „изщракваше" и
   // нищо не се случваше (класът „лъжеща грешка", одит 10.08.2026).
@@ -139,6 +140,7 @@ export default function ApiKeysPage() {
 
           <fieldset>
             <legend className="text-xs text-cs-muted block mb-2">{t("apikeys.scopes")}<HelpTip k="help.apikeys.scopes" /></legend>
+            {scopesFailed && <LoadFailed card={false} onRetry={refetchScopes} />}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
               {(scopes?.scopes || []).map((s) => (
                 <label key={s} className="flex flex-wrap items-center gap-2 text-sm text-cs-text">
@@ -171,7 +173,8 @@ export default function ApiKeysPage() {
           <span className="sr-only">{t("apikeys.loading")}</span>
         </div>
       )}
-      {!isLoading && !keys.length && !creating && (
+      {isLoadingError && <LoadFailed onRetry={refetch} />}
+      {!isLoading && !isLoadingError && !keys.length && !creating && (
         <EmptyState
           icon={Key}
           title={t("apikeys.empty.title")}

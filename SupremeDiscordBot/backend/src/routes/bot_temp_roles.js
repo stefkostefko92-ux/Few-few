@@ -27,11 +27,14 @@ const parse = (schema, req, res, input = req.body) => {
 
 const appliedSchema = z.object({
   hours: z.number().int().min(1).max(TEMP_ROLE_MAX_HOURS), via: z.enum(["discord", "dashboard"]), extended: z.boolean().optional(),
+  expiresAt: z.string().datetime().optional(),
 }).strict();
 const rollbackSchema = z.object({
   expiresAt: z.string().datetime(),
   previous: z.object({
     expiresAt: z.string().datetime(), grantedById: z.string().regex(SNOWFLAKE).nullish(), appliedAt: z.string().datetime().nullish(),
+    createdAt: z.string().datetime().nullish(),
+    attempts: z.number().int().min(0).optional(), lastError: z.string().max(40).nullish(), nextTryAt: z.string().datetime().nullish(),
   }).nullable(),
 }).strict();
 const syncSchema = z.object({ roleIds: z.array(z.string().regex(SNOWFLAKE)).max(300), checkedAt: z.string().datetime() }).strict();

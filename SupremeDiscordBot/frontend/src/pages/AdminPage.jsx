@@ -380,7 +380,7 @@ function UsersTab() {
   const [confirmDelete, setConfirmDelete] = useState(null);
   const toast = useToast();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isLoadingError, error, refetch } = useQuery({
     queryKey: ["adminUsers", query, roleFilter, onlyBlacklisted, page],
     queryFn: () => getAdminUsers({ query, role: roleFilter || undefined, blacklisted: onlyBlacklisted ? "true" : undefined, page, limit: 50 }),
     placeholderData: (prev) => prev,
@@ -454,6 +454,8 @@ function UsersTab() {
               Array.from({ length: 8 }).map((_, i) => (
                 <tr key={i}><td colSpan={7}><div className="h-8 bg-cs-panel/50 animate-pulse" /></td></tr>
               ))
+            ) : isLoadingError ? (
+              <tr><td colSpan={7}><LoadError error={error} onRetry={refetch} /></td></tr>
             ) : (data?.users || []).map((u) => (
               <tr key={u.id}>
                 <td>
@@ -527,7 +529,7 @@ function UsersTab() {
 function UserDetailModal({ userId, onClose }) {
   const qc = useQueryClient();
   const toast = useToast();
-  const { data: user, isLoading } = useQuery({
+  const { data: user, isLoading, isLoadingError, error, refetch } = useQuery({
     queryKey: ["adminUser", userId],
     queryFn: () => getAdminUser(userId),
   });
@@ -577,7 +579,7 @@ function UserDetailModal({ userId, onClose }) {
           <div className="h-40 animate-pulse bg-cs-panel" role="status">
             <span className="sr-only">Loading user…</span>
           </div>
-        ) : user ? (
+        ) : isLoadingError ? <LoadError error={error} onRetry={refetch} /> : user ? (
           <div className="space-y-6">
             <div className="flex items-center gap-4 pb-4 border-b border-cs-border">
               <img src={user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128` : `https://cdn.discordapp.com/embed/avatars/0.png`}
@@ -704,7 +706,7 @@ function ServersTab() {
 
   // Страници + търсене: досега само първите 100 — по-старите сървъри не можеха
   // да се управляват (одит 26.09.2026).
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isLoadingError, error, refetch } = useQuery({
     queryKey: ["adminServers", query, page],
     queryFn: () => getAdminServers({ query: query || undefined, page, limit: 50 }),
     placeholderData: (prev) => prev,
@@ -766,6 +768,8 @@ function ServersTab() {
               Array.from({ length: 8 }).map((_, i) => (
                 <tr key={i}><td colSpan={7}><div className="h-10 bg-cs-panel/50 animate-pulse" /></td></tr>
               ))
+            ) : isLoadingError ? (
+              <tr><td colSpan={7}><LoadError error={error} onRetry={refetch} /></td></tr>
             ) : (data?.servers || []).map((s) => (
               <tr key={s.id}>
                 <td>
@@ -1013,7 +1017,7 @@ function PaymentsTab() {
   const toast = useToast();
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [page, setPage] = useState(1);
-  const { data, isLoading } = useQuery({ queryKey: ["payments", page], queryFn: () => getPayments({ page, limit: 100 }), placeholderData: (prev) => prev });
+  const { data, isLoading, isLoadingError, error, refetch } = useQuery({ queryKey: ["payments", page], queryFn: () => getPayments({ page, limit: 100 }), placeholderData: (prev) => prev });
 
   const del = useMutation({
     mutationFn: deleteAdminPayment,
@@ -1057,6 +1061,8 @@ function PaymentsTab() {
           <tbody>
             {isLoading ? (
               Array.from({ length: 8 }).map((_, i) => <tr key={i}><td colSpan={7}><div className="h-8 bg-cs-panel/50 animate-pulse"/></td></tr>)
+            ) : isLoadingError ? (
+              <tr><td colSpan={7}><LoadError error={error} onRetry={refetch} /></td></tr>
             ) : payments.map((p) => (
               <tr key={p.id}>
                 <td className="text-xs text-cs-muted">{dateTime(p.createdAt)}</td>
@@ -1112,7 +1118,7 @@ function AuditTab() {
   const [purgeDays, setPurgeDays] = useState(90);
   const [page, setPage] = useState(1);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isLoadingError, error, refetch } = useQuery({
     queryKey: ["auditLogs", actionFilter, page],
     queryFn: () => getAuditLogs({ page, limit: 100, action: actionFilter || undefined }),
     placeholderData: (prev) => prev,
@@ -1158,6 +1164,8 @@ function AuditTab() {
           <tbody>
             {isLoading ? (
               Array.from({ length: 12 }).map((_, i) => <tr key={i}><td colSpan={5}><div className="h-6 bg-cs-panel/50 animate-pulse"/></td></tr>)
+            ) : isLoadingError ? (
+              <tr><td colSpan={5}><LoadError error={error} onRetry={refetch} /></td></tr>
             ) : logs.map((log) => (
               <tr key={log.id}>
                 <td className="text-xs tabular-nums text-cs-dim whitespace-nowrap">{dateTime(log.createdAt)}</td>

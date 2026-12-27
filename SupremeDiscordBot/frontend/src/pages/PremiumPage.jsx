@@ -21,6 +21,7 @@ import {
 } from "../api";
 import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
+import LoadFailed from "../components/LoadFailed";
 import { useToast } from "../contexts/ToastContext";
 
 const BASE_FEATURE_KEYS = [
@@ -78,7 +79,7 @@ export default function PremiumPage() {
     queryKey: ["billing", serverId],
     queryFn: () => getBillingStatus(serverId),
   });
-  const { data: config } = useQuery({
+  const { data: config, isLoadingError: configFailed, refetch: refetchConfig } = useQuery({
     queryKey: ["billing-config"],
     queryFn: getBillingConfig,
     staleTime: 1000 * 60 * 60,
@@ -333,7 +334,9 @@ export default function PremiumPage() {
                     крайната цена с ДДС в своя checkout. Тук — само „от“. */}
                 <p className="text-xs text-cs-muted mb-4">{t("premium.discord.storeHint")}</p>
 
-                {storeConfigured && upgradeUrl ? (
+                {configFailed ? (
+                  <LoadFailed card={false} onRetry={refetchConfig} />
+                ) : storeConfigured && upgradeUrl ? (
                   <a
                     href={upgradeUrl}
                     target="_blank"
@@ -363,7 +366,7 @@ export default function PremiumPage() {
           <div className="cs-card space-y-4">
             {!isPremium && status?.exportUntil && (
               <p className="text-sm text-warning" role="note">
-                {t("premium.exportWindow", { date: fmtDate(status.exportUntil) })}
+                {t("premium.exportWindow", { date: fmtDate(status.exportUntil), days: status.freeRetentionDays ?? 30 })}
               </p>
             )}
             <p className="text-sm text-cs-muted">

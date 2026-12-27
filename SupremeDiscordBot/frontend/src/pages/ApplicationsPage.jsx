@@ -12,6 +12,7 @@ import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
 import HelpTip from "../components/HelpTip";
+import LoadFailed from "../components/LoadFailed";
 import { answerRows } from "../utils/answerRows";
 
 const STATUS_COLORS = {
@@ -41,7 +42,7 @@ export default function ApplicationsPage() {
   });
 
   // Load full application details when expanded
-  const { data: fullApp } = useQuery({
+  const { data: fullApp, isLoadingError: fullAppFailed, refetch: refetchFullApp } = useQuery({
     queryKey: ["application", serverId, expanded],
     queryFn: () => getApplication(serverId, expanded),
     enabled: !!expanded,
@@ -269,7 +270,9 @@ export default function ApplicationsPage() {
                 {/* Expanded details */}
                 {isOpen && (
                   <div className="mt-4 pt-4 border-t border-white/5">
-                    {!fullApp ? (
+                    {fullAppFailed ? (
+                      <LoadFailed card={false} onRetry={refetchFullApp} />
+                    ) : !fullApp ? (
                       <p className="text-cs-muted text-sm">{t("apps.loadingAnswers")}</p>
                     ) : answerList.length === 0 && orphans.length === 0 ? (
                       <p className="text-cs-muted text-sm italic">{t("apps.noQuestions")}</p>

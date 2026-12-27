@@ -3,7 +3,7 @@
 // (собственикът, 28.11.2026: „каквото може ботът, да го има в web панела“):
 // приоритет (/ticket priority), освобождаване (/ticket unclaim), име (/rename),
 // друг панел (/escalate), друга категория (/ticket move), добави/махни човек (/ticket add|remove).
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Modal from "../Modal";
 import { setTicketPriority, unclaimTicket, renameTicket, moveTicket, moveTicketCategory, ticketMember, searchServerMembers, getPanels } from "../../api";
@@ -11,6 +11,7 @@ import { useT } from "../../contexts/I18nContext";
 import { useToast } from "../../contexts/ToastContext";
 import HelpTip from "../HelpTip";
 import DiscordChannelSelect from "../DiscordPicker";
+import LoadFailed from "../LoadFailed";
 
 const PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"];
 
@@ -41,8 +42,14 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
   const { t } = useT();
   const toast = useToast();
   const qc = useQueryClient();
+  const open = useRef(false);
+  useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
   const refresh = () => qc.invalidateQueries({ queryKey: ["tickets", serverId] });
-  const [priority, setPriority] = useState(ticket.priority || "NORMAL");
+  // `ticket` е снимка от реда в таблицата. Записаното след отварянето се помни тук: иначе „Запази“
+  // оставаше изключено точно за стария приоритет, а преместеният тикет не можеше да се върне в панела си.
+  const [savedPriority, setSavedPriority] = useState(ticket.priority || "NORMAL");
+  const [moved, setMoved] = useState(false);
+  const [priority, setPriority] = useState(savedPriority);
   const [name, setName] = useState("");
   const [panelId, setPanelId] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -50,7 +57,7 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
   const [query, setQuery] = useState("");
   const [searchFor, setSearchFor] = useState("");
 
-  const { data: panels = [] } = useQuery({ queryKey: ["panels", serverId], queryFn: () => getPanels(serverId) });
+  const { data: panels = [], isLoadingError: panelsFailed, refetch: refetchPanels } = useQuery({ queryKey: ["panels", serverId], queryFn: () => getPanels(serverId) });
   const people = useQuery({
     queryKey: ["memberSearch", serverId, searchFor],
     queryFn: () => searchServerMembers(serverId, searchFor),
@@ -59,7 +66,11 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
   });
 
   const onErr = (e) => toast.error(manageError(e, t));
-  const prio = useMutation({ mutationFn: () => setTicketPriority(serverId, ticket.id, priority), onSuccess: () => { toast.success(t("tickets.manage.prioritySaved")); refresh(); }, onError: onErr });
+  const prio = useMutation({
+    mutationFn: (value) => setTicketPriority(serverId, ticket.id, value),
+    onSuccess: (_d, value) => { setSavedPriority(value); toast.success(t("tickets.manage.prioritySaved")); refresh(); },
+    onError: onErr,
+  });
   const release = useMutation({ mutationFn: () => unclaimTicket(serverId, ticket.id), onSuccess: () => { toast.success(t("tickets.manage.released")); refresh(); onClose(); }, onError: onErr });
   const rename = useMutation({ mutationFn: () => renameTicket(serverId, ticket.id, name), onSuccess: (r) => { toast.success(t(r?.queued ? "tickets.manage.queued" : "tickets.manage.renamed")); setName(""); refresh(); }, onError: onErr });
   const move = useMutation({
@@ -77,11 +88,14 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
     onMutate: () => setMoveNotes([]),
     onSuccess: (r) => {
       toast.success(t("tickets.manage.categoryMoved"));
+      setMoved(true);
       refresh();
-      // Бележките остават в прозореца: известието изчезва след няколко секунди.
+      // Бележките остават в прозореца: известието изчезва след няколко секунди. Затворил ли го е човекът,
+      // докато ботът мести, се казват като известие.
       const notes = categoryNotes(r, t);
-      if (notes.length) setMoveNotes(notes);
-      else onClose();
+      if (!notes.length) onClose();
+      else if (open.current) setMoveNotes(notes);
+      else toast.error(notes.join(" "));
     },
     onError: onErr,
   });
@@ -92,7 +106,7 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
   });
 
   // Преместен в друга категория тикет може да се върне в собствения си панел.
-  const otherPanels = (Array.isArray(panels) ? panels : []).filter((p) => p.id !== ticket.panelId || !!ticket.movedCategoryId);
+  const otherPanels = (Array.isArray(panels) ? panels : []).filter((p) => p.id !== ticket.panelId || !!ticket.movedCategoryId || moved);
   const number = ticket.number != null ? String(ticket.number).padStart(4, "0") : ticket.id.slice(0, 6);
   const section = "border-t border-cs-border pt-4 mt-4";
 
@@ -104,7 +118,7 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
           <select id="tm-priority" className="cs-input flex-1 min-w-[10rem]" value={priority} onChange={(e) => setPriority(e.target.value)}>
             {PRIORITIES.map((p) => <option key={p} value={p}>{t(`priority.${p.toLowerCase()}`)}</option>)}
           </select>
-          <button type="button" className="cs-btn-secondary" disabled={prio.isPending || priority === (ticket.priority || "NORMAL")} onClick={() => prio.mutate()}>
+          <button type="button" className="cs-btn-secondary" disabled={prio.isPending || priority === savedPriority} onClick={() => prio.mutate(priority)}>
             {t("tickets.manage.savePriority")}
           </button>
         </div>
@@ -125,6 +139,7 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
         </div>
       </div>
 
+      {panelsFailed && <div className={section}><LoadFailed card={false} onRetry={refetchPanels} message={t("tickets.manage.panelsFailed")} /></div>}
       {otherPanels.length > 0 && (
         <div className={section}>
           <label className="cs-label" htmlFor="tm-move">{t("tickets.manage.move")}<HelpTip k="help.ticketManage.move" /></label>

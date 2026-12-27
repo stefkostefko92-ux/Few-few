@@ -489,6 +489,7 @@ export default {
   "tkt.renameInvalid": "❌ Nieprawidłowa nazwa kanału.",
   "tkt.renameStaffOnly": "❌ Tylko członkowie zespołu wsparcia mogą zmieniać nazwy zgłoszeń.",
   "tkt.renamed": "✏️ Zmieniono nazwę kanału na **{{name}}**.",
+  "tkt.renameQueued": "⏳ Discord pozwala na niewiele zmian nazwy kanału w krótkim czasie. Nowa nazwa zacznie obowiązywać za kilka minut.",
   "tkt.slow": "⏳ Usługa odpowiada wolno. Spróbuj ponownie za chwilę.",
   "tkt.transcriptEmbedBody": "**Kanał:** {{channel}}\n**Autor:** {{creator}}\n**Zamknięte przez:** {{closedBy}}\n**Panel:** {{panel}}",
   "tkt.transcriptEmbedTitle": "📜 Transkrypcja zgłoszenia — {{label}}",

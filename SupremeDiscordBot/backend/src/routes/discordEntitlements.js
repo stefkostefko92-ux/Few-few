@@ -25,10 +25,10 @@ import { writeAudit } from "../lib/auditLog.js";
 import { requireBotSecret } from "../middleware/auth.js";
 import {
   planFromDiscordSku, planConfig, syncServerPaidFlag, hasLiveStripeSubscription, recordStripeDiscordConflict,
-  paidAccessEnd,
+  paidAccessEnd, getServerTier, exportWindowUntil, freeRetentionDays, EXPORT_GRACE_DAYS,
 } from "../lib/premium.js";
 import { alertOwner, ALERT_KINDS } from "../lib/securityAlerts.js";
-import { reconcileWhitelabel } from "../services/botNotifier.js";
+import { dmUser, reconcileWhitelabel } from "../services/botNotifier.js";
 
 const router = Router();
 
@@ -86,6 +86,8 @@ const reconcileSchema = z.object({
   // The bot's full ACTIVE entitlement list (excludeEnded). Bounded generously —
   // one entry per subscribed guild.
   entitlements: z.array(entitlementShape).max(10000),
+  /** Кога ботът е започнал да чете списъка от Discord (3.24.1). */
+  listedAt: z.number().int().positive().nullish(),
 });
 
 const DISCORD_GRANTABLE = new Set(["premium", "whitelabel"]);
@@ -95,11 +97,16 @@ function isExpired(ent, now = new Date()) {
   return !!(endsAt && !Number.isNaN(endsAt.getTime()) && endsAt <= now);
 }
 
+const DISCORD_EPOCH = 1420070400000;
+const LIST_MARGIN_MS = 60_000;
+/** Кога е създадено правото — от самото ID (docs.discord.com/developers/reference#snowflakes). */
+const createdAt = (id) => (/^\d{17,20}$/.test(id) ? Number(BigInt(id) >> 22n) + DISCORD_EPOCH : 0);
+
 /**
  * Grant a plan for one active entitlement. Idempotent; never overwrites a
  * Stripe-provisioned server. Returns a small outcome object for logging.
  */
-async function grantEntitlement(ent, via, { activeIds = null } = {}) {
+async function grantEntitlement(ent, via, { isActive = () => true } = {}) {
   const plan = planFromDiscordSku(ent.skuId);
   // Hard-guard: only per-guild SKUs (premium/whitelabel) are Discord-grantable.
   if (!plan || !DISCORD_GRANTABLE.has(plan) || !ent.guildId) {
@@ -160,7 +167,7 @@ async function grantEntitlement(ent, via, { activeIds = null } = {}) {
     server.planSource === "discord" &&
     server.discordEntitlementId &&
     server.discordEntitlementId !== ent.id &&
-    (!activeIds || activeIds.has(server.discordEntitlementId)) &&
+    isActive(server.discordEntitlementId) &&
     planConfig(server.plan).rank > planConfig(plan).rank
   ) {
     return { ignored: "lower plan than the active Discord entitlement" };
@@ -263,6 +270,60 @@ router.post("/subscription", async (req, res, next) => {
   }
 });
 
+const REVOKED = "PREMIUM_REVOKED_DISCORD";
+const NOTICE = "PLAN_ENDED_NOTICE";
+
+/**
+ * 3.24.1 — собственикът научава, че планът е свършил и какво ще се изтрие: на Free затворените тикети пазят
+ * съобщенията и преписите си най-много 30 дни (jobs/dataRetention.js, lib/archiveCleanup.js), а досега го казваше
+ * само таблото. Вика се САМО от пълната проверка, след като всички действащи права са дадени: в мига на самото
+ * събитие не се знае има ли сървърът второ платено право и съобщението лъжеше клиент, който още плаща.
+ * Одитът помни на кого е казано. Записва се ПРЕДИ пращането: затворени ЛС не бива да се пробват на всеки 6 часа.
+ */
+async function sendEndedNotices() {
+  const last = await prisma.auditLog.findMany({
+    where: { action: { in: [REVOKED, NOTICE] }, createdAt: { gte: new Date(Date.now() - EXPORT_GRACE_DAYS * 86_400_000) } },
+    orderBy: { createdAt: "asc" }, select: { serverId: true, action: true, createdAt: true },
+  });
+  const at = { [REVOKED]: new Map(), [NOTICE]: new Map() };
+  for (const r of last) at[r.action].set(r.serverId, r.createdAt);
+  for (const [serverId, revokedAt] of at[REVOKED]) {
+    const told = at[NOTICE].get(serverId);
+    if (serverId && !(told && told >= revokedAt)) await notifyPlanEnded(serverId);
+  }
+}
+
+// Една след друга: две проверки наведнъж (таймерът и бутонът в конзолата) иначе пращат едно и също два пъти.
+let notices = Promise.resolve();
+const notifyEndedPlans = () => (notices = notices.then(sendEndedNotices)
+  .catch((err) => console.warn(`[entitlements] известията за край на плана: ${err?.message}`)));
+
+async function notifyPlanEnded(serverId) {
+  try {
+    if ((await getServerTier(serverId)).isPremium) return; // остава платен по друг път (грант, Stripe, друго право)
+    const server = await prisma.server.findUnique({
+      where: { id: serverId },
+      select: { name: true, ownerId: true, accessUntil: true, trialEndsAt: true, paidAccessEndedAt: true, archiveRetentionDays: true },
+    });
+    const until = exportWindowUntil(server);
+    if (!until) return; // прозорецът е минал: няма какво да се спаси
+    // Не се ли запише, следващата проверка опитва пак — иначе съобщението би идвало на всеки шест часа.
+    if (!(await writeAudit({ actorTag: "SYSTEM", serverId, action: NOTICE, targetId: serverId, metadata: { until } }))) return;
+    const day = `<t:${Math.floor(Date.parse(until) / 1000)}:D>`;
+    dmUser(server.ownerId, {
+      title: "Your paid plan has ended",
+      description:
+        `**${server.name ?? serverId}** is now on the Free plan. Your settings are kept.\n\n` +
+        `The Free plan keeps the messages and transcripts of closed tickets for ${freeRetentionDays(server)} days. Older ones will be deleted after ${day}. ` +
+        `Until then you can download your data:\n` +
+        `${process.env.FRONTEND_URL || ""}/dashboard/${serverId}/premium`,
+      color: 0xf0b232,
+    }, { purpose: "PREMIUM_ENDED", serverId })?.catch?.((err) => console.warn(`[entitlements] ЛС до собственика на ${serverId} не мина: ${err?.message}`));
+  } catch (err) {
+    console.warn(`[entitlements] известието за ${serverId} не беше изпратено: ${err?.message}`);
+  }
+}
+
 /**
  * Revoke a server's Discord-provisioned plan — only when it is provisioned by
  * exactly `entitlementId`. Never downgrades a Stripe-backed server.
@@ -277,10 +338,12 @@ async function revokeServer(serverId, entitlementId, reason, endedAt = null) {
     return { ignored: "not owned by this discord entitlement" };
   }
 
+  let revoked;
   try {
-    await prisma.$transaction(async (tx) => {
-      await tx.server.update({
-        where: { id: serverId },
+    revoked = await prisma.$transaction(async (tx) => {
+      // Условно: същото събитие и пълната проверка може да дойдат наведнъж — отнема и записва само единият.
+      const { count } = await tx.server.updateMany({
+        where: { id: serverId, planSource: "discord", discordEntitlementId: entitlementId },
         data: {
           plan: "free",
           planSource: null,
@@ -297,23 +360,27 @@ async function revokeServer(serverId, entitlementId, reason, endedAt = null) {
       // грант (3.18.0, `grantPlan`/`grantUntil`), който не зависи от Discord
       // entitlement-а и не се пипа тук. Recompute-ни: остава платен при грант,
       // иначе → free.
+      if (!count) return false;
       await syncServerPaidFlag(serverId, tx);
+      // В същата транзакция: без този ред известието не тръгва, а повторът на бота вече не би намерил какво да отнеме.
+      await tx.auditLog.create({
+        data: {
+          actorId: null,
+          actorTag: "SYSTEM",
+          serverId,
+          action: REVOKED,
+          targetId: serverId,
+          metadata: { entitlementId, reason },
+        },
+      });
+      return true;
     });
   } catch (err) {
     if (err?.code === "P2025") return { ignored: "server vanished" };
     throw err;
   }
+  if (!revoked) return { ignored: "not owned by this discord entitlement" };
 
-  await prisma.auditLog.create({
-    data: {
-      actorId: null,
-      actorTag: "SYSTEM",
-      serverId,
-      action: "PREMIUM_REVOKED_DISCORD",
-      targetId: serverId,
-      metadata: { entitlementId, reason },
-    },
-  });
 
   // Discord entitlement отпадна → ако сървърът е ползвал бранд бот през него,
   // клиентът трябва да СЛЕЗЕ (освен ако не е покрит по друг път — reconcile-ът
@@ -363,12 +430,15 @@ router.post("/entitlements/reconcile", async (req, res, next) => {
     const now = new Date();
     const active = parsed.data.entitlements.filter((e) => e.guildId && e.deleted !== true && !isExpired(e, now));
     const activeIds = new Set(active.map((e) => e.id));
+    // Купено, след като ботът е прочел списъка, го няма в него, но е платено: не се отнема и не се сваля (3.24.1).
+    const { listedAt } = parsed.data;
+    const isActive = (id) => activeIds.has(id) || (!!listedAt && createdAt(id) >= listedAt - LIST_MARGIN_MS);
 
     const result = { granted: 0, revoked: 0, ignored: 0 };
 
     // 1) Grant every active entitlement (idempotent per server).
     for (const ent of active) {
-      const outcome = await grantEntitlement(ent, "reconcile", { activeIds });
+      const outcome = await grantEntitlement(ent, "reconcile", { isActive });
       if (outcome.granted) result.granted++;
       else result.ignored++;
     }
@@ -393,10 +463,13 @@ router.post("/entitlements/reconcile", async (req, res, next) => {
     }
 
     for (const server of discordProvisioned) {
-      if (activeIds.has(server.discordEntitlementId)) continue;
+      if (isActive(server.discordEntitlementId)) continue;
       const outcome = await revokeServer(server.id, server.discordEntitlementId, "reconcile-missing");
       if (outcome.revoked) result.revoked++;
     }
+
+    // 3) Чак сега се знае кой наистина е останал без план.
+    await notifyEndedPlans();
 
     console.log(
       `🔄 Discord entitlement reconcile: active=${active.length} granted=${result.granted} revoked=${result.revoked}`

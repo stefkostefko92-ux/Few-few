@@ -119,6 +119,7 @@ describe("POST /api/discord/entitlement — `deleted` флаг", () => {
   it("update с deleted=true отнема достъпа (refund идва и така, не само като DELETE)", async () => {
     prismaMock.server.findUnique.mockResolvedValue({ id: "g1", planSource: "discord", discordEntitlementId: "ent1", discordSkuId: "sku_prem" });
     prismaMock.server.update.mockResolvedValue({});
+    prismaMock.server.updateMany.mockResolvedValue({ count: 1 });
     prismaMock.auditLog.create.mockResolvedValue({});
     const res = await post("/api/discord/entitlement").send({
       type: "update",
@@ -135,6 +136,7 @@ describe("POST /api/discord/entitlement — `deleted` флаг", () => {
     prismaMock.server.findUnique.mockResolvedValue({ id: "g1", planSource: "discord", discordEntitlementId: "ent1", discordSkuId: "sku_prem" });
     prismaMock.server.findMany.mockResolvedValue([{ id: "g1", discordEntitlementId: "ent1" }]);
     prismaMock.server.update.mockResolvedValue({});
+    prismaMock.server.updateMany.mockResolvedValue({ count: 1 });
     prismaMock.auditLog.create.mockResolvedValue({});
     const res = await post("/api/discord/entitlements/reconcile").send({
       entitlements: [

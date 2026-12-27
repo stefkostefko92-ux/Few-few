@@ -14,6 +14,7 @@ import { writeAudit } from "../lib/auditLog.js";
 import { normalizeTicketSettings, priorityPingRoleIds } from "../lib/ticketSettings.js";
 import { ACTIVE_TICKET, CLEAR_MOVE, recordTicketMove, ticketMoveSchema } from "../lib/ticketMove.js";
 import { loadTicketPanel } from "../lib/ticketPanel.js";
+import { setTicketPriority } from "../lib/ticketPriority.js";
 import { PUBLIC_USER, TICKET_COLUMNS, publicTicket } from "../lib/publicRows.js";
 
 const router = Router();
@@ -179,13 +180,19 @@ router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
 const PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"];
 const SNOWFLAKE = /^\d{15,22}$/;
 
+const ticketClosed = (res) => res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" });
+const movedElsewhere = (res) => res.status(409).json({ error: "The ticket was moved by someone else.", code: "MOVED_ELSEWHERE" });
+const movedClosed = (res) => res.status(409).json({ error: "The ticket was closed while it was being moved. Reopen it, then move it again.", code: "MOVED_CLOSED" });
+/** Още ли е отворен: пита се наново, след като Discord или друг човек може да го е променил. */
+const isActive = async (tk) => (await prisma.ticket.count({ where: { id: tk.id, serverId: tk.serverId, status: { in: ACTIVE_TICKET } } })) > 0;
+
 async function activeTicket(req, res) {
   const tk = await prisma.ticket.findFirst({
     where: { id: req.params.ticketId, serverId: req.params.serverId },
-    select: { id: true, serverId: true, status: true, channelId: true, panelId: true, formId: true, applicationId: true, priority: true, movedCategoryId: true, teamRoleIds: true },
+    select: { id: true, serverId: true, status: true, channelId: true, panelId: true, formId: true, applicationId: true, priority: true, movedCategoryId: true, teamRoleIds: true, creatorId: true },
   });
   if (!tk) { res.status(404).json({ error: "Ticket not found" }); return null; }
-  if (!ACTIVE_TICKET.includes(tk.status)) { res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" }); return null; }
+  if (!ACTIVE_TICKET.includes(tk.status)) { ticketClosed(res); return null; }
   return tk;
 }
 // Ботът прави действието в Discord. `botError` = Discord отказа или ботът не отговаря.
@@ -230,17 +237,13 @@ router.patch("/:serverId/:ticketId/priority", requireServerAdmin, async (req, re
   try {
     const tk = await activeTicket(req, res);
     if (!tk) return;
-    const u = await prisma.ticket.updateMany({
-      where: { id: tk.id, serverId: tk.serverId, status: { in: ACTIVE_TICKET } },
-      data: { priority, lastActivityAt: new Date() },
-    });
-    if (!u.count) return res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" });
-    await writeAudit({ actorId: req.user.id, serverId: tk.serverId, action: "TICKET_PRIORITY_CHANGED", targetId: tk.id, metadata: { priority, from: tk.priority, via: "dashboard" } });
+    const saved = await setTicketPriority(tk, priority, { actorId: req.user.id, via: "dashboard" });
+    if (!saved) return ticketClosed(res);
     // Обявата в канала е като при командата — вторична: провал не връща записа назад.
     // 3.24.0: при реална смяна ботът тагва ролите на новия приоритет (проверява ги в Discord).
     if (tk.channelId) {
       // Приоритетът вече е записан: непрочетен екип значи само без таг, не грешка.
-      const panel = priority === tk.priority ? null : await loadTicketPanel(tk).catch(() => null);
+      const panel = saved.changed ? await loadTicketPanel(tk).catch(() => null) : null;
       botTicketAction({
         action: "priority", serverId: tk.serverId, channelId: tk.channelId, priority, actorId: req.user.id,
         pingRoleIds: priorityPingRoleIds(panel, priority), supportRoleIds: panel?.supportRoleIds || [],
@@ -301,17 +304,21 @@ router.post("/:serverId/:ticketId/move", requireServerAdmin, requirePremium("tic
     // v60: formId се чисти — тикетът минава изцяло под новия панел. При връщане в своя остава на формата си.
     const formId = goingHome ? tk.formId : null;
     const claim = await prisma.ticket.updateMany({
-      where: { id: tk.id, serverId: tk.serverId, panelId: tk.panelId, formId: tk.formId, movedCategoryId: tk.movedCategoryId },
+      where: { id: tk.id, serverId: tk.serverId, status: { in: ACTIVE_TICKET }, panelId: tk.panelId, formId: tk.formId, movedCategoryId: tk.movedCategoryId },
       data: { panelId: target.id, formId, ...CLEAR_MOVE, lastActivityAt: new Date() },
     });
-    if (!claim.count) return res.status(409).json({ error: "The ticket was moved by someone else.", code: "MOVED_ELSEWHERE" });
-    const bot = await botTicketAction({ action: "move", serverId: tk.serverId, channelId: tk.channelId, currentPanel: currentRouting, targetPanel: goingHome ? originalRouting : pick(target), actorId: req.user.id }, MOVE_TIMEOUT);
-    if (!bot.ok) {
+    if (!claim.count) return (await isActive(tk)) ? movedElsewhere(res) : ticketClosed(res);
+    const bot = await botTicketAction({ action: "move", serverId: tk.serverId, channelId: tk.channelId, creatorId: tk.creatorId, currentPanel: currentRouting, targetPanel: goingHome ? originalRouting : pick(target), actorId: req.user.id }, MOVE_TIMEOUT);
+    // Затворен, докато ботът е местил: каналът може вече да е сред затворените, а записът да сочи панел, в
+    // който тикетът никога не е бил отворен. Връща се както при отказ и човекът научава (3.24.1).
+    const closed = bot.ok && !(await isActive(tk));
+    if (!bot.ok || closed) {
       // Връща се само нашето заемане: ако междувременно друг е местил тикета, неговият запис остава.
       await prisma.ticket.updateMany({
         where: { id: tk.id, serverId: tk.serverId, panelId: target.id, formId, movedCategoryId: null },
         data: { panelId: tk.panelId, formId: tk.formId, movedCategoryId: tk.movedCategoryId, teamRoleIds: tk.teamRoleIds },
       });
+      if (closed) return movedClosed(res);
       return bot.timedOut ? botTimedOut(res) : botFailed(res, bot.error);
     }
     await writeAudit({ actorId: req.user.id, serverId: tk.serverId, action: "TICKET_ESCALATED", targetId: tk.id, metadata: { fromPanelId: tk.panelId, toPanelId: target.id, via: "dashboard" } });
@@ -330,7 +337,7 @@ router.post("/:serverId/:ticketId/category", requireServerAdmin, requirePremium(
     if (!tk.channelId) return res.status(409).json({ error: "This ticket has no channel.", code: "NO_CHANNEL" });
     const panel = await loadTicketPanel(tk);
     const bot = await botTicketAction({
-      action: "category", serverId: tk.serverId, channelId: tk.channelId, categoryId, actorId: req.user.id,
+      action: "category", serverId: tk.serverId, channelId: tk.channelId, creatorId: tk.creatorId, categoryId, actorId: req.user.id,
       // homeTeam: наблюдателите на формата, ако тикетът вече е местен веднъж.
       teamRoleIds: [...(panel?.supportRoleIds || []), ...(panel?.observerRoleIds || []), ...(panel?.homeTeam?.observerRoleIds || [])],
     }, MOVE_TIMEOUT);
@@ -344,7 +351,7 @@ router.post("/:serverId/:ticketId/category", requireServerAdmin, requirePremium(
     const { teamRoleIds, refused } = move.success
       ? await recordTicketMove(tk, move.data, { actorId: req.user.id, via: "dashboard" }).catch((e) => { console.error(`[ticket:move] ${tk.id}: ${e?.message}`); return {}; })
       : {};
-    if (refused === "closed") return res.status(409).json({ error: "The ticket was closed while it was being moved. Reopen it, then move it again.", code: "MOVED_CLOSED" });
+    if (refused === "closed") return movedClosed(res);
     if (!teamRoleIds) return res.status(refused ? 409 : 500).json({ error: "The channel was moved, but the change was not saved. Move it again.", code: "MOVE_NOT_SAVED" });
     res.json({ ok: true, teamRoleIds, warnings: bot.warnings });
   } catch (err) { next(err); }

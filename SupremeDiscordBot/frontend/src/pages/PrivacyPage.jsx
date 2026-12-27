@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   const COUNTRY    = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="Privacy Policy" updated="25 December 2026">
+    <LegalPage title="Privacy Policy" updated="27 December 2026">
       <Seo
         title="Privacy Policy — Supreme Bot"
         description="Privacy Policy for Supreme Bot: what data we process, EU data residency, GDPR rights, subprocessors, and retention periods."
@@ -91,10 +91,10 @@ export default function PrivacyPage() {
               </Tr>
               <Tr>
                 <Td>Ticket & message data</Td>
-                <Td>Discord user IDs of ticket creators, message content, attachment URLs</Td>
+                <Td>Discord user IDs of ticket creators, of the staff member assigned and of the person who closed the ticket, message content, attachment URLs; when a ticket is opened from a form, the IDs of the roles the member holds — compared once with the roles the operator set for ticket priority, not stored</Td>
                 <Td>Provide ticket system; generate transcripts; if the server operator turns them on for a panel, send the member the ticket is for a direct message when it opens and closes and a rating request — also when staff opened the ticket on the member's behalf</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator determines the legal basis (typically Art. 6(1)(f))</Td>
-                <Td>The server operator chooses the period: 7, 14 or 30 days after the ticket closes on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it, the messages, the transcript, the close reason and the feedback comment are deleted; the ticket record itself (number, creator's Discord ID, status and rating) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once its 30-day export window has passed. The operator can delete a closed ticket at any time; the bot then also deletes the ticket's channel or thread in Discord (if it cannot, the ticket is still deleted and the operator is asked to delete the channel by hand). Purged 30 days after the bot is removed from the server, unless a paid subscription is active. Deleted earlier on request (section 7)</Td>
+                <Td>The server operator chooses the period: 7, 14 or 30 days after the ticket closes on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it, the messages, the transcript, the close reason and the feedback comment are deleted; the ticket record itself (its number, the Discord IDs of the person who opened it, the staff member it was assigned to and the person who closed it, the channel, category and support-role IDs, the panel, form and linked application IDs, a channel name set with a rename, status, priority, dates, reopen count, rating and the transcript link, which no longer opens a transcript) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once its 30-day export window has passed. The operator can delete a closed ticket at any time; the bot then also deletes the ticket's channel or thread in Discord (if it cannot, the ticket is still deleted and the operator is asked to delete the channel by hand). Purged 30 days after the bot is removed from the server, unless a paid subscription is active. Deleted earlier on request (section 7)</Td>
               </Tr>
               <Tr>
                 <Td>Verification attempts</Td>
@@ -199,7 +199,7 @@ export default function PrivacyPage() {
                 <Td>Action type, actor ID, timestamp, target resource ID, and (for security/abuse events) IP address</Td>
                 <Td>Security audit trail; fraud prevention; compliance</Td>
                 <Td>Art. 6(1)(f) — legitimate interest (security)</Td>
-                <Td>2 years (records tied to GDPR requests or abuse reports are kept longer where legally required)</Td>
+                <Td>2 years, including the records of erasure requests; abuse reports: 1 year; records of a data export from the dashboard and of the purge of a removed server&apos;s data: no automatic deletion</Td>
               </Tr>
               <Tr>
                 <Td>Platform blocks and team notes</Td>
@@ -492,7 +492,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Account data</strong> — Until you request deletion (you can delete your account at any time from the dashboard);</li>
           <li><strong>Discord OAuth2 tokens</strong> — Encrypted at rest; automatically refreshed; expired sessions are cleaned up regularly and deleted when you log out and when you delete your account;</li>
-          <li><strong>Ticket transcripts and messages</strong> — The period the server operator chooses: 7, 14 or 30 days after ticket closure on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it they are purged together with the close reason and the feedback comment; the ticket record (number, creator's Discord ID, status and rating) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once the 30-day export window has passed. The operator can delete a closed ticket at any time, together with its channel or thread in Discord;</li>
+          <li><strong>Ticket transcripts and messages</strong> — The period the server operator chooses: 7, 14 or 30 days after ticket closure on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it they are purged together with the close reason and the feedback comment; the ticket record (its number, the Discord IDs of the person who opened it, the staff member it was assigned to and the person who closed it, the channel, category and support-role IDs, the panel, form and linked application IDs, a channel name set with a rename, status, priority, dates, reopen count, rating and the transcript link, which no longer opens a transcript) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once the 30-day export window has passed. The operator can delete a closed ticket at any time, together with its channel or thread in Discord;</li>
           <li><strong>A server's data after the bot is removed</strong> — Tickets and their messages, applications, forms, panels, API keys, webhooks and game data are purged 30 days later, unless the server still holds an active paid subscription or is within its export window. At the same time the custom bot token, name and avatar (if the server has no active white-label right), the round-robin staff list and the welcome texts are cleared. The server record (server ID, name, owner's Discord ID and other settings) is kept, as are audit log entries and billing records for their own periods;</li>
           <li><strong>Custom bot token</strong> — Deleted, together with the bot's name and avatar, no later than 30 days after the right to the white-label bot ends (our daily job starts on day 28). Removing the bot from the server does not delete it while that right is active, so the bot works again when you add it back. Servers that lost the white-label right (for example former Agency seats) have their custom bot stopped, and the token is deleted 28 days after our job first sees the server without the right, even if the bot has not been removed from the server; deleted at once when you remove it or delete your account;</li>
           <li><strong>Database backups</strong> — Daily backups and the snapshots taken before a software update or a restore are encrypted and deleted once they are 30 days old. Deletion runs once a day, so a copy can last about a day longer. Old daily backups are deleted only after a new daily backup has succeeded, so that a failing backup never leaves us without one. Data deleted in the live system (by a retention period or on request) leaves these backups only when they rotate out;</li>
@@ -503,7 +503,7 @@ export default function PrivacyPage() {
           <li><strong>Application data</strong> — Until deleted by the server operator or purged with the server's data (see above); encrypted in the database;</li>
           <li><strong>Server Season game data</strong> — While the game is enabled in the server; purged 30 days after the bot leaves the server; deleted (or anonymised where a record is shared, e.g. a trivia win) on your <code>/privacy delete</code> request;</li>
           <li><strong>Billing records</strong> are not deleted automatically: we keep them for at least 7 years, as accounting law requires. For former Agency plans, the invoices are kept in our Stripe account, not in Supreme&apos;s database.</li>
-          <li><strong>Audit logs</strong> — 2 years (records tied to GDPR requests or abuse reports are retained longer where legally required);</li>
+          <li><strong>Audit logs</strong> — 2 years, including the records of erasure requests; abuse reports: 1 year; records of a data export from the dashboard and of the purge of a removed server&apos;s data: no automatic deletion;</li>
           <li><strong>Platform blocks and team notes</strong> — The block, its dates and its reason: until the block ends (without an end date: until our team lifts it). Notes: until our team removes them or you ask for erasure;</li>
           <li><strong>Request logs</strong> — Until the logs of the service reach 30 MB (3 × 10 MB), then the oldest are overwritten; rate-limit counters in Redis expire at the end of their window;</li>
           <li><strong>Error logs (Sentry)</strong> — 30 days;</li>
