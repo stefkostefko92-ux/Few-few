@@ -43,7 +43,6 @@ const pw = await new Promise((resolve, reject) => {
 });
 
 const problems = [];
-const LOOK_BY_LANG = { bg: 'topo', en: 'reactor', it: 'city' };
 const b = await chromium.launch({ executablePath: process.env.CSD_CHROMIUM || '/opt/pw-browsers/chromium' });
 try {
   // И трите езика: преводът се закача в `el()`/`toast()`, значи секция, която
@@ -54,20 +53,22 @@ try {
     pg.on('pageerror', (e) => problems.push(`[${lang}] JS: ` + e.message.slice(0, 120)));
     pg.on('response', (r) => { if (r.status() >= 500) problems.push(`[${lang}] ${r.status()} ${r.url().replace(/^http:\/\/[^/]+/, '')}`); });
     await pg.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
-    // Всеки език минава през различен ИЗГЛЕД (v1.20): трите изгледа получават по
-    // цяла обиколка, без гейтът да става три пъти по-дълъг.
-    const look = LOOK_BY_LANG[lang] || 'topo';
-    await pg.evaluate(([l, k]) => { localStorage.setItem('csd.lang', l); localStorage.setItem('csd.look', k); }, [lang, look]);
+    await pg.evaluate((l) => localStorage.setItem('csd.lang', l), lang);
     await pg.reload({ waitUntil: 'domcontentloaded' });
     await pg.fill('#login-user', 'admin');
     await pg.fill('#login-pass', pw);
     await pg.click('button[type=submit]');
     await pg.waitForSelector('#hubs .hub-btn', { timeout: 15000 });
-    const got = await pg.evaluate(() => ({ look: document.body.dataset.look, gl: !!document.createElement('canvas').getContext('webgl2'), places: document.querySelectorAll('#scene .sc-pin, #scene .sc-lab').length, panel: document.body.dataset.panel }));
-    if (got.gl && got.look !== look) problems.push(`[${lang}] изгледът „${look}“ не тръгна (стана „${got.look}“)`);
-    if (got.look !== 'topo' && got.places !== 7) problems.push(`[${lang}] сцената „${got.look}“ има ${got.places} места, а не 7`);
-    if (got.look !== 'topo' && got.panel !== 'closed') problems.push(`[${lang}] сцената „${got.look}“ не започва от сцената (панелът е отворен)`);
-    console.log(`[${lang}] изглед: ${got.look}${got.gl ? '' : ' (без WebGL2)'}`);
+    // Липсващ файл може да върне index.html с 200 — затова се гледа типът, не статусът.
+    // Ядрото (v3.0): седем места, готовият кадър е дошъл, а при WebGL2 платното е поело.
+    const missingArt = [];
+    pg.on('response', (r) => { if (r.url().includes('/core/') && !/^image\//.test(r.headers()['content-type'] || '')) missingArt.push(r.url().split('/').pop()); });
+    await pg.waitForSelector('.core3d .pin', { timeout: 15000 });
+    await pg.waitForFunction(() => document.querySelector('.core-still')?.naturalWidth > 0, null, { timeout: 10000 }).catch(() => problems.push(`[${lang}] кадърът на ядрото не дойде`));
+    const got = await pg.evaluate(() => ({ gl: !!document.createElement('canvas').getContext('webgl2'), pins: document.querySelectorAll('.core3d .pin').length }));
+    if (got.pins !== 7) problems.push(`[${lang}] ядрото има ${got.pins} места, а не 7`);
+    if (got.gl) await pg.waitForSelector('.core3d canvas.on', { timeout: 10000 }).catch(() => problems.push(`[${lang}] сцената не тръгна при наличен WebGL2`));
+    console.log(`[${lang}] ядрото: ${got.pins} места${got.gl ? '' : ' (без WebGL2)'}`);
     // Навигацията е хъб → секции (v1.19): обиколката минава през ИСТИНСКИЯ път —
     // рейла и лентата със секции — не през скрит списък. Секция, до която не се
     // стига с щракане, е находка, не подробност.
@@ -91,6 +92,7 @@ try {
           continue;
         }
         await pg.waitForTimeout(200);
+        if (id !== 'overview') await pg.waitForSelector(`#hub-art img.on[src*="hub-${hub}-"]`, { state: 'attached', timeout: 6000 }).catch(() => problems.push(`[${lang}] ${label}: близкият план на хъба не дойде`));
         const txt = ((await pg.locator('#view').textContent()) || '').trim();
         // „Грешка: …" е как `go()` съобщава провалил се рендер — точно това търсим.
         // На чужд език префиксът е преведен, затова се търси и по двата варианта.
@@ -103,6 +105,7 @@ try {
         if (!txt) problems.push(`[${lang}] ${label}: празен изглед`);
       }
     }
+    if (missingArt.length) problems.push(`[${lang}] липсващи картинки: ${[...new Set(missingArt)].join(', ')}`);
     const missing = await pg.evaluate(() => [...(window.__i18nMissing || [])]);
     if (missing.length) {
       problems.push(`[${lang}] непреведени низове: ${missing.length}`);
@@ -111,6 +114,19 @@ try {
     // Всяка секция трябва да е стигната с щракане през рейла и лентата.
     if (labels.length < ALL_SECTIONS) problems.push(`[${lang}] обиколени ${labels.length} от ${ALL_SECTIONS} секции — някоя не се стига от менюто`);
     console.log(`[${lang}] обиколени секции: ${labels.length}, непреведени: ${missing.length}`);
+    if (lang === 'it') { // телефон, с най-дългите думи: висок кадър, лист с иконите, без хоризонтално превъртане
+      await pg.setViewportSize({ width: 390, height: 844 });
+      await pg.evaluate(() => { location.hash = 'overview'; location.reload(); });
+      await pg.waitForFunction(() => /tall-still/.test(document.querySelector('.core-still')?.src) && document.querySelector('.core-still').naturalWidth > 0, null, { timeout: 15000 }).catch(() => problems.push('[телефон] високият кадър не дойде'));
+      if (got.gl) await pg.waitForSelector('.core3d canvas.on', { timeout: 10000 }).catch(() => problems.push('[телефон] сцената не тръгна'));
+      await pg.click('#dock-place');
+      await pg.waitForTimeout(800);
+      const ph = await pg.evaluate(() => ({ icons: [...document.querySelectorAll('.tile img.obj')].filter((i) => i.naturalWidth > 0).length, wide: document.documentElement.scrollWidth > innerWidth }));
+      if (ph.icons !== 7) problems.push(`[телефон] ${ph.icons} от 7 икони на хъбове`);
+      if (ph.wide) problems.push('[телефон] страницата се плъзга настрани');
+      if (missingArt.length) problems.push(`[телефон] липсващи картинки: ${[...new Set(missingArt)].join(', ')}`);
+      console.log(`[телефон] икони: ${ph.icons}`);
+    }
     await pg.close();
   }
 } finally {
