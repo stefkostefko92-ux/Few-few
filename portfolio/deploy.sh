@@ -116,6 +116,15 @@ else
     journalctl -u portfolio-api -n 20 --no-pager || true
   fi
 fi
+# Без ключ услугата не се обновяваше, а старата продължаваше да се върти (19 176 рестарта, 27.12). С новия юнит
+# тя спира след десет опита и остава „failed“: видимо в таблото, без цикъл.
+OLD_UNIT="/etc/systemd/system/portfolio-api.service"
+if [ -n "$FORM_PROBLEM" ] && [ -f "$OLD_UNIT" ]; then
+  install -m 644 "$HERE/deploy/portfolio-api.service" "$OLD_UNIT"
+  systemctl daemon-reload
+  systemctl reset-failed portfolio-api 2>/dev/null || true
+  systemctl restart portfolio-api 2>/dev/null || true
+fi
 # Локалното 200 не стига: посетителят минава през Nginx, затова се пита и публичният адрес.
 if [ -z "$FORM_PROBLEM" ]; then
   pc="$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' "https://$DOMAIN/api/health")" || true

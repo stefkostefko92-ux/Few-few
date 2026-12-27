@@ -1,6 +1,10 @@
 // api/ops.test.mjs — алармата (кога праща писмо) и седмичният отчет (какво брои и какво НЕ издава).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { decide, message, probe, REMIND_MS } from "./watch.mjs";
 import { aggregate, logTime, parseLine, render, sourceOf } from "./report.mjs";
 import { mailOwner } from "./mail.mjs";
@@ -72,4 +76,34 @@ test("имейл до нас: адресите идват от env, темата
   assert.equal(sent.to[0].email, "a@example.com");
   assert.equal(sent.sender.email, "b@example.com");
   assert.equal(sent.subject, "[portfolio] Проба");
+});
+
+// Стъпка 7 на deploy.sh, истински изпълнена: подставени systemctl и curl, /etc във временна папка, без файл с ключ.
+function step7(oldUnit) {
+  const T = mkdtempSync(tmpdir() + "/pf-dep-");
+  for (const d of ["etc/systemd/system", "bin"]) mkdirSync(`${T}/${d}`, { recursive: true });
+  const unit = `${T}/etc/systemd/system/portfolio-api.service`;
+  if (oldUnit) writeFileSync(unit, "Restart=always\n");
+  writeFileSync(`${T}/bin/systemctl`, `#!/bin/bash\necho "$*" >> ${T}/log\n`);
+  writeFileSync(`${T}/bin/curl`, "#!/bin/bash\necho 000\n");
+  for (const f of ["systemctl", "curl"]) chmodSync(`${T}/bin/${f}`, 0o755);
+  const src = readFileSync(new URL("../deploy.sh", import.meta.url), "utf8");
+  const part = src.slice(src.indexOf("# 7. Контактният"), src.indexOf("# IndexNow (Bing")) + src.slice(src.indexOf("# Последното на екрана"));
+  const here = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
+  const r = spawnSync("bash", ["-c", `set -euo pipefail\nDOMAIN=x\nHERE="${here}"\n${part.replaceAll("/etc/", `${T}/etc/`)}`], { encoding: "utf8", env: { ...process.env, PATH: `${T}/bin:${process.env.PATH}` } });
+  const read = (f) => (existsSync(f) ? readFileSync(f, "utf8") : "");
+  const out = { code: r.status, text: r.stdout + r.stderr, unit: read(unit), log: read(`${T}/log`) };
+  rmSync(T, { recursive: true, force: true });
+  return out;
+}
+
+test("деплой без ключ: старата услуга получава новия юнит и спира видимо, вместо да се върти", () => {
+  const r = step7(true);
+  assert.equal(r.code, 3, r.text);
+  assert.match(r.unit, /StartLimitBurst=10/);
+  assert.match(r.log, /daemon-reload[\s\S]*restart portfolio-api/);
+  assert.match(r.text, /ФОРМАТА ЗА ЗАПИТВАНЕ НЕ РАБОТИ/);
+  const fresh = step7(false);
+  assert.equal(fresh.code, 3);
+  assert.equal(fresh.unit + fresh.log, "", "без услуга не се създава нова");
 });
