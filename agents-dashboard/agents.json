@@ -1344,7 +1344,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 996
+        "lessons": 997
       },
       "evolution": [
         {
@@ -2276,9 +2276,20 @@
           "date": "2026-12-27",
           "event": "v94.7 — учене",
           "detail": "Научи: В React Query 5 с networkMode по подразбиране заявка без данни, пусната offline (и чрез…"
+        },
+        {
+          "version": "94.8.0",
+          "date": "2026-12-27",
+          "event": "v94.8 — учене",
+          "detail": "Научи: В React Query 5 при networkMode \"always\" refetchOnReconnect по подразбиране става false…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „В React Query 5 при networkMode \"always\" refetchOnReconnect по подразбиране става false…\""
+        },
         {
           "date": "2026-12-27",
           "type": "quarantine",
