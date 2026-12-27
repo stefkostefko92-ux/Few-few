@@ -2292,6 +2292,11 @@
         },
         {
           "date": "2026-12-27",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „В Blender 5.3.1 evaluated_get().to_mesh() връща меша без модификатори за обект с hide_v…\" (+2)"
+        },
+        {
+          "date": "2026-12-27",
           "type": "learning",
           "summary": "Научи: „В React Query 5 с networkMode по подразбиране заявка без данни, пусната offline (и чрез…\""
         },
