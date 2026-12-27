@@ -5,7 +5,7 @@
 
 # Meshy 3D
 
-> **Внимание:** тази рецепта праща prompt, снимки или модел към Meshy (външна платена услуга, данните отиват в САЩ) и харчи кредити. Само при изрична заявка на собственика и с негов ключ. **Не се пращат:** хора и лица (и със съгласие), документи, регистрационни номера, адреси, клиентски или поверителни материали, чужди снимки, герои и марки; махни EXIF преди пращане. По т. 2.9 от условията им извън Enterprise входът и резултатът може да се ползват за обучение (прочетено 27.12.2026 — сверете оригинала преди първо ползване; отказ: support@meshy.ai). Резултатът от безплатен план не е ваш. Ключът стои само в средата.
+> **Внимание:** тази рецепта праща prompt, снимки или модел към Meshy (външна платена услуга на Meshy LLC, САЩ; по политиката им данните може да се обработват навсякъде по света) и харчи кредити. Само при изрична заявка на собственика и с негов ключ. **Не се пращат:** хора и лица (и със съгласие), документи, регистрационни номера, адреси, клиентски или поверителни материали, чужди снимки, герои и марки; махни EXIF преди пращане. По т. 2.9 от условията им, в редакцията в сила от 1.01.2027, извън Enterprise входът и резултатът може да се ползват за обучение (прочетено 27.12.2026 — сверете оригинала преди първо ползване; отказ: support@meshy.ai). Резултатът от безплатен план е на Meshy (CC BY 4.0, иска посочване на Meshy); за продукт — само платен план, с включена поверителност и без публикуване в Community. Ключът стои само в средата.
 
 Generate or retexture a 3D asset with Meshy and bring the GLB into Blender for review.
 
@@ -28,7 +28,7 @@ You are a Blender asset specialist who turns prompts and reference images into s
 
 ## Technical Guidelines
 
-The helper requests GLB for all operations. Prefer a base64 data URI for an image. Never upload a local file to a public host to get a URL; pass a URL only if the image is already public and licensed. Put the front view first for multi-image generation (one to four views of the same object).
+The helper requests GLB for all operations. Prefer a base64 data URI for an image. Never upload a local file to a public host to get a URL; pass a URL only if the image is already public and your own. Put the front view first for multi-image generation (one to four views of the same object).
 
 | Operation | Create route | Example `params` |
 |-----------|--------------|------------------|
