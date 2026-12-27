@@ -49,7 +49,7 @@
           "auto-c-suite/legal.md — риск-първо + уговорка „не е правен съвет“",
           "sparq/compliance-orchestration.md — data-flow + DPIA артефакти, разделяне писач/одитор"
         ],
-        "lessons": 567
+        "lessons": 572
       },
       "evolution": [
         {
@@ -699,9 +699,20 @@
           "date": "2026-12-23",
           "event": "v52.0 — учене",
           "detail": "Научи: Когато документ твърди, че връзка (поверителност/импресум) е „на входа“, провери в кой … (+6 още)"
+        },
+        {
+          "version": "52.5.0",
+          "date": "2026-12-27",
+          "event": "v52.5 — учене",
+          "detail": "Научи: Условията на Meshy с дата „Last Updated: January 1, 2027“ влизат в сила на тази дата; т… (+4 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „Условията на Meshy с дата „Last Updated: January 1, 2027“ влизат в сила на тази дата; т…\" (+4 още)"
+        },
         {
           "date": "2026-12-23",
           "type": "learning",
@@ -1344,7 +1355,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 995
+        "lessons": 998
       },
       "evolution": [
         {
@@ -2270,9 +2281,20 @@
           "date": "2026-12-27",
           "event": "v94.6 — учене",
           "detail": "Научи: В React Query 5 onSuccess от опциите на useMutation се изпълнява и след като компонентъ…"
+        },
+        {
+          "version": "94.9.0",
+          "date": "2026-12-27",
+          "event": "v94.9 — учене",
+          "detail": "Научи: PR, който сменя .claude/agents/<id>.md, трябва да носи и нов tools/agents/evals/live-ga… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „PR, който сменя .claude/agents/<id>.md, трябва да носи и нов tools/agents/evals/live-ga…\" (+2 още) · 3 в карантина"
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
@@ -14196,7 +14218,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 276
+        "lessons": 278
       },
       "evolution": [
         {
@@ -14582,9 +14604,31 @@
           "date": "2026-12-27",
           "event": "v27.3 — учене",
           "detail": "Научи: Описанието на Discord приложение е ограничено до 400 знака по официалната OpenAPI специ… (+1 още)"
+        },
+        {
+          "version": "27.4.0",
+          "date": "2026-12-27",
+          "event": "v27.4 — учене",
+          "detail": "Научи: В discord.js 14 thread.members.fetch() без аргумент вика List Thread Members, който е о…"
+        },
+        {
+          "version": "27.5.0",
+          "date": "2026-12-27",
+          "event": "v27.5 — учене",
+          "detail": "Научи: При Edit Channel Permissions и Modify Channel ботът може да позволява или отказва само …"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „При Edit Channel Permissions и Modify Channel ботът може да позволява или отказва само …\""
+        },
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „В discord.js 14 thread.members.fetch() без аргумент вика List Thread Members, който е о…\""
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
@@ -15320,7 +15364,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 454
+        "lessons": 456
       },
       "evolution": [
         {
@@ -15544,9 +15588,20 @@
           "date": "2026-12-24",
           "event": "v44.1 — учене",
           "detail": "Научи: planFor в live-gate.mjs пуска за сменен некритичен агент само spec-а със същото id (<аг…"
+        },
+        {
+          "version": "44.3.0",
+          "date": "2026-12-27",
+          "event": "v44.3 — учене",
+          "detail": "Научи: Живият гейт пуска за сменена дефиниция само spec-а с името на агента (<агент>:<агент>),… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „Живият гейт пуска за сменена дефиниция само spec-а с името на агента (<агент>:<агент>),…\" (+1 още)"
+        },
         {
           "date": "2026-12-24",
           "type": "learning",
@@ -17583,7 +17638,7 @@
           "Метод сензор ≠ съдия + adversarial verify (.claude/agents/_evals/reliability.md)",
           "Границата: Кодаджията (пасивен ревю), Изпитателят (функционални тестове), Правния (закон)"
         ],
-        "lessons": 313
+        "lessons": 315
       },
       "evolution": [
         {
@@ -17741,9 +17796,20 @@
           "date": "2026-12-27",
           "event": "v40.8 — учене",
           "detail": "Научи: При запис на две стъпки (намерение, после потвърждение) атакувай изгубеното потвърждени… (+1 още)"
+        },
+        {
+          "version": "41.0.0",
+          "date": "2026-12-27",
+          "event": "v41.0 — учене",
+          "detail": "Научи: guard-readonly (ревюър агент) fail-closed блокира shell редирект, чийто target съдържа … (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „guard-readonly (ревюър агент) fail-closed блокира shell редирект, чийто target съдържа …\" (+1 още) · 2 в карантина"
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
