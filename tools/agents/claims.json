@@ -224,7 +224,7 @@
       "agents": [
         "ai-djiyata"
       ],
-      "checkedAt": "2026-11-24",
+      "checkedAt": "2026-12-27",
       "note": "Решение на собственика 24.11.2026 (план Ultra): Ultrareview по избор за PR-и в ядрото, само с „да“; ползва се от core-map.mjs ultrareviewHint, pr-triage и pr-review. Изследователски преглед — цената и наличността се менят, затова TTL 30 дни (преглед на PR #482, AI-джията). Сумите живеят само тук; core-map и commit-pr сочат този запис.",
       "ttlDays": 30
     },
