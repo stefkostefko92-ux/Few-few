@@ -26,7 +26,8 @@ const OPENER = TALK | bits.AttachFiles | bits.EmbedLinks; // както при �
 const can = (w, id, perm = VIEW) => w.channel.permissionsFor(w.guild.members.cache.get(id) ?? id)?.has(perm);
 const ticket = (over = {}) => ({ id: "t1", number: 1, serverId: ID.guild, status: "OPEN", creatorId: ID.creator, panelId: "p1",
   panel: { id: "p1", supportRoleIds: [ID.support], observerRoleIds: [] }, ...over });
-const move = (w, over = {}) => moveTicketToCategory(w.channel, w.category, { guild: w.guild, teamRoleIds: [ID.support], openerId: ID.creator, ...over });
+const OPEN_BY = { creatorId: ID.creator };
+const move = (w, over = {}) => moveTicketToCategory(w.channel, w.category, { guild: w.guild, teamRoleIds: [ID.support], ticket: OPEN_BY, ...over });
 
 /** /ticket move, пуснат от човек от екипа. */
 const runMove = (w) => ticketCmd.execute({
@@ -106,25 +107,25 @@ describe("местене в друг панел", () => {
   const from = { supportRoleIds: [ID.support], observerRoleIds: [] }, to = { id: "p2", name: "VIP", supportRoleIds: [ID.managers], observerRoleIds: [] };
   it.each([
     ["няма личен достъп", [PRIVATE, TEAM], from],
-    ["скрит на ръка", [PRIVATE, TEAM, person(ID.creator, 0n, VIEW)], from],
+    ["забранен от старата категория", [PRIVATE, TEAM, person(ID.creator, 0n, VIEW)], from],
     ["забранен от категорията на /ticket move", [PRIVATE, TEAM, person(ID.creator, 0n, VIEW)], { ...from, categorySynced: true }],
   ])("М37: %s → вижда и пише", async (_n, own, source) => {
     const w = realGuild({ ticket: own });
     w.guild.channels.cache.get(ID.from).permissionOverwrites._add(person(ID.creator, 0n, VIEW));
-    const r = await moveTicketToPanel(w.channel, w.guild, source, to, ID.creator);
+    const r = await moveTicketToPanel(w.channel, w.guild, source, to, OPEN_BY);
     expect(can(w, ID.creator, OPENER)).toBe(true);
     expect(r.warnings).toEqual([]);
   });
   it("М37: вижда ли вече, няма излишна заявка", async () => {
     const w = realGuild();
-    await moveTicketToPanel(w.channel, w.guild, from, to, ID.creator);
+    await moveTicketToPanel(w.channel, w.guild, from, to, OPEN_BY);
     expect(w.client.rest.put.mock.calls.some(([route]) => String(route).endsWith(ID.creator))).toBe(false);
   });
   it("М37: Discord отказва → екипът научава", async () => {
     const w = realGuild({ ticket: [PRIVATE, TEAM] });
     const put = w.client.rest.put;
     w.client.rest.put = vi.fn(async (route, o) => { if (String(route).endsWith(ID.creator)) throw apiError(50013); return put(route, o); });
-    expect((await moveTicketToPanel(w.channel, w.guild, from, to, ID.creator)).warnings).toContain("permissions");
+    expect((await moveTicketToPanel(w.channel, w.guild, from, to, OPEN_BY)).warnings).toContain("permissions");
   });
   it("М37: право, което ботът няма, не спира останалите (Discord отказва целия запис)", async () => {
     const w = realGuild({ ticket: [PRIVATE, TEAM], botPerms: INVITE & ~bits.EmbedLinks });
@@ -133,14 +134,16 @@ describe("местене в друг панел", () => {
       if (BigInt(o.body.allow?.bitfield ?? o.body.allow) & bits.EmbedLinks) throw apiError(50013);
       return put(route, o);
     });
-    expect((await moveTicketToPanel(w.channel, w.guild, from, to, ID.creator)).warnings).toEqual([]);
+    expect((await moveTicketToPanel(w.channel, w.guild, from, to, OPEN_BY)).warnings).toEqual([]);
     expect(can(w, ID.creator, TALK | bits.AttachFiles)).toBe(true);
   });
-  it("М37: тикет в нишка → отворилият е член на нишката", async () => {
+  // 3.24.2: местенето не маха никого от нишка. Няма ли го, екипът го е махнал или сам е излязъл (М41).
+  it("М37: тикет в нишка → местенето не пипа отворилия: който е вътре, остава", async () => {
     const w = realGuild();
-    const thread = { isThread: () => true, members: { add: vi.fn(async () => {}) } };
-    await moveTicketToPanel(thread, w.guild, from, to, ID.creator);
-    expect(thread.members.add).toHaveBeenCalledWith(ID.creator);
+    const thread = { isThread: () => true, members: { add: vi.fn(async () => {}), remove: vi.fn(async () => {}) } };
+    await moveTicketToPanel(thread, w.guild, from, to, OPEN_BY);
+    expect(thread.members.add).not.toHaveBeenCalledWith(ID.creator);
+    expect(thread.members.remove).not.toHaveBeenCalled();
   });
   it("/escalate и таблото подават кой е отворил тикета", async () => {
     get.mockImplementation(async (url) => ({ data: url.includes("by-channel") ? ticket() : to }));
@@ -205,11 +208,13 @@ describe("каналът е преместен на ръка в Discord", () => 
     await byHand(w, { overwrites: keep, name: "друго-име" });
     expect(lookups()).toBe(0);
   });
+  // 3.24.2: решението вече се и помни (М41, openerRemoved.test.js), затова бекендът се пита.
   it("М39: администратор скрива отворилия на ръка, без да мести → решението е негово", async () => {
     answer(ticket());
     const w = realGuild();
     await byHand(w, { parent: ID.from, overwrites: [PRIVATE, TEAM, person(ID.creator, 0n, VIEW)] });
-    expect(lookups()).toBe(0);
+    expect(lookups()).toBe(1);
+    expect(w.client.rest.put).not.toHaveBeenCalled();
     expect(can(w, ID.creator)).toBe(false);
   });
   it("М39: Discord или бекендът отказват → събитието не хвърля", async () => {
@@ -242,7 +247,7 @@ describe("М40: затворен, докато каналът се мести �
   it("друг панел", async () => {
     closesAfter(0);
     const w = realGuild({ ticket: HIDDEN });
-    await moveTicketToPanel(w.channel, w.guild, from, to, ID.creator);
+    await moveTicketToPanel(w.channel, w.guild, from, to, OPEN_BY);
     expect([can(w, ID.creator), hidden(w)]).toEqual([false, true]);
   });
   it("друга категория — от таблото и с командата", async () => {
@@ -281,16 +286,14 @@ describe("М40: затворен, докато каналът се мести �
     closesAfter(0);
     const w = realGuild();
     const thread = { id: ID.ticket, isThread: () => true, members: { add: vi.fn(async () => {}), remove: vi.fn(async () => {}) } };
-    await moveTicketToPanel(thread, w.guild, { supportRoleIds: [] }, { supportRoleIds: [ID.support] }, ID.creator);
-    expect(thread.members.remove).toHaveBeenCalledWith(ID.creator);
-    // Преди дългото добавяне на екипа: затварянето архивира нишката и после никой не може да бъде махнат (50083).
-    expect(thread.members.add.mock.calls.map(([id]) => id)).toEqual([ID.creator, ID.staff]);
-    expect(thread.members.remove.mock.invocationCallOrder[0]).toBeLessThan(thread.members.add.mock.invocationCallOrder[1]);
+    await moveTicketToPanel(thread, w.guild, { supportRoleIds: [] }, { supportRoleIds: [ID.support] }, OPEN_BY);
+    // Затварянето го е махнало от нишката, а местенето не го добавя (3.24.2) → няма какво да се маха после.
+    expect(thread.members.add.mock.calls.map(([id]) => id)).toEqual([ID.staff]);
   });
   it("бекендът не отговаря → тикетът се смята за отворен", async () => {
     get.mockRejectedValue(new Error("ECONNREFUSED"));
     const w = realGuild({ ticket: HIDDEN });
-    await moveTicketToPanel(w.channel, w.guild, from, to, ID.creator);
+    await moveTicketToPanel(w.channel, w.guild, from, to, OPEN_BY);
     expect(can(w, ID.creator, OPENER)).toBe(true);
   });
 });

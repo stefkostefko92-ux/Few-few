@@ -10,7 +10,8 @@ import { describeTicketError, describeActionConflict } from "../utils/ticketErro
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 import { announceTicketMoved, announceUserAdded, announceUserRemoved } from "../utils/ticketManage.js";
 import { moveTicketToCategory } from "../utils/ticketCategory.js";
-import { hideOpenerIfClosed } from "../utils/ticketLifecycle.js";
+import { openerOf, setMember } from "../utils/ticketAccess.js";
+import { settleOpener } from "../utils/ticketLifecycle.js";
 import { priorityPingPayload } from "../utils/ticketPing.js";
 import { ourBotIds } from "../services/guildScope.js";
 
@@ -43,7 +44,7 @@ async function moveToCategory(interaction, ticket, lang) {
   const current = [ticket.panel, ticket.panel?.homeTeam].flatMap((p) => p?.observerRoleIds || []).concat(ticket.panel?.supportRoleIds || []);
   let moved;
   try {
-    moved = await moveTicketToCategory(channel, category, { guild, teamRoleIds: current, openerId: ticket.creatorId, reason: `Ticket moved by ${interaction.user.id}` });
+    moved = await moveTicketToCategory(channel, category, { guild, teamRoleIds: current, ticket, reason: `Ticket moved by ${interaction.user.id}` });
   } catch (err) {
     console.error(`[ticket:move] ${ticket.id}: ${err?.code} ${err?.message}`);
     return NO_ACCESS.has(Number(err?.code))
@@ -51,7 +52,7 @@ async function moveToCategory(interaction, ticket, lang) {
       : interaction.editReply(describeTicketError(err, lang));
   }
   if (!moved.ok) return reply(MOVE_REFUSED[moved.code]);
-  await hideOpenerIfClosed(channel, guild, ticket.creatorId, { supportRoleIds: current }); // екипът отпреди местенето
+  await settleOpener(channel, guild, openerOf(ticket), { supportRoleIds: current }); // екипът отпреди местенето
 
   let notSaved = "tkt.moveNotSaved";
   const saved = await api.post(`/bot/ticket/${ticket.id}/moved`, {
@@ -189,16 +190,10 @@ export default {
     if (sub === "add") {
       const user = interaction.options.getUser("user");
       try {
-        if (interaction.channel.isThread()) {
+        await setMember(ticket, user.id, false, () => (interaction.channel.isThread()
           // Private threads — add as member instead of permission overwrite
-          await interaction.channel.members.add(user.id);
-        } else {
-          await interaction.channel.permissionOverwrites.create(user, {
-            ViewChannel: true,
-            SendMessages: true,
-            ReadMessageHistory: true,
-          });
-        }
+          ? interaction.channel.members.add(user.id)
+          : interaction.channel.permissionOverwrites.create(user, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true })));
         await interaction.editReply(t("tkt.userAdded", lang, { user: String(user) }));
         // 3.18.3: и в канала — всички в тикета виждат кой е добавен и от кого.
         const gl = await resolveLangForGuild(interaction.guildId).catch(() => lang);
@@ -213,11 +208,9 @@ export default {
       // Без личното си право ботът губи канала (3.24.0); важи и за втория ни бот (White-label).
       if (ourBotIds(interaction.guildId, interaction.client).has(user.id)) return interaction.editReply(t("tkt.cantRemoveBot", lang));
       try {
-        if (interaction.channel.isThread()) {
-          await interaction.channel.members.remove(user.id);
-        } else {
-          await interaction.channel.permissionOverwrites.delete(user);
-        }
+        await setMember(ticket, user.id, true, () => (interaction.channel.isThread()
+          ? interaction.channel.members.remove(user.id)
+          : interaction.channel.permissionOverwrites.delete(user)));
         await interaction.editReply(t("tkt.userRemoved", lang, { user: String(user) }));
         // 3.18.4: и в канала — всички в тикета виждат кой е премахнат и от кого.
         const gl = await resolveLangForGuild(interaction.guildId).catch(() => lang);

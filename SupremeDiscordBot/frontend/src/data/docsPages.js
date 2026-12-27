@@ -349,7 +349,7 @@ export const DOCS_PAGES = [
           "Rename (Premium): `/rename` changes the channel name.",
           "Escalate (Premium): `/escalate` moves the ticket to another panel and its support team.",
           "Move to another category (Premium): `/ticket move` moves the ticket channel to another Discord category. Roles get that category's permissions; the member who opened the ticket and anyone you added stay. The old team keeps access only if the new category gives it to them. The ticket never becomes public. If you change the category's permissions later, run the command again with the same category.",
-          "People: `/ticket add` and `/ticket remove` let a member see and write in the ticket, or take that away.",
+          "People: `/ticket add` and `/ticket remove` let a member see and write in the ticket, or take that away. If you remove the member who opened the ticket, moving or reopening it does not bring them back; `/ticket add` does.",
         ],
         note: "All of these also work from the dashboard: in Support → Tickets, click Manage on an open ticket. Search a member by name instead of copying an ID. The bot makes the change in Discord first, so if Discord refuses (for example, the bot's role lacks Manage Channels), nothing is saved.",
       },
