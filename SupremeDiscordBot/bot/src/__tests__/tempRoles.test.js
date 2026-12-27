@@ -158,7 +158,7 @@ describe("няма роля без срок и няма срок без роля
     await grant(client);
     expect(steps).toEqual(["put", "add", "applied"]);
     expect(http.put).toHaveBeenCalledWith(`/bot/temp-roles/${SID}`, { userId: USER, roleId: ROLE, hours: 24, grantedById: MOD });
-    expect(http.post).toHaveBeenCalledWith(`/bot/temp-roles/${SID}/t1/applied`, { hours: 24, via: "discord", extended: false });
+    expect(http.post).toHaveBeenCalledWith(`/bot/temp-roles/${SID}/t1/applied`, { hours: 24, via: "discord", extended: false, expiresAt: expect.any(String) });
   });
 
   it("бекендът не записа → ролята не се дава", async () => {
@@ -190,9 +190,27 @@ describe("няма роля без срок и няма срок без роля
   });
 
   it("ролята е дадена, а потвърждението падна → успех; срокът вече е записан", async () => {
-    const { client } = world();
-    http.post.mockRejectedValue(new Error("503"));
-    expect((await grant(client)).ok).toBe(true);
+    vi.useFakeTimers();
+    try {
+      const { client } = world();
+      http.post.mockRejectedValue(new Error("503"));
+      const done = grant(client);
+      await vi.runAllTimersAsync();
+      expect((await done).ok).toBe(true);
+      expect(http.post).toHaveBeenCalledTimes(3); // 3.24.1: непотвърден ред се чете като „даване, което върви“
+    } finally { vi.useRealTimers(); }
+  });
+  it("бекендът мигна → потвърждението се повтаря и минава, ролята се дава веднъж", async () => {
+    vi.useFakeTimers();
+    try {
+      const { client, user } = world();
+      http.post.mockRejectedValueOnce(new Error("ECONNRESET"));
+      const done = grant(client);
+      await vi.runAllTimersAsync();
+      expect((await done).ok).toBe(true);
+      expect(http.post.mock.calls.map(([u]) => u.split("/").at(-1))).toEqual(["applied", "applied"]);
+      expect(user.roles.add).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); }
   });
 
   // Редът е махнат, докато ролята се даваше: таблото, бан или /privacy delete. Без реда никой няма да я свали.
@@ -387,7 +405,7 @@ describe("влизане, напускане, бан", () => {
 describe("ролята е махната на ръка (ВР4.4)", () => {
   const snapshot = (m, roles) => ({ ...m, partial: false, guild: m.guild, roles: { cache: new Collection(roles.map((id) => [id, { id }])) } });
   const syncs = () => http.post.mock.calls.filter(([u]) => u.endsWith("/sync"));
-  beforeEach(() => http.get.mockImplementation(async (u) => ({ data: u.endsWith("/members") ? { userIds: [USER] } : {} })));
+  beforeEach(() => { http.get.mockImplementation(async (u) => ({ data: u.endsWith("/members") ? { userIds: [USER] } : {} })); });
 
   it("сверява се с Discord и праща ролите, които човекът НАИСТИНА има", async () => {
     const { user, guild } = world();

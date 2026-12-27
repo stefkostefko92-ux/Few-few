@@ -17,6 +17,7 @@ import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
 import HelpTip from "../components/HelpTip";
+import LoadFailed from "../components/LoadFailed";
 
 export default function TagsPage() {
   const { serverId } = useParams();
@@ -28,7 +29,7 @@ export default function TagsPage() {
   const [form, setForm] = useState({ name: "", content: "" });
   const [formError, setFormError] = useState("");
 
-  const { data: tags, isLoading } = useQuery({
+  const { data: tags, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ["canned", serverId],
     queryFn: async () => (await api.get(`/canned/${serverId}`)).data,
   });
@@ -69,6 +70,8 @@ export default function TagsPage() {
         <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="cs-card h-16 animate-pulse bg-cs-panel" />))}
         </div>
+      ) : isLoadingError ? (
+        <LoadFailed onRetry={refetch} />
       ) : !tags?.length ? (
         <EmptyState
           icon={MessageSquareText}

@@ -5,6 +5,9 @@
 
 const SNOWFLAKE = /^\d{17,20}$/;
 
+/** Колко роли приема полето — същите числа като в backend/src/lib/ticketSettings.js (тест ги сверява). */
+export const ROLE_LIMITS = Object.freeze({ list: 50, ping: 25 });
+
 export const TICKET_SETTING_KEYS = Object.freeze([
   "supportRoleIds", "observerRoleIds", "pingMode", "pingRoleIds",
   "maxOpenPerUser", "maxOpenPerUserPanel", "namingTemplate",

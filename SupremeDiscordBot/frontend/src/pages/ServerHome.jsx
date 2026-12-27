@@ -25,6 +25,7 @@ import BarList from "../components/charts/BarList";
 import { CockpitStage } from "../components/Cockpit";
 import { useT } from "../contexts/I18nContext";
 import { botInviteUrl } from "../lib/invite";
+import LoadFailed from "../components/LoadFailed";
 
 const PERIODS = [7, 14, 30];
 
@@ -34,30 +35,48 @@ export default function ServerHome() {
   const [days, setDays] = useState(14);
 
 
-  const { data: server, isLoading: serverLoading, isError: serverError } = useQuery({
+  const { data: server, isLoading: serverLoading, isLoadingError: serverFailed, error: serverError, refetch: refetchServer } = useQuery({
     queryKey: ["server", serverId],
     queryFn: () => getServer(serverId),
     retry: 1,
   });
-  const { data: dash, isLoading: dashLoading, isFetching: dashFetching } = useQuery({
+  const { data: dash, isLoading: dashLoading, isFetching: dashFetching, isLoadingError: dashFailed, refetch: refetchDash } = useQuery({
     queryKey: ["dashboard", serverId, days],
     queryFn: () => getDashboard(serverId, days),
     enabled: !!server,
     // Държи предишните данни при смяна на периода — иначе екранът мига в скелет.
     placeholderData: (prev) => prev,
   });
-  const { data: status } = useQuery({
+  const { data: lastStatus, isError: statusFailed } = useQuery({
     queryKey: ["public-status"],
     queryFn: getStatus,
     enabled: !!server,
     refetchInterval: 60_000,
   });
-  const { data: panels } = useQuery({ queryKey: ["panels", serverId], queryFn: () => getPanels(serverId), enabled: !!server });
-  const { data: forms } = useQuery({ queryKey: ["forms", serverId], queryFn: () => getForms(serverId), enabled: !!server });
+  // Старо „работи“ не е текущо състояние (както в StatusPage.jsx).
+  const status = statusFailed ? undefined : lastStatus;
+  const { data: panels, isLoadingError: panelsFailed, refetch: refetchPanels } = useQuery({ queryKey: ["panels", serverId], queryFn: () => getPanels(serverId), enabled: !!server });
+  const { data: forms, isLoadingError: formsFailed, refetch: refetchForms } = useQuery({ queryKey: ["forms", serverId], queryFn: () => getForms(serverId), enabled: !!server });
 
   if (serverLoading) return <OverviewSkeleton />;
 
-  if (serverError) {
+  // Вече не е в сървъра или няма правото: „Опитай пак“ не може да помогне.
+  if (serverFailed && serverError?.response?.status === 403) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 flex flex-col items-center justify-center min-h-64 text-center" role="alert">
+        <h2 className="text-lg font-semibold text-cs-text mb-2">{t("overview.noAccess.title")}</h2>
+        <p className="text-cs-muted text-sm max-w-md">{t("overview.noAccess.body")}</p>
+      </div>
+    );
+  }
+
+  // Само 404 значи „ботът не е добавен“. Прекъсната връзка или рестарт на сървъра не бива да пращат
+  // човека да кани наново бот, който си е там.
+  if (serverFailed && serverError?.response?.status !== 404) {
+    return <div className="p-4 sm:p-6 lg:p-8"><LoadFailed onRetry={refetchServer} /></div>;
+  }
+
+  if (serverFailed && serverError?.response?.status === 404) {
     return (
       <div className="p-4 sm:p-6 lg:p-8 flex flex-col items-center justify-center min-h-64 text-center" role="alert">
         <Bot className="w-10 h-10 text-cs-cyan mb-3" aria-hidden="true" />
@@ -113,8 +132,10 @@ export default function ServerHome() {
         </div>
       </div>
 
+      {dashFailed && <LoadFailed className="mb-6" onRetry={refetchDash} />}
+
       {/* Задържаме предишния рендер при презареждане — без скелет-мигане */}
-      <div className={dashFetching && !dashLoading ? "opacity-60 transition-opacity" : "transition-opacity"}>
+      {!dashFailed && <div className={dashFetching && !dashLoading ? "opacity-60 transition-opacity" : "transition-opacity"}>
         {/* ── Кабината ─────────────────────────────────────────────────── */}
         <CockpitStage
           label={t("overview.rightNow")}
@@ -155,9 +176,12 @@ export default function ServerHome() {
             <BarList items={dash?.distribution || []} emptyLabel={t("overview.byPanel.empty")} />
           </section>
         </div>
-      </div>
+      </div>}
 
-      <GettingStarted serverId={serverId} panels={panels} forms={forms} />
+      {/* Без панелите и формите списъкът би казал „не си създал панел“ на човек с десет. */}
+      {panelsFailed || formsFailed
+        ? <LoadFailed className="mb-8" onRetry={() => { if (panelsFailed) refetchPanels(); if (formsFailed) refetchForms(); }} />
+        : <GettingStarted serverId={serverId} panels={panels} forms={forms} />}
     </div>
   );
 }

@@ -9,6 +9,7 @@
 
 import { memberCacheWarmer } from "../utils/memberCacheWarm.js";
 import { watchGaps } from "../utils/roleGaps.js";
+import { sendOnlyChangedFields } from "../utils/channelPatch.js";
 import {
   Client,
   GatewayIntentBits,
@@ -168,6 +169,8 @@ async function createConfiguredClient(mainClient, boundServerId) {
     // (Partials.User е нужен, за да се емитва messageReactionRemove).
     partials: [Partials.Channel, Partials.Message, Partials.Reaction, Partials.User, Partials.GuildMember],
   });
+
+  sendOnlyChangedFields(client);
 
   // Share command collection (it's read-only after startup)
   client.commands = mainClient.commands;

@@ -604,7 +604,7 @@ export function ComplianceTab() {
   const [scope, setScope] = useState("identity");
   const [note, setNote] = useState("");
   const [confirm, setConfirm] = useState(false);
-  const { data: requests } = useQuery({ queryKey: ["admin-dsr-requests"], queryFn: getDsrRequests });
+  const { data: requests, isLoading: requestsLoading, isLoadingError: requestsFailed, error: requestsError, refetch: refetchRequests } = useQuery({ queryKey: ["admin-dsr-requests"], queryFn: getDsrRequests });
   const { data: summary, isFetching, error } = useQuery({ queryKey: ["admin-dsr", activeId], queryFn: () => getDsrSummary(activeId), enabled: !!activeId });
   const erase = useMutation({
     mutationFn: () => dsrErase(activeId, { scope, note: note || undefined, confirm: true }),
@@ -650,7 +650,7 @@ export function ComplianceTab() {
         {activeId && isFetching && !summary && <p className="text-sm text-cs-dim mt-3">Loading…</p>}
       </Section>
       <Section title="Data subject request log" icon={FileText}>
-        {!requests?.requests?.length ? <p className="text-sm text-cs-dim">No requests recorded yet.</p> : (
+        {requestsLoading ? <Loading /> : requestsFailed ? <LoadError error={requestsError} onRetry={refetchRequests} /> : !requests?.requests?.length ? <p className="text-sm text-cs-dim">No requests recorded yet.</p> : (
           <div className="overflow-x-auto"><table className="cs-table"><thead><tr><th>When</th><th>Action</th><th>Subject</th><th>By</th><th>Details</th></tr></thead><tbody>
             {requests.requests.map((r) => <tr key={r.id}><td className="text-xs">{fmt(r.createdAt)}</td><td className="font-mono text-xs">{r.action}</td><td className="font-mono text-[11px]">{r.targetId}</td><td className="text-xs">{r.actor?.username || r.actorTag || "—"}</td><td className="font-mono text-[11px] text-cs-dim">{r.metadata ? `${r.metadata.scope || ""} ${r.metadata.via || ""} ${r.metadata.note || ""}`.trim() : ""}</td></tr>)}
           </tbody></table></div>

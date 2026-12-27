@@ -212,6 +212,7 @@ describe("POST /entitlement — revoke", () => {
                 stripeSubscriptionId: null, discordEntitlementId: "ent1", discordSkuId: "sku_prem" };
     prismaMock.server.findUnique.mockImplementation(async () => ({ ...row }));
     prismaMock.server.update.mockImplementation(async ({ data }) => { row = { ...row, ...data }; return row; });
+    prismaMock.server.updateMany.mockImplementation(async ({ data }) => { row = { ...row, ...data }; return { count: 1 }; });
 
     const res = await authed("post", "/api/discord/entitlement").send({
       type: "delete",
@@ -223,8 +224,9 @@ describe("POST /entitlement — revoke", () => {
     // Revoke чисти плановите полета; isPremium се пресмята отделно през
     // syncServerPaidFlag (за да не изгаси сървър с безплатен грант) → false тук.
     // А1: плюс котвата за прозореца за експорт (виж launchData.test.js).
-    expect(prismaMock.server.update).toHaveBeenCalledWith({
-      where: { id: "g1" },
+    // Условно (3.24.1): две еднакви събития наведнъж не бива да отнемат два пъти.
+    expect(prismaMock.server.updateMany).toHaveBeenCalledWith({
+      where: { id: "g1", planSource: "discord", discordEntitlementId: "ent1" },
       data: {
         plan: "free", planSource: null, discordEntitlementId: null, discordSkuId: null,
         paidAccessEndedAt: expect.any(Date),
@@ -244,6 +246,7 @@ describe("POST /entitlement — revoke", () => {
                 grantPlan: "whitelabel", grantUntil: new Date(Date.now() + 30 * 864e5) };
     prismaMock.server.findUnique.mockImplementation(async () => ({ ...row }));
     prismaMock.server.update.mockImplementation(async ({ data }) => { row = { ...row, ...data }; return row; });
+    prismaMock.server.updateMany.mockImplementation(async ({ data }) => { row = { ...row, ...data }; return { count: 1 }; });
 
     const res = await authed("post", "/api/discord/entitlement").send({
       type: "delete",
@@ -254,7 +257,7 @@ describe("POST /entitlement — revoke", () => {
     expect(res.body.revoked).toBe(true);
     expect(row.isPremium).toBe(true);
     expect(row.grantPlan).toBe("whitelabel");
-    for (const [{ data }] of prismaMock.server.update.mock.calls) {
+    for (const [{ data }] of [...prismaMock.server.update.mock.calls, ...prismaMock.server.updateMany.mock.calls]) {
       expect(Object.keys(data).some((k) => k.startsWith("grant"))).toBe(false);
     }
   });
@@ -312,6 +315,10 @@ describe("POST /entitlements/reconcile", () => {
       rows[where.id] = { ...rows[where.id], ...data };
       return rows[where.id];
     });
+    prismaMock.server.updateMany.mockImplementation(async ({ where, data }) => {
+      rows[where.id] = { ...rows[where.id], ...data };
+      return { count: 1 };
+    });
     prismaMock.server.findMany.mockResolvedValue([{ id: "g2", discordEntitlementId: "ent-gone" }]);
 
     const res = await authed("post", "/api/discord/entitlements/reconcile").send({
@@ -320,8 +327,8 @@ describe("POST /entitlements/reconcile", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.revoked).toBe(1);
-    expect(prismaMock.server.update).toHaveBeenCalledWith({
-      where: { id: "g2" },
+    expect(prismaMock.server.updateMany).toHaveBeenCalledWith({
+      where: { id: "g2", planSource: "discord", discordEntitlementId: "ent-gone" },
       data: expect.objectContaining({ plan: "free", planSource: null }),
     });
     expect(prismaMock.server.update).toHaveBeenCalledWith({

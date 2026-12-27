@@ -489,6 +489,7 @@ export default {
   "tkt.renameInvalid": "❌ Ongeldige kanaalnaam.",
   "tkt.renameStaffOnly": "❌ Alleen leden van het supportteam kunnen tickets hernoemen.",
   "tkt.renamed": "✏️ Kanaal hernoemd naar **{{name}}**.",
+  "tkt.renameQueued": "⏳ Discord staat maar een paar naamswijzigingen per kanaal in korte tijd toe. De nieuwe naam gaat over een paar minuten in.",
   "tkt.slow": "⏳ De service reageert traag. Probeer het zo opnieuw.",
   "tkt.transcriptEmbedBody": "**Kanaal:** {{channel}}\n**Maker:** {{creator}}\n**Gesloten door:** {{closedBy}}\n**Paneel:** {{panel}}",
   "tkt.transcriptEmbedTitle": "📜 Tickettranscript — {{label}}",

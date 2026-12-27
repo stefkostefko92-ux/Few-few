@@ -15,6 +15,7 @@ import { PremiumLockCard } from "../components/PremiumBadge";
 import { usePremium } from "../hooks/usePremium";
 import { useToast } from "../contexts/ToastContext";
 import HelpTip from "../components/HelpTip";
+import LoadFailed from "../components/LoadFailed";
 
 // Литерални ключове: договорът helpEverywhere ги проверява на 8-те езика.
 const EVENT_HELP = {
@@ -58,7 +59,7 @@ export default function WebhooksPage() {
     queryFn: () => getWebhooks(serverId),
   });
 
-  const { data: eventsData } = useQuery({
+  const { data: eventsData, isLoadingError: eventsFailed, refetch: refetchEvents } = useQuery({
     queryKey: ["webhook-events"],
     queryFn: getWebhookEvents,
   });
@@ -248,6 +249,7 @@ export default function WebhooksPage() {
 
           <fieldset>
             <legend className="cs-label">{t("webhooks.eventsLabel")}<HelpTip k="help.webhooks.events" /></legend>
+            {eventsFailed && <LoadFailed card={false} onRetry={refetchEvents} />}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
               {ALL_EVENTS.map((ev) => (
                 <label key={ev} className="flex flex-wrap items-center gap-2 text-sm text-cs-text cursor-pointer">

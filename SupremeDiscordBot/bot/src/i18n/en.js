@@ -500,6 +500,7 @@ export default {
   "tkt.renameInvalid": "❌ Invalid channel name.",
   "tkt.renameStaffOnly": "❌ Only support team members can rename tickets.",
   "tkt.renamed": "✏️ Channel renamed to **{{name}}**.",
+  "tkt.renameQueued": "⏳ Discord allows only a few renames per channel in a short time. The new name will apply in a few minutes.",
   "tkt.slow": "⏳ The service is responding slowly. Please try again in a moment.",
   "tkt.transcriptEmbedBody": "**Channel:** {{channel}}\n**Creator:** {{creator}}\n**Closed by:** {{closedBy}}\n**Panel:** {{panel}}",
   "tkt.transcriptEmbedTitle": "📜 Ticket Transcript — {{label}}",

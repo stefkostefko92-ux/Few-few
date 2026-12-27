@@ -17,6 +17,7 @@ import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
 import HelpTip from "../components/HelpTip";
+import LoadFailed from "../components/LoadFailed";
 
 // Етикетите са в речника: verify.type.* · verify.diff.* · ui.style.*; обясненията — help.verify.*
 const TYPES = ["BUTTON", "MATH", "REACTION"];
@@ -79,7 +80,7 @@ export default function VerificationPage() {
   const [spawnInputs, setSpawnInputs] = useState({});
   const [confirmState, setConfirmState] = useState(null);
 
-  const { data: panels = [], isLoading } = useQuery({
+  const { data: panels = [], isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ["verification", serverId],
     queryFn: () => getVerificationPanels(serverId),
   });
@@ -152,7 +153,9 @@ export default function VerificationPage() {
 
       {isLoading && <div className="cs-card h-32 animate-pulse" />}
 
-      {!isLoading && panels.length === 0 && (
+      {isLoadingError && <LoadFailed onRetry={refetch} />}
+
+      {!isLoading && !isLoadingError && panels.length === 0 && (
         <EmptyState
           icon={ShieldCheck}
           title={t("nav.verification")}

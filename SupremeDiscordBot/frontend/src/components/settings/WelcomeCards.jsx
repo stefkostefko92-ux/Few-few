@@ -7,6 +7,9 @@ import SettingsCard from "./SettingsCard";
 import { useT } from "../../contexts/I18nContext";
 import HelpTip from "../HelpTip";
 
+// Същата граница като backend/src/lib/serverSettingsSchema.js.
+const MAX_AUTOROLES = 20;
+
 export function GreetingCard({ form, set }) {
   const { t } = useT();
   return (
@@ -91,8 +94,8 @@ export function AutoRolesCard({ form, set }) {
   const { t } = useT();
   return (
     <SettingsCard icon={UserPlus} title={t("welcome.autoroles.title")} description={t("welcome.autoroles.desc")}>
-      <RoleField label={t("ui.autoroleMembers")} help="help.welcome.autoroleMembers" multi value={form.autoroleIds} onChange={(v) => set("autoroleIds", v)} />
-      <RoleField label={t("ui.autoroleBots")} help="help.welcome.autoroleBots" multi value={form.autoroleBotIds} onChange={(v) => set("autoroleBotIds", v)} />
+      <RoleField label={t("ui.autoroleMembers")} help="help.welcome.autoroleMembers" multi max={MAX_AUTOROLES} value={form.autoroleIds} onChange={(v) => set("autoroleIds", v)} />
+      <RoleField label={t("ui.autoroleBots")} help="help.welcome.autoroleBots" multi max={MAX_AUTOROLES} value={form.autoroleBotIds} onChange={(v) => set("autoroleBotIds", v)} />
     </SettingsCard>
   );
 }

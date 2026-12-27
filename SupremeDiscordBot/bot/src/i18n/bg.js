@@ -487,6 +487,7 @@ export default {
   "tkt.renameInvalid": "❌ Невалидно име на канал.",
   "tkt.renameStaffOnly": "❌ Само членове на екипа за поддръжка могат да преименуват тикети.",
   "tkt.renamed": "✏️ Каналът е преименуван на **{{name}}**.",
+  "tkt.renameQueued": "⏳ Discord позволява малко преименувания на канал за кратко време. Новото име ще влезе след няколко минути.",
   "tkt.slow": "⏳ Услугата отговаря бавно. Опитай пак след малко.",
   "tkt.transcriptEmbedBody": "**Канал:** {{channel}}\n**Създател:** {{creator}}\n**Затворен от:** {{closedBy}}\n**Панел:** {{panel}}",
   "tkt.transcriptEmbedTitle": "📜 Препис на тикет — {{label}}",

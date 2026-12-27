@@ -4,7 +4,7 @@
 // Защо: `dmUser(userId, embed)` приемаше всякакъв получател и всякакво съдържание;
 // единствената защита беше `x-bot-secret`. Discord иска ЛС от бота да е
 // очакван, свързан с услугата. Договорът:
-//   К11.1  `lib/dmPurposes.js` — замразена карта от точно пет цели, всяка с `recipient`.
+//   К11.1  `lib/dmPurposes.js` — замразена карта с точно тези цели, всяка с `recipient`.
 //   К11.2  `dmUser(userId, embed, { purpose, serverId, ticketId })`:
 //            без/непозната цел → { ok:false, reason:"dm_purpose_not_allowed" } (без бота);
 //            грешен получател  → { ok:false, reason:"dm_recipient_mismatch" };
@@ -43,10 +43,11 @@ const OTHER_SID = "666666666666666666";
 const TID = "ticket-1";
 
 const EMBED = { title: "Заглавие", description: "Текст", color: 0xff0000 };
-const FIVE = ["PAYMENT_FAILED", "PREMIUM_OFF_DUNNING", "SCA_REQUIRED", "SLA_BREACH", "SECURITY_ALERT"];
+const PURPOSES = ["PAYMENT_FAILED", "PREMIUM_OFF_DUNNING", "PREMIUM_ENDED", "SCA_REQUIRED", "SLA_BREACH", "SECURITY_ALERT"];
 const RECIPIENT = {
   PAYMENT_FAILED: "server_owner",
   PREMIUM_OFF_DUNNING: "server_owner",
+  PREMIUM_ENDED: "server_owner",
   SCA_REQUIRED: "server_owner",
   SLA_BREACH: "ticket_assignee_or_owner",
   SECURITY_ALERT: "main_owner",
@@ -85,15 +86,15 @@ const importDmPurposes = async () => (await import("../lib/dmPurposes.js")).DM_P
 const importDmUser = async () => (await import("../services/botNotifier.js")).dmUser;
 
 // ─── К11.1 ────────────────────────────────────────────────────────────────────
-describe("К11.1 — lib/dmPurposes.js е замразена карта от точно пет цели", () => {
-  it("ключовете са точно петте разрешени цели", async () => {
+describe("К11.1 — lib/dmPurposes.js е замразена карта с точно тези цели", () => {
+  it("ключовете са точно разрешените цели", async () => {
     const map = await importDmPurposes();
-    expect(Object.keys(map).sort()).toEqual([...FIVE].sort());
+    expect(Object.keys(map).sort()).toEqual([...PURPOSES].sort());
   });
 
   it("всяка цел има recipient от трите допустими вида — и точно този, който ѝ е съдбата", async () => {
     const map = await importDmPurposes();
-    for (const key of FIVE) {
+    for (const key of PURPOSES) {
       expect(map[key].recipient, key).toBe(RECIPIENT[key]);
     }
     for (const v of Object.values(map)) {
@@ -408,6 +409,7 @@ const ALLOWED = {
   "jobs/dunning.js": { purposes: ["PREMIUM_OFF_DUNNING"], reason: "известие, че Premium е отнет след провалени плащания (към собственика)" },
   "services/scheduler.js": { purposes: ["SLA_BREACH"], reason: "SLA нарушение (към назначения или собственика)" },
   "lib/securityAlerts.js": { purposes: ["SECURITY_ALERT"], reason: "сигнал за сигурност към MAIN_OWNER_ID" },
+  "routes/discordEntitlements.js": { purposes: ["PREMIUM_ENDED"], reason: "край на Discord абонамента: какво ще се изтрие и докога може да се свали (към собственика)" },
   "routes/stripe.js": { purposes: ["PAYMENT_FAILED", "SCA_REQUIRED"], reason: "неуспешно плащане и 3-D Secure (към собственика)" },
 };
 
@@ -423,6 +425,7 @@ describe("К11.4 — статичен гейт: кой файл в backend пр�
       "jobs/dunning.js": 1,
       "services/scheduler.js": 1,
       "lib/securityAlerts.js": 1,
+      "routes/discordEntitlements.js": 1,
       "routes/stripe.js": 2,
     };
     expect(counts).toEqual(expected);

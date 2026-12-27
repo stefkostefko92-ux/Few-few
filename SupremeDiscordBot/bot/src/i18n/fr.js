@@ -489,6 +489,7 @@ export default {
   "tkt.renameInvalid": "❌ Nom de salon invalide.",
   "tkt.renameStaffOnly": "❌ Seuls les membres de l'équipe de support peuvent renommer les tickets.",
   "tkt.renamed": "✏️ Salon renommé en **{{name}}**.",
+  "tkt.renameQueued": "⏳ Discord n’autorise que quelques renommages par salon en peu de temps. Le nouveau nom s’appliquera dans quelques minutes.",
   "tkt.slow": "⏳ Le service répond lentement. Réessaie dans un instant.",
   "tkt.transcriptEmbedBody": "**Salon :** {{channel}}\n**Créateur :** {{creator}}\n**Fermé par :** {{closedBy}}\n**Panneau :** {{panel}}",
   "tkt.transcriptEmbedTitle": "📜 Transcription du ticket — {{label}}",

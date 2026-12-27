@@ -36,6 +36,7 @@ import { captureGuild } from "./utils/backupCapture.js";
 import { runRestoreJob, preflightGuild } from "./utils/backupRestoreJob.js";
 import { manageTicket, searchMembers } from "./utils/ticketManage.js";
 import { botAccessOverwrite } from "./utils/ticketAccess.js";
+import { sendOnlyChangedFields } from "./utils/channelPatch.js";
 import { roleAssignabilityReason } from "./utils/reactionRoles.js";
 import { presentMembers } from "./utils/giveawayMembers.js";
 import { memberCacheWarmer } from "./utils/memberCacheWarm.js";
@@ -106,6 +107,7 @@ export const client = new Client({
   // реакция след рестарт (находка на Кодаджията). Reaction Roles v33.
   partials: [Partials.Channel, Partials.Message, Partials.Reaction, Partials.User, Partials.GuildMember],
 });
+sendOnlyChangedFields(client);
 setMainClient(client);
 
 // ─── Commands Collection ──────────────────────────────────────────────────────

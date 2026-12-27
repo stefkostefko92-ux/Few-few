@@ -11,7 +11,7 @@ import { AlertTriangle } from "./icons";
 import { PremiumBadge } from "./PremiumBadge";
 import { useT } from "../contexts/I18nContext";
 import HelpTip from "./HelpTip";
-import { PRIORITY_LEVELS, gateRoleOverlap, priorityPingOutside } from "./ticketSettings";
+import { PRIORITY_LEVELS, ROLE_LIMITS, gateRoleOverlap, priorityPingOutside } from "./ticketSettings";
 
 const PING_MODES = ["SUPPORT", "CUSTOM", "NONE"];
 const csvIds = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -47,9 +47,9 @@ function TeamPingSection({ value, set, t }) {
     <details open className="cs-card !p-4 !bg-cs-panel">
       <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.team")}</summary>
       <div className="pt-4 space-y-4">
-        <RoleField label={t("ui.supportRolesFull")} help="help.ticket.supportRoles" multi value={value.supportRoleIds} onChange={(v) => set({ supportRoleIds: v })}
+        <RoleField label={t("ui.supportRolesFull")} help="help.ticket.supportRoles" multi max={ROLE_LIMITS.list} value={value.supportRoleIds} onChange={(v) => set({ supportRoleIds: v })}
           requireAssignable={false} requireMentionable={mode === "SUPPORT"} />
-        <RoleField label={t("ui.observerRoles")} help="help.ticket.observerRoles" multi value={value.observerRoleIds} onChange={(v) => set({ observerRoleIds: v })} requireAssignable={false} />
+        <RoleField label={t("ui.observerRoles")} help="help.ticket.observerRoles" multi max={ROLE_LIMITS.list} value={value.observerRoleIds} onChange={(v) => set({ observerRoleIds: v })} requireAssignable={false} />
 
         <fieldset className="space-y-2">
           <legend className="cs-label">{t("panels.ping.label")}<HelpTip k="help.ticket.pingMode" /></legend>
@@ -72,7 +72,7 @@ function TeamPingSection({ value, set, t }) {
           </div>
 
           {mode === "CUSTOM" && (
-            <RoleField className="block pt-1" label={t("panels.ping.roles")} help="help.ticket.pingRoles" multi value={value.pingRoleIds} onChange={(v) => set({ pingRoleIds: v })}
+            <RoleField className="block pt-1" label={t("panels.ping.roles")} help="help.ticket.pingRoles" multi max={ROLE_LIMITS.ping} value={value.pingRoleIds} onChange={(v) => set({ pingRoleIds: v })}
               requireAssignable={false} requireMentionable />
           )}
 
@@ -96,9 +96,9 @@ function PriorityRolesSection({ value, set, t }) {
         {PRIORITY_LEVELS.map((p) => (
           <fieldset key={p.value} className="space-y-3 border-t border-cs-border pt-3">
             <legend className="text-sm font-semibold text-cs-text pr-2">{t(`priority.${p.value.toLowerCase()}`)}</legend>
-            <RoleField label={t("panels.prio.autoFor")} help="help.ticket.autoPriority" multi value={value[p.autoKey]}
+            <RoleField label={t("panels.prio.autoFor")} help="help.ticket.autoPriority" max={ROLE_LIMITS.ping} multi value={value[p.autoKey]}
               onChange={(v) => set({ [p.autoKey]: v })} requireAssignable={false} />
-            <RoleField label={t("panels.prio.pingFor")} help="help.ticket.priorityPing" multi value={value[p.pingKey]}
+            <RoleField label={t("panels.prio.pingFor")} help="help.ticket.priorityPing" max={ROLE_LIMITS.ping} multi value={value[p.pingKey]}
               onChange={(v) => set({ [p.pingKey]: v })} requireAssignable={false} requireMentionable />
           </fieldset>
         ))}
@@ -113,8 +113,8 @@ function VerifyGateSection({ value, set, t, open = false }) {
     <details open={open} className="cs-card !p-4 !bg-cs-panel">
       <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.verifyGate")}</summary>
       <div className="pt-4 space-y-3">
-        <RoleField label={t("ui.requiredRolesAll")} help="help.ticket.requiredRoles" multi value={value.requireVerifiedRoleIds} onChange={(v) => set({ requireVerifiedRoleIds: v })} requireAssignable={false} />
-        <RoleField label={t("ui.blockedRolesAny")} help="help.ticket.blockedRoles" multi value={value.blockedRoleIds} onChange={(v) => set({ blockedRoleIds: v })} requireAssignable={false} />
+        <RoleField label={t("ui.requiredRolesAll")} help="help.ticket.requiredRoles" multi max={ROLE_LIMITS.list} value={value.requireVerifiedRoleIds} onChange={(v) => set({ requireVerifiedRoleIds: v })} requireAssignable={false} />
+        <RoleField label={t("ui.blockedRolesAny")} help="help.ticket.blockedRoles" multi max={ROLE_LIMITS.list} value={value.blockedRoleIds} onChange={(v) => set({ blockedRoleIds: v })} requireAssignable={false} />
         {gateRoleOverlap(value).length > 0 && <PingWarn>{t("panels.gate.overlap")}</PingWarn>}
         <label className="block">
           <span className="cs-label">{t("ui.customDeniedMsg")}<HelpTip k="help.ticket.deniedMessage" /></span>

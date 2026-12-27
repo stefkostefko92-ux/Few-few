@@ -23,7 +23,7 @@ const SNOWFLAKE = /^\d{17,20}$/;
 // ─── Избор на сървър (търсене по име или id) ────────────────────────────────
 function ServerPicker({ value, onChange }) {
   const [q, setQ] = useState("");
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isLoadingError, error, refetch } = useQuery({
     queryKey: ["admin-server-picker", q],
     queryFn: () => getAdminServers({ query: q || undefined, limit: 8 }),
     enabled: !value,
@@ -54,7 +54,8 @@ function ServerPicker({ value, onChange }) {
             </button>
           </li>
         ))}
-        {!isFetching && !(data?.servers || []).length && <li className="px-3 py-2 text-xs text-cs-dim">No servers match.</li>}
+        {!isFetching && isLoadingError && <li><LoadError error={error} onRetry={refetch} /></li>}
+        {!isFetching && !isLoadingError && !(data?.servers || []).length && <li className="px-3 py-2 text-xs text-cs-dim">No servers match.</li>}
       </ul>
     </div>
   );
@@ -193,7 +194,7 @@ function CompanionsModal({ server, userId, label, onClose, onDone }) {
   const [reason, setReason] = useState("");
   const [revoking, setRevoking] = useState(null);
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["admin-member-companions", server.id, userId], queryFn: () => getAdminMemberCompanions(server.id, userId) });
-  const { data: season } = useQuery({ queryKey: ["admin-game-season"], queryFn: getAdminGameSeason });
+  const { data: season, isLoadingError: seasonFailed, error: seasonError, refetch: refetchSeason } = useQuery({ queryKey: ["admin-game-season"], queryFn: getAdminGameSeason });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["admin-member-companions", server.id, userId] }); onDone(); };
   const grant = useMutation({
     mutationFn: () => adminGrantCompanion(server.id, userId, { companionId, stage: Number(stage), reason: reason.trim() }),
@@ -230,6 +231,7 @@ function CompanionsModal({ server, userId, label, onClose, onDone }) {
             ))}
           </tbody></table></div>
         )}
+        {seasonFailed && <LoadError error={seasonError} onRetry={refetchSeason} />}
         <form className="pt-4 border-t border-cs-border grid sm:grid-cols-[1fr_auto_auto] gap-3 items-end" onSubmit={(e) => { e.preventDefault(); if (companionId && reasonOk) grant.mutate(); }}>
           <div>
             <label className="cs-label" htmlFor="comp-pick">Grant a companion</label>

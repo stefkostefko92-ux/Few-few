@@ -267,6 +267,9 @@ export function exportWindowClosedWhere(now = new Date()) {
   return { AND: [closed("accessUntil"), closed("trialEndsAt"), closed("paidAccessEndedAt")] };
 }
 
+/** Колко дни пази затворените тикети безплатният план: избраният срок, но най-много 30 (виж syncServerPaidFlag). */
+export const freeRetentionDays = (server) => Math.min(server?.archiveRetentionDays ?? 30, 30);
+
 /** ISO краят на прозореца (за таблото: `exportUntil`) или null, ако няма/е изтекъл. */
 export function exportWindowUntil(server, now = Date.now()) {
   const anchor = exportAnchor(server);
