@@ -52,6 +52,10 @@ export async function createTicket(serverId, panelId, creatorId, channelId, form
   }
 }
 
+/** Махнал ли е екипът отворилия (3.24.2): махнат не се връща при местене. Само за отворен тикет; хвърля при отказ. */
+export const markOpenerRemoved = (ticket, removed) =>
+  api.post(`/bot/ticket/${ticket.id}/opener`, { serverId: ticket.serverId, removed });
+
 export async function logTicketMessage(ticketId, authorId, authorTag, content, attachments = [], messageId = null) {
   const { data } = await api.post(`/bot/ticket/${ticketId}/message`, {
     authorId, authorTag, content, attachments, messageId,

@@ -7,14 +7,16 @@
 import { buildStatusEmbed } from "./embed.js";
 import { priorityColor } from "./priority.js";
 import { INFO, SUCCESS, WARNING } from "./colors.js";
-import { hideOpenerIfClosed, moveTicketToPanel } from "./ticketLifecycle.js";
+import { moveTicketToPanel, settleOpener } from "./ticketLifecycle.js";
 import { moveTicketToCategory } from "./ticketCategory.js";
+import { openerOf, outAlready } from "./ticketAccess.js";
 import { rolePingPayload } from "./ticketPing.js";
 import { renameChannel } from "./channelPatch.js";
 import { ourBotIds } from "../services/guildScope.js";
 import { t, resolveLangForGuild } from "../i18n/index.js";
 
 const REASON = "Supreme Bot: change from the dashboard";
+const rethrow = (err) => { throw err; };
 const notAMember = { ok: false, code: "NOT_A_MEMBER" };
 
 /**
@@ -68,11 +70,16 @@ async function memberOf(guild, userId) {
 
 const idsOf = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
 
+/**
+ * `creatorId`, `creatorRemoved` — при местене: отворилият и махнал ли го е екипът (М41).
+ * `opener` — при „Махни“: човекът е отворилият; няма ли вече личен достъп, махането е успешно (М44).
+ */
 export async function manageTicket({
   guild, channel, action, priority, name, userId, currentPanel, targetPanel,
-  categoryId, teamRoleIds, pingRoleIds, supportRoleIds, renameWaitMs, creatorId = null,
+  categoryId, teamRoleIds, pingRoleIds, supportRoleIds, renameWaitMs, creatorId = null, creatorRemoved = false, opener = false,
 }) {
   const thread = channel.isThread?.() === true;
+  const ticket = { creatorId, creatorRemoved };
   switch (action) {
     case "priority": {
       const lang = await resolveLangForGuild(guild.id);
@@ -106,28 +113,29 @@ export async function manageTicket({
         await announceUserRemoved(channel, userId, { lang: await resolveLangForGuild(guild.id).catch(() => "en") });
         return { ok: true };
       };
+      const refused = opener ? outAlready : rethrow;
       if (thread) {
-        await channel.members.remove(userId);
+        await channel.members.remove(userId).catch(refused);
         return removed();
       }
       if (member) {
-        await channel.permissionOverwrites.delete(member);
+        await channel.permissionOverwrites.delete(member).catch(refused);
         return removed();
       }
       // Напуснал сървъра: махаме само ЛИЧНОТО право в канала (тип „член“), ако го има.
       const ow = channel.permissionOverwrites.cache?.get?.(userId);
       if (ow?.type === 1) { await ow.delete(REASON); return removed(); }
-      return notAMember;
+      return opener ? { ok: true } : notAMember;
     }
     case "move": {
-      const r = await moveTicketToPanel(channel, guild, currentPanel, targetPanel, creatorId);
+      const r = await moveTicketToPanel(channel, guild, currentPanel, targetPanel, ticket);
       return { ok: true, warnings: r.warnings || [] };
     }
     case "category": {
       const from = channel.parent;
       const to = guild.channels.cache.get(categoryId) || await guild.channels.fetch(categoryId).catch(() => null);
-      const r = await moveTicketToCategory(channel, to, { guild, teamRoleIds: idsOf(teamRoleIds), openerId: creatorId });
-      if (r.ok) await hideOpenerIfClosed(channel, guild, creatorId, { supportRoleIds: idsOf(teamRoleIds) });
+      const r = await moveTicketToCategory(channel, to, { guild, teamRoleIds: idsOf(teamRoleIds), ticket });
+      if (r.ok) await settleOpener(channel, guild, openerOf(ticket), { supportRoleIds: idsOf(teamRoleIds) });
       if (r.ok && !r.same) await announceTicketMoved(channel, { from, to, lang: await resolveLangForGuild(guild.id).catch(() => "en") });
       return r;
     }

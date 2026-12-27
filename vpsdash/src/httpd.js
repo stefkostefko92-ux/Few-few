@@ -10,6 +10,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
@@ -173,11 +174,25 @@ export function serveStatic(rootDir) {
       return false;
     }
     if (!stat.isFile()) return false;
-    res.writeHead(200, {
-      'content-type': MIME[path.extname(full)] || 'application/octet-stream',
-      'cache-control': rel === '/index.html' ? 'no-store' : 'public, max-age=3600',
+    // Кодът се сверява при всяко зареждане (304, ако е същият): с `max-age` браузърът
+    // сглобяваше новия index.html със стария app.js и до час след деплой панелът беше
+    // празна страница. Картинките и шрифтовете могат да изостанат, те не чупят нищо.
+    const ext = path.extname(full);
+    const code = ext === '.js' || ext === '.css';
+    const headers = {
+      'content-type': MIME[ext] || 'application/octet-stream',
+      'cache-control': rel === '/index.html' ? 'no-store' : code ? 'no-cache' : 'public, max-age=3600',
       'x-content-type-options': 'nosniff',
-    });
+    };
+    if (code) {
+      headers.etag = `"${stat.size.toString(36)}-${Math.round(stat.mtimeMs).toString(36)}"`;
+      if (req.headers['if-none-match'] === headers.etag) {
+        res.writeHead(304, headers);
+        res.end();
+        return true;
+      }
+    }
+    res.writeHead(200, headers);
     // Слушателят за грешки е задължителен: необработен `'error'` на поток е
     // НЕУЛОВЕНО изключение и сваля целия процес. Прозорецът е реален —
     // `autodeploy.sh` подменя `public/` под живия панел, тоест между `statSync`
