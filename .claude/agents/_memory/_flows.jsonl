@@ -1465,3 +1465,5 @@
 {"t":"start","ts":"2026-12-27T09:40:10.178Z","id":"r608d161d","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-27T09:40:10.178Z","id":"r608d161d","from":"kodadjiyata","to":"човек","status":"наред","run":"4268c261"}
 {"t":"handoff","ts":"2026-12-27T09:41:05.007Z","id":"r608d161d","from":"diskordjiyata","to":"друг","status":"има бележки","run":"2d9f9138","toRaw":"агента, поискал ревюто"}
+{"t":"start","ts":"2026-12-27T11:29:45.421Z","id":"rb83f52cf","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-27T11:29:45.421Z","id":"rb83f52cf","from":"kodadjiyata","to":"друг","status":"блокер","run":"7dd2329f","toRaw":"агентът, който ме пусна"}
