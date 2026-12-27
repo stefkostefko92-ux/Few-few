@@ -17,7 +17,8 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const HOOK = join(REPO, ".claude", "hooks", "artifact-sync.mjs");
 const BUILD = join(REPO, "tools", "docs", "build-artifact.mjs");
 const ENV = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
-const git = (cwd, ...a) => spawnSync("git", a, { cwd, encoding: "utf8", env: { ...process.env, ...ENV } }).stdout.trim();
+// Буферът: agents-dashboard/index.html надхвърли 1 MB (подразбирането) и `git show` връщаше отрязан файл.
+const git = (cwd, ...a) => spawnSync("git", a, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...ENV } }).stdout.trim();
 const L = (t) => `- **2026-09-23:** ${t} _(тест; verified; https://example.org/doc)_`;
 
 function fixture() {

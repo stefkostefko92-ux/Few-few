@@ -133,3 +133,12 @@ test("CLI: --diff-file с блокер и --strict → изход 1; --json да
   assert.equal(st.status, 0, st.stdout + st.stderr);
   assert.match(st.stdout, /засадено/);
 });
+
+test("отслабена настройка е бележка, не блокер; по-строгата и чуждият JSON не се броят", () => {
+  const off = audit(parseDiff(diffOf("piuma/tsconfig.json", { add: ['    "noImplicitAny": false,'] }))).findings;
+  assert.deepEqual(off.map((f) => [f.rule, f.sev]), [["config-weakened", "бележка"]]);
+  for (const [file, line] of [["piuma/tsconfig.json", '    "strict": true,'], ["piuma/package.json", '  "private": false,'],
+    ["piuma/locales/bg.json", '  "toggle": "off",'], ["piuma/tsconfig.json", '    "skipLibCheck": true,']]) {
+    assert.deepEqual(audit(parseDiff(diffOf(file, { add: [line] }))).findings, [], `${file} ${line}`);
+  }
+});
