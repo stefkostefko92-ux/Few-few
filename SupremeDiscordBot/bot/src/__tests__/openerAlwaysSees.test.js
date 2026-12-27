@@ -28,6 +28,13 @@ const ticket = (over = {}) => ({ id: "t1", number: 1, serverId: ID.guild, status
   panel: { id: "p1", supportRoleIds: [ID.support], observerRoleIds: [] }, ...over });
 const move = (w, over = {}) => moveTicketToCategory(w.channel, w.category, { guild: w.guild, teamRoleIds: [ID.support], openerId: ID.creator, ...over });
 
+/** /ticket move, пуснат от човек от екипа. */
+const runMove = (w) => ticketCmd.execute({
+  guildId: ID.guild, guild: w.guild, channel: w.channel, channelId: ID.ticket, client: w.client, locale: "en",
+  user: { id: ID.staff, toString: () => `<@${ID.staff}>` }, member: { roles: { cache: new Map([[ID.support, {}]]) }, permissions: { has: () => false } },
+  options: { getSubcommand: () => "move", getChannel: () => w.category }, deferReply: vi.fn(), editReply: vi.fn(),
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   get.mockResolvedValue({ data: {} }); post.mockResolvedValue({ data: {} });
@@ -86,11 +93,7 @@ describe("местене в друга категория", () => {
     get.mockImplementation(async (url) => (url.includes("by-channel") ? { data: ticket() } : { data: { ok: true } }));
     post.mockResolvedValue({ data: { teamRoleIds: [ID.managers] } });
     const w = realGuild({ ticket: [PRIVATE, TEAM], category: VIP });
-    await ticketCmd.execute({
-      guildId: ID.guild, guild: w.guild, channel: w.channel, channelId: ID.ticket, client: w.client, locale: "en",
-      user: { id: ID.staff, toString: () => `<@${ID.staff}>` }, member: { roles: { cache: new Map([[ID.support, {}]]) }, permissions: { has: () => false } },
-      options: { getSubcommand: () => "move", getChannel: () => w.category }, deferReply: vi.fn(), editReply: vi.fn(),
-    });
+    await runMove(w);
     expect(can(w, ID.creator, OPENER)).toBe(true);
 
     const d = realGuild({ ticket: [PRIVATE, TEAM], category: VIP });
@@ -250,11 +253,20 @@ describe("М40: затворен, докато каналът се мести �
 
     closesAfter(1);
     const w = realGuild({ ticket: HIDDEN, category: VIP });
-    await ticketCmd.execute({
-      guildId: ID.guild, guild: w.guild, channel: w.channel, channelId: ID.ticket, client: w.client, locale: "en",
-      user: { id: ID.staff, toString: () => `<@${ID.staff}>` }, member: { roles: { cache: new Map([[ID.support, {}]]) }, permissions: { has: () => false } },
-      options: { getSubcommand: () => "move", getChannel: () => w.category }, deferReply: vi.fn(), editReply: vi.fn(),
-    });
+    await runMove(w);
+    expect([can(w, ID.creator), hidden(w)]).toEqual([false, true]);
+  });
+  it("важи екипът ОТПРЕДИ местенето: роля от новата категория не прави отворилия екип", async () => {
+    closesAfter(0);
+    const d = realGuild({ ticket: HIDDEN, category: VIP });
+    d.guild.members.cache.get(ID.creator)._roles.push(ID.managers);
+    await manageTicket({ guild: d.guild, channel: d.channel, action: "category", categoryId: ID.to, teamRoleIds: [ID.support], creatorId: ID.creator });
+    expect([can(d, ID.creator), hidden(d)]).toEqual([false, true]);
+
+    closesAfter(1);
+    const w = realGuild({ ticket: HIDDEN, category: VIP });
+    w.guild.members.cache.get(ID.creator)._roles.push(ID.managers);
+    await runMove(w);
     expect([can(w, ID.creator), hidden(w)]).toEqual([false, true]);
   });
   it("синхронизиран на ръка", async () => {
@@ -269,8 +281,11 @@ describe("М40: затворен, докато каналът се мести �
     closesAfter(0);
     const w = realGuild();
     const thread = { id: ID.ticket, isThread: () => true, members: { add: vi.fn(async () => {}), remove: vi.fn(async () => {}) } };
-    await moveTicketToPanel(thread, w.guild, from, to, ID.creator);
+    await moveTicketToPanel(thread, w.guild, { supportRoleIds: [] }, { supportRoleIds: [ID.support] }, ID.creator);
     expect(thread.members.remove).toHaveBeenCalledWith(ID.creator);
+    // Преди дългото добавяне на екипа: затварянето архивира нишката и после никой не може да бъде махнат (50083).
+    expect(thread.members.add.mock.calls.map(([id]) => id)).toEqual([ID.creator, ID.staff]);
+    expect(thread.members.remove.mock.invocationCallOrder[0]).toBeLessThan(thread.members.add.mock.invocationCallOrder[1]);
   });
   it("бекендът не отговаря → тикетът се смята за отворен", async () => {
     get.mockRejectedValue(new Error("ECONNREFUSED"));

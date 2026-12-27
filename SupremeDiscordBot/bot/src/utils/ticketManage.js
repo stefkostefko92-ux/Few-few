@@ -127,7 +127,7 @@ export async function manageTicket({
       const from = channel.parent;
       const to = guild.channels.cache.get(categoryId) || await guild.channels.fetch(categoryId).catch(() => null);
       const r = await moveTicketToCategory(channel, to, { guild, teamRoleIds: idsOf(teamRoleIds), openerId: creatorId });
-      if (r.ok) await hideOpenerIfClosed(channel, guild, creatorId, { supportRoleIds: r.roleIds });
+      if (r.ok) await hideOpenerIfClosed(channel, guild, creatorId, { supportRoleIds: idsOf(teamRoleIds) });
       if (r.ok && !r.same) await announceTicketMoved(channel, { from, to, lang: await resolveLangForGuild(guild.id).catch(() => "en") });
       return r;
     }

@@ -486,13 +486,13 @@ export async function moveTicketToPanel(channel, guild, currentPanel, targetPane
 
   if (isThreadChannel(channel)) {
     if (openerId) await channel.members.add(openerId).catch(() => warnings.push("permissions"));
+    await hideOpenerIfClosed(channel, guild, openerId, targetPanel); // преди архивирането при затваряне: после отказва (50083)
     for (const roleId of added) {
       const role = guild?.roles?.cache?.get(roleId);
       for (const member of role?.members?.values?.() || []) {
         await channel.members.add(member.id).catch(() => {});
       }
     }
-    await hideOpenerIfClosed(channel, guild, openerId, targetPanel);
     return { added, removed: [], warnings };
   }
 

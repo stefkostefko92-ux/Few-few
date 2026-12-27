@@ -51,7 +51,7 @@ async function moveToCategory(interaction, ticket, lang) {
       : interaction.editReply(describeTicketError(err, lang));
   }
   if (!moved.ok) return reply(MOVE_REFUSED[moved.code]);
-  await hideOpenerIfClosed(channel, guild, ticket.creatorId, { supportRoleIds: moved.roleIds });
+  await hideOpenerIfClosed(channel, guild, ticket.creatorId, { supportRoleIds: current }); // екипът отпреди местенето
 
   let notSaved = "tkt.moveNotSaved";
   const saved = await api.post(`/bot/ticket/${ticket.id}/moved`, {
