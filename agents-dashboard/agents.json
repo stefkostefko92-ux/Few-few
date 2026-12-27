@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-12-24",
+    "updated": "2026-12-27",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -1344,7 +1344,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 976
+        "lessons": 994
       },
       "evolution": [
         {
@@ -2258,9 +2258,20 @@
           "date": "2026-12-24",
           "event": "v92.7 — учене",
           "detail": "Научи: В Gaming /api/auth/refresh издава нов refresh токен през issueSession, без да отменя пр…"
+        },
+        {
+          "version": "94.5.0",
+          "date": "2026-12-27",
+          "event": "v94.5 — учене",
+          "detail": "Научи: Ако при таймаут записът се върне назад, а изпълнителят довърши, повторният опит изравня… (+17 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „Ако при таймаут записът се върне назад, а изпълнителят довърши, повторният опит изравня…\" (+17 още) · 5 в карантина"
+        },
         {
           "date": "2026-12-24",
           "type": "learning",
@@ -14174,7 +14185,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 258
+        "lessons": 273
       },
       "evolution": [
         {
@@ -14542,9 +14553,20 @@
           "date": "2026-12-23",
           "event": "v25.5 — учене",
           "detail": "Научи: В discord.js 14.28.1 с @discordjs/ws 1.2.3 отказ на gateway-а при login (4004, 4013, 40… (+3 още)"
+        },
+        {
+          "version": "27.0.0",
+          "date": "2026-12-27",
+          "event": "v27.0 — учене",
+          "detail": "Научи: В discord.js 14 GuildChannel._patch чисти permissionOverwrites.cache, щом ключът permis… (+14 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-27",
+          "type": "learning",
+          "summary": "Научи: „В discord.js 14 GuildChannel._patch чисти permissionOverwrites.cache, щом ключът permis…\" (+14 още) · 1 в карантина"
+        },
         {
           "date": "2026-12-23",
           "type": "learning",
