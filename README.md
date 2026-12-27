@@ -31,3 +31,5 @@
 
 Собственически (`UNLICENSED` / proprietary). Данните се хостват в ЕС; поверителност (GDPR)
 и сигурност са основни изисквания. Виж `SECURITY.md` във всеки проект.
+Изключение: външните умения в `.claude/skills` са под своите лицензи — виж
+[`THIRD_PARTY_NOTICES.md`](./.claude/skills/THIRD_PARTY_NOTICES.md).

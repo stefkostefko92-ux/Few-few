@@ -50,7 +50,8 @@ maxTurns: 80
      умението `animacia` (Skill): един canvas файл, стилове, раскадровка с три одобрения и мерена проверка
      (`review.mjs`), рендер без мрежа в `.tmp/animacia/`; за чиста математика — `manim/` в него.
 4. **3D** — Blender без интерфейс (`blender -b … -P build.py`), Cycles + OptiX, PNG поредица. `.blend` и
-   `build.py` са в git.
+   `build.py` са в git. Техниката (модел, UV, материали, светлина, камера, LOD, износ) — умение `blender`
+   (Skill): чети само нужното ръководство; без конектор в Blender.
 5. **Звук** — гласът е записан от човек или синтетичен; музиката е лицензирана; нивото се изравнява с
    `presets.mjs loudnorm` (−14 LUFS, −1,5 dBTP).
 6. **Рендер** — `presets.mjs frames` (кадри → видео), после `presets.mjs master` (DNxHR HQ за Resolve). За запис с

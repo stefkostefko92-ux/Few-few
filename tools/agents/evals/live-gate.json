@@ -1,40 +1,30 @@
 {
-  "date": "2026-12-24",
-  "ref": "ae6356ffadf9db167c347883e3640ffb94a15e8b",
+  "date": "2026-12-27",
+  "ref": "6ec01fd12f1463a3fc64ec8fb319e7596d4ea2e0",
   "cli": "2.1.358 (Claude Code)",
-  "summary": "проба 4/4 · оценки 7/7 · pass^k 3/3 · verifier ✓",
-  "costUsd": 9.81,
+  "summary": "проба 2/2 · оценки 2/2 · verifier ✓ · критичните пропуснати (входовете им са непроменени; минаха на 2026-12-24)",
+  "costUsd": 2.83,
   "criticalAt": "2026-12-24",
   "probe": [
     {
-      "agent": "seo",
+      "agent": "ai-studio",
       "ok": true,
       "problems": []
     },
     {
-      "agent": "kodadjiyata",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "dizayner",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "movilift",
+      "agent": "geymara",
       "ok": true,
       "problems": []
     }
   ],
-  "inputsHash": "5ac853246fa0ba50598332705c5835bc89816e378a32941736f0c64cd0696310",
+  "inputsHash": "0f10f5e329a2562200ff9b62a1e240da86c1fe032e31897f99dfa5f8cd1b12c6",
   "files": {
     ".claude/agents/3d-maniac.md": "b311f10f401b61656eafded161741b974f0108ae0cc148b1bfbb665a67bfea1b",
     ".claude/agents/_memory/PROCEDURE.md": "3ba9adf48b246dcf4f4b44a3b600aa7c0dfded805600601e68b8517457c2d932",
     ".claude/agents/_memory/SECURITY.md": "07f3ca068b951a3188cd16fce81cd0432025dcdaa0cd985cc3fa2a2e382d2037",
     ".claude/agents/_teams.json": "0304526afd685e4666205684641b8faa76957e2c2c0fc7eea705f31f71b14ce8",
     ".claude/agents/ai-djiyata.md": "94e69217058065c3d6d22472aa6be6f22f4b60d8b98645228e31570012387202",
-    ".claude/agents/ai-studio.md": "a4f2aa30fdecff53cc0f789ab74f0cf5bce35a7c5740a70592d7b96a13a2759c",
+    ".claude/agents/ai-studio.md": "d854fcd0a7ff5d2bfef4258527ce687cde3a7c3a6b0645cb61b121e45cd25425",
     ".claude/agents/analizatora.md": "03fb20e11bb3d374c0cc9e37f16767c19e83efda3c0e8286992550e79ce5e2ef",
     ".claude/agents/asansyorchika.md": "5cec9fc0548e9bb24be2bd9d32c8faaf1ecdd74d499f76ef1b1d6be81df93a49",
     ".claude/agents/danachnika.md": "b8116a14b3df78da44ba99e91f625a761574feabaea8178a62f419d993b4c21b",
@@ -42,7 +32,7 @@
     ".claude/agents/dizayner.md": "fdbe53fa18989a4386d05e47508312b2198b1dc405fafbafad224778332c412d",
     ".claude/agents/frezadjiyata.md": "72f8aad6f14620ec069b83a40542f5db23b51e1811e13dc0447a08eeb9c5890d",
     ".claude/agents/geat.md": "100b9aad065f6af2edd72e893338623fcfd4a751f8ca98a0cbffeccd1c23d132",
-    ".claude/agents/geymara.md": "3247887ac377a4e5e78a1b34cc36a3323e805980b2f6b55fbe216912fbb8595a",
+    ".claude/agents/geymara.md": "c10b6a31d86937cea758f1aa6f618854e0eb66e5f0a948926471d36221c5e8e6",
     ".claude/agents/goladjiyata.md": "242354bc99f88aa65025d751e5fbe510e1765565ac369d3f0dc513e7ed171d9f",
     ".claude/agents/hromadjiyata.md": "6746a9aa92371ac4de2a07816ace75facd6c6333dda00f20aa85209caa9479ff",
     ".claude/agents/igrodelets.md": "c92fbba576b4dacc2667f2aec76171aa30dba3762a6831aeca0b92148e036b2a",

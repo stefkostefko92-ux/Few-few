@@ -1444,6 +1444,15 @@
 {"t":"handoff","ts":"2026-12-26T19:14:03.336Z","id":"r1a12a38a","from":"kodadjiyata","to":"друг","status":"има бележки","run":"0261f558","toRaw":"агентът, който пусна ревюто"}
 {"t":"handoff","ts":"2026-12-26T19:27:52.515Z","id":"r1a12a38a","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"a542b6ba"}
 {"t":"handoff","ts":"2026-12-26T19:28:43.085Z","id":"r1a12a38a","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"acf4ba4e"}
+{"t":"start","ts":"2026-12-27T06:06:49.620Z","id":"r6a8f36d0","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-27T06:06:49.621Z","id":"r6a8f36d0","from":"kodadjiyata","to":"друг","status":"има бележки","run":"8841ea34","toRaw":"водещия агент"}
+{"t":"start","ts":"2026-12-27T06:07:50.709Z","id":"r9d342d99","flow":"авто","lead":"razbivacha","auto":true}
+{"t":"handoff","ts":"2026-12-27T06:07:50.709Z","id":"r9d342d99","from":"razbivacha","to":"ai-studio","status":"има бележки","run":"f2b32ff6"}
+{"t":"handoff","ts":"2026-12-27T06:07:53.073Z","id":"r9d342d99","from":"pravniyat-razbirach","to":"оркестратор","status":"има бележки","run":"69a24807"}
+{"t":"start","ts":"2026-12-27T09:52:41.518Z","id":"r25c77a8e","flow":"авто","lead":"pravniyat-razbirach","auto":true}
+{"t":"handoff","ts":"2026-12-27T09:52:41.518Z","id":"r25c77a8e","from":"pravniyat-razbirach","to":"човек","status":"има бележки","run":"8ccb5c3c"}
+{"t":"start","ts":"2026-12-27T09:57:22.513Z","id":"r31c1c159","flow":"авто","lead":"razbivacha","auto":true}
+{"t":"handoff","ts":"2026-12-27T09:57:22.513Z","id":"r31c1c159","from":"razbivacha","to":"ai-studio","status":"наред","run":"801fd344"}
 {"t":"start","ts":"2026-12-27T05:26:00.490Z","id":"re7aca979","flow":"авто","lead":"diskordjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-27T05:26:00.490Z","id":"re7aca979","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"72d053b1"}
 {"t":"handoff","ts":"2026-12-27T05:26:08.719Z","id":"re7aca979","from":"diskordjiyata","to":"друг","status":"има бележки","run":"a6ca88a0","toRaw":"главната сесия (после Правния Разбирач за политиката)"}

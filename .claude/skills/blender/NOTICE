@@ -1,0 +1,14 @@
+blender — адаптирано умение
+
+Източник: https://github.com/arjun988/blender-skills
+Commit:   357fc8f940ecebb71ded65d114c1f4b8ee115c26
+Лиценз:   MIT (текстът е в LICENSE, копиран без промяна)
+
+Взето: 95 умения от .claude/skills и общите им справочници.
+Не е взето: mcp-integration.md, mcp-tools.md, .mcp.json, .cursor/, site/, scripts/, .claude-plugin/.
+Променено от Carbon Stealth VCC на 2026-12-27 с детерминистична адаптация: махнати препратките към
+BlenderMCP, поправени настройки, които Blender 5.3.1 вече няма, frontmatter заменен със заглавни редове,
+файловете SKILL.md са преименувани на guide.md. Добавени: SKILL.md, NOTICE, scripts/scene_report.py.
+
+Имената на чужди игри и продукти в ръководствата служат само за описание на стил. Carbon Stealth VCC не е
+свързано с техните притежатели, нито с автора на източника.
