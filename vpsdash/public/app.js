@@ -6,14 +6,12 @@ import {
 import { t, setLang, getLang, languages, translateDom } from './i18n.js';
 import { mountTerrain } from './terrain.js';
 import { MOVED, HUBS, hubOf, hubById, hubStates } from './nav.js';
-import { mountTopo } from './topo.js';
-import { LOOKS, resolveLook } from './looks.js';
-import { startScene, glInfo } from './scene.js';
+import { mountCore } from './core3d.js';
 
 // ── Състояние + API слой ──────────────────────────────────────────────────────
 // `alerts` = активните аларми от последното четене; null = НЕ ЗНАЕМ (значките
 // и докът тогава мълчат, вместо да показват „спокойно").
-const state = { me: null, section: 'overview', metricsEs: null, sectionEs: null, hist: [], alerts: null, topo: null, look: 'topo', scene: null, part: null };
+const state = { me: null, section: 'overview', metricsEs: null, sectionEs: null, hist: [], alerts: undefined /* още не е питано; null = не отговориха */, core: null, part: null };
 
 // Затваря потока на текущата секция (логове/следене) при навигация.
 function closeSectionStream() {
@@ -280,7 +278,7 @@ const SECTIONS = [
   { id: 'settings', img: 'act-tools', ico: '⚿', label: 'Настройки', render: renderSettings },
 ];
 
-// ── Навигация „Топокарта" (v1.19): 7 хъба → секциите на хъба ────────────────
+// ── Навигация (v1.19): 7 хъба → секциите на хъба ────────────────
 // Десетки редове в една лента бяха стена, в която човек търси с очи. Хъбът отговаря на
 // ВЪПРОС (public/nav.js — там е и тестът, че всяка секция е в точно един хъб).
 // Рейлът (десктоп) и докът (телефон) избират хъба; лентата под горната лента
@@ -401,8 +399,8 @@ function paintHubStates() {
     document.getElementById('dock-al-n').textContent = state.alerts == null ? '?' : String(crit || warn);
     al.setAttribute('aria-label', state.alerts == null ? t('Аларми') : `${t('Аларми')}: ${crit ? t(plural(crit, 'критична', 'критични')) : warn ? t(plural(warn, 'предупреждение', 'предупреждения')) : t('няма')}`);
   }
-  state.topo?.update(st);
-  state.scene?.update({ alerts: state.alerts, states: st });
+  state.core?.update({ states: state.alerts ? st : null, alerts: state.alerts });
+  paintHubArt();
 }
 
 function renderRecent(list) {
@@ -426,7 +424,7 @@ function openHubSheet() {
     const s = st[h.id];
     const known = state.alerts != null;
     const b = el('button', { class: 'tile', 'aria-current': h.id === cur ? 'true' : null, onclick: () => { dlg.close(); go(lastInHub(h.id)); } }, [
-      el('img', { src: `/icons/${h.icon}.png`, alt: '' }),
+      el('img', { class: 'obj', src: `/core/icon-${h.id}.webp`, alt: '' }),
       el('span', { class: 'tile-num', 'aria-hidden': 'true', raw: !known ? '?' : s.sev ? String(s.n) : '✓' }),
       el('span', { class: 'tile-name', text: h.label }),
       el('span', { class: 'tile-lbl', text: !known ? 'не знам — алармите не отговориха' : s.sev ? plural(s.n, sevWord(s.sev, 1), sevWord(s.sev, 2)) : 'спокойно' }),
@@ -501,8 +499,8 @@ function go(id) {
   state.section = id;
   stopMetrics();
   closeSectionStream();
-  state.topo?.destroy();
-  state.topo = null;
+  state.core?.destroy();
+  state.core = null;
   const s = SECTION_BY_ID[id];
   const hub = hubById(hubOf(id));
   for (const b of document.querySelectorAll('#hubs .hub-btn')) b.setAttribute('aria-current', String(b.dataset.hub === hub.id));
@@ -531,81 +529,31 @@ function go(id) {
     if (!isCurrentRender(gen)) return; // закъсняла грешка от изоставена секция
     document.getElementById('view').innerHTML = `<div class="empty">Грешка: ${escapeHtml(e.message)}</div>`;
   });
-  if (state.look !== 'topo') setPanel(true);
+  paintHubArt();
 }
 
-// ── Изгледът (v1.20): „Топокарта" · „Реактор" · „Нощен град" ─────────────────
-// Изборът е на БРАУЗЪРА (`csd.look`, като езика): телефонът може да е лек, а
-// голямият екран — сцена. В сцена панелът е стъкло отдясно (на телефон — цял
-// екран), а без отворена секция се вижда само сцената; местата водят в хъба.
-// Без WebGL2 или при загубен контекст → „Топокарта", никога празен екран.
-const GL = glInfo();
-const WEBGL2 = GL.webgl2;
-function storedLook() {
-  try {
-    return localStorage.getItem('csd.look');
-  } catch {
-    return null;
-  }
+// Близкият план на хъба зад заглавието (рендер от Blender, art/). Свети по най-тежката
+// аларма в него; „не знам“ е угаснал кадър, не ментов. На Обзор е цялата машина.
+function paintHubArt() {
+  const box = document.getElementById('hub-art');
+  if (!box) return;
+  const hub = hubById(hubOf(state.section));
+  box.hidden = state.section === 'overview';
+  document.getElementById('hub-q').textContent = box.hidden ? '' : t(hub.q);
+  if (box.hidden) return;
+  const src = `/core/hub-${hub.id}-${hubStates(state.alerts || [])[hub.id]?.sev || 'ok'}.webp`;
+  box.classList.toggle('blind', state.alerts == null);
+  if (box.dataset.src === src) return;
+  box.dataset.src = src;
+  // Друг хъб: старият кадър си тръгва веднага, за да не стои чужд предмет, докато новият пътува.
+  if (box.dataset.hub !== hub.id) for (const old of box.children) old.classList.remove('on');
+  box.dataset.hub = hub.id;
+  const im = el('img', { alt: '' });
+  im.onerror = () => { if (box.dataset.src === src) { box.replaceChildren(); delete box.dataset.src; } else im.remove(); };
+  im.onload = () => { if (box.dataset.src !== src) return; while (box.children.length > 1) box.firstChild.remove(); requestAnimationFrame(() => im.classList.add('on')); };
+  im.src = src;
+  box.appendChild(im);
 }
-function applyLook(id, { persist = false, rerender = false } = {}) {
-  const look = resolveLook(id, GL);
-  if (persist) {
-    try {
-      localStorage.setItem('csd.look', look);
-    } catch { /* частен прозорец — изборът важи до затваряне */ }
-  }
-  state.scene?.destroy();
-  state.scene = null;
-  state.look = look;
-  if (look !== 'topo') {
-    state.scene = startScene(look, document.getElementById('scene'), {
-      hubs: HUBS,
-      onPick: (hubId) => go(lastInHub(hubId)),
-      openFeed: (cb) => liveStream(sseUrl('/stream/metrics'), {
-        events: { metrics: (e) => { try { cb(JSON.parse(e.data)); } catch { /* игнор */ } } },
-      }),
-      nodeName: () => document.getElementById('host-badge').textContent,
-      lowPower: GL.software,
-      onLost: () => {
-        toast('Графиката на сцената падна — връщам „Топокарта“ до презареждане.', 'warn');
-        applyLook('topo');
-      },
-    });
-    if (!state.scene) state.look = 'topo';
-  }
-  document.body.dataset.look = state.look;
-  if (state.scene) state.scene.update({ alerts: state.alerts, states: hubStates(state.alerts || []) });
-  setPanel(state.look === 'topo' || document.body.dataset.panel !== 'closed');
-  // Обзорът в „Топокарта" носи картата; в сцена картата е самата сцена.
-  if (rerender && state.section === 'overview' && document.body.dataset.panel === 'open') go('overview');
-}
-function setPanel(open) {
-  const show = state.look === 'topo' || open;
-  document.body.dataset.panel = show ? 'open' : 'closed';
-  if (!state.scene) return;
-  const hub = hubOf(state.section);
-  state.scene.setPanel(show, hub, hubById(hub).sections.indexOf(state.section));
-}
-// Към сцената: панелът се прибира, местата стават активни. Адресът губи
-// секцията — презареждане отваря пак сцената, а не последната секция.
-function toScene() {
-  if (state.look === 'topo') return;
-  setPanel(false);
-  document.getElementById('section-title').textContent = t(LOOKS.find((l) => l.id === state.look).label);
-  document.getElementById('hub-crumb').textContent = '';
-  for (const b of document.querySelectorAll('#hubs .hub-btn')) b.setAttribute('aria-current', 'false');
-  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* file:// */ }
-}
-document.getElementById('btn-scene').addEventListener('click', toScene);
-// Esc от панела → сцената. Не и докато пишеш, при отворен <dialog> (палитра,
-// потвърждение) или прозорец със задача — те си ползват Esc сами.
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || state.look === 'topo' || document.body.dataset.panel !== 'open' || e.defaultPrevented) return;
-  if (document.querySelector('dialog[open]') || !document.getElementById('modal').classList.contains('hidden')) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable="true"], .term')) return;
-  toScene();
-});
 
 // Скелет с формата на очакваното съдържание — по-малко усещане за чакане от спинър.
 function showSkeleton(rows = 5) {
@@ -715,6 +663,8 @@ function setConnStatus(status) {
 // Преводът на статичния HTML става веднъж тук; всичко, рисувано от кода, минава
 // през el()/toast() в ui.js. Смяната презарежда — виж i18n.js защо.
 document.documentElement.lang = getLang();
+// Обликът вече е един (v3.0): старият избор не бива да стои в браузъра.
+try { localStorage.removeItem('csd.look'); } catch { /* без памет */ }
 translateDom(document.body);
 
 // Банер „поддръжка" — вижда се от ВСЯКА секция, не само от „Аларми". Опреснява
@@ -775,6 +725,8 @@ async function renderOverview() {
   const view = document.getElementById('view');
   const range = state.range || '24h';
   const [ov, hist] = await Promise.all([api('/overview'), api('/metrics/history?range=' + range)]);
+  // Закъснял отговор: на екрана вече има друг Обзор, а той държи живата сцена и потока.
+  if (!view.isConnected) return;
   state.hist = hist.points || [];
   const m = ov.metrics;
   const info = ov.info;
@@ -786,20 +738,13 @@ async function renderOverview() {
     state.range = rangeSel.value;
     go('overview');
   };
-  // Картата на сървъра: релефът е натоварването СЕГА, местата са седемте хъба и
-  // светят по най-тежката аларма в тях. Ускорител, не единствената навигация.
-  if (state.look === 'topo') {
-    const topoHost = el('div', { class: 'topo' });
-    view.appendChild(el('div', { class: 'card topo-card' }, [
-      topoHost,
-      el('div', { class: 'topo-legend' }, [
-        el('span', { text: 'Релефът е натоварването сега; местата светят по най-тежката аларма в тях.' }),
-        el('span', { text: 'Натисни място, за да отидеш там.' }),
-      ]),
-    ]));
-    const load = Math.max(0, Math.min(1, ((m.cpuPct ?? 0) + (memPctOf(m.mem) ?? 0)) / 200));
-    state.topo = mountTopo(topoHost, { hubs: HUBS, states: hubStates(state.alerts || []), load, onPick: (h) => go(lastInHub(h)) });
-  }
+  // Машината: местата са седемте хъба и светят по най-тежката аларма в тях, диодите са
+  // CPU, памет и диск СЕГА. Ускорител, не единствената навигация.
+  const coreHost = el('div', { class: 'core3d' });
+  view.appendChild(coreHost);
+  state.core?.destroy();
+  state.core = mountCore(coreHost, { hubs: HUBS, states: state.alerts ? hubStates(state.alerts) : null, alerts: state.alerts, snap: m, onPick: (h) => go(lastInHub(h)) });
+  const core = state.core;
 
   view.appendChild(el('div', { class: 'toolbar', style: 'margin-top:16px' }, [rangeSel, el('span', { class: 'muted', text: `${plural(state.hist.length, 'точка', 'точки')} (пазят се 7 дни на диска)` })]));
   const subs = metricSubs(m, info.cpus);
@@ -876,6 +821,7 @@ async function renderOverview() {
 
   startMetrics((snap) => {
     levels(snap);
+    core.update({ snap });
     // И подредът е на живо: процентът на паметта е цял и при 16 GB мърда с 1 на
     // ~160 MB — без „839 MB / 16 GB" плочката изглеждаше замръзнала.
     const live = metricSubs(snap, info.cpus);
@@ -2018,40 +1964,11 @@ function sessionsCard(d) {
   ]);
 }
 
-// „Изглед" — три плочки; изборът важи веднага и се пази в браузъра.
-function lookCard() {
-  const row = el('div', { class: 'looks', role: 'radiogroup', 'aria-label': 'Изглед' });
-  for (const l of LOOKS) {
-    const off = l.gl && !WEBGL2;
-    const b = el('button', {
-      class: 'look-opt', role: 'radio', 'aria-checked': String(state.look === l.id), disabled: off,
-      onclick: () => {
-        applyLook(l.id, { persist: true, rerender: true });
-        for (const x of row.children) x.setAttribute('aria-checked', String(x.dataset.look === state.look));
-        toast(`Изглед: ${l.label}`);
-      },
-    }, [
-      el('span', { class: 'look-swatch', 'aria-hidden': 'true' }),
-      el('span', { class: 'look-name', text: l.label }),
-      el('span', { class: 'look-note', text: off ? 'Нужен е WebGL2 — този браузър го няма.' : l.note }),
-      l.gl && !off && GL.software ? el('span', { class: 'look-note look-warn', text: 'Тук графиката се рисува без видеокарта — сцената ще върви накъсано.' }) : null,
-    ]);
-    b.dataset.look = l.id;
-    row.appendChild(b);
-  }
-  return el('div', { class: 'card look-card' }, [
-    el('div', { class: 'card-head' }, [el('h3', { text: 'Изглед' })]),
-    el('div', { class: 'metric-sub', text: 'Как изглежда панелът на това устройство. Изборът се пази в браузъра — телефонът и компютърът могат да са различни.' }),
-    row,
-  ]);
-}
-
 async function renderSettings() {
   const view = document.getElementById('view');
   const [me, sess] = await Promise.all([api('/me'), api('/sessions').catch(() => null)]);
   view.innerHTML = '';
   view.appendChild(el('p', { class: 'section-desc', text: 'Панелът дава пълен контрол над сървъра — втори фактор е силно препоръчителен.' }));
-  view.appendChild(lookCard());
 
   const box = el('div', { class: 'card' }, [
     el('div', { class: 'card-head' }, [
@@ -7185,16 +7102,10 @@ async function boot() {
       id: 'act:logout', scope: 'nav', label: 'Изход от панела', section: 'Действия',
       run: () => document.getElementById('btn-logout').click(),
     });
-    for (const l of LOOKS) {
-      registerCommand({ id: 'look:' + l.id, scope: 'nav', label: `Изглед: ${l.label}`, section: 'Изглед', run: () => applyLook(l.id, { persist: true, rerender: true }) });
-    }
     buildSheetFoot();
-    // `#services` в адреса (отметка, PWA) отваря точно тази секция; без адрес
-    // в сцена се отваря самата сцена.
+    // `#services` в адреса (отметка, PWA) отваря точно тази секция.
     const wanted = decodeURIComponent(location.hash.slice(1));
-    applyLook(storedLook());
     go(wanted || 'overview');
-    if (!wanted) toScene();
     refreshBadge();
     setInterval(refreshBadge, 60000);
   } catch {

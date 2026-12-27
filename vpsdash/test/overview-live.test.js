@@ -37,7 +37,8 @@ test('всяка плочка на Обзор обновява на живо И 
   assert.match(app, /metricCard\('Памет', 'mem', [^\n]*\bsubs\.mem\)/, 'плочката на паметта не ползва metricSubs');
 });
 
-test('HUD-ът на сцената показва заетата памет в байтове, не само закръглен процент', () => {
-  const scene = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'public', 'scene.js'), 'utf8');
-  assert.match(scene, /fmtBytes\(snap\?\.mem\?\.used/, 'HUD-ът показва само цял процент — при 16 GB изглежда замръзнал');
+test('Показанията на ядрото носят заетата памет в байтове, не само закръглен процент', () => {
+  const core = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'public', 'core3d.js'), 'utf8');
+  assert.match(core, /fmtBytes\(snap\?\.mem\?\.used/, 'само цял процент — при 16 GB изглежда замръзнал');
+  assert.match(liveHandler(), /core\.update\(\{ snap \}\)/, 'живият поток не стига до ядрото');
 });
