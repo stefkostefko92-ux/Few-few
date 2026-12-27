@@ -12,6 +12,13 @@ const roleIds = z.array(snowflake).max(500);
 const rowId = z.string().max(40).nullable();
 export const ACTIVE_TICKET = ["OPEN", "CLAIMED"];
 
+/** Махнал ли е екипът отворилия (3.24.2). Само за отворен тикет на този сървър; връща дали е записано. */
+export async function setOpenerRemoved({ id, serverId }, creatorRemoved) {
+  const { count } = await prisma.ticket.updateMany({ where: { id, serverId, status: { in: ACTIVE_TICKET } }, data: { creatorRemoved } });
+  return count > 0;
+}
+export const openerMarkSchema = z.object({ serverId: snowflake, removed: z.boolean() });
+
 /** Какво връща ботът след местенето. */
 export const ticketMoveSchema = z.object({
   categoryId: snowflake,
