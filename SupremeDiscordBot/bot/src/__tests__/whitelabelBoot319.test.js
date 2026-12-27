@@ -10,6 +10,7 @@ vi.mock("discord.js", async (importOriginal) => {
     constructor() {
       this.handlers = new Map(); this.ready = false; this.user = { id: `90000000000000000${h.made.length + 1}`, tag: "b", username: "b", edit: async () => { h.order.push("brand"); } };
       this.guilds = { cache: new Map() };
+      this.rest = { patch: vi.fn() };
       this.destroy = vi.fn(async () => { h.order.push(`destroy${h.made.indexOf(this)}`); this.ready = false; });
       h.made.push(this);
     }

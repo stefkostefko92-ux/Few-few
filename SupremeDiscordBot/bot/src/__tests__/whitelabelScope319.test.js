@@ -25,6 +25,7 @@ vi.mock("discord.js", async (importOriginal) => {
       this.users = { fetch: async () => null, send: async () => null };
       this.guilds = { cache: new Map(), fetch: async () => null };
       this.channels = { cache: new Map(), fetch: async () => { throw Object.assign(new Error("Missing Access"), { code: 50001 }); } };
+      this.rest = { patch: vi.fn() };
     }
     on() { return this; }
     once() { return this; }

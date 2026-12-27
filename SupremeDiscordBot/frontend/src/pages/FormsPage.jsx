@@ -14,6 +14,7 @@ import { useT } from "../contexts/I18nContext";
 import { useToast } from "../contexts/ToastContext";
 import TicketSettingsFields from "../components/TicketSettingsFields";
 import HelpTip from "../components/HelpTip";
+import LoadFailed from "../components/LoadFailed";
 import { TICKET_UI_DEFAULTS, settingsToUi, uiToSettings } from "../components/ticketSettings";
 import { reminderHoursToPayload, reminderIncomplete } from "../components/applicationReminder";
 import QuestionRules from "../components/QuestionRules";
@@ -113,7 +114,7 @@ export default function FormsPage() {
   const [spawnInputs, setSpawnInputs] = useState({}); // formId → channelId
   const [labelInputs, setLabelInputs] = useState({}); // formId → текст на бутона (като /form spawn button_label)
 
-  const { data: forms = [], isLoading } = useQuery({
+  const { data: forms = [], isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ["forms", serverId],
     queryFn: () => getForms(serverId),
   });
@@ -282,6 +283,8 @@ export default function FormsPage() {
 
       {isLoading ? (
         <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="cs-card h-20 animate-pulse bg-cs-panel" />)}</div>
+      ) : isLoadingError ? (
+        <LoadFailed onRetry={refetch} />
       ) : forms.length === 0 ? (
         <EmptyState
           icon={FileText}
@@ -466,7 +469,7 @@ export default function FormsPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="sm:col-span-2">
                       <RoleField label={t("ui.reminderRoles")} help="help.forms.reminderRoles" multi value={form.reminderRoleIds} onChange={(v) => setForm((f) => ({ ...f, reminderRoleIds: v }))}
-                        requireAssignable={false} requireMentionable />
+                        max={10} requireAssignable={false} requireMentionable />
                     </div>
                     <label className="block">
                       <span className="cs-label">{t("ui.reminderAfterHours")}<HelpTip k="help.forms.reminderAfterHours" /></span>

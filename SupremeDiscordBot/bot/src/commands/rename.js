@@ -4,6 +4,7 @@ import api from "../utils/api.js";
 import { t, resolveLang } from "../i18n/index.js";
 import { describeTicketError, describeActionConflict } from "../utils/ticketErrors.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
+import { renameChannel } from "../utils/channelPatch.js";
 
 export default {
   data: new SlashCommandBuilder()
@@ -57,11 +58,12 @@ export default {
       return interaction.editReply(code ? describeActionConflict(code, lang) : t("tkt.err.generic", lang));
     }
 
+    let queued;
     try {
-      await interaction.channel.setName(cleanName, `Renamed by ${interaction.user.tag}`);
+      ({ queued } = await renameChannel(interaction.channel, cleanName, `Renamed by ${interaction.user.tag}`));
     } catch (err) {
       return interaction.editReply(describeTicketError(err, lang, { thread: interaction.channel.isThread?.() }));
     }
-    await interaction.editReply(t("tkt.renamed", lang, { name: cleanName }));
+    await interaction.editReply(queued ? t("tkt.renameQueued", lang) : t("tkt.renamed", lang, { name: cleanName }));
   },
 };

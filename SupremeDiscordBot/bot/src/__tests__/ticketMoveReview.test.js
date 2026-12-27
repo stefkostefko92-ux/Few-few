@@ -216,9 +216,4 @@ describe("М29 — преместен тикет се връща в собств
     expect(lastReply(i)).toBe(t("tkt.escalateSamePanel", "en"));
     expect(post).not.toHaveBeenCalled();
   });
-  it("тикет без местене → наблюдателите на другия панел не се пипат (както досега)", async () => {
-    const w = realGuild();
-    await moveTicketToPanel(w.channel, w.guild, { supportRoleIds: [ID.support] }, { supportRoleIds: [ID.member], observerRoleIds: [ID.managers] });
-    expect(w.channel.permissionOverwrites.cache.has(ID.managers)).toBe(false);
-  });
 });

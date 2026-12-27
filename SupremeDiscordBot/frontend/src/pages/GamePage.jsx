@@ -9,6 +9,7 @@ import { Gamepad2, Trophy, ShoppingBag, Layers, Save, Plus, Trash2, Pencil, Spar
 import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import HelpTip from "../components/HelpTip";
+import LoadFailed from "../components/LoadFailed";
 import PageTabs, { TabPanel, useTab } from "../components/PageTabs";
 import { useToast } from "../contexts/ToastContext";
 import { PremiumBadge } from "../components/PremiumBadge";
@@ -285,7 +286,7 @@ function ShopTab({ data }) {
   // Без isLoading/isError магазинът казваше „няма артикули“, докато зарежда
   // или при грешка — и бутонът „Нов“ пускаше над лимита (одит 26.09.2026).
   const { data: items = [], isLoading: shopLoading, isError: shopError } = useQuery({ queryKey: ["game-shop", serverId], queryFn: () => getGameShop(serverId) });
-  const { data: purchases = [] } = useQuery({ queryKey: ["game-purchases", serverId], queryFn: () => getGamePurchases(serverId) });
+  const { data: purchases = [], isLoadingError: purchasesFailed, refetch: refetchPurchases } = useQuery({ queryKey: ["game-purchases", serverId], queryFn: () => getGamePurchases(serverId) });
   const buyerNames = useMemberNames(purchases.map((p) => p.userId));
   const limit = data.limits.shopItems;
   const invalidate = () => { qc.invalidateQueries({ queryKey: ["game-shop", serverId] }); qc.invalidateQueries({ queryKey: ["game", serverId] }); };
@@ -368,7 +369,7 @@ function ShopTab({ data }) {
 
       <div className="cs-card">
         <h3 className="font-semibold text-cs-text mb-2">{t("game.purchases.title")}</h3>
-        {purchases.length === 0 ? <p className="text-sm text-cs-muted">{t("game.purchases.empty")}</p> : (
+        {purchasesFailed ? <LoadFailed card={false} onRetry={refetchPurchases} /> : purchases.length === 0 ? <p className="text-sm text-cs-muted">{t("game.purchases.empty")}</p> : (
           <div className="overflow-x-auto"><table className="cs-table w-full text-sm min-w-[36rem]">
             <thead><tr><th>{t("game.lb.user")}</th><th>{t("game.shop.name")}</th><th>✨</th><th>{t("game.purchases.expires")}</th></tr></thead>
             <tbody>{purchases.map((p) => (
@@ -421,8 +422,9 @@ const RARITY_ORDER = ["legendary", "epic", "rare", "uncommon", "common"];
 function CompanionsTab({ data }) {
   const { t } = useT();
   const { serverId } = useParams();
-  const { data: c, isLoading } = useQuery({ queryKey: ["game-companions", serverId], queryFn: () => getGameCompanions(serverId) });
+  const { data: c, isLoading, isLoadingError, refetch } = useQuery({ queryKey: ["game-companions", serverId], queryFn: () => getGameCompanions(serverId) });
   const collectorNames = useMemberNames(c?.collectors?.map((x) => x.userId));
+  if (isLoadingError) return <LoadFailed onRetry={refetch} />;
   if (isLoading || !c) return <p className="text-cs-muted">{t("game.loading")}</p>;
   const groups = RARITY_ORDER.map((r) => ({ r, items: c.catalog.filter((x) => x.rarity === r) })).filter((g) => g.items.length);
   return (
@@ -469,8 +471,8 @@ function QuestsTab({ data }) {
   const toast = useToast();
   const qc = useQueryClient();
   const { serverId } = useParams();
-  const { data: q, isLoading } = useQuery({ queryKey: ["game-quests", serverId], queryFn: () => getGameQuests(serverId) });
-  const { data: mg } = useQuery({ queryKey: ["game-minigames", serverId], queryFn: () => getGameMinigames(serverId) });
+  const { data: q, isLoading, isLoadingError, refetch } = useQuery({ queryKey: ["game-quests", serverId], queryFn: () => getGameQuests(serverId) });
+  const { data: mg, isLoadingError: minigamesFailed, refetch: refetchMinigames } = useQuery({ queryKey: ["game-minigames", serverId], queryFn: () => getGameMinigames(serverId) });
   const questNames = useMemberNames([
     ...(q?.active || []).flatMap((x) => (Array.isArray(x.contributors) ? x.contributors.map((c) => c.userId) : [])),
     ...(mg?.trivia?.winners || []).map((w) => w.userId),
@@ -489,6 +491,7 @@ function QuestsTab({ data }) {
     onSuccess: () => { toast.success(t("game.saved")); refresh(); },
     onError: (err) => toast.error(errMsg(err, t("game.saveFailed"))),
   });
+  if (isLoadingError) return <LoadFailed onRetry={refetch} />;
   if (isLoading || !q) return <p className="text-cs-muted">{t("game.loading")}</p>;
   const typeMeta = (k) => q.types.find((x) => x.key === k) || {};
   const atLimit = q.active.length >= data.limits.activeQuests;
@@ -548,7 +551,7 @@ function QuestsTab({ data }) {
         <section className="cs-card space-y-2">
           <h2 className="text-lg font-semibold text-cs-text">{t("game.counting.title")}</h2>
           <p className="text-xs text-cs-dim">{t("game.counting.hint")}</p>
-          {mg?.counting?.channelId ? (
+          {minigamesFailed ? <LoadFailed card={false} onRetry={refetchMinigames} /> : mg?.counting?.channelId ? (
             <div className="grid grid-cols-2 gap-3">
               <Stat label={t("game.counting.current")} value={mg.counting.current} />
               <Stat label={t("game.counting.high")} value={mg.counting.high} />
@@ -565,6 +568,7 @@ function QuestsTab({ data }) {
         <h2 className="text-lg font-semibold text-cs-text">{t("game.triviaStats.title")}</h2>
         <p className="text-xs text-cs-dim">{t("game.triviaStats.hint")}{!data.isPremium && <> <PremiumBadge small /> {t("game.trivia.dailyPremium")}</>}</p>
         <RunNowCard serverId={serverId} kind="trivia" isPremium={data.isPremium} />
+        {minigamesFailed && <LoadFailed card={false} onRetry={refetchMinigames} />}
         {mg?.trivia && (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

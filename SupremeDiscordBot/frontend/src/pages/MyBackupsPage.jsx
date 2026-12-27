@@ -12,13 +12,14 @@ import { botInviteUrl } from "../lib/invite";
 import RestoreDialog from "../components/backups/RestoreDialog";
 import { fmtDate } from "../components/backups/backupText";
 import HelpTip from "../components/HelpTip";
+import LoadFailed from "../components/LoadFailed";
 
 export default function MyBackupsPage() {
   const { t, lang } = useT();
   const [target, setTarget] = useState({});
   const [restore, setRestore] = useState(null);
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["myBackups"], queryFn: getMyBackups });
-  const { data: servers = [] } = useQuery({ queryKey: ["servers"], queryFn: getServers });
+  const { data: servers = [], isLoadingError: serversFailed, refetch: refetchServers } = useQuery({ queryKey: ["servers"], queryFn: getServers });
   const targets = (servers || []).filter((s) => s.botAdded);
   const groups = data?.servers || [];
 
@@ -65,7 +66,9 @@ export default function MyBackupsPage() {
                       <p className="text-xs text-cs-muted">{t("backups.counts", { roles: b.roleCount, categories: b.categoryCount, channels: b.channelCount })}</p>
                       {b.expiresAt && <p className="text-xs text-warning">{t("backups.expires", { date: fmtDate(b.expiresAt, lang) })}</p>}
                     </div>
-                    {targets.length === 0 ? (
+                    {serversFailed ? (
+                      <LoadFailed card={false} onRetry={refetchServers} />
+                    ) : targets.length === 0 ? (
                       <p className="text-xs text-cs-muted max-w-xs">{t("mine.noTargets")}</p>
                     ) : (
                       <div className="flex flex-wrap items-end gap-2">

@@ -1,6 +1,6 @@
 // bot/src/__tests__/dmUserPurpose.test.js
 // 3.18.0, К11.3 (docs/AGENCY_REMOVAL_SPEC.md) — ЛС само с цел, страната на бота. Писани ПРЕДИ кода.
-//   Ботът (`POST /internal/dm-user`) приема само петте цели от backend/src/lib/dmPurposes.js
+//   Ботът (`POST /internal/dm-user`) приема само целите от backend/src/lib/dmPurposes.js
 //   (паритет между пакетите), snowflake /^\d{17,20}$/ и размери на embed-а
 //   (title ≤ 256, description ≤ 4096, полета ≤ 25). Иначе → 400 и НЕ се праща ЛС.
 //
@@ -25,6 +25,7 @@ vi.mock("discord.js", async (importOriginal) => {
       this.users = { send: (...a) => h.send(...a) };
       this.guilds = { cache: new Map(), fetch: async () => null };
       this.channels = { fetch: async () => null };
+      this.rest = { patch: vi.fn() };
     }
     on() { return this; }
     once() { return this; }
@@ -34,7 +35,7 @@ vi.mock("discord.js", async (importOriginal) => {
   return { ...real, Client: FakeClient };
 });
 
-const PURPOSES = ["PAYMENT_FAILED", "PREMIUM_OFF_DUNNING", "SCA_REQUIRED", "SLA_BREACH", "SECURITY_ALERT"];
+const PURPOSES = ["PAYMENT_FAILED", "PREMIUM_OFF_DUNNING", "PREMIUM_ENDED", "SCA_REQUIRED", "SLA_BREACH", "SECURITY_ALERT"];
 const UID = "123456789012345678"; // 18 цифри
 const EMBED = { title: "Заглавие", description: "Текст" };
 
@@ -64,7 +65,7 @@ beforeEach(() => {
 });
 
 describe("К11.3 — паритет на целите между backend и бота", () => {
-  it("backend DM_PURPOSES е замразена карта с точно петте цели", async () => {
+  it("backend DM_PURPOSES е замразена карта с точно тези цели", async () => {
     const { DM_PURPOSES } = await import("../../../backend/src/lib/dmPurposes.js");
     expect(Object.isFrozen(DM_PURPOSES)).toBe(true);
     expect(Object.keys(DM_PURPOSES).sort()).toEqual([...PURPOSES].sort());

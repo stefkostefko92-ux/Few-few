@@ -25,7 +25,7 @@ import { invalidateTicketChannel } from "../utils/ticketCaches.js";
 import { loadVerificationPanelCapped } from "../utils/verificationPanelCache.js";
 import { resetSelectMenu } from "../utils/selectReset.js";
 import { ticketPingPayload } from "../utils/ticketPing.js";
-import { botAccessOverwrite } from "../utils/ticketAccess.js";
+import { botAccessOverwrite, OPENER_ACCESS } from "../utils/ticketAccess.js";
 import { answerLimits } from "../utils/answerLimits.js";
 import { answerPairs, buildTicketWelcomeMessages, plainMessages } from "../utils/ticketWelcome.js";
 import { handledByCollector, isCollectorComponent } from "../utils/liveComponents.js";
@@ -934,7 +934,7 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
     // Full channel mode with proper permission overwrites
     const permissionOverwrites = [
       { id: guild.id, deny: ["ViewChannel"] },
-      { id: creator.id, allow: ["ViewChannel", "SendMessages", "ReadMessageHistory", "AttachFiles", "EmbedLinks"] },
+      { id: creator.id, allow: OPENER_ACCESS },
       // Самият бот: иначе без Administrator не вижда собствения си тикет (забраната горе важи и за него).
       ...[botAccessOverwrite(guild)].filter(Boolean),
       // Изтрита роля (id още в конфига на панела) не е в кеша → discord.js хвърля

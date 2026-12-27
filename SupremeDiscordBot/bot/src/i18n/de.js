@@ -489,6 +489,7 @@ export default {
   "tkt.renameInvalid": "❌ Ungültiger Kanalname.",
   "tkt.renameStaffOnly": "❌ Nur Support-Teammitglieder können Tickets umbenennen.",
   "tkt.renamed": "✏️ Kanal umbenannt in **{{name}}**.",
+  "tkt.renameQueued": "⏳ Discord erlaubt pro Kanal nur wenige Umbenennungen in kurzer Zeit. Der neue Name wird in ein paar Minuten übernommen.",
   "tkt.slow": "⏳ Der Dienst antwortet langsam. Bitte versuche es gleich noch einmal.",
   "tkt.transcriptEmbedBody": "**Kanal:** {{channel}}\n**Ersteller:** {{creator}}\n**Geschlossen von:** {{closedBy}}\n**Panel:** {{panel}}",
   "tkt.transcriptEmbedTitle": "📜 Ticket-Protokoll — {{label}}",

@@ -1453,3 +1453,15 @@
 {"t":"handoff","ts":"2026-12-27T09:52:41.518Z","id":"r25c77a8e","from":"pravniyat-razbirach","to":"човек","status":"има бележки","run":"8ccb5c3c"}
 {"t":"start","ts":"2026-12-27T09:57:22.513Z","id":"r31c1c159","flow":"авто","lead":"razbivacha","auto":true}
 {"t":"handoff","ts":"2026-12-27T09:57:22.513Z","id":"r31c1c159","from":"razbivacha","to":"ai-studio","status":"наред","run":"801fd344"}
+{"t":"start","ts":"2026-12-27T05:26:00.490Z","id":"re7aca979","flow":"авто","lead":"diskordjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-27T05:26:00.490Z","id":"re7aca979","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"72d053b1"}
+{"t":"handoff","ts":"2026-12-27T05:26:08.719Z","id":"re7aca979","from":"diskordjiyata","to":"друг","status":"има бележки","run":"a6ca88a0","toRaw":"главната сесия (после Правния Разбирач за политиката)"}
+{"t":"handoff","ts":"2026-12-27T05:29:25.811Z","id":"re7aca979","from":"kodadjiyata","to":"човек","status":"има бележки","run":"fc520aea"}
+{"t":"handoff","ts":"2026-12-27T05:31:30.870Z","id":"re7aca979","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"407a4f4d"}
+{"t":"handoff","ts":"2026-12-27T05:54:41.734Z","id":"re7aca979","from":"diskordjiyata","to":"kodadjiyata","status":"блокер","run":"53fd71d1"}
+{"t":"start","ts":"2026-12-27T05:55:03.307Z","id":"r8338f923","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-27T05:55:03.307Z","id":"r8338f923","from":"kodadjiyata","to":"друг","status":"има бележки","run":"c4f381a0","toRaw":"агента, който пусна ревюто"}
+{"t":"handoff","ts":"2026-12-27T06:07:30.709Z","id":"r8338f923","from":"kodadjiyata","to":"оркестратор","status":"има бележки","run":"4268c261"}
+{"t":"start","ts":"2026-12-27T09:40:10.178Z","id":"r608d161d","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-27T09:40:10.178Z","id":"r608d161d","from":"kodadjiyata","to":"човек","status":"наред","run":"4268c261"}
+{"t":"handoff","ts":"2026-12-27T09:41:05.007Z","id":"r608d161d","from":"diskordjiyata","to":"друг","status":"има бележки","run":"2d9f9138","toRaw":"агента, поискал ревюто"}

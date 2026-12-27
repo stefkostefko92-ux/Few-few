@@ -301,7 +301,7 @@ describe("документът е синхронизиран", () => {
     const doc = read("docs/DISCORD_COMPLIANCE.md");
     expect(doc).toContain("8562894815383");
     expect(doc).toContain("8563934450327");
-    expect(doc).toMatch(/13\.09\.2026/);
+    expect(doc).toMatch(/27\.12\.2026/);
     expect(doc).toContain("discordCompliance.test.js");
   });
 });

@@ -19,6 +19,7 @@
 export const DM_PURPOSES = Object.freeze({
   PAYMENT_FAILED: Object.freeze({ recipient: "server_owner" }),
   PREMIUM_OFF_DUNNING: Object.freeze({ recipient: "server_owner" }),
+  PREMIUM_ENDED: Object.freeze({ recipient: "server_owner" }),
   SCA_REQUIRED: Object.freeze({ recipient: "server_owner" }),
   SLA_BREACH: Object.freeze({ recipient: "ticket_assignee_or_owner" }),
   SECURITY_ALERT: Object.freeze({ recipient: "main_owner" }),

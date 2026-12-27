@@ -254,6 +254,17 @@ function fixtureFor(method, path) {
   return method === "GET" ? [] : { ok: true };
 }
 
+// Какво отговаря „сървърът“ само за текущата сцена: { "GET /api/…": { status, delay } }.
+let OVERRIDE = {};
+/** Чака условието до 5 s; иначе сцената пада с името на това, което не е станало. */
+async function expectState(check, what) {
+  for (let i = 0; i < 50; i++) {
+    if (await check()) return;
+    await new Promise((res) => setTimeout(res, 100));
+  }
+  throw new Error(`не стана: ${what}`);
+}
+
 // ─── Обхватът: какво се отваря и какво се прави там ─────────────────────────
 const PAGES = [
   { path: "/", name: "login" },
@@ -311,12 +322,82 @@ const PAGES = [
   { path: `/dashboard/${SID}/tickets`, name: "tickets-category", click: TICKET_MANAGE, after: async (page) => {
     await page.locator("#tm-category").selectOption("331");
     await page.getByRole("button", { name: DICT["tickets.manage.categorySave"], exact: true }).last().click();
-    await page.getByText(DICT["tickets.manage.categoryNoTeam"]).waitFor({ timeout: 5000 });
+    // Веднъж, в самия прозорец; известието над него е плътно (3.24.1 — беше текст върху текст).
+    await page.getByRole("dialog").getByText(DICT["tickets.manage.categoryNoTeam"]).waitFor({ timeout: 5000 });
+    if (await page.getByText(DICT["tickets.manage.categoryNoTeam"], { exact: false }).count() !== 1) throw new Error("бележката се показва два пъти");
+    const bg = await page.getByRole("status").filter({ hasText: DICT["tickets.manage.categoryMoved"] }).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    if (!/^rgb\(/.test(bg)) throw new Error(`известието е прозрачно: ${bg}`);
   } },
   // 3.24.0 — „Приоритет и роли“ във формата, отворена.
   { path: `/dashboard/${SID}/forms`, name: "forms-priority", click: `^${DICT["forms.new"]}$`, after: async (page) => {
     await page.locator("summary", { hasText: DICT["panels.sec.priorityRoles"] }).click();
     await page.getByText(DICT["panels.prio.intro"]).scrollIntoViewIfNeeded({ timeout: 5000 });
+  } },
+  // 3.24.1 — записаният приоритет се помни: след HIGH → LOW старият HIGH пак може да се избере и запише.
+  { path: `/dashboard/${SID}/tickets`, name: "tickets-priority-back", click: TICKET_MANAGE, after: async (page) => {
+    const save = page.getByRole("button", { name: DICT["tickets.manage.savePriority"], exact: true });
+    for (const level of ["LOW", "HIGH"]) {
+      await page.locator("#tm-priority").selectOption(level);
+      await expectState(() => save.isEnabled(), `„Запази“ е активно за ${level}`);
+      await save.click();
+      await expectState(async () => !(await save.isEnabled()), `${level} е записан`);
+    }
+  } },
+  // 3.24.1 — бавно местене: човекът затваря и отваря друг тикет; отговорът не затваря новия прозорец,
+  // а бележките на бота се казват.
+  { path: `/dashboard/${SID}/tickets`, name: "tickets-late-answer", click: TICKET_MANAGE,
+    override: { [`POST /api/tickets/${SID}/tk000000000000000000000001/category`]: { delay: 1500 } },
+    after: async (page) => {
+      await page.locator("#tm-category").selectOption("331");
+      await page.getByRole("button", { name: DICT["tickets.manage.categorySave"], exact: true }).last().click();
+      await page.getByRole("dialog").getByRole("button", { name: DICT["common.close"], exact: true }).last().click();
+      await page.getByRole("button", { name: new RegExp(TICKET_MANAGE) }).nth(1).click();
+      await page.getByText(DICT["tickets.manage.categoryNoTeam"], { exact: false }).first().waitFor({ timeout: 6000 });
+      await expectState(async () => /0042/.test(await page.getByRole("dialog").first().innerText()), "прозорецът на втория тикет е отворен");
+    } },
+  // 3.24.1 — провалена заявка казва „не се зареди“, никога „нямаш нищо“; „Опитай пак“ връща екрана.
+  ...[
+    [`/dashboard/${SID}`, "overview", `GET /api/servers/${SID}`, "overview.notSetup.title"],
+    [`/dashboard/${SID}`, "overview-numbers", `GET /api/analytics/${SID}/dashboard`, "overview.recentTickets.empty"],
+    [`/dashboard/${SID}/forms`, "forms", `GET /api/forms/${SID}`, "forms.empty.title"],
+    [`/dashboard/${SID}/panels`, "panels", `GET /api/panels/${SID}`, "panels.empty.title"],
+    [`/dashboard/${SID}/bait`, "bait", `GET /api/honeypot/${SID}`, null],
+    [`/dashboard/${SID}/verification`, "verification", `GET /api/verification/${SID}`, "verify.empty.body"],
+    [`/dashboard/${SID}/apikeys`, "apikeys", `GET /api/apikeys/${SID}/api-keys`, "apikeys.empty.title"],
+    ["/dashboard/security", "security", "GET /api/auth/mfa/status", "security.statusDisabled"],
+  ].map(([path, name, key, lie]) => ({ path, name: `${name}-load-failed`, override: { [key]: { status: 500 } }, after: async (page) => {
+    const alert = page.getByRole("alert").filter({ hasText: DICT["common.loadFailed"] });
+    await alert.first().waitFor({ timeout: 8000 });
+    if (lie && await page.getByText(DICT[lie]).count()) throw new Error(`показа „${DICT[lie]}“ при провалена заявка`);
+    OVERRIDE = {};
+    await alert.first().getByRole("button", { name: DICT["common.retry"] }).click();
+    await alert.first().waitFor({ state: "detached", timeout: 8000 });
+  } })),
+  // 3.24.1 — без интернет: „Опитай пак“ пак казва „не се зареди“, а не „нямаш форми“; връзката се върне → зарежда сама.
+  { path: `/dashboard/${SID}/forms`, name: "forms-offline", override: { [`GET /api/forms/${SID}`]: { status: 500 } }, after: async (page) => {
+    const alert = page.getByRole("alert").filter({ hasText: DICT["common.loadFailed"] }).first();
+    await alert.waitFor({ timeout: 8000 });
+    await page.context().setOffline(true);
+    try {
+      await alert.getByRole("button", { name: DICT["common.retry"] }).click();
+      await page.waitForTimeout(2500);
+      if (await page.getByText(DICT["forms.empty.title"]).count()) throw new Error("без интернет показа „няма форми“");
+      await alert.waitFor({ timeout: 4000 });
+      OVERRIDE = {};
+    } finally { await page.context().setOffline(false); }
+    await alert.waitFor({ state: "detached", timeout: 8000 });
+  } },
+  // 3.24.1 — без достъп до сървъра: причината, без бутон, който не може да помогне.
+  { path: `/dashboard/${SID}`, name: "overview-no-access", override: { [`GET /api/servers/${SID}`]: { status: 403 } }, after: async (page) => {
+    await page.getByText(DICT["overview.noAccess.title"]).waitFor({ timeout: 8000 });
+    if (await page.locator("main").getByRole("button", { name: DICT["common.retry"] }).count()) throw new Error("предлага нов опит при липсващ достъп");
+  } },
+  { path: "/dashboard/admin?tab=users", name: "admin-users-load-failed", override: { "GET /api/admin/users": { status: 500 } }, after: async (page) => {
+    await page.getByRole("alert").filter({ hasText: "Could not load this tab" }).waitFor({ timeout: 8000 });
+  } },
+  { path: "/status", name: "status-load-failed", override: { "GET /api/status": { status: 500 } }, after: async (page) => {
+    await page.getByText("The status service did not respond", { exact: false }).waitFor({ timeout: 8000 });
+    if (await page.getByText("All systems operational").count()) throw new Error("твърди, че всичко работи, без отговор от услугата");
   } },
   { path: `/dashboard/${SID}/premium`, name: "premium" },
   { path: `/dashboard/${SID}/verification`, name: "verification" },
@@ -463,6 +544,12 @@ for (const view of VIEWS.filter((v) => !VIEWS_ONLY.length || VIEWS_ONLY.includes
   await ctx.route("**/api/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
+    const forced = OVERRIDE[`${req.method()} ${url.pathname}`];
+    if (forced?.delay) await new Promise((res) => setTimeout(res, forced.delay));
+    if (forced?.status) {
+      await route.fulfill({ status: forced.status, contentType: "application/json", body: JSON.stringify({ error: "Internal server error" }) }).catch(() => {});
+      return;
+    }
     await route.fulfill({ status: 200, contentType: "application/json",
       body: JSON.stringify(fixtureFor(req.method(), url.pathname)) });
   });
@@ -482,13 +569,14 @@ for (const view of VIEWS.filter((v) => !VIEWS_ONLY.length || VIEWS_ONLY.includes
   console.log(`\n── ${view.tag} ${view.viewport.width}×${view.viewport.height} ──`);
   // MP_ONLY=overview,game — само тези страници (диагностика; пълният гейт е без него).
   const ONLY = (process.env.MP_ONLY || "").split(",").filter(Boolean);
-  for (const { path, name, tab, click, after } of PAGES.filter((x) => !ONLY.length || ONLY.includes(x.name))) {
+  for (const { path, name, tab, click, after, override } of PAGES.filter((x) => !ONLY.length || ONLY.includes(x.name))) {
     // НЕ networkidle: refetchInterval-ите на React Query държат мрежата будна
     // и „idle" никога не идва — таймаут, който изглежда като счупена страница.
     // domcontentloaded + ограничено чакане на `load`: проверката мери оформлението и
     // JS грешките на НАШИЯ код, не кога браузърът е приключил със всичко. Със
     // `waitUntil: "load"` случайна страница удряше 30 s таймаут в дълго пускане
     // (одит 25.09.2026) — фалшив провал, който учи хората да игнорират гейта.
+    OVERRIDE = override || {};
     const nav = await page.goto(base + path, { waitUntil: "domcontentloaded" }).catch((e) => { note(false, `${name}: не зареди (${e.message.split("\n")[0]})`); return null; });
     if (nav) await page.waitForLoadState("load", { timeout: 10_000 }).catch(() => {});
     await page.waitForTimeout(900); // данните от мока + анимациите на влизане

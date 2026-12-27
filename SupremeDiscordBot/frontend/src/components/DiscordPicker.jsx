@@ -155,6 +155,8 @@ export function RoleDot({ color }) {
  * @param {string}  [labelId]      id на видимия надпис на полето (aria-labelledby).
  *                                 Полето НЕ стои в label-елемент: виж „Защо не label“ долу
  * @param {string}  [ariaLabel]    за места без видим надпис
+ * @param {number}  [max]          най-много толкова роли (границата на бекенда). Останалите се
+ *                                 заключват и причината се вижда — иначе записът пада с обща грешка
  * @param {boolean} [requireAssignable] маркирай ролите, които ботът не може да
  *                                 РАЗДАДЕ (за „изисква роля" това е без значение)
  * @param {boolean} [requireMentionable] маркирай ролите, които ботът НЕ може да
@@ -178,7 +180,7 @@ export function RoleDot({ color }) {
  *   • На телефон търсачката не вдига клавиатурата сама (тя свива екрана).
  * Доказателство в браузър: scripts/mobile-proof.mjs, редакторът на форма.
  */
-export function DiscordRoleSelect({ multi = false, value, onChange, id, labelId, ariaLabel, requireAssignable = true, requireMentionable = false }) {
+export function DiscordRoleSelect({ multi = false, max, value, onChange, id, labelId, ariaLabel, requireAssignable = true, requireMentionable = false }) {
   const { t } = useT();
   const { data, isLoading, isError } = useGuildDirectory();
   const [open, setOpen] = useState(false);
@@ -240,6 +242,8 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, labelId,
     emit(selected.includes(rid) ? selected.filter((x) => x !== rid) : [...selected, rid]);
   };
 
+  const full = multi && !!max && selected.length >= max;
+
   const needle = q.trim().toLowerCase();
   const shown = (roles || []).filter((r) => !needle || r.name.toLowerCase().includes(needle));
 
@@ -300,8 +304,8 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, labelId,
                 || (silent(r) ? t("picker.role.notMentionable") : null);
               return (
                 <li key={r.id} role="option" aria-selected={on}>
-                  <button type="button" onClick={() => toggle(r.id)}
-                          className={`w-full text-left px-3 py-2.5 flex items-center gap-2 hover:bg-cs-panel ${on ? "bg-cs-cyanGlow" : ""}`}>
+                  <button type="button" onClick={() => toggle(r.id)} disabled={full && !on}
+                          className={`w-full text-left px-3 py-2.5 flex items-center gap-2 hover:bg-cs-panel disabled:opacity-40 disabled:cursor-not-allowed ${on ? "bg-cs-cyanGlow" : ""}`}>
                     <RoleDot color={r.color} />
                     <span className="text-sm text-cs-text truncate flex-1">{r.name}</span>
                     {warn && <span className="text-xs text-warning flex-shrink-0">{warn}</span>}
@@ -313,6 +317,8 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, labelId,
           </ul>
         </div>
       )}
+
+      {full && <Warn>{t("picker.limit", { max })}</Warn>}
 
       {/* Обобщено предупреждение под полето — избраното вече е направено, но
           човекът трябва да види ЗАЩО няма да сработи, преди да натисне „Запази". */}

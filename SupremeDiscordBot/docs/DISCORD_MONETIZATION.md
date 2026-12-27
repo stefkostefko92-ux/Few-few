@@ -8,7 +8,7 @@ Discord Premium Apps. Stripe остава единствено за **завар
 
 Всичко по-долу е сверено с живата документация на Discord на 12.09.2026 —
 **сверявай пак преди промяна на цени/SKU**, Discord обновява политиките (Developer
-Policy — Effective July 8, 2024 · Last updated June 6, 2024, последната сверена версия (вж. `DISCORD_COMPLIANCE.md`; на живо не е сверена наново — 403); Premium Apps FAQ — 29.08.2026; Paid Services Terms — 29.08.2025).
+Policy — Effective July 8, 2024 · Last updated June 6, 2024, сверена на живо 27.12.2026 (вж. `DISCORD_COMPLIANCE.md`); Premium Apps FAQ — 29.08.2026; Paid Services Terms — 29.08.2025).
 
 ---
 
@@ -86,14 +86,15 @@ Discord checkout ──► ENTITLEMENT_CREATE ─► bot/events/entitlementCreat
 - **Revoke** при `type=delete`, `deleted:true` или минал `endsAt` — само ако сървърът
   е обезпечен точно от този entitlement; после `syncServerPaidFlag` (активен грант може да
   го държи платен) и `reconcileWhitelabel` (бранд ботът слиза).
-- **Reconcile** (`POST /entitlements/reconcile`) при старт и на всеки 6 ч
+- **Reconcile** (`POST /entitlements/reconcile`) при старт, на всеки 6 ч и веднъж, минута след отнето право
+  (3.24.1: второ платено право се връща веднага, а останалият без план собственик получава ЛС — одит `PLAN_ENDED_NOTICE`)
   (`ENTITLEMENT_RECONCILE_MS`): Discord не преизпраща gateway събития. Празен активен
   списък при налични Discord-обезпечени сървъри **не** revoke-ва (вероятен fetch
   проблем).
 - **Subscription статус** се пази като сурово число и се превежда **по документацията**
-  в `lib/discordSubscription.js`: `0 active · 1 inactive · 2 ending`. Внимание:
-  `discord-api-types` 0.38.48 обявява Ending=1/Inactive=2 — разминаване, затова
-  не ползваме enum-а на пакета. Етикетът е информативен; **достъпът никога не се
+  в `lib/discordSubscription.js`: `0 active · 1 inactive · 2 ending`. Инсталираният
+  `discord-api-types` 0.38.60 дава същото, но 0.38.48 ги беше обърнал
+  (Ending=1/Inactive=2), затова не ползваме enum-а на пакета. Етикетът е информативен; **достъпът никога не се
   извежда от него**.
 
 ## 6. Какво вижда клиентът

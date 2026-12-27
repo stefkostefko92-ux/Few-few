@@ -553,7 +553,7 @@ export default function TicketsPage() {
           </div>
         </form>
       </Modal>
-      {managing && <TicketManageDialog serverId={serverId} ticket={managing} onClose={() => setManaging(null)} />}
+      {managing && <TicketManageDialog serverId={serverId} ticket={managing} onClose={() => setManaging((cur) => (cur === managing ? null : cur))} />}
     </div>
   );
 }
