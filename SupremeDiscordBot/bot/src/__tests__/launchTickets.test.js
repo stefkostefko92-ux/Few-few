@@ -174,6 +174,19 @@ describe("Т7 — /rename: първо бекенд, после Discord", () => {
     expect(txt).toContain("Premium");
     expect(txt).not.toContain("status code");
   });
+  it("3.24.1: лимитът на Discord задържа новото име → казва го след няколко секунди, не виси", async () => {
+    vi.useFakeTimers();
+    try {
+      get.mockResolvedValue({ data: { id: "t1", serverId: GUILD, panel: { supportRoleIds: [] } } });
+      post.mockResolvedValue({ data: { ok: true } });
+      const i = { options: { getString: () => "new-name" }, deferReply: vi.fn(), editReply: vi.fn(), locale: "bg", guildId: GUILD, channelId: "c",
+        member: { roles: { cache: new Map() }, permissions: { has: () => true } }, user: { id: "u", tag: "u" }, channel: { setName: vi.fn(() => new Promise(() => {})) } };
+      const run = renameCmd.execute(i);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await run;
+      expect(i.editReply.mock.calls.at(-1)[0]).toContain("Новото име ще влезе след няколко минути");
+    } finally { vi.useRealTimers(); }
+  });
 });
 
 describe("Т8 — /new", () => {

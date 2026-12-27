@@ -146,11 +146,14 @@ describe("ВР1 — записът преди ролята", () => {
     const mine = "2026-12-30T00:00:00.000Z";
     await asBot(request(app()).post(`/api/bot/temp-roles/${SID}/t1/rollback`)).send({ previous: null, expiresAt: mine });
     expect(prismaMock.tempRole.deleteMany).toHaveBeenCalledWith({ where: { id: "t1", serverId: SID, expiresAt: new Date(mine) } });
-    const previous = { expiresAt: "2026-12-25T00:00:00.000Z", grantedById: MOD, appliedAt: "2026-12-24T00:00:00.000Z" };
+    const previous = { expiresAt: "2026-12-25T00:00:00.000Z", grantedById: MOD, appliedAt: "2026-12-24T00:00:00.000Z", attempts: 2, lastError: "UNAVAILABLE", nextTryAt: "2026-12-24T01:00:00.000Z" };
     await asBot(request(app()).post(`/api/bot/temp-roles/${SID}/t1/rollback`)).send({ previous, expiresAt: mine });
     expect(prismaMock.tempRole.updateMany).toHaveBeenCalledWith({
       where: { id: "t1", serverId: SID, expiresAt: new Date(mine) },
-      data: { expiresAt: new Date(previous.expiresAt), grantedById: MOD, appliedAt: new Date(previous.appliedAt) },
+      data: {
+        expiresAt: new Date(previous.expiresAt), grantedById: MOD, appliedAt: new Date(previous.appliedAt),
+        attempts: 2, lastError: "UNAVAILABLE", nextTryAt: new Date(previous.nextTryAt),
+      },
     });
   });
 });
@@ -181,7 +184,11 @@ describe("ВР2, ВР4 — каквото ботът пита и чисти", ()
     const res = await asBot(request(app()).post(`/api/bot/temp-roles/${SID}/member/${USER}/sync`)).send({ roleIds: [ROLE], checkedAt });
     expect(res.status).toBe(200);
     expect(prismaMock.tempRole.deleteMany).toHaveBeenCalledWith({
-      where: { serverId: SID, userId: USER, roleId: { notIn: [ROLE] }, appliedAt: { lt: new Date(checkedAt) } },
+      where: { serverId: SID, userId: USER, roleId: { notIn: [ROLE] }, OR: [
+        { appliedAt: { lt: new Date(checkedAt) } },
+        // 3.24.1: изгубено потвърждение (непотвърден ред без причина, по-стар от 5 минути)
+        { appliedAt: null, lastError: null, createdAt: { lt: new Date("2026-12-24T10:55:00.000Z") } },
+      ] },
     });
   });
 

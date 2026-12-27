@@ -103,7 +103,7 @@ export default {
     const sourcePanel = ticket.applicationId && !ticket.panelId && !currentPanel?.categorySynced ? null : currentPanel;
     let moved;
     try {
-      moved = await moveTicketToPanel(interaction.channel, interaction.guild, sourcePanel, targetPanel);
+      moved = await moveTicketToPanel(interaction.channel, interaction.guild, sourcePanel, targetPanel, ticket.creatorId);
     } catch (err) {
       console.error(`[escalate] Discord step failed: ${err?.code} ${err?.message}`);
       moved = { added: [], removed: [], warnings: ["discord"] };

@@ -156,7 +156,7 @@ describe("Д18.20 — двата бота виждат едно събитие �
   const denied = async () => { throw Object.assign(new Error("Missing Permissions"), { code: 50013 }); };
   const texts = (...bots) => bots.flatMap((b) => b.send.mock.calls.map(([m]) => JSON.stringify(m.embeds[0].data ?? m.embeds[0])));
   const config = { enabled: true, categories: ["members", "messages"], channelId: LOG };
-  beforeEach(() => apiGet.mockImplementation(async (url) => ({ data: url.endsWith("/eventlog-config") ? config : url.includes("ticket-channel") ? { ticket: false } : [] })));
+  beforeEach(() => { apiGet.mockImplementation(async (url) => ({ data: url.endsWith("/eventlog-config") ? config : url.includes("ticket-channel") ? { ticket: false } : [] })); });
 
   it("изгонване: един ред „изгонен“, макар единият бот да няма право за одитния дневник; ролите не се пазят", async () => {
     const noAudit = { perms: (p) => p !== PermissionFlagsBits.ViewAuditLog };
@@ -209,8 +209,8 @@ describe("Д18.20 — двата бота виждат едно събитие �
 describe("Д18.16 — приветствието при два бота", () => {
   const member = (bot, id) => ({ id, guild: bot.guild, client: bot.client, joinedTimestamp: 1, roles: { cache: new Map(), add: vi.fn() },
     user: { id, username: "ana", tag: "ana", bot: false, displayAvatarURL: () => "https://x/a.png" } });
-  beforeEach(() => apiGet.mockImplementation(async (url) => ({ data: url.endsWith("/event-log") ? { enabled: false }
-    : { welcomerEnabled: true, welcomerChannelId: LOG, welcomerMessage: "Hi {user}", language: "en" } })));
+  beforeEach(() => { apiGet.mockImplementation(async (url) => ({ data: url.endsWith("/event-log") ? { enabled: false }
+    : { welcomerEnabled: true, welcomerChannelId: LOG, welcomerMessage: "Hi {user}", language: "en" } })); });
 
   it("новият член вижда едно приветствие", async () => {
     const { main, brand } = twoBots();

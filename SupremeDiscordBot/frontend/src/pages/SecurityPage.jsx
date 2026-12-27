@@ -17,6 +17,7 @@ import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
 import Modal from "../components/Modal";
 import HelpTip from "../components/HelpTip";
+import LoadFailed from "../components/LoadFailed";
 
 function BackupCodes({ codes }) {
   const { t } = useT();
@@ -46,7 +47,7 @@ export default function SecurityPage() {
   const { setUser } = useAuth();
   const [params] = useSearchParams();
 
-  const { data: status, isLoading } = useQuery({ queryKey: ["mfa-status"], queryFn: getMfaStatus });
+  const { data: status, isLoading, isLoadingError, refetch } = useQuery({ queryKey: ["mfa-status"], queryFn: getMfaStatus });
 
   // Записване
   const [pending, setPending] = useState(null); // { secret, otpauth, qr }
@@ -108,6 +109,16 @@ export default function SecurityPage() {
   }, [status]);
 
   if (isLoading) return <div className="p-4 sm:p-6 lg:p-8"><div className="cs-card h-40 animate-pulse" /></div>;
+
+  // Без отговор не знаем има ли втори фактор — „изключен“ би било невярно.
+  if (isLoadingError) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-3xl">
+        <PageHeader title={t("security.title")} subtitle={t("security.subtitle")} />
+        <LoadFailed onRetry={refetch} />
+      </div>
+    );
+  }
 
   const enabled = !!status?.enabled;
 

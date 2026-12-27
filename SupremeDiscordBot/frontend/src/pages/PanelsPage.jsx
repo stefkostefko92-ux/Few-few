@@ -15,6 +15,7 @@ import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
 import HelpTip from "../components/HelpTip";
+import LoadFailed from "../components/LoadFailed";
 
 // Discord таван: 25 опции в падащо меню, 25 бутона (5 реда × 5). Ботът вече
 // реди бутоните по редове (utils/embed.js), а backend-ът валидира същото число
@@ -98,13 +99,13 @@ export default function PanelsPage() {
   const [groupStyle, setGroupStyle] = useState("DROPDOWN");
   const [confirmState, setConfirmState] = useState(null);
 
-  const { data: panels = [], isLoading } = useQuery({
+  const { data: panels = [], isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ["panels", serverId],
     queryFn: () => getPanels(serverId),
   });
 
   // v2.1 — load forms for button → form linking
-  const { data: forms = [] } = useQuery({
+  const { data: forms = [], isLoadingError: formsFailed, refetch: refetchForms } = useQuery({
     queryKey: ["forms", serverId],
     queryFn: () => getForms(serverId),
   });
@@ -255,6 +256,8 @@ export default function PanelsPage() {
             <div key={i} className="cs-card h-20 animate-pulse bg-cs-panel" />
           ))}
         </div>
+      ) : isLoadingError ? (
+        <LoadFailed onRetry={refetch} />
       ) : panels.length === 0 ? (
         <EmptyState
           icon={LayoutIcon}
@@ -564,6 +567,9 @@ export default function PanelsPage() {
                   ))}
                 </div>
               </div>
+
+              {/* Без формите менюто „действие“ на бутона е празно — и изглежда, че форми няма. */}
+              {formsFailed && <LoadFailed card={false} onRetry={refetchForms} message={t("panels.formsFailed")} />}
 
               {mutError && (
                 <p className="text-danger text-sm">

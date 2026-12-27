@@ -11,6 +11,10 @@ export const TEMP_ROLE_MAX_HOURS = 8760; // една година
 export const TEMP_ROLE_LIMIT = 2000; // активни на сървър
 export const SNOWFLAKE = /^\d{17,20}$/;
 const HOUR_MS = 3_600_000;
+// Даването трае секунди. Непотвърден ред без причина, по-стар от това, значи, че потвърждението се е изгубило, а
+// ролята е у човека: брои се за дадена (3.24.1). Иначе изгонен човек си я връщаше при следващото влизане.
+const CONFIRM_MS = 5 * 60_000;
+const lostConfirm = (now) => ({ appliedAt: null, lastError: null, createdAt: { lt: new Date(now.getTime() - CONFIRM_MS) } });
 
 const snowflake = z.string().regex(SNOWFLAKE);
 export const tempRoleSchema = z.object({
@@ -34,22 +38,34 @@ export async function saveTempRole(serverId, { userId, roleId, hours, grantedByI
     grantedById: grantedById ?? null,
     expiresAt: new Date(Date.now() + hours * HOUR_MS),
     appliedAt: null, attempts: 0, lastError: null, nextTryAt: null,
+    createdAt: new Date(), // непотвърден ред се мери по него: новото даване започва сега
   };
   const row = await prisma.tempRole.upsert({ where, create: { serverId, userId, roleId, ...fresh }, update: fresh });
   return {
     ok: true, id: row.id, expiresAt: fresh.expiresAt, created: !old,
-    previous: old ? { expiresAt: old.expiresAt, grantedById: old.grantedById, appliedAt: old.appliedAt } : null,
+    // И чакащият нов опит: без причината си редът би изглеждал като изгубено потвърждение (lostConfirm).
+    previous: old ? {
+      expiresAt: old.expiresAt, grantedById: old.grantedById, appliedAt: old.appliedAt, createdAt: old.createdAt,
+      attempts: old.attempts, lastError: old.lastError, nextTryAt: old.nextTryAt,
+    } : null,
   };
 }
 
 /** Ролята е у човека: редът е действащ и нищо не чака нов опит. */
 const applied = () => ({ appliedAt: new Date(), attempts: 0, lastError: null, nextTryAt: null });
 
-/** Discord потвърди ролята → редът е действащ и действието влиза в одита. */
-export async function confirmTempRole(serverId, id, { hours, via, extended = false }) {
+/**
+ * Discord потвърди ролята → редът е действащ и действието влиза в одита — веднъж, и ако ботът повтори заявката.
+ * `expiresAt` е срокът, който ТОЗИ опит е записал: даде ли друг същата роля междувременно, редът вече е негов и го
+ * потвърждава той — иначе в одита влизаха неговото име и чуждите часове.
+ */
+export async function confirmTempRole(serverId, id, { hours, via, extended = false, expiresAt }) {
   const row = await prisma.tempRole.findFirst({ where: { id, serverId } });
   if (!row) return { ok: false };
-  await prisma.tempRole.updateMany({ where: { id, serverId }, data: applied() });
+  const { count } = await prisma.tempRole.updateMany({
+    where: { id, serverId, appliedAt: null, ...(expiresAt && { expiresAt: new Date(expiresAt) }) }, data: applied(),
+  });
+  if (!count) return { ok: true };
   await writeAudit({
     actorId: row.grantedById, serverId, action: extended ? "TEMP_ROLE_CHANGED" : "TEMP_ROLE_GRANTED",
     targetId: row.userId, metadata: { roleId: row.roleId, hours, via },
@@ -69,6 +85,9 @@ export async function rollbackTempRole(serverId, id, { previous, expiresAt }) {
     data: {
       expiresAt: new Date(previous.expiresAt), grantedById: previous.grantedById ?? null,
       appliedAt: previous.appliedAt ? new Date(previous.appliedAt) : null,
+      ...(previous.createdAt && { createdAt: new Date(previous.createdAt) }),
+      attempts: previous.attempts ?? 0, lastError: previous.lastError ?? null,
+      nextTryAt: previous.nextTryAt ? new Date(previous.nextTryAt) : null,
     },
   });
 }
@@ -84,11 +103,12 @@ export function memberTempRoles(serverId, userId) {
 
 /**
  * Човекът има точно `roleIds` (прочетено от Discord в `checkedAt`) → записите за липсващите роли си отиват.
- * Роля, дадена след проверката или още непотвърдена, не се пипа: списъкът просто не я е видял.
+ * Роля, дадена след проверката или която в момента се дава, не се пипа: списъкът просто не я е видял.
  */
 export function syncMember(serverId, userId, { roleIds, checkedAt }) {
+  const seen = new Date(checkedAt);
   return prisma.tempRole.deleteMany({
-    where: { serverId, userId, roleId: { notIn: roleIds }, appliedAt: { lt: new Date(checkedAt) } },
+    where: { serverId, userId, roleId: { notIn: roleIds }, OR: [{ appliedAt: { lt: seen } }, lostConfirm(seen)] },
   });
 }
 
@@ -112,9 +132,9 @@ export const forgetMember = (serverId, userId, before) => prisma.tempRole.delete
 // ─── Проверка на пропуснатото, докато ботът не е слушал (3.23.0, ВР8) ─────────
 /**
  * Потвърдените и тези, които още се опитваме да върнем (`appliedAt: null` с причина): и при тях човекът може да е
- * бил изгонен. Даване, което върви в момента, няма причина и не се брои.
+ * бил изгонен. Същото е с изгубено потвърждение. Даване, което върви в момента, не се брои.
  */
-const toCheck = (now) => ({ expiresAt: { gt: now }, OR: [{ appliedAt: { not: null } }, { lastError: { not: null } }] });
+const toCheck = (now) => ({ expiresAt: { gt: now }, OR: [{ appliedAt: { not: null } }, { lastError: { not: null } }, lostConfirm(now)] });
 
 /**
  * Сървърите, в които има какво да се връща. `botRemovedAt` нарочно не се гледа: ботът пита само за сървъри, в

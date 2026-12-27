@@ -18,6 +18,7 @@ import { invalidateTicketChannel } from "./ticketCaches.js";
 import { interpolate } from "./variables.js";
 import { channelFor, ourBotIds, guildFor } from "../services/guildScope.js";
 import { deniedByCategory } from "./ticketCategory.js";
+import { inServer, letOpenerIn, openerAccess } from "./ticketAccess.js";
 
 export const CLOSE_REASON_MAX = 1000;
 
@@ -100,6 +101,9 @@ function closeVerdictToChange(verdict, isCreator) {
 /** Временна грешка за човек извън създателя: не се пипа, но екипът научава (`permissions`). */
 const unverified = (verdict, isCreator) => verdict === "unknown" && !isCreator;
 
+/** Скрит при затваряне: отказани са заедно „вижда“ и „пише“. Само „вижда“ е ръчно скриване и не се връща. */
+const hiddenOnClose = (ow) => !!ow.deny?.has?.(PermissionFlagsBits.ViewChannel) && !!ow.deny?.has?.(PermissionFlagsBits.SendMessages);
+
 async function hideClosedChannel(client, guild, channel, ticket, panel) {
   const po = channel?.permissionOverwrites;
   if (!po?.edit) return { failed: false };
@@ -109,11 +113,20 @@ async function hideClosedChannel(client, guild, channel, ticket, panel) {
   // друго (напр. забрана за прикачване от категорията, 3.24.0), не се пипа: edit би го направил
   // „вижда + пише“, а „Отвори отново“ връща точно тази двойка — чужд човек би видял тикета.
   const ours = ourBotIds(guild?.id, client); // и вторият ни бот (White-label) остава в тикета
+  const hiddenByHand = [];
   for (const [id, ow] of po.cache ?? []) {
-    if (ow?.type === OverwriteType.Member && !ours.has(id) && ow.allow?.has?.(PermissionFlagsBits.ViewChannel)) ids.add(id);
+    if (ow?.type !== OverwriteType.Member || ours.has(id) || ids.has(id)) continue;
+    if (ow.allow?.has?.(PermissionFlagsBits.ViewChannel)) ids.add(id);
+    else if (hiddenOnClose(ow)) hiddenByHand.push(id);
   }
   const staffRoles = staffRoleSet(panel);
   let failed = false;
+  // Скрит на ръка с „вижда“ И „пише“ изглежда като скрит при затваряне и „Отвори отново“ би го пуснал вътре. Свежда
+  // се до „вижда“: пак не вижда нищо, а отварянето не го пипа (3.24.1).
+  for (const id of hiddenByHand) {
+    await po.edit(id, { SendMessages: null }, MEMBER_OVERWRITE)
+      .catch((e) => { failed = true; console.warn(`[ticket:close] overwrites ${id}: ${e?.message}`); });
+  }
   for (const id of ids) {
     if (id === botId) continue;
     const isCreator = id === ticket?.creatorId;
@@ -125,6 +138,22 @@ async function hideClosedChannel(client, guild, channel, ticket, panel) {
       .catch((e) => { failed = true; console.warn(`[ticket:close] overwrites ${id}: ${e?.message}`); });
   }
   return { failed };
+}
+
+/**
+ * Тикетът може да бъде затворен, докато каналът му се мести: отворилият вече е скрит и местенето му връща
+ * достъпа. Затова след всяко местене се пита пак и ако е затворен, той се скрива като при затваряне (М40, 3.24.1).
+ * Само 404 значи „затворен“; друга грешка не скрива никого. Не хвърля.
+ */
+export async function hideOpenerIfClosed(channel, guild, openerId, panel) {
+  if (!openerId) return;
+  const closed = await api.get(`/bot/ticket/by-channel/${channel.id}`).then(() => false, (err) => err?.response?.status === 404);
+  if (!closed) return;
+  const change = closeVerdictToChange(await staffVerdict(guild, openerId, staffRoleSet(panel)), true);
+  const hide = isThreadChannel(channel)
+    ? change.ViewChannel === false && channel.members.remove(openerId)
+    : channel.permissionOverwrites.edit(openerId, change, MEMBER_OVERWRITE);
+  await Promise.resolve(hide).catch((e) => console.warn(`[ticket:move] затворен междувременно ${channel.id}: ${e?.message}`));
 }
 
 async function hideClosedThread(client, guild, thread, ticket, panel) {
@@ -421,7 +450,6 @@ export async function reopenTicketChannel(channel, panel, ticket) {
     // Другият ни бот, скрит при затваряне, докато не е бил свързан (White-label), също си връща достъпа.
     const self = channel.client?.user?.id || null;
     const ids = new Set(ticket?.creatorId ? [ticket.creatorId] : []);
-    const hiddenOnClose = (ow) => !!ow.deny?.has?.(PermissionFlagsBits.ViewChannel) && !!ow.deny?.has?.(PermissionFlagsBits.SendMessages);
     for (const [id, ow] of po.cache ?? []) {
       if (ow?.type === OverwriteType.Member && id !== self && hiddenOnClose(ow)) ids.add(id);
     }
@@ -438,50 +466,61 @@ const channelRoleIds = (channel, guild) => [...(channel.permissionOverwrites?.ca
   .filter((ow) => ow.type === OverwriteType.Role && ow.id !== guild.id).map((ow) => ow.id);
 
 /**
- * Discord частта на ескалация към друг панел. Нишка: без категория/overwrites —
- * екипът на новия панел се добавя като членове (best effort).
+ * Discord частта на ескалация към друг панел: екипът и наблюдателите на стария излизат, новите влизат.
+ * Нишка: без категория/overwrites — екипът на новия панел се добавя като членове (best effort).
  * `currentPanel.categorySynced` (3.24.0): ролите в канала са от категорията на /ticket move —
  * махат се всичките заедно със забраните ѝ за хора, а новият екип и наблюдателите получават стандартните права наново.
+ * `openerId` — отворилият вижда тикета и след местенето, дори да е загубил личния си достъп (3.24.1).
  * @returns {Promise<{added:string[], removed:string[], warnings:string[]}>}
  */
-export async function moveTicketToPanel(channel, guild, currentPanel, targetPanel) {
+export async function moveTicketToPanel(channel, guild, currentPanel, targetPanel, openerId = null) {
   const warnings = [];
   const synced = currentPanel?.categorySynced === true;
-  const oldRoles = new Set(synced ? channelRoleIds(channel, guild) : currentPanel?.supportRoleIds || []);
+  const oldTeam = new Set(currentPanel?.supportRoleIds || []);
+  // 3.24.1: и наблюдателите на стария панел — иначе продължават да четат тикет, който вече не е техен.
+  const oldRoles = synced ? channelRoleIds(channel, guild) : [...new Set([...oldTeam, ...(currentPanel?.observerRoleIds || [])])];
   const newRoles = new Set(targetPanel?.supportRoleIds || []);
-  const removed = [...oldRoles].filter((r) => !newRoles.has(r));
-  const added = [...newRoles].filter((r) => synced || !oldRoles.has(r));
+  const observers = new Set((targetPanel?.observerRoleIds || []).filter((r) => !newRoles.has(r) && guild.roles.cache.has(r)));
+  const removed = oldRoles.filter((r) => !newRoles.has(r) && !observers.has(r));
+  const added = [...newRoles].filter((r) => synced || !oldTeam.has(r));
 
   if (isThreadChannel(channel)) {
+    if (openerId) await channel.members.add(openerId).catch(() => warnings.push("permissions"));
     for (const roleId of added) {
       const role = guild?.roles?.cache?.get(roleId);
       for (const member of role?.members?.values?.() || []) {
         await channel.members.add(member.id).catch(() => {});
       }
     }
+    await hideOpenerIfClosed(channel, guild, openerId, targetPanel);
     return { added, removed: [], warnings };
   }
 
   // Преди setParent: после каналът вече не знае от коя категория са забраните.
   const denied = synced
-    ? [...channel.permissionOverwrites.cache.values()].filter((ow) => deniedByCategory(ow, channel.parent)).map((ow) => ow.id)
+    ? [...channel.permissionOverwrites.cache.values()].filter((ow) => ow.id !== openerId && deniedByCategory(ow, channel.parent)).map((ow) => ow.id)
     : [];
   const newCategory = targetPanel?.categoryOpenId || targetPanel?.categoryId;
   if (newCategory && channel.parent?.id !== newCategory) {
     await channel.setParent(newCategory, { lockPermissions: false }).catch(() => warnings.push("category"));
   }
   for (const id of [...removed, ...denied]) {
-    await channel.permissionOverwrites.delete(id).catch(() => warnings.push("permissions"));
+    // 10009: правото вече го няма — точно това искаме.
+    await channel.permissionOverwrites.delete(id).catch((err) => { if (err?.code !== 10009) warnings.push("permissions"); });
   }
   for (const roleId of added) {
     await channel.permissionOverwrites.create(roleId, {
       ViewChannel: true, SendMessages: true, ReadMessageHistory: true, ManageMessages: true,
     }).catch(() => warnings.push("permissions"));
   }
-  const observers = synced ? (targetPanel?.observerRoleIds || []).filter((r) => !newRoles.has(r) && guild.roles.cache.has(r)) : [];
   for (const roleId of observers) {
     await channel.permissionOverwrites.create(roleId, { ViewChannel: true, ReadMessageHistory: true, SendMessages: false })
       .catch(() => warnings.push("permissions"));
+  }
+  const own = openerId && channel.permissionOverwrites.cache.get(openerId);
+  if (openerId && openerAccess(own && { allow: own.allow.bitfield, deny: own.deny.bitfield }) && await inServer(guild, openerId)) {
+    await letOpenerIn(channel, openerId, "Ticket moved to another panel").catch(() => warnings.push("permissions"));
+    await hideOpenerIfClosed(channel, guild, openerId, targetPanel);
   }
   return { added, removed, warnings };
 }

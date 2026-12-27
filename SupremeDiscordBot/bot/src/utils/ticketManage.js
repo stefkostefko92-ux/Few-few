@@ -7,17 +7,14 @@
 import { buildStatusEmbed } from "./embed.js";
 import { priorityColor } from "./priority.js";
 import { INFO, SUCCESS, WARNING } from "./colors.js";
-import { moveTicketToPanel } from "./ticketLifecycle.js";
+import { hideOpenerIfClosed, moveTicketToPanel } from "./ticketLifecycle.js";
 import { moveTicketToCategory } from "./ticketCategory.js";
 import { rolePingPayload } from "./ticketPing.js";
+import { renameChannel } from "./channelPatch.js";
 import { ourBotIds } from "../services/guildScope.js";
 import { t, resolveLangForGuild } from "../i18n/index.js";
 
 const REASON = "Supreme Bot: change from the dashboard";
-// Discord задържа преименуванията на канал (няколко за кратко време; не е в официалната
-// документация). discord.js чака сам — затова не чакаме повече от това и казваме „на опашка“,
-// вместо backend-ът да реши, че е провал, докато Discord после все пак го приложи (ревю, 28.11.2026).
-const RENAME_WAIT_MS = 8000;
 const notAMember = { ok: false, code: "NOT_A_MEMBER" };
 
 /**
@@ -73,7 +70,7 @@ const idsOf = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") 
 
 export async function manageTicket({
   guild, channel, action, priority, name, userId, currentPanel, targetPanel,
-  categoryId, teamRoleIds, pingRoleIds, supportRoleIds, renameWaitMs = RENAME_WAIT_MS,
+  categoryId, teamRoleIds, pingRoleIds, supportRoleIds, renameWaitMs, creatorId = null,
 }) {
   const thread = channel.isThread?.() === true;
   switch (action) {
@@ -90,10 +87,8 @@ export async function manageTicket({
       return { ok: true };
     }
     case "rename": {
-      const done = channel.setName(name, REASON).then(() => "done");
-      done.catch(() => {}); // ако остане на опашка и после падне — да не е необработен отказ
-      const r = await Promise.race([done, new Promise((res) => { const t = setTimeout(() => res("queued"), renameWaitMs); t.unref?.(); })]);
-      return r === "queued" ? { ok: true, queued: true } : { ok: true };
+      const { queued } = await renameChannel(channel, name, REASON, renameWaitMs);
+      return queued ? { ok: true, queued } : { ok: true };
     }
     case "add": {
       const member = await memberOf(guild, userId);
@@ -125,13 +120,14 @@ export async function manageTicket({
       return notAMember;
     }
     case "move": {
-      const r = await moveTicketToPanel(channel, guild, currentPanel, targetPanel);
+      const r = await moveTicketToPanel(channel, guild, currentPanel, targetPanel, creatorId);
       return { ok: true, warnings: r.warnings || [] };
     }
     case "category": {
       const from = channel.parent;
       const to = guild.channels.cache.get(categoryId) || await guild.channels.fetch(categoryId).catch(() => null);
-      const r = await moveTicketToCategory(channel, to, { guild, teamRoleIds: idsOf(teamRoleIds) });
+      const r = await moveTicketToCategory(channel, to, { guild, teamRoleIds: idsOf(teamRoleIds), openerId: creatorId });
+      if (r.ok) await hideOpenerIfClosed(channel, guild, creatorId, { supportRoleIds: r.roleIds });
       if (r.ok && !r.same) await announceTicketMoved(channel, { from, to, lang: await resolveLangForGuild(guild.id).catch(() => "en") });
       return r;
     }

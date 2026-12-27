@@ -10,6 +10,7 @@ import { describeTicketError, describeActionConflict } from "../utils/ticketErro
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 import { announceTicketMoved, announceUserAdded, announceUserRemoved } from "../utils/ticketManage.js";
 import { moveTicketToCategory } from "../utils/ticketCategory.js";
+import { hideOpenerIfClosed } from "../utils/ticketLifecycle.js";
 import { priorityPingPayload } from "../utils/ticketPing.js";
 import { ourBotIds } from "../services/guildScope.js";
 
@@ -42,7 +43,7 @@ async function moveToCategory(interaction, ticket, lang) {
   const current = [ticket.panel, ticket.panel?.homeTeam].flatMap((p) => p?.observerRoleIds || []).concat(ticket.panel?.supportRoleIds || []);
   let moved;
   try {
-    moved = await moveTicketToCategory(channel, category, { guild, teamRoleIds: current, reason: `Ticket moved by ${interaction.user.id}` });
+    moved = await moveTicketToCategory(channel, category, { guild, teamRoleIds: current, openerId: ticket.creatorId, reason: `Ticket moved by ${interaction.user.id}` });
   } catch (err) {
     console.error(`[ticket:move] ${ticket.id}: ${err?.code} ${err?.message}`);
     return NO_ACCESS.has(Number(err?.code))
@@ -50,6 +51,7 @@ async function moveToCategory(interaction, ticket, lang) {
       : interaction.editReply(describeTicketError(err, lang));
   }
   if (!moved.ok) return reply(MOVE_REFUSED[moved.code]);
+  await hideOpenerIfClosed(channel, guild, ticket.creatorId, { supportRoleIds: moved.roleIds });
 
   let notSaved = "tkt.moveNotSaved";
   const saved = await api.post(`/bot/ticket/${ticket.id}/moved`, {
@@ -243,17 +245,18 @@ export default {
         await interaction.editReply(t("tkt.priorityInvalid", lang));
       } else {
         try {
-          await api.patch(`/bot/ticket/${ticket.id}/priority`, { priority: level, actorId: interaction.user.id });
+          const { data } = await api.patch(`/bot/ticket/${ticket.id}/priority`, { priority: level, actorId: interaction.user.id });
           const gl = await resolveLangForGuild(interaction.guildId);
-          // Ролите на новия приоритет — само при реална смяна (3.24.0). Нишка: само поддръжката.
-          const ping = level === ticket.priority ? undefined : priorityPingPayload(panel, level, {
+          // Ролите на новия приоритет — само ако точно тази команда го е сменила (3.24.0). Нишка: само поддръжката.
+          const ping = !(data?.changed ?? level !== ticket.priority) ? undefined : priorityPingPayload(panel, level, {
             guildId: interaction.guildId, hasRole: (id) => interaction.guild?.roles?.cache?.has(id) === true,
             restrictTo: interaction.channel.isThread() ? (panel?.supportRoleIds || []) : undefined,
           });
           await announce("🎯 Ticket Priority", t("ticket.priorityUpdated", gl, { priority: level }), priorityColor(level), ping);
           await interaction.editReply(t("ticket.priorityUpdated", lang, { priority: level }));
         } catch (err) {
-          await interaction.editReply(friendlyError(err, interaction));
+          const closed = err?.response?.data?.code === "TICKET_NOT_OPEN";
+          await interaction.editReply(closed ? t("tkt.notOpen", lang) : friendlyError(err, interaction));
         }
       }
     }

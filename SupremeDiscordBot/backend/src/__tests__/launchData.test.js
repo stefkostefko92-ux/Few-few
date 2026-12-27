@@ -46,6 +46,7 @@ describe("А1 — край на абонамент през Discord дава п�
     };
     prismaMock.server.findUnique.mockImplementation(async () => ({ ...row }));
     prismaMock.server.update.mockImplementation(async ({ data }) => { row = { ...row, ...data }; return row; });
+    prismaMock.server.updateMany.mockImplementation(async ({ data }) => { row = { ...row, ...data }; return { count: 1 }; });
     return () => row;
   }
 

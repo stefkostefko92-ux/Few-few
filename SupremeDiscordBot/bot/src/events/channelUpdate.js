@@ -3,6 +3,7 @@
 // Логва САМО реални промени (име, тема, NSFW, бавен режим, родителска
 // категория, права) — Discord емитва channelUpdate и при странични промени,
 // а лог с празен diff е шум.
+import { keepOpener } from "../utils/ticketHandMove.js";
 import { logServerEvent, fetchAuditActor, isEventCategoryEnabled, AuditLogEvent } from "../utils/serverEventLog.js";
 
 /** Кратко резюме на промените в правата (overwrites) по цел (роля/член). */
@@ -30,6 +31,8 @@ export default {
     try {
       const guild = newChannel.guild || oldChannel.guild;
       if (!guild?.id) return;
+
+      await keepOpener(oldChannel, newChannel);
 
       if (!(await isEventCategoryEnabled(guild.id, "server"))) return;
 

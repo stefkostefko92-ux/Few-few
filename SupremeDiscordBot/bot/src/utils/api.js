@@ -225,8 +225,9 @@ export async function sendKbFeedback(articleId, helpful) {
 // the backend can grant anything missed while offline and revoke servers whose
 // entitlement expired/was refunded meanwhile. Discord never redelivers
 // entitlement gateway events, so this sweep is the source of truth on boot.
-export async function reconcileEntitlements(entitlements) {
+export async function reconcileEntitlements(entitlements, listedAt = null) {
   const { data } = await api.post("/discord/entitlements/reconcile", {
+    listedAt,
     entitlements: entitlements.map((e) => ({
       id: e.id,
       skuId: e.skuId,

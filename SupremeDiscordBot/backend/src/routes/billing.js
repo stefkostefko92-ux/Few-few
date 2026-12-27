@@ -18,7 +18,7 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
-import { getServerTier, exportWindowUntil, grantActive, recentStripeDiscordConflict } from "../lib/premium.js";
+import { getServerTier, exportWindowUntil, freeRetentionDays, grantActive, recentStripeDiscordConflict } from "../lib/premium.js";
 import { billingConfig, discordSkuUrl } from "../lib/billing.js";
 import { discordSubscriptionLabel } from "../lib/discordSubscription.js";
 
@@ -90,6 +90,7 @@ router.get("/:serverId", requireAuth, loadUser, requireServerAdmin, async (req, 
       // null). Таблото показва експорта по това поле, не по `isPremium`: иначе
       // правото на експорт остава на хартия точно когато е нужно (А1).
       exportUntil: exportWindowUntil(server),
+      freeRetentionDays: freeRetentionDays(server),
       // Отделен от собствения план: при собствен абонамент `source` остава неговият,
       // а грантът пак се вижда, за да знае клиентът докога е безплатният период.
       grant,

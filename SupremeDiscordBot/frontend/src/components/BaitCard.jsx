@@ -11,14 +11,16 @@ import { getBait, updateBait } from "../api";
 import { useT } from "../contexts/I18nContext";
 import { useToast } from "../contexts/ToastContext";
 import HelpTip from "./HelpTip";
+import LoadFailed from "./LoadFailed";
 
 const ACTIONS = ["softban", "ban", "timeout"];
 
 export default function BaitCard({ serverId }) {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ["bait", serverId],
     queryFn: () => getBait(serverId),
   });
+  if (isLoadingError) return <LoadFailed onRetry={refetch} />;
   if (isLoading || !data) return <div className="cs-card h-32 animate-pulse" />;
   // key: формата се попълва наново само когато сървърът върне друго състояние.
   return <BaitForm key={`${data.enabled}:${data.channelId}:${data.action}:${data.logChannelId}:${data.dmUser}`} serverId={serverId} data={data} />;

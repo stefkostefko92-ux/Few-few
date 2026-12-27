@@ -84,7 +84,7 @@ const grantedServer = (over = {}) => ({
 });
 
 const grantKeysWritten = () =>
-  prismaMock.server.update.mock.calls.flatMap(([arg]) => Object.keys(arg?.data ?? {})).filter((k) => k.startsWith("grant"));
+  [...prismaMock.server.update.mock.calls, ...prismaMock.server.updateMany.mock.calls].flatMap(([arg]) => Object.keys(arg?.data ?? {})).filter((k) => k.startsWith("grant"));
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -358,6 +358,7 @@ describe("В6: другите админски и платежни действ�
     });
     prismaMock.server.findUnique.mockImplementation(async () => ({ ...row }));
     prismaMock.server.update.mockImplementation(async ({ data }) => { row = { ...row, ...data }; return row; });
+    prismaMock.server.updateMany.mockImplementation(async ({ data }) => { row = { ...row, ...data }; return { count: 1 }; });
     return () => row;
   }
   const revoke = () => request(app).post("/api/discord/entitlement").set("x-bot-secret", "bot-secret-test")
