@@ -27,7 +27,7 @@ import { closeTicketIfOpen, archiveBase, CLOSE_REASON_MAX } from "../lib/ticketC
 import { loadTicketPanel, withSanitizedPanel, withServerLogFallback } from "../lib/ticketPanel.js";
 import { checkTicketLimits } from "../lib/ticketLimits.js";
 import { normalizeTicketSettings, prepareFormTicketSettings, priorityForRoles } from "../lib/ticketSettings.js";
-import { ACTIVE_TICKET, CLEAR_MOVE, recordTicketMove, ticketMoveSchema } from "../lib/ticketMove.js";
+import { ACTIVE_TICKET, CLEAR_MOVE, openerMarkSchema, recordTicketMove, setOpenerRemoved, ticketMoveSchema } from "../lib/ticketMove.js";
 import { setTicketPriority } from "../lib/ticketPriority.js";
 import { fireApplicationReviewed } from "../lib/webhookEvents.js";
 import { TRANSCRIPT_INCLUDE } from "../lib/transcriptInclude.js";
@@ -1113,6 +1113,18 @@ router.post("/ticket/:ticketId/moved", async (req, res, next) => {
     if (refused === "closed") return res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" });
     if (refused) return res.status(409).json({ error: "The ticket was moved by someone else.", code: "MOVED_ELSEWHERE" });
     res.json({ teamRoleIds });
+  } catch (err) { next(err); }
+});
+
+// Махнат или върнат отворил (3.24.2, М41–М44): ботът го записва, ПРЕДИ да пипне Discord.
+router.post("/ticket/:ticketId/opener", async (req, res, next) => {
+  const body = openerMarkSchema.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: "Invalid request", code: "INVALID" });
+  const ticket = { id: req.params.ticketId, serverId: body.data.serverId };
+  try {
+    if (await setOpenerRemoved(ticket, body.data.removed)) return res.json({ ok: true });
+    if (await prisma.ticket.count({ where: ticket })) return res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" });
+    res.status(404).json({ error: "Ticket not found", code: "NOT_FOUND" });
   } catch (err) { next(err); }
 });
 

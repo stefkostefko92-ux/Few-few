@@ -1465,3 +1465,8 @@
 {"t":"start","ts":"2026-12-27T09:40:10.178Z","id":"r608d161d","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-27T09:40:10.178Z","id":"r608d161d","from":"kodadjiyata","to":"човек","status":"наред","run":"4268c261"}
 {"t":"handoff","ts":"2026-12-27T09:41:05.007Z","id":"r608d161d","from":"diskordjiyata","to":"друг","status":"има бележки","run":"2d9f9138","toRaw":"агента, поискал ревюто"}
+{"t":"start","ts":"2026-12-27T10:56:37.407Z","id":"re35c8c61","flow":"авто","lead":"diskordjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-27T10:56:37.407Z","id":"re35c8c61","from":"diskordjiyata","to":"друг","status":"има бележки","run":"65aec69e","toRaw":"агента, който подготвя 3.24.2"}
+{"t":"start","ts":"2026-12-27T10:57:52.281Z","id":"r0bdec8e9","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-27T10:57:52.281Z","id":"r0bdec8e9","from":"kodadjiyata","to":"оркестратор","status":"има бележки","run":"021f9103"}
+{"t":"handoff","ts":"2026-12-27T11:06:19.823Z","id":"r0bdec8e9","from":"diskordjiyata","to":"човек","status":"има бележки","run":"65aec69e"}
