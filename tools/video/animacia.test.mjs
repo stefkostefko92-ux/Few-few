@@ -174,6 +174,32 @@ test("от край до край: symlink в src/ и assets/ на парчет�
   assert.ok(!existsSync(join(piece, "index.html")) || !readFileSync(join(piece, "index.html"), "utf8").includes(Buffer.from("CANARY-asset").toString("base64")));
 });
 
+test("от край до край: SVG в assets/ — build отказва (никога SVG, 04.11.2026)", { timeout: 60_000 }, () => {
+  const work = mkdtempSync(join(tmpdir(), "animacia-"));
+  const piece = join(work, "pieces", "vec");
+  cpSync(join(SKILL, "styles", "math", "demo"), piece, { recursive: true });
+  mkdirSync(join(piece, "assets"), { recursive: true });
+  writeFileSync(join(piece, "assets", "logo.SVG"), "<svg xmlns='http://www.w3.org/2000/svg'/>");
+  const b = spawnSync(process.execPath, [join(TOOLS, "build.mjs"), piece], { encoding: "utf8" });
+  assert.notEqual(b.status, 0);
+  assert.match(b.stderr, /SVG/);
+  assert.match(b.stderr, /PNG/);
+  // преименуван на .png — пак отказ (гледа се съдържанието, не само името)
+  rmSync(join(piece, "assets", "logo.SVG"));
+  writeFileSync(join(piece, "assets", "logo.png"), "<svg xmlns='http://www.w3.org/2000/svg'/>");
+  const b2 = spawnSync(process.execPath, [join(TOOLS, "build.mjs"), piece], { encoding: "utf8" });
+  assert.notEqual(b2.status, 0);
+  assert.match(b2.stderr, /не е PNG, JPEG, WEBP или GIF/);
+  // и SVG в кода на сцената
+  rmSync(join(piece, "assets"), { recursive: true });
+  const pj = JSON.parse(readFileSync(join(piece, "piece.json"), "utf8"));
+  const part = (pj.build || []).find((p) => p.startsWith("src/")) || "src/scenes.js";
+  writeFileSync(join(piece, part), readFileSync(join(piece, part), "utf8") + "\nconst V = new Blob([x], { type: 'image/svg+xml' });\n");
+  const b3 = spawnSync(process.execPath, [join(TOOLS, "build.mjs"), piece], { encoding: "utf8" });
+  assert.notEqual(b3.status, 0);
+  assert.match(b3.stderr, /forbidden/);
+});
+
 test("от край до край: аудио пистата от страницата не пише извън renders/ (втори преглед, Разбивача т. 3)", { timeout: 120_000 }, () => {
   const work = mkdtempSync(join(tmpdir(), "animacia-"));
   const piece = join(work, "pieces", "stem");

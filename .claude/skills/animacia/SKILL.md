@@ -1,7 +1,7 @@
 ---
 name: animacia
 description: Анимирани видеа от код — обяснителен клип, история, кратка история или reel като един canvas файл със синтезиран звук, рендериран до MP4 без мрежа (Playwright + ffmpeg), със стилове (изрязана хартия, туш с щрихи, ризограф, скицник, математика в стила на Manim, пиксели, изометрия) и математически анимации с Manim. Ползвай при изрична заявка за НОВ анимиран клип — „направи анимирано видео“, „обяснителен клип“, „анимирай графиката“, „площ под кривата“, „squash and stretch“, „reel от код“, „анимация в стил скицник“. Промо клиповете са замразени — без изрична заявка не правиш и не предлагаш нов клип. Различно от igrovo-studio (игри) и frontend-design (сайтове). Animated videos from code.
-license: MIT — пълните текстове са в LICENSE (animate) и manim/LICENSE (manim-skill); промените от Carbon Stealth са в бележката по-долу
+license: MIT — пълните текстове са в LICENSE (animate), manim/LICENSE (manim-skill) и LICENSE-motion-graphics (двете справки в references/); промените от Carbon Stealth са в бележката по-долу
 ---
 
 > **Външно умение, проверено и адаптирано.** Източници: `cth9191/animate` @ `7e5eb56feb2d` (папката
@@ -22,6 +22,9 @@ license: MIT — пълните текстове са в LICENSE (animate) и ma
 > `tools/video/animacia.test.mjs`. MIT покрива горния код; добавките на Carbon Stealth VCC (`scripts/safe.mjs`,
 > бележките) са наши.
 > Предимство имат: думите на собственика → доктрината (`agent-doctrine`) → нашите предпазители по-долу → текстът на умението.
+>
+> **28.12.2026:** двете справки в `references/` са преработени откъси от `charlie947/motion-graphics-skills` @ `66e3609353f4`
+> (MIT, Copyright (c) 2026 Charlie Hills — `LICENSE-motion-graphics`), вписани по изрично „да“ на собственика.
 
 Собственик = агентът **AI Studio** (видео продукция); кратките клипове за мрежите и публикуването — **Социалджията**.
 
@@ -143,7 +146,7 @@ Ask at intake (question 6). Without a track the score is composed in code on a 1
 ## Assets: real screenshots and logos (optional)
 
 Ask at intake (question 7) when the subject is a product. Then:
-- Screenshots of our own product (Carbon Stealth: the upstream capture tool is not shipped): the human gives them, made with demo data and no personal data, and they go in `pieces/<name>/assets/`. Logo files they give you go there too (PNG, SVG, JPG, WEBP).
+- Screenshots of our own product (Carbon Stealth: the upstream capture tool is not shipped): the human gives them, made with demo data and no personal data, and they go in `pieces/<name>/assets/`. Logo files they give you go there too (PNG, JPG, WEBP — never SVG, the build refuses it).
 - `scripts/build.mjs` embeds everything in `assets/` into `index.html` (the piece stays one file, and the canvas stays readable by the checks); `window.renderFrame` appears once the images are decoded, and every tool waits for it.
 - Draw them with `drawAsset('home.png', x, y, w, h, { fit: 'cover' | 'contain', r })` inside the style's own framing (a torn-paper photo, an inked frame, a printed card) so they belong to the look. `asset(name)` returns the image.
 - **Real product UI only:** animate the real screens (crop, push in, reveal, point at them with the hero); never draw a fake screen as if it were the product. Sample brand colours from the screenshots.
@@ -182,6 +185,8 @@ A 45–60s piece has 10–15 scenes; split the drawing across agents once the st
 | `kit/morph.js` | the renderer: eras, push-ins, zoom bumps, shape-morph bridges, overlays — draws through the style's STYLE hooks | building |
 | `kit/board.js` | the storyboard renderer | steps 2–3 |
 | `kit/score-*.js` | synth (pluck, pad, drone, bass, sub, noiseHit, sweep, riser, chime, blip), loudness stage | scoring |
+| [references/dvizheniya-ui.md](references/dvizheniya-ui.md) | по Charlie Hills (MIT), преработено: рецепти за движения на интерфейс и данни (един предмет, не два) | step 3, when the piece shows a product or numbers |
+| [references/loop-i-dostavka.md](references/loop-i-dostavka.md) | по Charlie Hills (MIT), преработено: движеща се корица (GIF) с измерен шев, вертикална доставка без изрязване, число от точки | when the deliverable is a GIF, a reel from a finished file or a number |
 | [templates/](templates/) | `piece/` (an 8s cut-paper morph), `beat-cut/` (a 6s hard-cut piece with a 16th rush), `style/` (a blank style kit for new looks) | step 2 |
 | `scripts/` | build, tile, still, storyboard, export, review, textcheck, compare (reference vs frame), gallery, framehash (pixel-identity check), beats (a supplied track's beat map), voice (a voice-over's lines and word times); `measure/` for references (`refs.mjs` for stills, `shotlog.py` for video) | throughout |
 

@@ -63,8 +63,8 @@ const m = out.match(/<script>([\s\S]*)<\/script>/);
 if (!m) { console.error('no <script> block found'); process.exit(1); }
 if (!/\bconst STYLE\s*=/.test(m[1])) { console.error('no STYLE hooks: the style kit must define `const STYLE = { ... }` (see styles/cut-paper/kit.js)'); process.exit(1); }
 // the code itself: no data: URIs, no URLs (the user's own assets are added below, from <piece>/assets/ only)
-const bad = out.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /data:[a-z]+\/|https?:\/\/|['"`](stun|turn)s?:|RTCPeerConnection/i.test(l));
-if (bad.length) { console.error('forbidden (data: URI, http URL or WebRTC):', bad.slice(0, 5).map(([n, l]) => `${n}: ${l.trim().slice(0, 80)}`).join(' | ')); process.exit(1); }
+const bad = out.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /data:[a-z]+\/|https?:\/\/|['"`](stun|turn)s?:|RTCPeerConnection|image\/svg\+xml|<svg[\s>]/i.test(l));
+if (bad.length) { console.error('forbidden (data: URI, http URL, WebRTC or SVG):', bad.slice(0, 5).map(([n, l]) => `${n}: ${l.trim().slice(0, 80)}`).join(' | ')); process.exit(1); }
 
 // ---- generated parts, injected right after "use strict" (before the head's own code runs)
 const inject = [];
@@ -77,15 +77,20 @@ if (fs.existsSync(voiceFile)) { const V = JSON.parse(fs.readFileSync(voiceFile, 
 const VOICE = ${jsonForScript(V)};`); }
 // the user's own assets: screenshots and logos in <piece>/assets/, embedded so the piece stays one file and
 // the canvas stays readable (an image loaded from a file:// URL would taint it and break every check)
-const ASSET_DIR = path.join(ROOT, 'assets'), MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' };
-const assetFiles = fs.existsSync(ASSET_DIR) ? fs.readdirSync(ASSET_DIR).filter((n) => /^[\w.-]+\.(png|jpe?g|webp|gif|svg)$/i.test(n) && MIME[n.split('.').pop().toLowerCase()]) : [];   // Carbon Stealth: безопасни имена
+const ASSET_DIR = path.join(ROOT, 'assets'), MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
+// Carbon Stealth: никога SVG (правило на собственика) — отказ на глас, не тихо пропускане
+const vector = fs.existsSync(ASSET_DIR) ? fs.readdirSync(ASSET_DIR).filter((n) => /\.svgz?$/i.test(n)) : [];
+if (vector.length) { console.error(`assets/: SVG не се приема (${vector.join(', ')}) — дай PNG, JPG или WEBP`); process.exit(1); }
+const assetFiles = fs.existsSync(ASSET_DIR) ? fs.readdirSync(ASSET_DIR).filter((n) => /^[\w.-]+\.(png|jpe?g|webp|gif)$/i.test(n) && MIME[n.split('.').pop().toLowerCase()]) : [];   // Carbon Stealth: безопасни имена
 // Carbon Stealth: assets/ и всеки файл в нея — истински, в парчето (symlink навън вграждаше чужд файл)
 if (fs.existsSync(ASSET_DIR)) { try { insideAny([ROOT], ROOT, 'assets'); } catch (e) { console.error(e.message); process.exit(1); } }
 for (const n of assetFiles) if (fs.lstatSync(path.join(ASSET_DIR, n)).isSymbolicLink()) { console.error(`assets/${n} е symlink — отказ (само истински файлове в парчето)`); process.exit(1); }
 let assetBytes = 0;
 if (assetFiles.length) {
   const src = {};
-  for (const n of assetFiles) { const b = fs.readFileSync(path.join(ASSET_DIR, n)); assetBytes += b.length; src[n] = `data:${MIME[n.split('.').pop().toLowerCase()]};base64,` + b.toString('base64'); }
+  // Carbon Stealth: по съдържанието, не само по името — SVG, преименуван на .png, не се вгражда
+  const RASTER = (b) => b.length > 11 && (b.readUInt32BE(0) === 0x89504e47 || (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) || (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') || b.toString('latin1', 0, 4) === 'GIF8');
+  for (const n of assetFiles) { const b = fs.readFileSync(path.join(ASSET_DIR, n)); if (!RASTER(b)) { console.error(`assets/${n} не е PNG, JPEG, WEBP или GIF по съдържание`); process.exit(1); } assetBytes += b.length; src[n] = `data:${MIME[n.split('.').pop().toLowerCase()]};base64,` + b.toString('base64'); }
   inject.push(`// ---- assets/ (embedded by scripts/build.mjs): ${assetFiles.length} file(s)\nconst ASSETS = {};\nwindow.ASSETS_READY = Promise.all(Object.entries(${jsonForScript(src)}).map(([k, u]) => { const i = new Image(); i.src = u; ASSETS[k] = i; return i.decode(); }));`);
 }
 if (inject.length) {

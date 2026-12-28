@@ -4,11 +4,11 @@
 изпълнение на чужд код (партиди 2026-10-28 и 2026-10-31): първи — Кодаджията и Разбивача; втори, върху
 адаптираните копия — Разбивача наново и Правния Разбирач. Партида 2026-11-08 (последните три реда и
 karpathy-guidelines) е минала и двата прегледа (втори: Разбивача + Правния Разбирач, 2026-11-08). Партида 2026-11-14 (рийл „30 Claude плъгина“: четирите реда до `archify-diagrams`) — същите два прегледа на 2026-11-14. Партида 2026-11-23 (рийл „Codex plugins + skills“: `model-na-zaplahite` и `igrovo-studio`) — същите два прегледа на 2026-11-23. Партида 2026-11-24 (рийл „9 skills para animar con Claude“: `animacia`) — първото външно умение с изпълним код; първи преглед Кодаджията и Разбивача, втори върху адаптираното копие — Разбивача, Правния Разбирач и Кодаджията, 2026-11-24; кодът е покрит с тест от край до край (`tools/video/animacia.test.mjs`). Партида 2026-12-27 (`blender`, по изрична заявка на собственика): два кръга прегледи на 27.12.2026. Първият — Кодаджията, Разбивача и Правния Разбирач, върху адаптираното копие и със суровия източник под ръка; вторият, върху поправките — Разбивача (`SKILL.md`, `scene_report.py`, `meshy-3d`, `reference-image-match.md`: чисто) и Правния Разбирач (правният му прочит, поправките са нанесени). Прозата на 95-те ръководства не е четена ред по ред. Кодът на `meshy-3d` е покрит с тест (`tools/skills/blender.test.mjs`). Правните умения от двете партиди ползват общ
-„Наш профил“ и общи предпазители (генерирани от един източник). Всеки файл е сверен по sha256 с raw.githubusercontent.com при
+„Наш профил“ и общи предпазители (генерирани от един източник). Партида 2026-12-28 (motion: `gsap`, двете справки в `animacia/references/`, `tools/video/prehodi/`), по изрично „да“ на собственика: закотвени копия и два прегледа — Разбивача и Правния Разбирач, върху адаптираното копие, после преглед на PR #717 от Кодаджията и AI-джията; шейдърите са покрити с тест (`tools/video/prehod.test.mjs`). Всеки файл е сверен по sha256 с raw.githubusercontent.com при
 закотвения commit. Пътят е описан в `tools/agents/CLAUDE.md` („Външно умение влиза само по този път“).
 
 Всеки променен файл носи видима бележка за промяната в началото си (при Apache-2.0 — изискване на §4(b)); пълният
-текст на лиценза е в `LICENSE.txt` или `LICENSE` до всяко умение.
+текст на лиценза е в `LICENSE.txt`, `LICENSE` или `LICENSE-<източник>` до всяко умение.
 
 ## Вписани
 
@@ -47,6 +47,9 @@ karpathy-guidelines) е минала и двата прегледа (втори:
 | `model-na-zaplahite` | openai/skills @ `49f948faa925` · `skills/.curated/security-threat-model` (без `agents/openai.yaml`) (23.11) | Apache-2.0 · хранилище на OpenAI; носител не е посочен (`LICENSE.txt:189` е шаблонът), NOTICE в източника няма | Стражата |
 | `igrovo-studio` | openai/plugins @ `981b02c0c440` · `plugins/game-studio` — 9 умения слети в едно + 16 справочника; без `scripts/`, `assets/`, `.codex-plugin/`, `agents/openai.yaml` (23.11) | MIT — обявен само в `.codex-plugin/plugin.json` (`"license": "MIT"`, автор OpenAI; sha256 `edd750d7ab6d…`); LICENSE файл в източника няма — нашият `LICENSE` е стандартният текст, произходът е в `NOTICE` | Дизайнера (плейтест — Изпитателя) |
 | `animacia` (+ `manim/` справочник) | cth9191/animate @ `7e5eb56feb2d` · `plugins/animate/skills/animate/` без `tools/capture.mjs` и `examples/history-of-ai` (реални хора); `tools/` → `scripts/` + наш `scripts/safe.mjs` (браузър без мрежа и без WebRTC, пътища и след symlink, парче със symlink → отказ, числа за ffmpeg, JSON в `<script>`); героят на crosshatch — без звездичката и теракотата на Anthropic, образците на crosshatch и isometric — наново от нашите демота · awesome-skills/manim-skill @ `f8479fa475aa` → `manim/` (24.11) | MIT · cth9191 (`LICENSE`); MIT · awesome-skills (`manim/LICENSE`) | AI Studio |
+| `animacia/references/` (две справки: `dvizheniya-ui.md`, `loop-i-dostavka.md`) | charlie947/motion-graphics-skills @ `66e3609353f4` · преработени на български откъси от `motion-effects/references/effects.md`, `loop-cover`, `reel-export`, `milestone-reveal` (28.12); без `npx`, мрежа, SVG, чужди стилове и запис в CLAUDE.md | MIT · Charlie Hills (`animacia/LICENSE-motion-graphics`) | AI Studio |
+| `gsap` (`SKILL.md` — наш; осем справки) | greensock/gsap-skills @ `aed9cfd32777` · `skills/gsap-{core,timeline,scrolltrigger,plugins,utils,react,performance,frameworks}` (28.12); без препоръката „ползвай GSAP“, инсталирането от мрежата, SVG плъгините и примерите | MIT · GreenSock (`gsap/LICENSE`) — за **текста** на уменията; самата библиотека GSAP е под „Standard no charge license“, не е MIT | Дизайнера |
+| `tools/video/prehodi/` (14 GLSL прехода — инструмент, не умение) | gl-transitions/gl-transitions @ `938f483816ad` · `transitions/`: Fade, FadeColor, FilmDissolve, DirectionalWipe, DirectionalEased, Directional, WhipPan, LensPush, ParallaxPush, InsetWipe, CircleOpen, SimpleZoom, InkBleed, PaperTear (28.12). Променен: `CircleOpen` — кръг при всяко съотношение (бележка във файла) | MIT · gl-transitions contributors; авторът е в началото на всеки файл (`tools/video/prehodi/LICENSE`) | AI Studio |
 | `blender` (95 ръководства в `references/` + наш `scripts/scene_report.py`) | arjun988/blender-skills @ `357fc8f940ec` · `.claude/skills/` (95 умения + общите справочници), без `mcp-*.md`, `.mcp.json`, `.cursor/`, `.claude-plugin/`, `site/`, `scripts/` (27.12, по изрична заявка на собственика: „всичките 95, без MCP“) | MIT · blender-skills contributors (arjun988) | AI Studio, Геймъра |
 | `spravochnik-kod` · `spravochnik-inzhenerstvo` · `spravochnik-biznes` | affaan-m/ECC @ `88e768f59660` · `skills/`, `agents/`, `commands/`, `rules/` и три ръководства — само текстовите файлове, без код, куки и инсталатори (27.12, по изрична заявка на собственика: „всичко което е добро“) | MIT · Copyright (c) 2026 Affaan Mustafa; осем справки Apache-2.0 · evos; вградени трети страни — виж по-долу | по темата на справочника |
 
@@ -111,6 +114,10 @@ Mono Project Authors) — вграден като subset през Google Fonts �
 **humanizer и CC BY-SA.** Няколко примера „Before“ в §12–§18 са цитирани (някои съкратени) от
 „Wikipedia:Signs of AI writing“ © Wikipedia contributors. Тези откъси, със съкращенията, са под
 CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), не под MIT; атрибуцията е в раздел Source.
+
+**prehodi и вградените откъси.** `hash()` в `InkBleed` и `LensPush` следва „Hash without Sine“ — Copyright (c) 2014
+David Hoskins (MIT, shadertoy.com/view/4djSRW); изкривяването на шума в `InkBleed` следва „Domain warping“ на Inigo
+Quilez (MIT, iquilezles.org/articles/warp). Текстът на MIT е в `tools/video/prehodi/LICENSE`.
 
 **Справочниците от ECC и вградените им първоизточници.** Apache-2.0 (автор evos; променени от Carbon Stealth VCC):
 carrier-relationship-management, customs-trade-compliance, energy-procurement, inventory-demand-planning,
