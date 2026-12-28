@@ -1483,3 +1483,9 @@
 {"t":"handoff","ts":"2026-12-28T05:05:13.208Z","id":"r33cb280a","from":"друг","to":"човек","status":"има бележки","run":"01daac96","fromRaw":"Правния Разбирач"}
 {"t":"start","ts":"2026-12-28T05:08:34.442Z","id":"r8a9bccc1","flow":"авто","lead":"razbivacha","auto":true}
 {"t":"handoff","ts":"2026-12-28T05:08:34.442Z","id":"r8a9bccc1","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"ea7ca673"}
+{"t":"start","ts":"2026-12-28T09:59:13.341Z","id":"r735145ba","flow":"авто","lead":"printadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-28T09:59:13.341Z","id":"r735145ba","from":"printadjiyata","to":"човек","status":"има бележки","run":"cd0b87ca"}
+{"t":"start","ts":"2026-12-28T10:01:31.295Z","id":"r42aad85b","flow":"авто","lead":"pravniyat-razbirach","auto":true}
+{"t":"handoff","ts":"2026-12-28T10:01:31.295Z","id":"r42aad85b","from":"pravniyat-razbirach","to":"човек","status":"има бележки","run":"3c81e2a1"}
+{"t":"start","ts":"2026-12-28T10:03:09.897Z","id":"ra20aa13c","flow":"авто","lead":"ai-djiyata","auto":true}
+{"t":"handoff","ts":"2026-12-28T10:03:09.897Z","id":"ra20aa13c","from":"ai-djiyata","to":"човек","status":"има бележки","run":"cd875de3"}
