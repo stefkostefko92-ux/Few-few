@@ -315,6 +315,7 @@
   // Разделът „Умения“ има свой адрес (#skills): „назад“ от профил връща в него, а връзката може да се прати.
   const SKILLS = "@skills";
   const pick = (id) => {
+    listScroll = 0;   // друг раздел се отваря отгоре
     if (id === SKILLS) { location.hash = "skills"; return; }
     team = id; renderChips(); renderList();
     if (location.hash === "#skills") location.hash = "";
@@ -366,7 +367,7 @@
   function skillItem(s, words) {
     const users = (s.agents || []).map((id) => byId.get(id)).filter(Boolean);
     const who = (a) => el("button", { class: "who", type: "button", onclick: () => open(a.id, "skills") }, a.name);
-    const line = !users.length ? "Без постоянен агент — вика се при нужда."
+    const line = !users.length ? "Няма обявен собственик — вика се при нужда."
       : users.length === DATA.agents.length ? "Ползва го всеки агент."
       : ["Ползва: ", ...users.slice(0, 4).map(who), users.length > 4 ? ` и още ${users.length - 4}` : null];
     // При търсене се показват само съвпадналите справки и списъкът е отворен.
@@ -435,8 +436,8 @@
     let h = "";
     try { h = decodeURIComponent(location.hash.slice(1)); } catch { h = ""; } // развален адрес (#%E0) = списъкът
     const [id, t] = h.split(".");
-    if (id === "skills" && team !== SKILLS) { team = SKILLS; renderChips(); renderList(); }
-    else if (!h && team === SKILLS) { team = "all"; renderChips(); renderList(); }
+    if (id === "skills" && team !== SKILLS) { team = SKILLS; listScroll = 0; renderChips(); renderList(); }
+    else if (!h && team === SKILLS) { team = "all"; listScroll = 0; renderChips(); renderList(); }
     const a = byId.get(id);
     document.body.classList.toggle("split", !!a && isSplit());
     document.body.classList.toggle("viewing", !!a);

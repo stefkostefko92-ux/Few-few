@@ -225,8 +225,11 @@ test("„Умения“: всяко умение се вижда, търсен�
   await p.waitForSelector("#profile:not([hidden]) .hero");
   await p.click(".back");
   await p.waitForSelector("#list:not([hidden]) .lib");
+  await p.waitForFunction(() => scrollY > 0, null, { timeout: 3000 });
   await p.click('.chip >> text="Всички"');
   await p.waitForSelector(".card");
+  // смяна на раздел започва отгоре, не от позицията в предишния
+  await p.waitForFunction(() => scrollY === 0, null, { timeout: 3000 });
   assert.equal(await p.$(".lib"), null);
   assert.deepEqual(errors, []);
   await ctx.close();

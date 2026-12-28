@@ -38,6 +38,7 @@ const files = {
   ".claude/skills/motion-a11y/references/beta/guide.md": "б",
   ".claude/skills/motion-a11y/references/alpha.md": "а",
   ".claude/skills/motion-a11y/references/_shared/x.md": "общо",
+  ".claude/skills/motion-a11y/manim/references/gamma.md": "г",
   ".claude/skills/THIRD_PARTY_NOTICES.md": "лицензи",
 };
 const reader = {
@@ -109,7 +110,7 @@ test("библиотеката: ВСЯКО умение, и без постоя�
   assert.deepEqual(lib.map((s) => s.id), ["agent-doctrine", "frontend-design", "motion-a11y", "owasp-review", "pricing"], "папките със SKILL.md, по азбучен ред");
   const by = Object.fromEntries(lib.map((s) => [s.id, s]));
   assert.deepEqual(by.pricing, { id: "pricing", desc: "Цени.", agents: [], items: [] });
-  assert.deepEqual(by["motion-a11y"].items, ["alpha", "beta"]);
+  assert.deepEqual(by["motion-a11y"].items, ["alpha", "beta", "gamma"], "и справките в подпапка (animacia/manim)");
   assert.deepEqual(by["motion-a11y"].agents, ["dizayner"]);
   assert.deepEqual(by["agent-doctrine"].agents, ["kodadjiyata", "dizayner"]);
 });

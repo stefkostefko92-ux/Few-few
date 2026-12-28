@@ -84,9 +84,12 @@ function skillDescriptions(reader) {
  *  страницата показваше умение само в профила на агент и 41 от 72 не се виждаха никъде (28.12.2026). */
 export function skillLibrary(reader, agents) {
   const desc = skillDescriptions(reader);
+  const list = (dir) => { try { return reader.list(dir); } catch { return []; } };
   return Object.keys(desc).sort().map((id) => {
-    let refs = [];
-    try { refs = reader.list(`.claude/skills/${id}/references`); } catch { /* умение без справки */ }
+    // Справките са в <умение>/references или в подпапка (animacia/manim/references).
+    const base = `.claude/skills/${id}`;
+    const dirs = [base, ...list(base).filter((e) => !e.includes(".")).map((e) => `${base}/${e}`)];
+    const refs = [...new Set(dirs.flatMap((d) => list(`${d}/references`)))];
     return {
       id,
       desc: clip(desc[id], 220),
