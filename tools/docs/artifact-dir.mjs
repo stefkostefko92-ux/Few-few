@@ -25,6 +25,7 @@
 //   docs.js                  ИНДЕКС на CLAUDE.md файловете (път, заглавие, редове) с адрес в GitHub —
 //                            пълните текстове (1,25 MB) не влизат
 //   data/index.json          ЕДИН индекс: meta + реда на агентите + `app` (екипи, маскоти, описания на уменията)
+//   data/library.json        всички умения с имената на справките — раздел „Умения“, тегли се при отваряне
 //   data/agents/<id>.json    ЕДИН файл на агент за двете страници (изрязан до обединението на ползваното);
 //                            личността за чата НЕ е файл — app.html я сглобява от профила (personaText)
 //   (лек артефакт, 11.12.2026: без data/app/ и data/persona/ — първото качване ≈ половината)
@@ -154,8 +155,10 @@ export function dataFiles(roster, appData, mascots, toolInfo, cardOf) {
     if (s.id in skills && skills[s.id] !== s.desc) throw new Error(`умението ${s.id} има две описания`);
     skills[s.id] = s.desc;
   }
-  const ixApp = { updated: appData.updated, teams: appData.teams, mascots, skills, toolInfo };
+  const ixApp = { updated: appData.updated, teams: appData.teams, mascots, skills, skillCount: appData.library.length, toolInfo };
   const files = [{ path: "data/index.json", data: json({ meta: roster.meta || {}, agents: roster.agents.map((a) => checkId(a.id)), app: ixApp }) }];
+  // Библиотеката е отделен файл: мени се само с уменията, не с всяка поука, и се тегли чак при отваряне.
+  files.push({ path: APP_LIBRARY, data: json({ skills: appData.library }) });
   for (const a of roster.agents) {
     const card = cards.get(a.id);
     if (!card) throw new Error(`${a.id}: няма карта от buildAppData`);
@@ -249,6 +252,7 @@ export function docsIndex(docsJs, repoBlob = REPO_BLOB) {
 // ── Страницата „Агентите“ ─────────────────────────────────────────────────────────────────────────────
 const APP_DATA_RE = /<script type="application\/json" id="app-data">[\s\S]*?<\/script>/;
 export const APP_INDEX = "data/index.json";
+export const APP_LIBRARY = "data/library.json";
 
 /** app.html → тънка обвивка: `app-data` носи само адреса на индекса; стилът и кодът — във файлове. */
 export function appPage(appHtml) {

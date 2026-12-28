@@ -33,6 +33,13 @@ const files = {
   ".claude/skills/frontend-design/SKILL.md": "---\nname: frontend-design\ndescription: Дизайн.\n---\n",
   ".claude/skills/motion-a11y/SKILL.md": "---\nname: motion-a11y\ndescription: Движение. Собственик = агентът **Дизайнера**.\n---\n",
   ".claude/skills/agent-doctrine/SKILL.md": "---\nname: agent-doctrine\ndescription: Доктрината.\n---\n",
+  ".claude/skills/pricing/SKILL.md": "---\nname: pricing\ndescription: Цени.\n---\n",
+  ".claude/skills/motion-a11y/references/INDEX.md": "указател",
+  ".claude/skills/motion-a11y/references/beta/guide.md": "б",
+  ".claude/skills/motion-a11y/references/alpha.md": "а",
+  ".claude/skills/motion-a11y/references/_shared/x.md": "общо",
+  ".claude/skills/motion-a11y/manim/references/gamma.md": "г",
+  ".claude/skills/THIRD_PARTY_NOTICES.md": "лицензи",
 };
 const reader = {
   read: (p) => { if (!(p in files)) throw new Error(`няма ${p}`); return files[p]; },
@@ -96,4 +103,14 @@ test("последните поуки: най-новите от историят
   assert.deepEqual(k.recentLessons.map((l) => l.text.slice(0, 6)), ["нещо", "Поука "]);
   assert.equal(k.recentLessons[0].date, "2026-11-24");
   assert.match(k.persona, /2026-11-24: нещо/, "чатът знае най-новата поука");
+});
+
+test("библиотеката: ВСЯКО умение, и без постоянен агент; справките са по име, без указателя и общите файлове", () => {
+  const lib = buildAppData(reader).library;
+  assert.deepEqual(lib.map((s) => s.id), ["agent-doctrine", "frontend-design", "motion-a11y", "owasp-review", "pricing"], "папките със SKILL.md, по азбучен ред");
+  const by = Object.fromEntries(lib.map((s) => [s.id, s]));
+  assert.deepEqual(by.pricing, { id: "pricing", desc: "Цени.", agents: [], items: [] });
+  assert.deepEqual(by["motion-a11y"].items, ["alpha", "beta", "gamma"], "и справките в подпапка (animacia/manim)");
+  assert.deepEqual(by["motion-a11y"].agents, ["dizayner"]);
+  assert.deepEqual(by["agent-doctrine"].agents, ["kodadjiyata", "dizayner"]);
 });

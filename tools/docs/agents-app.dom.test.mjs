@@ -13,6 +13,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchChromium } from "../lib/browser.mjs";
 import { buildApp, repoReader } from "./build-artifact.mjs";
+import { buildAppData } from "./agents-app.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DASH = join(ROOT, "agents-dashboard");
@@ -203,6 +204,33 @@ test("профилът на всеки таб е без „null“/„undefined�
     const stray = await p.$eval("#profile", (n) => [...n.childNodes].filter((c) => c.nodeType === 3 && c.data.trim()).map((c) => c.data));
     assert.deepEqual(stray, [], `таб ${label}`);
   }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("„Умения“: всяко умение се вижда, търсенето намира справка по име, агентът се отваря и „назад“ връща тук", async (t) => {
+  if (skip) return t.skip(skip);
+  const { p, ctx, errors } = await page("#skills", { viewport: { width: 360, height: 800 } });
+  await p.waitForSelector(".lib");
+  const total = await p.$$eval(".lib", (n) => n.length);
+  assert.equal(total, buildAppData(repoReader(null, ROOT)).library.length);
+  assert.equal(await p.getAttribute('.chip >> text=/^Умения/', "aria-pressed"), "true");
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "без хоризонтален скрол на 360px");
+  await p.fill("#q", "kubernetes");
+  await p.waitForFunction((n) => { const k = document.querySelectorAll(".lib").length; return k > 0 && k < n; }, total);
+  assert.match(await p.textContent("#list"), /kubernetes/i);
+  assert.ok(await p.$(".lib details[open] li"), "съвпадналите справки са отворени");
+  await p.fill("#q", "");
+  await p.click('.lib[data-id="blender"] button.who');
+  await p.waitForSelector("#profile:not([hidden]) .hero");
+  await p.click(".back");
+  await p.waitForSelector("#list:not([hidden]) .lib");
+  await p.waitForFunction(() => scrollY > 0, null, { timeout: 3000 });
+  await p.click('.chip >> text="Всички"');
+  await p.waitForSelector(".card");
+  // смяна на раздел започва отгоре, не от позицията в предишния
+  await p.waitForFunction(() => scrollY === 0, null, { timeout: 3000 });
+  assert.equal(await p.$(".lib"), null);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

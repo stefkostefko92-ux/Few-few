@@ -82,6 +82,13 @@
   .card .tg { font-size: 13.5px; margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .meta { display: flex; gap: 6px 12px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .empty { color: var(--muted); text-align: center; padding: 40px 0; }
+  .libs { align-items: start; }
+  .lib { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .lib code { font-family: var(--mono); font-size: 14px; font-weight: 650; }
+  .lib .why, .lib .users { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
+  .lib .who { border: 0; background: none; color: var(--accent); padding: 2px 4px; cursor: pointer; font-size: 13.5px; }
+  .lib summary { cursor: pointer; color: var(--accent); font-size: 13.5px; margin-top: 8px; }
+  .lib .refs { margin: 8px 0 0; padding-left: 16px; font-size: 13px; max-height: 260px; overflow: auto; }
 
   /* ── профил ────────────────────────────────────────────────── */
   .profile { padding-block: 10px 40px; }
@@ -265,7 +272,7 @@
     const app = ix.app || {};
     const ids = (ix.agents || []).filter((id) => /^[a-z0-9-]+$/.test(id));
     const agents = (await Promise.all(ids.map((id) => get(`data/agents/${id}.json`)))).map((u) => cardOf(u, app));
-    return { updated: app.updated || "", teams: app.teams || [], agents, mascots: app.mascots };
+    return { updated: app.updated || "", teams: app.teams || [], agents, mascots: app.mascots, skillCount: app.skillCount };
   }
   let DATA;
   try { DATA = await loadData(JSON.parse(document.getElementById("app-data").textContent)); } catch {
@@ -305,8 +312,19 @@
   // ── списък ─────────────────────────────────────────────────
   let team = "all", query = "";
   const chips = $("#chips");
-  const chip = (id, label) => el("button", { class: "chip", type: "button", "aria-pressed": String(team === id), onclick: () => { team = id; renderChips(); renderList(); } }, label);
-  function renderChips() { chips.replaceChildren(chip("all", "Всички"), ...DATA.teams.map((t) => chip(t.id, t.name))); }
+  // Разделът „Умения“ има свой адрес (#skills): „назад“ от профил връща в него, а връзката може да се прати.
+  const SKILLS = "@skills";
+  const pick = (id) => {
+    listScroll = 0;   // друг раздел се отваря отгоре
+    if (id === SKILLS) { location.hash = "skills"; return; }
+    team = id; renderChips(); renderList();
+    if (location.hash === "#skills") location.hash = "";
+  };
+  const chip = (id, label) => el("button", { class: "chip", type: "button", "aria-pressed": String(team === id), onclick: () => pick(id) }, label);
+  const skillCount = DATA.library ? DATA.library.length : DATA.skillCount;
+  function renderChips() {
+    chips.replaceChildren(chip("all", "Всички"), ...(skillCount ? [chip(SKILLS, `Умения · ${skillCount}`)] : []), ...DATA.teams.map((t) => chip(t.id, t.name)));
+  }
 
   const haystack = (a) => [a.name, a.title, a.tagline, a.mission, a.when, ...(a.capabilities || []), ...(a.skills || []).map((s) => s.id)].join(" ").toLowerCase();
   const HAY = new Map(DATA.agents.map((a) => [a.id, haystack(a)]));
@@ -337,7 +355,56 @@
     return b;
   }
 
+  // ── умения ─────────────────────────────────────────────────
+  // Вграденият вид носи библиотеката в данните; папката я тегли при първо отваряне (data/library.json).
+  let LIB = DATA.library || null, libP = null;
+  function loadLibrary() {
+    return (libP ||= fetch("data/library.json")
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then((j) => (LIB = j.skills || []))
+      .catch((e) => { libP = null; throw e; }));
+  }
+  function skillItem(s, words) {
+    const users = (s.agents || []).map((id) => byId.get(id)).filter(Boolean);
+    const who = (a) => el("button", { class: "who", type: "button", onclick: () => open(a.id, "skills") }, a.name);
+    const line = !users.length ? "Няма обявен собственик — вика се при нужда."
+      : users.length === DATA.agents.length ? "Ползва го всеки агент."
+      : ["Ползва: ", ...users.slice(0, 4).map(who), users.length > 4 ? ` и още ${users.length - 4}` : null];
+    // При търсене се показват само съвпадналите справки и списъкът е отворен.
+    const hits = words.length ? s.items.filter((n) => words.some((w) => n.toLowerCase().includes(w))) : [];
+    const refs = hits.length ? hits : s.items;
+    return el("article", { class: "sec lib", "data-id": s.id },
+      el("div", {}, el("code", {}, s.id), s.items.length ? el("span", { class: "pill" }, `${s.items.length} справки`) : null),
+      s.desc ? el("div", { class: "why" }, s.desc) : null,
+      el("div", { class: "users" }, line),
+      s.items.length ? el("details", { open: hits.length > 0 },
+        el("summary", {}, hits.length ? `${hits.length} съвпадения` : "Виж справките"),
+        el("ul", { class: "refs" }, refs.map((n) => el("li", {}, n)))) : null);
+  }
+  function renderLibrary() {
+    const list = $("#list");
+    if (!LIB) {
+      list.replaceChildren(el("p", { class: "empty" }, "Зарежда уменията…"));
+      loadLibrary().then(() => { if (team === SKILLS) renderList(); },
+        () => { if (team === SKILLS) list.replaceChildren(el("p", { class: "empty", role: "alert" }, "Уменията не се заредиха. Презареди страницата.")); });
+      return;
+    }
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const hay = (s) => [s.id, s.desc, ...s.items, ...(s.agents || []).map((id) => (byId.get(id) || {}).name || "")].join(" ").toLowerCase();
+    const found = LIB.filter((s) => { const h = hay(s); return words.every((w) => h.includes(w)); });
+    const group = (title, note, skills) => (skills.length ? el("section", { class: "team", "aria-label": title },
+      el("div", { class: "team-h" }, el("h2", {}, title), el("span", { class: "mission" }, note)),
+      el("div", { class: "grid libs" }, skills.map((s) => skillItem(s, words)))) : null);
+    const withRefs = found.filter((s) => s.items.length).sort((a, b) => b.items.length - a.items.length || a.id.localeCompare(b.id));
+    const out = [
+      group("Знания със справки", `${num(withRefs.reduce((n, s) => n + s.items.length, 0))} справки`, withRefs),
+      group("Процедури и предпазители", "как се върши работата", found.filter((s) => !s.items.length)),
+    ].filter(Boolean);
+    list.replaceChildren(...(out.length ? out : [el("p", { class: "empty" }, "Няма умение за това търсене.")]));
+  }
+
   function renderList() {
+    if (team === SKILLS) return renderLibrary();
     const q = query.trim().toLowerCase();
     const match = (a) => !q || q.split(/\s+/).every((w) => HAY.get(a.id).includes(w));
     const out = [];
@@ -369,6 +436,8 @@
     let h = "";
     try { h = decodeURIComponent(location.hash.slice(1)); } catch { h = ""; } // развален адрес (#%E0) = списъкът
     const [id, t] = h.split(".");
+    if (id === "skills" && team !== SKILLS) { team = SKILLS; listScroll = 0; renderChips(); renderList(); }
+    else if (!h && team === SKILLS) { team = "all"; listScroll = 0; renderChips(); renderList(); }
     const a = byId.get(id);
     document.body.classList.toggle("split", !!a && isSplit());
     document.body.classList.toggle("viewing", !!a);
