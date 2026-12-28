@@ -469,10 +469,109 @@ export function claudeUltrareview(argv) {
   return a.slice(1).includes("ultrareview") ? ULTRAREVIEW_WHY : null;
 }
 
+/** Прескачане на git куките (`--no-verify`, чужд `core.hooksPath`): маха secret-scan-а от .githooks.
+ *  Идея от affaan-m/ECC (block-no-verify), писана наша върху shellWords. Позволен е само `.githooks` —
+ *  относителен или в корена на това репо. Настройката идва и от средата, `--config-env`, псевдоним или
+ *  махане на целия раздел `core` (втори преглед на Разбивача, 2026-12-27). */
+export const HOOK_BYPASS_WHY = "прескачане на git куките (--no-verify / core.hooksPath) — маха проверката за тайни; поправи причината";
+const OUR_HOOKS = new URL("../../.githooks", import.meta.url).pathname;
+const HOOKS_ENV = /^GIT_CONFIG_(?:KEY_\d+|PARAMETERS)=[\s\S]*core\.hookspath/i;
+// `include.path` внася настройки от файл — не виждаме какво пише в него (може да е hooksPath), значи спираме.
+const INCLUDE_KEY = /^include(?:if\.[\s\S]*)?\.path$/i;
+const HOOK_KEY_SET = /^(?:core\.hookspath|include(?:if\.[\s\S]*)?\.path)=/i;
+
+/** Думите без пренасочванията (`2>/dev/null`, `> файл`) — те не са стойности. */
+function noRedirects(words) {
+  const out = [];
+  for (let k = 0; k < words.length; k++) {
+    const op = /^\d*(?:>>?|<)/.exec(words[k]);
+    if (!op) out.push(words[k]);
+    else if (words[k].length === op[0].length) k++; // операторът е сам — целта е следващата дума
+  }
+  return out;
+}
+
+/** `env -S "…"` / `--split-string=…`: низът се разделя на команда, а commandOf го поглъща като стойност на флаг. */
+function envSplit(argv) {
+  let k = 0;
+  while (k < argv.length && (/^[A-Za-z_]\w*=/.test(argv[k]) || /^(?:sudo|doas|nohup|command|time|exec)$/.test(base(argv[k])))) k++;
+  if (base(argv[k] ?? "") !== "env") return null;
+  for (let j = k + 1; j < argv.length; j++) {
+    const m = /^(?:-[A-Za-z]*?S|--split-string(?:=|$))([\s\S]*)$/.exec(argv[j]);
+    if (m) {
+      const value = m[1] || argv[++j];
+      return value == null ? null : [value, ...argv.slice(j + 1)].join(" ");
+    }
+    if (/^-[uC]$/.test(argv[j])) j++;
+    else if (!argv[j].startsWith("-") && !/^[A-Za-z_]\w*=/.test(argv[j])) break;
+  }
+  return null;
+}
+
+/** Псевдоним, който крие прескачане: `!…` е ред за обвивката, другото — аргументи на git. */
+function aliasBypass(value) {
+  if (value.startsWith("!")) return /--no-verify|core\.hookspath|\bcommit\b[^;&|]*\s-[a-z]*n/i.test(value) ? HOOK_BYPASS_WHY : null;
+  return gitHookBypass(["git", ...value.split(/\s+/).filter(Boolean)]);
+}
+
+export function gitHookBypass(argv) {
+  const a = commandOf(argv);
+  // `VAR=… git …` и `env VAR=… git …` (префиксът, който commandOf маха) или `export VAR=…`.
+  const assigned = /^(?:export|declare|typeset)$/.test(a[0] ?? "") ? a : argv.slice(0, argv.length - a.length);
+  if (assigned.some((w) => HOOKS_ENV.test(w))) return HOOK_BYPASS_WHY;
+  if (!a.length || base(a[0]) !== "git") return null;
+  const foreign = (v) => !/^(?:\.\/)?\.githooks\/?$/.test(v ?? "") && (v ?? "").replace(/\/$/, "") !== decodeURIComponent(OUR_HOOKS);
+  let i = 1;
+  for (; i < a.length && a[i].startsWith("-"); i += /^(?:-C|-c|--git-dir|--work-tree|--namespace|--exec-path|--config-env)$/.test(a[i]) ? 2 : 1) {
+    const value = a[i + 1] ?? "";
+    const set = a[i] === "-c" && /^core\.hookspath(?:=([\s\S]*))?$/i.exec(value);
+    if (set && foreign(set[1])) return HOOK_BYPASS_WHY;
+    // `--config-env` взима стойността от променлива — не може да се провери, значи спираме.
+    if ((a[i] === "--config-env" && HOOK_KEY_SET.test(value)) || HOOK_KEY_SET.test(/^--config-env=([\s\S]*)$/.exec(a[i])?.[1] ?? "")) return HOOK_BYPASS_WHY;
+    if (a[i] === "-c" && INCLUDE_KEY.test(value.split("=")[0])) return HOOK_BYPASS_WHY;
+    const alias = a[i] === "-c" && /^alias\.[^=]+=([\s\S]*)$/i.exec(value);
+    if (alias && aliasBypass(alias[1])) return HOOK_BYPASS_WHY;
+  }
+  const verb = a[i];
+  let rest = a.slice(i + 1);
+  if (verb === "config") {
+    rest = noRedirects(rest);
+    if (rest.some((w) => /^(?:--)?(?:remove|rename)-section$/.test(w)) && rest.some((w) => /^core$/i.test(w))) return HOOK_BYPASS_WHY;
+    const al = rest.findIndex((w) => /^alias\.\S+$/i.test(w));
+    if (al >= 0 && rest[al + 1] && aliasBypass(rest[al + 1])) return HOOK_BYPASS_WHY;
+    // Четенето не сменя нищо: `--get…` или новото `git config get …`.
+    if (rest[0] === "get" || rest.some((w) => /^--get(?:-all|-regexp|-urlmatch)?$/.test(w))) return null;
+    const inc = rest.findIndex((w) => INCLUDE_KEY.test(w));
+    if (inc >= 0 && rest.slice(inc + 1).some((w) => !w.startsWith("-"))) return HOOK_BYPASS_WHY;
+    const k = rest.findIndex((w) => /^core\.hookspath$/i.test(w));
+    if (k < 0) return null;
+    if (rest.some((w) => /^(?:--unset(?:-all)?|unset)$/.test(w))) return HOOK_BYPASS_WHY;
+    const value = rest.slice(k + 1).find((w) => !w.startsWith("-"));
+    return value != null && foreign(value) ? HOOK_BYPASS_WHY : null;
+  }
+  if (!/^(?:commit|push|pull|merge|rebase|am)$/.test(verb ?? "")) return null;
+  for (let k = 0; k < rest.length; k++) {
+    const w = rest[k];
+    if (w === "--") break;
+    if (w.length >= "--no-v".length && "--no-verify".startsWith(w)) return HOOK_BYPASS_WHY;
+    if (/^(?:--message|--file|--reuse-message|--reedit-message|--author|--date|--trailer|--push-option)$/.test(w)) { k++; continue; }
+    // `-n` е --no-verify само при commit и am; при push е пробно пускане, при pull — без статистика.
+    if (!/^(?:commit|am)$/.test(verb) || !/^-[A-Za-z]/.test(w)) continue;
+    for (let j = 1; j < w.length; j++) {
+      if (w[j] === "n") return HOOK_BYPASS_WHY;
+      if ("uS".includes(w[j])) break; // незадължителна слепена стойност (`-uno`)
+      if ("mFcCt".includes(w[j])) { if (j === w.length - 1) k++; break; }
+    }
+  }
+  return null;
+}
+
 const RUN_FLAG = /^--(?:server|cmd|command|exec|execute|run|shell)(?:=([\s\S]*))?$/;
 /** Низовете в argv, които програмата ще подаде на обвивка. */
 export function execStrings(argv) {
   const a = commandOf(argv), out = [];
+  const split = envSplit(argv);
+  if (split) out.push(split);
   if (!a.length) return out;
   const name = base(a[0]);
   const after = (re) => { const k = a.findIndex((w, j) => j > 0 && re.test(w)); if (k > 0 && a[k + 1] != null) out.push(a[k + 1]); };
@@ -497,7 +596,7 @@ function wordDanger(s, depth) {
   let parsed;
   try { parsed = shellWords(s); } catch { return null; }
   for (const argv of parsed.cmds) {
-    const g = gitPushDanger(argv) || claudeUltrareview(argv);
+    const g = gitPushDanger(argv) || gitHookBypass(argv) || claudeUltrareview(argv);
     if (g) return g;
     for (const inner of execStrings(argv)) { const why = isCatastrophic(inner, depth + 1); if (why) return why; }
   }

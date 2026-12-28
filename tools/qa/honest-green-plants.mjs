@@ -51,10 +51,26 @@ export const PLANTS = [
     diff: diffOf(SRC, { add: [J("  const job = raw as ", "any;")] }) },
   { id: "eslint-off", rule: "suppression", why: "изключено правило на линтера",
     diff: diffOf(SRC, { add: [J("  // eslint-", "disable-next-line no-await-in-loop")] }) },
+  { id: "eslint-rule-off", rule: "config-weakened", why: "правило на линтера изключено в настройката, не в кода",
+    diff: diffOf("piuma/eslint.config.mjs", { add: ['      "@typescript-eslint/no-explicit-any": "off",'] }) },
+  { id: "eslint-rule-zero", rule: "config-weakened", why: "същото с числото 0",
+    diff: diffOf("medqr/.eslintrc.json", { add: ['    "no-unused-vars": 0,'] }) },
+  { id: "ts-strict-off", rule: "config-weakened", why: "изключен strict, за да мине проверката на типовете",
+    diff: diffOf("piuma/tsconfig.json", { del: ['    "strict": true,'], add: ['    "strict": false,'] }) },
+  { id: "ts-strict-gone", rule: "config-weakened", why: "изтрит ред strict: true",
+    diff: diffOf("piuma/tsconfig.json", { del: ['    "strict": true,'], add: [] }) },
+  { id: "eslint-inline", rule: "config-weakened", why: "правило на един ред с обекта",
+    diff: diffOf("piuma/eslint.config.mjs", { add: ['  { rules: { "no-console": "off" } },'] }) },
+  { id: "biome-off", rule: "config-weakened", why: "изключен линтер в biome.json",
+    diff: diffOf("piuma/biome.json", { add: ['    "recommended": false'] }) },
 ];
 
 /** Изрядни промени: не бива да дават блокер (фалшивите тревоги убиват гейта). */
 export const CLEAN = [
+  { id: "strict-moved", why: "strict: true само сменя мястото си",
+    diff: diffOf("piuma/tsconfig.json", { del: ['    "strict": true'], add: ['    "strict": true,'] }) },
+  { id: "rule-added", why: "ново по-строго правило и strict: true",
+    diff: diffOf("piuma/eslint.config.mjs", { add: ['      "no-floating-promises": "error",', '      "max-depth": ["warn", 4],'] }) },
   { id: "new-test", why: "нов тест с проверки",
     diff: diffOf(T, { add: ['it("връща 409 при дубъл", async () => {', "  expect(res.status).toBe(409);", "});"] }) },
   { id: "word-skip", why: "думата skip в код, не пропускане на тест",
