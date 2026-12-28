@@ -1477,3 +1477,9 @@
 {"t":"handoff","ts":"2026-12-27T13:16:02.210Z","id":"r4aff5408","from":"razbivacha","to":"оркестратор","status":"блокер","run":"47f9c624"}
 {"t":"start","ts":"2026-12-27T18:52:31.892Z","id":"rfde474a1","flow":"авто","lead":"razbivacha","auto":true}
 {"t":"handoff","ts":"2026-12-27T18:52:31.892Z","id":"rfde474a1","from":"razbivacha","to":"човек","status":"има бележки","run":"47f9c624"}
+{"t":"start","ts":"2026-12-28T04:49:45.647Z","id":"r33cb280a","flow":"авто","lead":"ai-studio","auto":true}
+{"t":"handoff","ts":"2026-12-28T04:49:45.647Z","id":"r33cb280a","from":"ai-studio","to":"друг","status":"има бележки","run":"a30f75d4","toRaw":"агента, който възложи"}
+{"t":"handoff","ts":"2026-12-28T04:51:24.965Z","id":"r33cb280a","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"c9173c9b"}
+{"t":"handoff","ts":"2026-12-28T05:05:13.208Z","id":"r33cb280a","from":"друг","to":"човек","status":"има бележки","run":"01daac96","fromRaw":"Правния Разбирач"}
+{"t":"start","ts":"2026-12-28T05:08:34.442Z","id":"r8a9bccc1","flow":"авто","lead":"razbivacha","auto":true}
+{"t":"handoff","ts":"2026-12-28T05:08:34.442Z","id":"r8a9bccc1","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"ea7ca673"}
