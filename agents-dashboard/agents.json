@@ -15419,7 +15419,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 458
+        "lessons": 459
       },
       "evolution": [
         {
@@ -15655,9 +15655,20 @@
           "date": "2026-12-27",
           "event": "v44.5 — учене",
           "detail": "Научи: Google дава най-ранна дата за спиране 1.06.2026 за gemini-2.0-flash и gemini-2.0-flash-… (+1 още)"
+        },
+        {
+          "version": "44.6.0",
+          "date": "2026-12-28",
+          "event": "v44.6 — учене",
+          "detail": "Научи: Stop куката artifact-sync сравнява само дървото agents-dashboard/ между върха на паметт…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-28",
+          "type": "learning",
+          "summary": "Научи: „Stop куката artifact-sync сравнява само дървото agents-dashboard/ между върха на паметт…\""
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
