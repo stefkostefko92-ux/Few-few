@@ -80,6 +80,25 @@ function skillDescriptions(reader) {
   return out;
 }
 
+/** Всяко умение в репото — и без постоянен агент: кой го ползва и имената на справките му. Преди това
+ *  страницата показваше умение само в профила на агент и 41 от 72 не се виждаха никъде (28.12.2026). */
+export function skillLibrary(reader, agents) {
+  const desc = skillDescriptions(reader);
+  const list = (dir) => { try { return reader.list(dir); } catch { return []; } };
+  return Object.keys(desc).sort().map((id) => {
+    // Справките са в <умение>/references или в подпапка (animacia/manim/references).
+    const base = `.claude/skills/${id}`;
+    const dirs = [base, ...list(base).filter((e) => !e.includes(".")).map((e) => `${base}/${e}`)];
+    const refs = [...new Set(dirs.flatMap((d) => list(`${d}/references`)))];
+    return {
+      id,
+      desc: clip(desc[id], 220),
+      agents: agents.filter((a) => a.skills.some((s) => s.id === id)).map((a) => a.id),
+      items: refs.filter((n) => !/^_|^index(\.md)?$/i.test(n)).map((n) => n.replace(/\.md$/i, "")).sort(),
+    };
+  });
+}
+
 const verNum = (v) => String(v || "0").split(".").map(Number).reduce((a, n, i) => a + n / 1000 ** i, 0);
 const clip = (s, n) => (String(s || "").length > n ? `${String(s).slice(0, n - 1).trimEnd()}…` : String(s || ""));
 
@@ -152,7 +171,7 @@ export function buildAppData(reader) {
     members: (t.members || []).filter((m) => agents.some((a) => a.id === m)),
     flow: t.workflow ? { name: t.workflow.name || "", steps: (t.workflow.steps || []).map((s) => ({ agent: s.agent, does: s.does || "" })) } : null,
   }));
-  return { updated: roster.meta?.updated || "", teams, agents };
+  return { updated: roster.meta?.updated || "", teams, agents, library: skillLibrary(reader, agents) };
 }
 
 /** Личността на агента за чата в таблото: правилата на чата ПРЕДИ дефиницията (тя е контекст). */
