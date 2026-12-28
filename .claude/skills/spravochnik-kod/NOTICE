@@ -1,0 +1,14 @@
+spravochnik-kod
+
+Адаптирано от affaan-m/ECC (https://github.com/affaan-m/ECC), commit 88e768f5966094ce7ee163d205ce61c0a566ae31.
+Copyright (c) 2026 Affaan Mustafa — MIT License (виж LICENSE).
+Промени (Carbon Stealth VCC): само текстовите файлове, преподредени по тема, с ред за произхода,
+без frontmatter и без чуждите раздели за настройка на агенти; връзките са пренасочени; няколко
+рискови раздела са изрязани.
+
+Права на трети страни в отделни справки (текстът на MIT е в LICENSE):
+- agent-database-reviewer: MIT · Copyright (c) 2026 Supabase (supabase/agent-skills)
+- angular-developer: MIT · Copyright 2026 Google LLC (angular/skills)
+- frontend-slides: вдъхновено от zarazhangrui/frontend-slides (MIT · Copyright (c) 2025 Zara Zhang)
+- postgres-patterns: MIT · Copyright (c) 2026 Supabase (supabase/agent-skills)
+- react-performance: MIT · Copyright Vercel Engineering (vercel-labs/agent-skills)

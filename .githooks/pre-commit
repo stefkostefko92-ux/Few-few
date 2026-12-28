@@ -10,7 +10,7 @@ files=$(git diff --cached --name-only --diff-filter=ACM)
 if ! node tools/security/secret-scan.mjs $files; then
   echo "" >&2
   echo "✘ pre-commit блокиран: възможна тайна в staged файловете (виж горе)." >&2
-  echo "  Премести тайната в .env (извън git) или коригирай. За заобикаляне (не се препоръчва): git commit --no-verify" >&2
+  echo "  Премести тайната в .env (извън git) или коригирай. Куката не се прескача." >&2
   exit 1
 fi
 

@@ -1,0 +1,8 @@
+spravochnik-biznes
+
+Адаптирано от affaan-m/ECC (https://github.com/affaan-m/ECC), commit 88e768f5966094ce7ee163d205ce61c0a566ae31.
+Copyright (c) 2026 Affaan Mustafa — MIT License (виж LICENSE).
+Промени (Carbon Stealth VCC): само текстовите файлове, преподредени по тема, с ред за произхода,
+без frontmatter и без чуждите раздели за настройка на агенти; връзките са пренасочени; няколко
+рискови раздела са изрязани.
+Част от справките са под Apache License 2.0, автор: evos (виж LICENSE-APACHE) — отбелязано в първия им ред.

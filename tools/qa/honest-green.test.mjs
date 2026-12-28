@@ -70,6 +70,15 @@ test("изключението иска причина и се брои; гол�
   assert.equal(bare.findings.length, 1, "маркер без причина не изключва");
 });
 
+test("числова опция 0 в включено правило не е „изключено правило“", () => {
+  const F = "piuma/eslint.config.mjs";
+  const notes = (add) => audit(parseDiff(diffOf(F, { add }))).findings.filter((f) => f.rule === "config-weakened").length;
+  assert.equal(notes(['    "no-multiple-empty-lines": ["error", { max: 1, maxEOF: 0 }],']), 0);
+  assert.equal(notes(["    maxEOF: 0,"]), 0);
+  assert.equal(notes(['    "no-console": 0,']), 1);
+  assert.equal(notes(["    semi: 0,"]), 1);
+});
+
 // Пускането назад върху 50 слети PR-а (09.12.2026): 0 блокера; шумът в бележките идваше от заглушавания,
 // които вече носят причина по формата на самите инструменти (eslint „-- причина“, c8 „-- причина“).
 test("заглушаване с причина по формата на инструмента („-- причина“) е изключено, без причина — бележка", () => {
@@ -132,4 +141,13 @@ test("CLI: --diff-file с блокер и --strict → изход 1; --json да
   const st = spawnSync(process.execPath, [TOOL, "--selftest"], { encoding: "utf8" });
   assert.equal(st.status, 0, st.stdout + st.stderr);
   assert.match(st.stdout, /засадено/);
+});
+
+test("отслабена настройка е бележка, не блокер; по-строгата и чуждият JSON не се броят", () => {
+  const off = audit(parseDiff(diffOf("piuma/tsconfig.json", { add: ['    "noImplicitAny": false,'] }))).findings;
+  assert.deepEqual(off.map((f) => [f.rule, f.sev]), [["config-weakened", "бележка"]]);
+  for (const [file, line] of [["piuma/tsconfig.json", '    "strict": true,'], ["piuma/package.json", '  "private": false,'],
+    ["piuma/locales/bg.json", '  "toggle": "off",'], ["piuma/tsconfig.json", '    "skipLibCheck": true,']]) {
+    assert.deepEqual(audit(parseDiff(diffOf(file, { add: [line] }))).findings, [], `${file} ${line}`);
+  }
 });

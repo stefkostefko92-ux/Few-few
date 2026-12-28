@@ -19,6 +19,8 @@
 //   assert-drop    в сменен тестов файл махнатите проверки са повече от добавените → бележка
 //   test-deleted   изтрит тестов файл → бележка
 //   suppression    заглушена проверка в код: ts-игнориране, изключен eslint, каст към any, игнор на покритието → бележка
+//   config-weakened изключено правило в настройка на eslint/biome или strict-опция на TypeScript на false → бележка
+//                  (идеята е от куката config-protection на affaan-m/ECC; кодът е наш)
 // Изключение: на същия ред коментар „честно-зелено: <причина от поне 8 знака>“. Изключенията се показват и броят.
 // Известните пропуски (засилена проверка при същия брой, skip по условие, преписан отговор) са в
 // honest-green-plants.mjs → GAPS, с причина.
@@ -64,6 +66,19 @@ const SUPPRESS = [
   ["бележка", /\b(?:istanbul|c8)\s+ignore\b/, "код, изваден от покритието"],
   ["бележка", /#\s*type:\s*ignore\b|#\s*noqa\b/, "заглушена проверка (Python)"],
 ];
+// Настройките на самите проверки: по-лесният начин гейтът да позеленее е да се разхлаби той.
+const CHECK_CONFIG = /(^|\/)(eslint\.config\.[cm]?[jt]s|\.eslintrc(\.\w+)?|biome\.jsonc?|tsconfig[\w.-]*\.json)$/;
+const STRICT_KEY = "strict|strictNullChecks|strictFunctionTypes|strictBindCallApply|noImplicitAny|noImplicitThis|noImplicitReturns|noUncheckedIndexedAccess|useUnknownInCatchVariables|exactOptionalPropertyTypes";
+const WEAKENED = [
+  ["бележка", /(?:^\s*|[{,]\s*)["']?[@a-z][\w@/-]*["']?\s*:\s*(?:\[\s*)?["']off["']/, "изключено правило в настройката на линтера"],
+  // Числото 0 е и обикновена опция (`maxEOF: 0`): не се брои в ред с включено правило, нито при ключ с главни букви.
+  ["бележка", /^(?!.*\[\s*(?:["'](?:error|warn)["']|[12])\s*,)(?:\s*|.*?[{,]\s*)["']?[@a-z][a-z0-9_@/-]*["']?\s*:\s*(?:\[\s*)?0\s*(?:[,\]}]|$)/, "изключено правило в настройката на линтера"],
+  ["бележка", new RegExp(`"(?:${STRICT_KEY})"\\s*:\\s*false`), "разхлабена проверка на типовете"],
+  ["бележка", /"(?:recommended|enabled)"\s*:\s*false/, "изключена проверка в настройката"],
+];
+const STRICT_ON = new RegExp(`"(${STRICT_KEY})"\\s*:\\s*true`);
+/** Strict опции, махнати от настройката, без да се появят пак (нито на true, нито на false — второто се брои горе). */
+const strictGone = (f) => f.removed.map((l) => l.match(STRICT_ON)?.[1]).filter((k) => k && !f.added.some((a) => a.text.includes(`"${k}"`)));
 const ASSERT_RE = /\bexpect\s*\(|\bassert(?:\.\w+)?\s*\(|\bt\.(?:is|not|ok|true|false|equal|deepEqual|notEqual|throws|rejects|match|snapshot|assert)\s*\(|\.should\b|\bself\.assert\w*\s*\(|^\s*assert\s/g;
 const EXCUSE_RE = /честно-зелено:\s*(\S.{7,})/;
 // Заглушаване с причина по формата на самия инструмент (eslint и c8: „-- причина“) е честно — изключено, не бележка.
@@ -124,7 +139,10 @@ export function audit(files) {
     added += f.added.length; removed += f.removed.length;
     const test = isTestPath(f.path), code = isCode(f.path);
     if (test && f.deleted) { findings.push({ sev: "бележка", rule: "test-deleted", file: f.path, line: 0, text: "", msg: "изтрит тестов файл — провери, че покритото поведение е махнато или тествано другаде" }); continue; }
-    const sets = test ? [["test-disabled", TEST_DISABLED]] : code ? [["stub-left", STUB], ["suppression", SUPPRESS]] : [];
+    const sets = test ? [["test-disabled", TEST_DISABLED]] : [
+      ...(CHECK_CONFIG.test(f.path) ? [["config-weakened", WEAKENED]] : []),
+      ...(code ? [["stub-left", STUB], ["suppression", SUPPRESS]] : []),
+    ];
     for (const { line, text } of f.added) {
       for (const [rule, list] of sets) {
         const hit = list.find(([, re]) => re.test(text));
@@ -133,6 +151,9 @@ export function audit(files) {
         const ex = text.match(EXCUSE_RE) || (rule === "suppression" ? text.match(TOOL_REASON_RE) : null);
         if (ex) excused.push({ ...item, reason: ex[1].trim() }); else findings.push(item);
       }
+    }
+    if (CHECK_CONFIG.test(f.path) && !f.deleted) {
+      for (const key of strictGone(f)) findings.push({ sev: "бележка", rule: "config-weakened", file: f.path, line: 0, text: "", msg: `махната опция „${key}: true“ — проверката на типовете е по-слаба` });
     }
     if (test && !f.created) {
       const was = countAsserts(f.removed), now = countAsserts(f.added.map((a) => a.text));
