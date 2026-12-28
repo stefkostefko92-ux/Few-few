@@ -1377,7 +1377,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 1005
+        "lessons": 1006
       },
       "evolution": [
         {
@@ -2315,9 +2315,20 @@
           "date": "2026-12-28",
           "event": "v95.6 — учене",
           "detail": "Научи: .pr-review/715.diff е пълен (6 от 6 файла) и agents-dashboard/ и tools/docs/ в работнот… (+6 още)"
+        },
+        {
+          "version": "95.7.0",
+          "date": "2026-12-28",
+          "event": "v95.7 — учене",
+          "detail": "Научи: .pr-review/717.diff е пълен (40 от 40 файла по .stat); PR версиите на .claude/ и tools/…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-28",
+          "type": "learning",
+          "summary": "Научи: „.pr-review/717.diff е пълен (40 от 40 файла по .stat); PR версиите на .claude/ и tools/…\""
+        },
         {
           "date": "2026-12-28",
           "type": "learning",
