@@ -7,6 +7,7 @@
 | --- | --- |
 | `doctor.mjs` | Готово ли е студиото: версии, енкодери (NVENC, DNxHR, ProRes), loudnorm, GPU, Blender, Resolve. Само чете. |
 | `presets.mjs` | Готови команди за FFmpeg: YouTube 4K60, мастер за Resolve, loudnorm на два прохода, PNG кадри → видео, 9:16. Масиви за `spawn`, никога shell. |
+| `prehod.mjs` | Преход между две картини (или два цвята) с един от 14-те GLSL прехода в `prehodi/` → PNG кадри, в Chromium без мрежа. |
 
 ## 1. Инсталиране (Windows + NVIDIA)
 
@@ -95,6 +96,21 @@ bpy.ops.render.render(animation=True)
 ```
 
 PNG поредицата отива през `presets.mjs frames` или директно в Resolve.
+
+**Преход между две картини** (кадри от сцена, снимки на екран, корици):
+
+```bash
+node tools/video/prehod.mjs --list
+node tools/video/prehod.mjs сцена-a.png сцена-b.png --name PaperTear --seconds 0.6 --fps 30 --size 1080x1920 --out .tmp/prehod
+```
+
+- Входът е PNG, JPG или WebP (никога SVG); картината запълва кадъра без разтегляне. Изходът са PNG кадри и готовата
+  `ffmpeg` команда за сглобяване (пуска се в папката с кадрите; BT.709 с етикет). Прозрачното ляга върху черно. Папката за `--out` е нова или празна, а
+  страните на `--size` са четни (иска ги H.264).
+- Един преход на парче и само там, където сменя смисъла; `../../.claude/skills/animacia/craft.md` (раздел
+  Transitions) има предимство за анимациите от код.
+- Шейдърите са от `gl-transitions` (MIT, авторът е в началото на всеки файл, лицензът — `prehodi/LICENSE`); взети са
+  само 14 с ясен лиценз, без мигащи. Нов преход влиза с преглед: лиценз, произход, `prehod.test.mjs`.
 
 ## 5. Звук
 
