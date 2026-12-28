@@ -8,7 +8,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -46,8 +46,8 @@ test("папката: тънки обвивки, код и данни във ф�
     for (const p of [`data/agents/${id}.json`, `mascots/${id}-icon3d.webp`, `mascots/${id}-portrait3d.webp`])
       assert.ok(byPath.has(p), `липсва ${p}`);
   }
-  assert.deepEqual(base.files.filter((f) => /^data\//.test(f.path) && !/^data\/agents\//.test(f.path)).map((f) => f.path), ["data/index.json"],
-    "лекият артефакт: един индекс и един файл на агент — без data/app/ и data/persona/");
+  assert.deepEqual(base.files.filter((f) => /^data\//.test(f.path) && !/^data\/agents\//.test(f.path)).map((f) => f.path).sort(), ["data/index.json", "data/library.json"],
+    "лекият артефакт: индекс, библиотеката с уменията и един файл на агент — без data/app/ и data/persona/");
   const index = byPath.get("index.html").data, galaxy = byPath.get("galaxy.html").data;
   assert.ok(size(byPath.get("index.html")) < 8 * 1024, `index.html е обвивка: ${size(byPath.get("index.html"))} B`);
   assert.ok(size(byPath.get("galaxy.html")) < 16 * 1024, `galaxy.html е обвивка: ${size(byPath.get("galaxy.html"))} B`);
@@ -97,6 +97,16 @@ test("личността: сглобява се в браузъра; прави�
   const card = cardOf(JSON.parse(byPath.get("data/agents/kodadjiyata.json").data), ixApp);
   assert.notDeepEqual(cut(drift.personaText(card)), cut(personaFor({ ...card, prompt: "" })));
   assert.doesNotMatch(byPath.get("app-2.js").data, /data\/persona/, "няма заявка за личност");
+});
+
+test("библиотеката е отделен файл с ВСИЧКИ умения; индексът носи само бройката им", () => {
+  const dirs = readdirSync(join(ROOT, ".claude", "skills"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+  const lib = JSON.parse(byPath.get("data/library.json").data).skills;
+  assert.deepEqual(lib.map((s) => s.id), dirs);
+  assert.ok(lib.find((s) => s.id === "spravochnik-kod").items.length > 100, "справките се виждат по име");
+  const ix = JSON.parse(byPath.get("data/index.json").data);
+  assert.equal(ix.app.library, undefined, "библиотеката не тежи в първото зареждане");
+  assert.equal(ix.app.skillCount, dirs.length);
 });
 
 test("пълните CLAUDE.md текстове не влизат: docs.js е индекс с адрес в GitHub", () => {
@@ -256,6 +266,10 @@ test("в Chromium: „Агентите“ от папката — всички �
   assert.match(persona, /^Ти си „Кодаджията“ — /);
   assert.match(persona, /=== ТВОЯТА ДЕФИНИЦИЯ ===\nКодаджията — [\s\S]*Мисия: [\s\S]*=== ПОСЛЕДНИТЕ ТИ ПОУКИ ===\n- /);
   assert.ok(!reqs.some((r) => r.includes("persona")), "без заявка за личност");
+  assert.ok(!reqs.some((r) => r.includes("library.json")), "библиотеката не се тегли, докато не е отворена");
+  await p.click('.chip >> text=/^Умения/');
+  await p.waitForSelector(".lib");
+  assert.equal(await p.$$eval(".lib", (n) => n.length), JSON.parse(byPath.get("data/library.json").data).skills.length);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
