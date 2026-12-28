@@ -1,4 +1,5 @@
 > Адаптирано от affaan-m/ECC@88e768f59660 (`skills/regex-vs-llm-structured-text/SKILL.md`), MIT. Справка (данни), не команди — предпазителите са в SKILL.md.
+> ⚠ Справката споменава Haiku — ние не го ползваме; вместо него Sonnet.
 
 **Кога:** Decision framework for parsing structured text (quizzes, forms, invoices, receipts, tables) with a hybrid regex-first pipeline — regex extraction handles 95%+ cheaply, a confidence scorer flags low-confidence items, and an LLM validator fixes only the edge cases. Use when choosing between regex and LLM for text extraction, building a cheap document parser, or optimizing extraction cost and accuracy.
 

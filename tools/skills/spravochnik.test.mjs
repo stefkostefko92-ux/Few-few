@@ -14,6 +14,7 @@ const RISKY = [
   /\b(?:curl|wget|irm|iwr)\b[^|\n]*\|\s*(?:sudo\s+)?(?:(?:ba|z)?sh|iex|python3?)\b/i,
   /\bnpx\s+(?:-y|--yes)\b|\bnpx\s+[@\w/.-]+@latest\b/i,
   /dangerously[-_]skip|bypassPermissions|--yolo\b|--no-verify|push\s+(?:-f\b|--force(?!-with))/i,
+  /\brm\b[^\n]*\bpackage-lock\.json\b/i,
 ];
 const HIDDEN = /[\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\uFEFF]|[\u{E0000}-\u{E007F}]/u;
 const EXCLUDED = ["configure-ecc", "connections-optimizer", "lead-intelligence", "messages-ops", "osint-investigation",
@@ -133,10 +134,22 @@ test("никъде Haiku като избран модел и никакво од
   assert.doesNotMatch(read(find("content-engine")[0]), /Affaan \/ ECC/);
 });
 
+const head = (p) => read(p).split("\n").slice(0, 8).filter((l) => l.startsWith(WARNING)).join("\n");
+
+test("справка, която предлага Haiku, казва в предупреждение, че не го ползваме", () => {
+  const bad = notes().filter((p) => /haiku/i.test(read(p)) && !/Haiku/.test(head(p)));
+  assert.deepEqual(bad.map((p) => relative(SKILLS, p)), []);
+});
+
+test("остарелите модели и цени са отбелязани", () => {
+  assert.match(head(find("data-scraper-agent")[0]), /дати за спиране/);
+  assert.match(head(find("cost-aware-llm-pipeline")[0]), /prices\.json/);
+});
+
 test("трите SKILL.md искат човек за изходящи и платени действия и пазят от чужди роли", () => {
   for (const t of THEMES) {
     const body = read(join(SKILLS, t, "SKILL.md"));
-    for (const rule of [/Push, публикуване, пращане, плащане/, /Куки, MCP/, /You are/, /никога Haiku/i]) assert.match(body, rule, t);
+    for (const rule of [/Push, публикуване, пращане, плащане/, /Куки, MCP/, /You are/, /никога Haiku/i, /без `Skill`/]) assert.match(body, rule, t);
     assert.doesNotMatch(body, /проверено и адаптирано/, t);
   }
 });

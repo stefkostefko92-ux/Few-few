@@ -476,6 +476,37 @@ export function claudeUltrareview(argv) {
 export const HOOK_BYPASS_WHY = "прескачане на git куките (--no-verify / core.hooksPath) — маха проверката за тайни; поправи причината";
 const OUR_HOOKS = new URL("../../.githooks", import.meta.url).pathname;
 const HOOKS_ENV = /^GIT_CONFIG_(?:KEY_\d+|PARAMETERS)=[\s\S]*core\.hookspath/i;
+// `include.path` внася настройки от файл — не виждаме какво пише в него (може да е hooksPath), значи спираме.
+const INCLUDE_KEY = /^include(?:if\.[\s\S]*)?\.path$/i;
+const HOOK_KEY_SET = /^(?:core\.hookspath|include(?:if\.[\s\S]*)?\.path)=/i;
+
+/** Думите без пренасочванията (`2>/dev/null`, `> файл`) — те не са стойности. */
+function noRedirects(words) {
+  const out = [];
+  for (let k = 0; k < words.length; k++) {
+    const op = /^\d*(?:>>?|<)/.exec(words[k]);
+    if (!op) out.push(words[k]);
+    else if (words[k].length === op[0].length) k++; // операторът е сам — целта е следващата дума
+  }
+  return out;
+}
+
+/** `env -S "…"` / `--split-string=…`: низът се разделя на команда, а commandOf го поглъща като стойност на флаг. */
+function envSplit(argv) {
+  let k = 0;
+  while (k < argv.length && (/^[A-Za-z_]\w*=/.test(argv[k]) || /^(?:sudo|doas|nohup|command|time|exec)$/.test(base(argv[k])))) k++;
+  if (base(argv[k] ?? "") !== "env") return null;
+  for (let j = k + 1; j < argv.length; j++) {
+    const m = /^(?:-[A-Za-z]*?S|--split-string(?:=|$))([\s\S]*)$/.exec(argv[j]);
+    if (m) {
+      const value = m[1] || argv[++j];
+      return value == null ? null : [value, ...argv.slice(j + 1)].join(" ");
+    }
+    if (/^-[uC]$/.test(argv[j])) j++;
+    else if (!argv[j].startsWith("-") && !/^[A-Za-z_]\w*=/.test(argv[j])) break;
+  }
+  return null;
+}
 
 /** Псевдоним, който крие прескачане: `!…` е ред за обвивката, другото — аргументи на git. */
 function aliasBypass(value) {
@@ -496,15 +527,22 @@ export function gitHookBypass(argv) {
     const set = a[i] === "-c" && /^core\.hookspath(?:=([\s\S]*))?$/i.exec(value);
     if (set && foreign(set[1])) return HOOK_BYPASS_WHY;
     // `--config-env` взима стойността от променлива — не може да се провери, значи спираме.
-    if ((a[i] === "--config-env" && /^core\.hookspath=/i.test(value)) || /^--config-env=core\.hookspath=/i.test(a[i])) return HOOK_BYPASS_WHY;
+    if ((a[i] === "--config-env" && HOOK_KEY_SET.test(value)) || HOOK_KEY_SET.test(/^--config-env=([\s\S]*)$/.exec(a[i])?.[1] ?? "")) return HOOK_BYPASS_WHY;
+    if (a[i] === "-c" && INCLUDE_KEY.test(value.split("=")[0])) return HOOK_BYPASS_WHY;
     const alias = a[i] === "-c" && /^alias\.[^=]+=([\s\S]*)$/i.exec(value);
     if (alias && aliasBypass(alias[1])) return HOOK_BYPASS_WHY;
   }
-  const verb = a[i], rest = a.slice(i + 1);
+  const verb = a[i];
+  let rest = a.slice(i + 1);
   if (verb === "config") {
+    rest = noRedirects(rest);
     if (rest.some((w) => /^(?:--)?(?:remove|rename)-section$/.test(w)) && rest.some((w) => /^core$/i.test(w))) return HOOK_BYPASS_WHY;
     const al = rest.findIndex((w) => /^alias\.\S+$/i.test(w));
     if (al >= 0 && rest[al + 1] && aliasBypass(rest[al + 1])) return HOOK_BYPASS_WHY;
+    // Четенето не сменя нищо: `--get…` или новото `git config get …`.
+    if (rest[0] === "get" || rest.some((w) => /^--get(?:-all|-regexp|-urlmatch)?$/.test(w))) return null;
+    const inc = rest.findIndex((w) => INCLUDE_KEY.test(w));
+    if (inc >= 0 && rest.slice(inc + 1).some((w) => !w.startsWith("-"))) return HOOK_BYPASS_WHY;
     const k = rest.findIndex((w) => /^core\.hookspath$/i.test(w));
     if (k < 0) return null;
     if (rest.some((w) => /^(?:--unset(?:-all)?|unset)$/.test(w))) return HOOK_BYPASS_WHY;
@@ -532,6 +570,8 @@ const RUN_FLAG = /^--(?:server|cmd|command|exec|execute|run|shell)(?:=([\s\S]*))
 /** Низовете в argv, които програмата ще подаде на обвивка. */
 export function execStrings(argv) {
   const a = commandOf(argv), out = [];
+  const split = envSplit(argv);
+  if (split) out.push(split);
   if (!a.length) return out;
   const name = base(a[0]);
   const after = (re) => { const k = a.findIndex((w, j) => j > 0 && re.test(w)); if (k > 0 && a[k + 1] != null) out.push(a[k + 1]); };

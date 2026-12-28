@@ -37,6 +37,16 @@ const blocked = [
   "git pull --no-verify origin main",
   "git am -n patch.mbox",
   "git -c core.hooksPath=/tmp/чужд/.githooks commit -m x",
+  // Преглед на PR #714 (Кодаджията, AI-джията): env -S и настройка, внесена от файл.
+  'env -S "git commit --no-verify -m x"',
+  "env --split-string='git commit -n -m x'",
+  'env -S "git commit" --no-verify',
+  "git -c include.path=/tmp/x commit -m y",
+  "git -c includeIf.onbranch:main.path=/tmp/x push",
+  "git config include.path /tmp/x",
+  "git config --global includeIf.gitdir:/tmp/r/.path /tmp/x",
+  "git config core.hooksPath /tmp/x 2>/dev/null",
+  "git config core.hooksPath 2>/dev/null /tmp/x",
 ];
 
 const allowed = [
@@ -64,6 +74,17 @@ const allowed = [
   "GIT_AUTHOR_NAME=x git commit -m y",
   `git -c core.hooksPath=${OURS} commit -m x`,
   "echo GIT_CONFIG_KEY_0=core.hooksPath",
+  // Четене с пренасочване не е запис (преглед на PR #714).
+  "git config --get core.hooksPath 2>/dev/null",
+  "git config core.hooksPath 2>/dev/null",
+  "git config core.hooksPath 2> /dev/null",
+  "git config core.hooksPath >/tmp/out.txt",
+  "git config core.hooksPath 2>&1",
+  "git config get core.hooksPath",
+  "git config --get-all core.hooksPath",
+  "git config --get include.path",
+  "git config include.path",
+  'env -S "git status"',
 ];
 
 test("прескачане на git куките се спира", () => {

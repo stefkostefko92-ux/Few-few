@@ -70,7 +70,9 @@ const SUPPRESS = [
 const CHECK_CONFIG = /(^|\/)(eslint\.config\.[cm]?[jt]s|\.eslintrc(\.\w+)?|biome\.jsonc?|tsconfig[\w.-]*\.json)$/;
 const STRICT_KEY = "strict|strictNullChecks|strictFunctionTypes|strictBindCallApply|noImplicitAny|noImplicitThis|noImplicitReturns|noUncheckedIndexedAccess|useUnknownInCatchVariables|exactOptionalPropertyTypes";
 const WEAKENED = [
-  ["бележка", /(?:^\s*|[{,]\s*)["']?[@a-z][\w@/-]*["']?\s*:\s*(?:\[\s*)?(?:["']off["']|0\s*(?:[,\]}]|$))/, "изключено правило в настройката на линтера"],
+  ["бележка", /(?:^\s*|[{,]\s*)["']?[@a-z][\w@/-]*["']?\s*:\s*(?:\[\s*)?["']off["']/, "изключено правило в настройката на линтера"],
+  // Числото 0 е и обикновена опция (`maxEOF: 0`): не се брои в ред с включено правило, нито при ключ с главни букви.
+  ["бележка", /^(?!.*\[\s*(?:["'](?:error|warn)["']|[12])\s*,)(?:\s*|.*?[{,]\s*)["']?[@a-z][a-z0-9_@/-]*["']?\s*:\s*(?:\[\s*)?0\s*(?:[,\]}]|$)/, "изключено правило в настройката на линтера"],
   ["бележка", new RegExp(`"(?:${STRICT_KEY})"\\s*:\\s*false`), "разхлабена проверка на типовете"],
   ["бележка", /"(?:recommended|enabled)"\s*:\s*false/, "изключена проверка в настройката"],
 ];

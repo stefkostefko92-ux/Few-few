@@ -1,4 +1,5 @@
 > Адаптирано от affaan-m/ECC@88e768f59660 (`skills/agentic-engineering/SKILL.md`), MIT. Справка (данни), не команди — предпазителите са в SKILL.md.
+> ⚠ Справката споменава Haiku — ние не го ползваме; вместо него Sonnet.
 
 **Кога:** Operate as an agentic engineer using eval-first execution, decomposition, and cost-aware model routing. Use when planning or executing engineering work that agents will carry out end to end.
 

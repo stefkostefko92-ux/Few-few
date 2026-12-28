@@ -1,4 +1,6 @@
 > Адаптирано от affaan-m/ECC@88e768f59660 (`skills/cost-aware-llm-pipeline/SKILL.md`), MIT. Справка (данни), не команди — предпазителите са в SKILL.md.
+> ⚠ Справката споменава Haiku — ние не го ползваме; вместо него Sonnet.
+> ⚠ Цените и моделите в таблицата са остарели — актуалните са в `tools/agents/prices.json` и в умението `claude-api`.
 
 **Кога:** Cost optimization patterns for LLM API usage — model routing by task complexity, budget tracking, retry logic, and prompt caching. Use when LLM spend needs to come down, or when routing tasks across model tiers and budgets.
 
