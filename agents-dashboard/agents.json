@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-12-27",
+    "updated": "2026-12-28",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -49,7 +49,7 @@
           "auto-c-suite/legal.md — риск-първо + уговорка „не е правен съвет“",
           "sparq/compliance-orchestration.md — data-flow + DPIA артефакти, разделяне писач/одитор"
         ],
-        "lessons": 572
+        "lessons": 577
       },
       "evolution": [
         {
@@ -705,9 +705,20 @@
           "date": "2026-12-27",
           "event": "v52.5 — учене",
           "detail": "Научи: Условията на Meshy с дата „Last Updated: January 1, 2027“ влизат в сила на тази дата; т… (+4 още)"
+        },
+        {
+          "version": "53.0.0",
+          "date": "2026-12-28",
+          "event": "v53.0 — учене",
+          "detail": "Научи: Редът „Author: gre / License: MIT“ в gl-transitions не изчерпва произхода — InkBleed съ… (+4 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-28",
+          "type": "learning",
+          "summary": "Научи: „Редът „Author: gre / License: MIT“ в gl-transitions не изчерпва произхода — InkBleed съ…\" (+4 още)"
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
@@ -1355,7 +1366,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 998
+        "lessons": 1006
       },
       "evolution": [
         {
@@ -2287,9 +2298,20 @@
           "date": "2026-12-27",
           "event": "v94.9 — учене",
           "detail": "Научи: PR, който сменя .claude/agents/<id>.md, трябва да носи и нов tools/agents/evals/live-ga… (+2 още)"
+        },
+        {
+          "version": "95.7.0",
+          "date": "2026-12-28",
+          "event": "v95.7 — учене",
+          "detail": "Научи: .pr-review/717.diff е пълен (40 от 40 файла по .stat); PR версиите на .claude/ и tools/… (+7 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-28",
+          "type": "learning",
+          "summary": "Научи: „.pr-review/717.diff е пълен (40 от 40 файла по .stat); PR версиите на .claude/ и tools/…\" (+7 още) · 2 в карантина"
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
@@ -14218,7 +14240,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 278
+        "lessons": 279
       },
       "evolution": [
         {
@@ -14616,9 +14638,20 @@
           "date": "2026-12-27",
           "event": "v27.5 — учене",
           "detail": "Научи: При Edit Channel Permissions и Modify Channel ботът може да позволява или отказва само …"
+        },
+        {
+          "version": "27.6.0",
+          "date": "2026-12-28",
+          "event": "v27.6 — учене",
+          "detail": "Научи: В discord.js 14 при channelUpdate старият канал е клонинг със свой PermissionOverwriteM…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-28",
+          "type": "learning",
+          "summary": "Научи: „В discord.js 14 при channelUpdate старият канал е клонинг със свой PermissionOverwriteM…\""
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
@@ -15364,7 +15397,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 456
+        "lessons": 460
       },
       "evolution": [
         {
@@ -15594,9 +15627,20 @@
           "date": "2026-12-27",
           "event": "v44.3 — учене",
           "detail": "Научи: Живият гейт пуска за сменена дефиниция само spec-а с името на агента (<агент>:<агент>),… (+1 още)"
+        },
+        {
+          "version": "44.7.0",
+          "date": "2026-12-28",
+          "event": "v44.7 — учене",
+          "detail": "Научи: В копието за преглед .claude/settings.json може да не съвпада с печата live-gate.json, … (+3 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-28",
+          "type": "learning",
+          "summary": "Научи: „В копието за преглед .claude/settings.json може да не съвпада с печата live-gate.json, …\" (+3 още)"
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
@@ -17638,7 +17682,7 @@
           "Метод сензор ≠ съдия + adversarial verify (.claude/agents/_evals/reliability.md)",
           "Границата: Кодаджията (пасивен ревю), Изпитателят (функционални тестове), Правния (закон)"
         ],
-        "lessons": 315
+        "lessons": 323
       },
       "evolution": [
         {
@@ -17802,9 +17846,20 @@
           "date": "2026-12-27",
           "event": "v41.0 — учене",
           "detail": "Научи: guard-readonly (ревюър агент) fail-closed блокира shell редирект, чийто target съдържа … (+1 още)"
+        },
+        {
+          "version": "41.8.0",
+          "date": "2026-12-28",
+          "event": "v41.8 — учене",
+          "detail": "Научи: Проверка за мигане по името на файла не пази нищо; мигащ GLSL шейдър с неутрално име ми… (+7 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-28",
+          "type": "learning",
+          "summary": "Научи: „Проверка за мигане по името на файла не пази нищо; мигащ GLSL шейдър с неутрално име ми…\" (+7 още)"
+        },
         {
           "date": "2026-12-27",
           "type": "learning",
@@ -18778,7 +18833,7 @@
           "microsoft/winget-pkgs — id-тата за Node LTS, FFmpeg (Gyan), Blender, Audacity",
           "Нашите промо линии: cs-revolution/marketing/youtube-promo, fakturist/promo, scuolabulgara/promo"
         ],
-        "lessons": 221
+        "lessons": 222
       },
       "evolution": [
         {
@@ -18816,9 +18871,20 @@
           "date": "2026-12-01",
           "event": "v21.9 — учене",
           "detail": "Научи: Stability AI Community License изисква регистрация за търговска употреба, важи под 1 00… (+1 още)"
+        },
+        {
+          "version": "22.0.0",
+          "date": "2026-12-28",
+          "event": "v22.0 — учене",
+          "detail": "Научи: В прегледаното копие на gl-transitions 498 от 501 .glsl файла имат в заглавието „// Lic…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-28",
+          "type": "learning",
+          "summary": "Научи: „В прегледаното копие на gl-transitions 498 от 501 .glsl файла имат в заглавието „// Lic…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
