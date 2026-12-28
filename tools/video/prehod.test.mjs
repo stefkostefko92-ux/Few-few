@@ -2,7 +2,7 @@
 // Договорът на всеки преход: при progress 0 се вижда първата картина, при 1 — втората, по средата — друго.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, existsSync, symlinkSync } from "node:fs";
+import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, existsSync, symlinkSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
@@ -117,6 +117,38 @@ test("в Chromium: никой преход не мига — до 3 пробля
   }
 });
 
+test("в Chromium: прозрачна картина не дава прозрачни кадри и чужди цветове (лежи върху черно)", async (t) => {
+  const launched = await launchChromium().catch(() => null);
+  if (!launched?.browser) return t.skip("няма Chromium");
+  const { browser } = launched;
+  try {
+    const page = await browser.newPage({ viewport: { width: 32, height: 18 } });
+    const file = join(mkdtempSync(join(tmpdir(), "prehod-a-")), "logo.png");
+    await page.setContent('<body style="margin:0"><div style="width:16px;height:18px;background:rgba(255,0,0,0.5)"></div>');
+    await page.screenshot({ path: file, omitBackground: true });
+    const stage = await openStage(browser, { a: file, b: "#00ff00", width: 32, height: 18 });
+    await stage.use("Fade");
+    const start = await stage.pixels(0);
+    const row = 9 * 32;
+    assert.ok(Math.abs(start[row + 4][0] - 128) <= 3 && start[row + 4][1] <= 3, `полупрозрачното: ${start[row + 4]}`);
+    assert.deepEqual(start[row + 24], [0, 0, 0], "празното е черно");
+    for (const p of [0, 0.5, 1]) {
+      const alpha = await page.evaluate(async (url) => {
+        const img = new Image(); img.src = url; await img.decode();
+        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+        const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let min = 255; for (let i = 3; i < d.length; i += 4) min = Math.min(min, d[i]);
+        return min;
+      }, `data:image/png;base64,${(await stage.png(p)).toString("base64")}`);
+      assert.equal(alpha, 255, `прозрачен пиксел при ${p}`);
+    }
+    assert.deepEqual(stage.errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test("командата: кадри в папка; непознато име, SVG вход и числа извън границите се отказват", async (t) => {
   const launched = await launchChromium().catch(() => null);
   if (!launched?.browser) return t.skip("няма Chromium");
@@ -135,6 +167,16 @@ test("командата: кадри в папка; непознато име, S
   // отпечатаната команда не носи пътя на човека (копирана в shell, тя не бива да изпълни нищо друго)
   const line = ok.stdout.split("\n").find((l) => l.startsWith("ffmpeg "));
   assert.ok(line && !line.includes(tmp) && line.includes(" f%04d.png "), ok.stdout);
+  // цветът: BT.709 и етикетът му, иначе ffmpeg смята по BT.601 и преходът сменя оттенъка спрямо съседните клипове
+  assert.match(line, /scale=out_color_matrix=bt709:out_range=tv/);
+  assert.match(line, /-color_primaries bt709 -color_trc bt709 -colorspace bt709/);
+  if (spawnSync("ffmpeg", ["-version"]).status === 0) {
+    const cut = spawnSync("ffmpeg", ["-v", "error", ...line.split(" ").slice(1)], { cwd: join(tmp, "out"), encoding: "utf8" });
+    assert.equal(cut.status, 0, cut.stderr);
+    const probe = spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=color_space,color_primaries,color_transfer", "-of", "csv=p=0", join(tmp, "out", "prehod.mp4")], { encoding: "utf8" });
+    assert.equal(probe.stdout.trim(), "bt709,bt709,bt709");
+    rmSync(join(tmp, "out", "prehod.mp4"));
+  }
   // картината не е обърната: горе на първия кадър е горната половина на входа
   const check = await launchChromium();
   const view = await check.browser.newPage();

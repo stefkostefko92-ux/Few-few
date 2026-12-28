@@ -49,7 +49,9 @@ async function texture(unit, src) {
   // картината запълва кадъра (cover), без разтегляне
   const k = Math.max(cv.width / img.width, cv.height / img.height), box = document.createElement("canvas");
   box.width = cv.width; box.height = cv.height;
-  box.getContext("2d").drawImage(img, (cv.width - img.width * k) / 2, (cv.height - img.height * k) / 2, img.width * k, img.height * k);
+  const g = box.getContext("2d");
+  g.fillStyle = "#000"; g.fillRect(0, 0, box.width, box.height); // прозрачната картина лежи върху черно, иначе цветът изскача
+  g.drawImage(img, (cv.width - img.width * k) / 2, (cv.height - img.height * k) / 2, img.width * k, img.height * k);
   gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, box);
@@ -149,7 +151,7 @@ if (isMain(import.meta.url)) {
     const frames = Math.max(2, Math.round(seconds * fps));
     for (let i = 0; i < frames; i++) writeFileSync(join(out, `f${String(i).padStart(4, "0")}.png`), await stage.png(i / (frames - 1)), { flag: "wx" });
     // командата не носи пътя: пуска се в самата папка, няма какво да се екранира
-    console.log(`${frames} кадъра в ${resolve(out)}\nсглобяване (пусни в тази папка):\nffmpeg -framerate ${fps} -i f%04d.png -c:v libx264 -pix_fmt yuv420p prehod.mp4`);
+    console.log(`${frames} кадъра в ${resolve(out)}\nсглобяване (пусни в тази папка):\nffmpeg -framerate ${fps} -i f%04d.png -vf scale=out_color_matrix=bt709:out_range=tv -c:v libx264 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv prehod.mp4`);
   } finally {
     await launched.browser.close();
   }

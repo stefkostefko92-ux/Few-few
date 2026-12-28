@@ -23,16 +23,6 @@ Use GSAP when an application requires:
 
 GSAP is particularly useful when animations must be synchronized, interrupted, reversed, or dynamically controlled.
 
-### Prefer GSAP Instead of CSS Animations When
-
-CSS animations are useful for very simple transitions. Prefer GSAP when you need:
-
-- ✅ timeline sequencing
-- ✅ runtime control (pause, reverse, seek)
-- ✅ complex easing
-- ✅ scroll-based animation (ScrollTrigger)
-- ✅ dynamic values calculated in JavaScript
-
 Изборът на библиотека следва `package.json` на продукта; GSAP не се налага.
 
 ## Core Tween Methods
@@ -81,7 +71,7 @@ Relative values work: `x: "+=20"`, `rotation: "-=30"`. Default units: x/y in px,
 
 ```javascript
 gsap.to(".box", { x: 100, rotation: "360_cw", duration: 1 });
-gsap.to(".fade", { autoAlpha: 0, duration: 0.5, clearProps: "visibility" });
+gsap.from(".fade", { autoAlpha: 0, duration: 0.5, clearProps: "opacity,visibility" });
 ```
 
 ## Targets

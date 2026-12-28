@@ -86,7 +86,7 @@ Flip.from(state, { duration: 0.5, ease: "power2.inOut" });
 |--------|-------------|
 | `absolute` | Use `position: absolute` during the flip (default: `false`) |
 | `nested` | When true, only the first level of children is measured (better for nested transforms) |
-| `scale` | When true, scale elements to fit (avoids stretch); default `true` |
+| `scale` | When true, scale elements to fit instead of animating width/height; default `false` |
 | `simple` | When true, only position/scale are animated (faster, less accurate) |
 | `duration`, `ease` | Standard tween options |
 
@@ -161,7 +161,7 @@ Observer.create({
 | `target` | Element or selector to observe |
 | `onUp`, `onDown`, `onLeft`, `onRight` | Callbacks when swipe/scroll passes tolerance in that direction |
 | `tolerance` | Pixels before direction is detected; default 10 |
-| `type` | `"touch"`, `"pointer"`, or `"wheel"` (default: `"touch,pointer"`) |
+| `type` | `"touch"`, `"pointer"`, or `"wheel"` (default: `"wheel,touch,pointer"`) |
 
 ## Text
 
