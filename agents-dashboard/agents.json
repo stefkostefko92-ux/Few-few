@@ -49,7 +49,7 @@
           "auto-c-suite/legal.md — риск-първо + уговорка „не е правен съвет“",
           "sparq/compliance-orchestration.md — data-flow + DPIA артефакти, разделяне писач/одитор"
         ],
-        "lessons": 577
+        "lessons": 580
       },
       "evolution": [
         {
@@ -711,9 +711,20 @@
           "date": "2026-12-28",
           "event": "v53.0 — учене",
           "detail": "Научи: Редът „Author: gre / License: MIT“ в gl-transitions не изчерпва произхода — InkBleed съ… (+4 още)"
+        },
+        {
+          "version": "53.3.0",
+          "date": "2026-12-28",
+          "event": "v53.3 — учене",
+          "detail": "Научи: EDPB Насоки 3/2019 v2.0, т. 35 съдържат изричен пример за dash cam (да не записва посто… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-28",
+          "type": "learning",
+          "summary": "Научи: „EDPB Насоки 3/2019 v2.0, т. 35 съдържат изричен пример за dash cam (да не записва посто…\" (+2 още)"
+        },
         {
           "date": "2026-12-28",
           "type": "learning",
