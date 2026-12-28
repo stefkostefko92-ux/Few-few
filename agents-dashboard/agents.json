@@ -18877,7 +18877,7 @@
           "microsoft/winget-pkgs — id-тата за Node LTS, FFmpeg (Gyan), Blender, Audacity",
           "Нашите промо линии: cs-revolution/marketing/youtube-promo, fakturist/promo, scuolabulgara/promo"
         ],
-        "lessons": 221
+        "lessons": 222
       },
       "evolution": [
         {
@@ -18915,9 +18915,20 @@
           "date": "2026-12-01",
           "event": "v21.9 — учене",
           "detail": "Научи: Stability AI Community License изисква регистрация за търговска употреба, важи под 1 00… (+1 още)"
+        },
+        {
+          "version": "22.0.0",
+          "date": "2026-12-28",
+          "event": "v22.0 — учене",
+          "detail": "Научи: В прегледаното копие на gl-transitions 498 от 501 .glsl файла имат в заглавието „// Lic…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-28",
+          "type": "learning",
+          "summary": "Научи: „В прегледаното копие на gl-transitions 498 от 501 .glsl файла имат в заглавието „// Lic…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
