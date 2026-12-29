@@ -55,7 +55,7 @@ export default {
     "/admin schedule list": "Lista todos los mensajes programados.",
     "/admin schedule remove": "Elimina un mensaje programado.",
     "/premium status": "Muestra el estado Premium del servidor y un enlace para mejorar el plan.",
-    "/premium custombot": "Vincula tu propio token de bot de marca blanca (plan White-label).",
+    "/premium custombot": "Cambia el nombre o el avatar de tu bot de marca blanca (plan White-label). El bot solo se conecta desde el panel: nunca envíes sus credenciales en Discord.",
     "/premium export": "Exporta los datos del servidor en CSV (Premium).",
     "/debug": "Revisa los permisos del bot en este servidor. Señala los que faltan con instrucciones para corregirlos.",
     "/stats": "Resumen de tickets y equipo: abiertos/cerrados (7 y 30 días), top 3 del equipo por tickets cerrados, valoración media.",

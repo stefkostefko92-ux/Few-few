@@ -609,7 +609,7 @@ describe("EULA 8.4 и 8.6 — токенът на White-label, както е в 
   });
   it("датата на EULA е една и съща горе и долу", () => {
     const top = eula.match(/updated="([^"]+)"/)[1];
-    expect(top).toBe("22 December 2026");
+    expect(top).toBe("29 December 2026"); // 3.25.1
     expect(eula).toContain(`This EULA was last updated on ${top}.`);
   });
 });

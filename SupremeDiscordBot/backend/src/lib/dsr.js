@@ -18,8 +18,8 @@
 //              Съдържанието на тикетите остава: то е запис на сървърния
 //              оператор (контролър по чл. 28), а ние сме обработващ.
 //   full     — и съдържанието на съобщенията/отговорите в кандидатури се
-//              заменя с „[erased]“. Само за изрична заявка към нас като
-//              контролър (админ конзола) — операторът губи текста.
+//              заменя с „[erased]“: вторият бутон на /privacy delete и админ
+//              конзолата. Операторът губи текста.
 //
 // Никога не хвърля заради липсващ модел (Promise.resolve().then), за да не може
 // едно ново поле да счупи правото на изтриване (урок от routes/gdpr.js).
@@ -44,7 +44,7 @@ const safeCount = (fn) => Promise.resolve().then(fn).catch(() => 0);
 /** Какво пазим за този Discord ID — само бройки, без съдържание. */
 export async function summarizeDiscordUser(userId) {
   const uid = String(userId);
-  const [user, tickets, messages, applications, roleSnapshots, verificationAttempts, memberships, sessions, apiKeys, auditRows, ownedServers, gameProfiles, companions, purchases, questContributions, triviaAnswers, roundRobinLists, tempRoles] =
+  const [user, tickets, messages, applications, roleSnapshots, verificationAttempts, memberships, sessions, apiKeys, auditRows, ownedServers, gameProfiles, companions, purchases, questContributions, triviaAnswers, roundRobinLists, tempRoles, pollVotes, giveawayEntries, formCooldowns] =
     await Promise.all([
       prisma.user.findUnique({ where: { id: uid }, select: { id: true, username: true, globalRole: true, isBlacklisted: true, createdAt: true, email: true, mfaEnabledAt: true } }).catch(() => null),
       safeCount(() => prisma.ticket.count({ where: { creatorId: uid } })),
@@ -67,12 +67,16 @@ export async function summarizeDiscordUser(userId) {
       // /privacy delete, затова се и показва.
       safeCount(() => prisma.server.count({ where: { roundRobinStaffIds: { has: uid } } })),
       safeCount(() => prisma.tempRole.count({ where: { userId: uid } })), // v72 (3.20.0)
+      // 3.25.1 (ТС2.1): гласове в анкети, участия в томболи, броячи „колко пъти е пратил формата“ — трият се, значи и се показват.
+      safeCount(() => prisma.pollVote.count({ where: { userId: uid } })),
+      safeCount(() => prisma.giveawayEntry.count({ where: { userId: uid } })),
+      safeCount(() => prisma.formCooldown.count({ where: { userId: uid } })),
     ]);
   return {
     userId: uid,
     registered: !!user,
     user: user ? { username: user.username, globalRole: user.globalRole, isBlacklisted: user.isBlacklisted, createdAt: user.createdAt, hasEmail: !!user.email, mfaEnabled: !!user.mfaEnabledAt } : null,
-    counts: { tickets, messages, applications, roleSnapshots, verificationAttempts, memberships, sessions, apiKeys, auditRows, ownedServers, gameProfiles, companions, purchases, questContributions, triviaAnswers, roundRobinLists, tempRoles },
+    counts: { tickets, messages, applications, roleSnapshots, verificationAttempts, memberships, sessions, apiKeys, auditRows, ownedServers, gameProfiles, companions, purchases, questContributions, triviaAnswers, roundRobinLists, tempRoles, pollVotes, giveawayEntries, formCooldowns },
   };
 }
 
@@ -184,18 +188,23 @@ const tempRolesOf = async (db, uid) => (await db.tempRole.findMany({
   where: { userId: uid }, select: { id: true, serverId: true, userId: true, roleId: true, expiresAt: true },
 })) ?? [];
 
-/** Активни платени абонаменти на този човек — блокират изтриването (както в routes/gdpr.js). */
+/**
+ * Платените планове на притежаваните сървъри. НЕ спират изтриването (3.25.1, ТС1, решение на собственика:
+ * Developer Terms §5(b) — данните се трият, когато човекът поиска). Остава само записът за абонамента, а
+ * човекът научава, че таксуването продължава, докато не го спре в Discord (старият Stripe — от страницата Premium).
+ */
 export async function activeSubscriptionsFor(userId) {
   const uid = String(userId);
-  const servers = await safeCount(() => prisma.server.count({
+  // null = не успяхме да проверим; нула би значело „няма абонамент“ и човекът няма да научи, че още го таксуват.
+  const servers = await Promise.resolve().then(() => prisma.server.count({
     where: { ownerId: uid, isPremium: true, OR: [{ stripeSubscriptionId: { not: null } }, { planSource: "discord" }] },
-  }));
+  })).catch(() => null);
   return { servers };
 }
 
 /**
- * Изтрива/анонимизира данните за Discord ID. Връща { ok, counts } или
- * { ok:false, code, error }.
+ * Изтрива/анонимизира данните за Discord ID. Връща { ok, counts, subscriptions } или
+ * { ok:false, code, error }. `subscriptions.servers` — на колко негови сървъра остава платен план (null = не е проверено).
  * @param {object} o
  * @param {"identity"|"full"} o.scope
  * @param {"bot"|"admin"|"dashboard"} o.via
@@ -211,10 +220,7 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
   if (user && STAFF_ROLES.includes(user.globalRole)) {
     return { ok: false, code: "STAFF_ACCOUNT", error: "Staff accounts cannot be erased while they hold a staff role. Demote first." };
   }
-  const subs = await activeSubscriptionsFor(uid);
-  if (subs.servers > 0) {
-    return { ok: false, code: "ACTIVE_SUBSCRIPTIONS", error: "Active paid subscriptions exist for this account. Cancel them first (Discord → User Settings → Subscriptions), then request erasure again.", subscriptions: subs };
-  }
+  const subscriptions = await activeSubscriptionsFor(uid);
 
   const counts = {};
   const tag = label(uid);
@@ -381,8 +387,8 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
     // F2: бележката е текст на НАШИЯ админ (номер на заявка и т.н.) — нужна за отчетност по чл. 5(2) ОРЗД;
     // таблото я показва отворена (AdminOpsTabs ← openAuditMetadata). В одита е САМО запечатана: DSR_ERASED е в
     // AUDIT_SEALED_TEXT_KEYS и writeAudit → scrubAuditMetadata я прави `enc1:…`. Без лични данни на субекта в нея.
-    metadata: { scope, via, guildId, note: note || null, hasNote: Boolean(note), counts, registered: !!user },
+    metadata: { scope, via, guildId, note: note || null, hasNote: Boolean(note), counts, activeSubscriptions: subscriptions.servers, registered: !!user },
   });
 
-  return { ok: true, scope, counts, registered: !!user };
+  return { ok: true, scope, counts, registered: !!user, subscriptions };
 }

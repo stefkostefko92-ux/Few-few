@@ -69,6 +69,7 @@ export function LandingFooter({ lang, ui, guides, nav, supportUrl, company }) {
             <L href="/privacy">{ui.privacy}</L>
             <L href="/cookies">{ui.cookies}</L>
             <L href="/eula">{ui.eula}</L>
+            <L href="/dpa">{ui.dpa}</L>
             <L href="/accessibility">{ui.accessibility}</L>
           </Col>
         </div>
@@ -82,7 +83,8 @@ export function LandingFooter({ lang, ui, guides, nav, supportUrl, company }) {
         <div className="mt-6 flex flex-col sm:flex-row sm:items-start justify-between gap-3 text-xs text-cs-dim leading-relaxed">
           <p>
             © 2026 {company}. EIK 208725180, VAT BG208725180.<br />
-            ul. Samuil 3, 2670 Bobov dol, Bulgaria. <a href="mailto:info@carbonstealth.eu" className="text-cs-muted underline hover:text-cs-text">info@carbonstealth.eu</a>
+            ul. Samuil 3, 2670 Bobov dol, Bulgaria. <a href="mailto:info@carbonstealth.eu" className="text-cs-muted underline hover:text-cs-text">info@carbonstealth.eu</a><br />
+            {ui.independent}
           </p>
           <p>{ui.made} <a href="https://carbonstealth.eu" target="_blank" rel="noopener" className="text-cs-cyan underline">Carbon Stealth VCC</a></p>
         </div>

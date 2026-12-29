@@ -6,6 +6,8 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // JSX както в билда (автоматичен runtime): tos3251.test.js рисува /dpa до низ, без jsdom.
+  esbuild: { jsx: "automatic" },
   test: {
     environment: "node",
     globals: false,

@@ -366,6 +366,7 @@ export default function Layout() {
                   EIK 208725180, VAT BG208725180,{" "}
                   <a href="mailto:info@carbonstealth.eu" className="text-cs-muted underline underline-offset-2 decoration-cs-dim/60 hover:text-cs-cyan">info@carbonstealth.eu</a>
                 </address>
+                <p className="mt-1">{t("footer.independent")}</p>
               </div>
             </div>
             <nav aria-label={t("footer.legalNav")} className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-cs-dim">
@@ -384,6 +385,7 @@ export default function Layout() {
                 {t("privacy.cookiePrefs")}
               </button>
               <a href="/eula"    className="no-underline hover:underline hover:text-cs-text">{t("footer.eula")}</a>
+              <a href="/dpa"     className="no-underline hover:underline hover:text-cs-text">{t("footer.dpa")}</a>
               <a href="/accessibility" className="no-underline hover:underline hover:text-cs-text">{t("footer.accessibility")}</a>
             </nav>
           </div>

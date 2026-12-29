@@ -257,7 +257,7 @@ describe("К17.5 / К18.10 — DPA", () => {
 
   it("RT3-2: Brevo — каноничното правило за проследяването; „tracking is off“ не остава (DPA 4.3, ROPA)", () => {
     expect(dpa).toMatch(/any open and click statistics are anonymised/i);
-    expect(dpa).toMatch(/asks Brevo to disable tracking for the account and checks a test email \(deploy\/RELEASE-3\.18\.0\.md\)/);
+    expect(dpa).toMatch(/asks Brevo to disable tracking for the account and checks a test email\./); // 3.25.1: DPA е публичен договор — без пътища от репото
     expect(dpa).not.toMatch(/tracking is off|switched off in the account/i);
     const ropa = read("legal", "ROPA.md");
     expect(ropa).toMatch(/any open and click statistics are anonymised/i);
@@ -265,10 +265,10 @@ describe("К17.5 / К18.10 — DPA", () => {
   });
 
   it("LR2: бележката за версията 1.6 — в сила от деня на пускане, 30 дни за следващите промени", () => {
-    const v16 = dpa.split("\n").find((l) => /\*\*Version:\*\* 1\.6/.test(l));
+    const v16 = dpa.split("\n").find((l) => /^- \*\*1\.6\*\*/.test(l)); // 3.25.1: версиите са в „Version history“
     expect(v16).toBeTruthy();
     expect(v16).toMatch(/in force from the day 3\.18\.0 is released/i);
-    expect(v16).toMatch(/no active customers as of 17 December 2026/i);
+    expect(v16).not.toMatch(/no active customers/i); // 3.25.1: DPA е публичен — без вътрешни бележки
     expect(v16).toMatch(/30-day notice under 12\.3 and 4\.3 applies to later changes/i);
     expect(v16).not.toMatch(/planned/i);
   });

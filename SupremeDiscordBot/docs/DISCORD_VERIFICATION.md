@@ -1,4 +1,4 @@
-# Discord App Verification + Privileged Intents — готовите отговори (v3.25.0)
+# Discord App Verification + Privileged Intents — готовите отговори (v3.25.1)
 
 Един документ за трите формуляра в Developer Portal, които собственикът попълва
 **сам**: App Verification, Privileged Intent review (при 10 000+ потребители и
@@ -105,7 +105,8 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 Сверено пак ред по ред с кода на 27.12.2026 (3.24.1): добавени са тикетите в нишки, ролите за приоритет,
 местенето в друга категория и какво точно остава от тикета след срока. 3.24.2: махнат от екипа отворил не се връща
 при местене и тикетът помни само „да“ или „не“. 3.25.0: приоритет с категория мести тикета по същите правила — без нови
-данни, права или intents; в §4 е добавено, че тикетът може да се премести и сам.
+данни, права или intents; в §4 е добавено, че тикетът може да се премести и сам. 3.25.1: изтриването работи и при
+активен абонамент; допълнено е какво се трие (гласове, участия, броячи на форми).
 Текстът за 3.17.0 е пренаписан след
 промените, които махат две употреби: броенето вече не чете обикновени съобщения (Р1), а
 разпределянето по ред не тегли списъка с членове (Р5). Списъкът с членове се тегли само на
@@ -217,12 +218,15 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 > by us. Any user can run `/privacy delete` in Discord (no dashboard needed): the
 > first button anonymises their profile and their author signature on ticket
 > messages, deletes their sessions, role snapshots, verification attempts,
-> memberships and game data, takes back their temporary roles where the bot is able
-> to, removes them from round-robin staff lists and revokes their API keys, across
-> all servers; for servers they own it also wipes the custom bot token, name and
+> memberships, poll votes, giveaway entries, form counters and game data, takes back
+> their temporary roles where the bot is able to, removes them from round-robin staff
+> lists and revokes their API keys, across all servers; for servers they own it also wipes the custom bot token, name and
 > avatar; the transcripts are then rebuilt without their name. A second button also
 > replaces the text of their ticket messages and their application answers with
-> "[erased]". Their Discord ID remains as a plain number: on their profile record
+> "[erased]", and deletes their feedback comments, the close reasons of their tickets
+> and the review notes on their applications. This works at once, even while a
+> subscription is active; only our own platform staff accounts must give up the staff
+> role first. Their Discord ID remains as a plain number: on their profile record
 > (name, avatar and email removed), in tickets they opened, were assigned or closed,
 > in the author field of ticket messages, in applications they submitted or
 > reviewed, on server items they created (polls, giveaways, scheduled and sticky
@@ -243,7 +247,7 @@ discord.js (`Options.DefaultMakeCacheSettings`: `MessageManager: 200`; `bot/src/
 стари редове — `backend/src/lib/atRestBackfill.js` (нощна задача 04:30; от 3.24.1 и готовите преписи
 отпреди шифроването, `Ticket.archiveHtml`); срок на линка —
 `backend/src/lib/archiveToken.js:17,29,47` (`ARCHIVE_LINK_DAYS = 30`); какво остава след
-`/privacy delete` — `bot/src/commands/privacy.js:95-97,141`, `frontend/src/pages/PrivacyPage.jsx` (раздел 7),
+`/privacy delete` — `bot/src/commands/privacy.js:29-31,116-128,172`, `frontend/src/pages/PrivacyPage.jsx` (раздел 7),
 `backend/src/lib/dsr.js:14-22` (бисквитните сесии и името в одита — 3.18.1, `dsr.js` стъпки `webSessions`,
 `auditActorTags`; транскриптите и на назначените тикети — `regenerateTranscriptsFor`; от 3.18.4 и на
 затворените от човека тикети, които показват „Closed by“).
@@ -473,10 +477,12 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > the live system leaves the backups only when they rotate out. Deletion on request:
 > `/privacy delete` in Discord for any user (the first button anonymises the profile
 > and message signatures, deletes sessions, snapshots, verification attempts,
-> memberships and game data, takes back temporary roles where the bot is able to,
-> revokes their API keys and, for owned servers, wipes the custom bot token, name
+> memberships, poll votes, giveaway entries, form counters and game data, takes back
+> temporary roles where the bot is able to, revokes their API keys and, for owned servers, wipes the custom bot token, name
 > and avatar; a second button also erases the text of their ticket messages and
-> application answers; the user's Discord ID remains as a plain number on their
+> application answers; it works at once, even while a subscription is active, and does
+> not cancel the subscription: the user cancels that in Discord; only our own platform
+> staff accounts must give up the staff role first; the user's Discord ID remains as a plain number on their
 > profile record, in tickets they opened, were assigned or closed, in the author
 > field of ticket messages, in applications they submitted or reviewed, on server
 > items they created (polls, giveaways, scheduled and sticky messages, saved
@@ -543,7 +549,7 @@ postgres и redis — без), `frontend/nginx-security-headers.conf` (HSTS prel
 `backend/src/lib/auditLog.js:31-43,118-123` (флаговете вместо текст; без потребителско име при известно ID — 3.18.1, миграция v68), `backend/src/jobs/dataRetention.js:145-163` (2 години, вкл. `DSR_ERASED`; без автоматично триене са само `GDPR_DATA_EXPORT` и `SERVER_DATA_PURGED`; докладите за злоупотреба — 1 година в стъпка 3); изчистване след махане на бота —
 `backend/src/jobs/dataRetention.js:234-345`; бял токен — `backend/src/jobs/whitelabelToken.js:4-6,22-25`; линк —
 `backend/src/lib/archiveToken.js:17`; логове — `docker-compose.yml:41-42`, `frontend/nginx.conf:15-16`;
-Brevo — `backend/src/lib/mailer.js:8,17,64-80` (пощата е изключена без `BREVO_API_KEY`), `legal/DPA.md:71,73`,
+Brevo — `backend/src/lib/mailer.js:8,17,64-80` (пощата е изключена без `BREVO_API_KEY`), `legal/DPA.md:77,79`,
 `legal/ROPA.md` (Activity 1, „Recipients“ и „Email use“); Sentry без тела/бисквитки/query и без съобщенията на Prisma — `backend/src/instrument.js:16,34-81`; редът за грешка — `backend/src/lib/redactUrl.js` (`errorLogArgs`, `stackFrames`).
 
 Код (ЛС, 3.18.0): целите на ЛС от backend-а — `backend/src/lib/dmPurposes.js:19-26`, `bot/src/utils/dmPurposes.js:7-19`;
@@ -664,7 +670,7 @@ curl -s https://discord.com/api/v10/applications/1495342622670323743/rpc | jq '.
 - [ ] **Имейл през Brevo — само ако го включваш.** Преди `BREVO_API_KEY`: поискай от Brevo да изключи
       проследяването и си прати тестово писмо (`deploy/RELEASE-3.18.0.md` §1.8). Без ключа текстът е верен.
 - [ ] **Сървърите с роля за разпределяне** трябва да си изберат хора в таблото. До избора тикетите не се назначават.
-- [ ] **3.25.0 е деплойната**, преди да подадеш: текстът описва нея.
+- [ ] **3.25.1 е деплойната**, преди да подадеш: текстът описва нея.
 - [ ] **Магазинът в Discord.** §2 казва, че платените планове още не се продават. Отвориш ли го преди подаването,
       кажи и изречението се сменя.
 

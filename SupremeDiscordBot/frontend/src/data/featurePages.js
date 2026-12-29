@@ -427,11 +427,11 @@ export const FEATURE_PAGES = [
     keywords: ["white label discord bot", "custom branded discord bot", "discord bot with own name and avatar", "custom bot token discord", "white label ticket bot", "supreme bot", "carbon stealth"],
     h1: "White-label custom bot",
     answer:
-      "The White-label tier lets a server run Supreme Bot's complete feature set as its own bot: you create a Discord application, give the bot your name and avatar, and attach its token with /premium custombot or in the dashboard. The token is stored encrypted (AES-256-GCM) and used only to run your bot; you remain the owner and developer of that application and Supreme Bot acts as your service provider. The tier costs €9.99 per server per month through the Discord store and includes everything in Premium.",
+      "The White-label tier lets a server run Supreme Bot's complete feature set as its own bot: you create a Discord application, give the bot your name and avatar, and add its token in the dashboard. The token is stored encrypted (AES-256-GCM) and used only to run your bot; you remain the owner and developer of that application and Supreme Bot acts as your service provider. The tier costs €9.99 per server per month through the Discord store and includes everything in Premium.",
     steps: [
       { title: "Create your application", body: "In the Discord Developer Portal create an application, set the bot's name and avatar, and enable the same gateway intents Supreme Bot uses (Message Content and Server Members)." },
       { title: "Subscribe to White-label", body: "Open the Premium page of the dashboard for the server and buy the White-label subscription in the Discord store." },
-      { title: "Attach the token", body: "/premium custombot <token> or Dashboard → your server → Settings → Custom bot. The token is encrypted before it is stored and is never displayed again; the branded bot connects and takes over every feature for the server." },
+      { title: "Attach the token", body: "Open Dashboard → your server → Settings → White-label bot and paste the token there. Never paste it in Discord. The token is encrypted before it is stored and is never displayed again; the branded bot connects and takes over every feature for the server." },
       { title: "Keep control", body: "You can replace or remove the token at any time from the same settings; when the server downgrades or the token is removed, the branded bot is shut down. The Developer Terms obligations for your application (privacy policy, intents) remain yours." },
     ],
     tiers: [
@@ -440,7 +440,7 @@ export const FEATURE_PAGES = [
       ["Token encrypted at rest (AES-256-GCM)", "—", "Included"],
     ],
     faq: [
-      { q: "What does the White-label tier cost?", a: "€9.99 per server per month, VAT included, sold as a monthly subscription in the Discord store. It includes every Premium feature." },
+      { q: "What does the White-label tier cost?", a: "From €9.99 per server per month, sold as a monthly subscription in the Discord store. Discord shows the final price with VAT before you pay. It includes every Premium feature." },
       { q: "Do I need to host anything?", a: "No. You only create the Discord application and provide its token; Supreme Bot runs it on EU infrastructure." },
       { q: "Is my bot token safe?", a: "The token is encrypted with AES-256-GCM before it is stored and is never shown again in the dashboard. You can replace or remove it at any time, and the branded bot is shut down when the server downgrades or the token is removed." },
       { q: "Can one subscription cover several servers?", a: "No. Subscriptions are per server; Discord's Premium Apps store does not offer multi-server bundles." },

@@ -83,6 +83,31 @@ describe("eraseDiscordUser по истинската схема", () => {
     expect(msg.content).not.toBe("личен текст");
   });
 
+  // 3.25.1 (ТС1.1/ТС1.2): активният абонамент не отлага изтриването; остава само записът му.
+  it("платен сървър: самоличността се трие веднага, записът за абонамента оцелява, токенът — не", async () => {
+    await seed();
+    const paid = { isPremium: true, plan: "whitelabel", planSource: "discord", discordEntitlementId: "900000000000000077" };
+    await prisma.server.update({ where: { id: serverId }, data: { ...paid, ownerId: UID, customBotToken: "sealed", customBotName: "Моят бот" } });
+    const r = await eraseDiscordUser(UID, { scope: "identity", via: "bot", requestedBy: UID });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    expect(r.subscriptions).toEqual({ servers: 1 });
+    expect(await prisma.server.findUnique({ where: { id: serverId } })).toMatchObject({ ...paid, ownerId: UID, customBotToken: null, customBotName: null });
+    expect((await prisma.user.findUnique({ where: { id: UID } })).email).toBeNull();
+    const audit = await prisma.auditLog.findFirst({ where: { targetId: UID, action: "DSR_ERASED" } });
+    expect(audit.metadata.activeSubscriptions).toBe(1);
+  });
+
+  it("стар Stripe абонамент: брои се, записът му оцелява; сървър с безплатен план не се брои", async () => {
+    await seed();
+    const paid = { isPremium: true, plan: "premium", planSource: null, stripeSubscriptionId: "sub_dsr_3251" };
+    await prisma.server.update({ where: { id: serverId }, data: { ...paid, ownerId: UID } });
+    const r = await eraseDiscordUser(UID, { scope: "identity", via: "dashboard", requestedBy: UID });
+    expect(r.subscriptions).toEqual({ servers: 1 });
+    expect(await prisma.server.findUnique({ where: { id: serverId } })).toMatchObject({ ...paid, ownerId: UID });
+    await prisma.server.update({ where: { id: serverId }, data: { isPremium: false, plan: "free", stripeSubscriptionId: null } });
+    expect((await eraseDiscordUser(UID, { via: "dashboard", requestedBy: UID })).subscriptions).toEqual({ servers: 0 });
+  });
+
   it("чуждите данни не се пипат", async () => {
     await seed();
     await prisma.user.update({ where: { id: OTHER }, data: { username: "друг", email: "o@example.com" } });

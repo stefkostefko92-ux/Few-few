@@ -93,11 +93,11 @@ describe("А7 — изтриването на лични данни е едно 
     expect(prismaMock.ticketMessage.findMany).toHaveBeenCalled();
   });
 
-  it("А7: таблото пази гардовете си — активен абонамент блокира, без да се пипа нищо", async () => {
+  // 3.25.1 (ТС1): само грешното потвърждение и служебният акаунт спират изтриването, не и абонаментът.
+  it("А7: таблото пази гарда си — без собственото Discord ID нищо не се пипа", async () => {
     prismaMock.server.count.mockResolvedValue(1);
-    const res = await request(gdprApp()).post("/api/gdpr/delete-account").send({ confirmDiscordId: USER.id });
+    const res = await request(gdprApp()).post("/api/gdpr/delete-account").send({ confirmDiscordId: "друго" });
     expect(res.status).toBe(400);
-    expect(res.body.code).toBe("ACTIVE_SUBSCRIPTIONS");
     expect(prismaMock.user.update).not.toHaveBeenCalled();
     expect(prismaMock.pollVote.deleteMany).not.toHaveBeenCalled();
   });

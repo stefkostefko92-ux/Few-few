@@ -311,28 +311,12 @@ router.post("/delete-account", subjectRightsLimiter, async (req, res, next) => {
       });
     }
 
-    // Check if user owns servers with active Premium subscriptions
-    // Server.ownerId is the actual owner column (single ID, not a relation)
-    const activeServers = await prisma.server.count({
-      where: {
-        ownerId: userId,
-        isPremium: true,
-        stripeSubscriptionId: { not: null },
-      },
-    }).catch(() => 0);
-
-    if (activeServers > 0) {
-      return res.status(400).json({
-        error: `You have ${activeServers} active Premium subscription(s). Please cancel them (Premium page) before deleting your account.`,
-        code: "ACTIVE_SUBSCRIPTIONS",
-      });
-    }
-
     // А7: ЕДНО изтриване за таблото и за `/privacy` (lib/dsr.js). Преди тук
     // живееше втора реализация, която пропускаше гласове в анкети, участия и
     // победители в раздавания, formCooldown, опити за верификация, членство и
     // втори фактор. Профилът се анонимизира (референтна цялост към чужди
     // записи), одитът е `DSR_ERASED` с via: "dashboard".
+    // 3.25.1 (ТС1): активен абонамент не го спира — човекът научава, че таксуването продължава.
     const result = await eraseDiscordUser(userId, { scope: "identity", via: "dashboard", requestedBy: userId });
     if (!result.ok) {
       // ERASE_FAILED = временен провал, нищо не е изтрито → 503 „опитай пак“.
@@ -343,9 +327,13 @@ router.post("/delete-account", subjectRightsLimiter, async (req, res, next) => {
     // Destroy session
     req.session?.destroy?.(() => {});
 
+    const activeSubscriptions = result.subscriptions?.servers ?? null; // null = не е проверено
     res.json({
       ok: true,
-      message: "Your account has been deleted. Your profile (username, avatar) has been anonymized and your sessions and OAuth tokens erased. Your Discord ID itself is kept as an internal reference only for referential integrity (so other users' records stay intact). For servers you own, the white-label bot token, name and avatar were erased; the servers themselves and their data stay with the server. Transactional invoice records are retained for the legally required 7 years. After those periods the remaining data is purged.",
+      activeSubscriptions,
+      message: (activeSubscriptions === null ? "We could not check whether a server you own has a paid plan. " : "") +
+        (activeSubscriptions !== 0 ? "This does not cancel a paid subscription: it keeps renewing until you cancel it in Discord (User Settings → Subscriptions). To cancel a legacy Stripe subscription, sign in again and open your server's Premium page. " : "") +
+        "Your account has been deleted. Your profile (username, avatar) has been anonymized and your sessions and OAuth tokens erased. Your Discord ID itself is kept as an internal reference only for referential integrity (so other users' records stay intact). For servers you own, the white-label bot token, name and avatar were erased; the servers themselves and their data stay with the server. Billing records are not deleted automatically: we keep them for at least 7 years, as accounting law requires.",
     });
   } catch (err) { next(err); }
 });

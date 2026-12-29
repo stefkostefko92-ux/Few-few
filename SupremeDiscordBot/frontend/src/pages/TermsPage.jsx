@@ -8,7 +8,7 @@ export default function TermsPage() {
   const COUNTRY    = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="Terms of Service" updated="17 December 2026">
+    <LegalPage title="Terms of Service" updated="29 December 2026">
       <Seo
         title="Terms of Service — Supreme Bot"
         description="Terms of Service for Supreme Bot, the multi-tenant Discord bot SaaS platform by Carbon Stealth VCC."
@@ -95,7 +95,9 @@ export default function TermsPage() {
         Inc. is the seller of record for these purchases: Discord displays the final price
         including applicable VAT, collects the payment, issues the receipt and handles
         refunds under its own Paid Services Terms and Refund Policy. We do not receive your
-        payment details. By subscribing, you:</p>
+        payment details. If you live in the European Economic Area, your contract may be with
+        Discord Netherlands BV instead of Discord Inc. Until our Discord store is open, no paid
+        plan can be bought. By subscribing, you:</p>
         <ul>
           <li>Enter into the purchase with Discord under Discord's Paid Services Terms, and
           authorise Discord to charge your Discord payment method each month until you cancel;</li>
@@ -148,7 +150,7 @@ export default function TermsPage() {
       <S title="6. Refund Policy">
         <p>
           <strong>Purchases made through Discord (all new subscriptions).</strong> Discord Inc.
-          is the seller of record: refund requests are submitted to Discord and decided under
+          (or, for buyers in the EEA, possibly Discord Netherlands BV) is the seller of record: refund requests are submitted to Discord and decided under
           Discord's Refund Policy and Paid Services Terms. We do not receive or process those
           payments and cannot refund them ourselves. If you are unhappy with the Service,
           contact us first via the Support Server — we will help resolve the issue and, where a
@@ -175,7 +177,9 @@ export default function TermsPage() {
           made through Discord, the contract of sale is with Discord: the information about the
           right of withdrawal, the request for your express consent to immediate performance and
           the handling of any withdrawal are provided by Discord in its checkout and under its
-          Paid Services Terms and Refund Policy. For legacy card subscriptions (Stripe), each paid
+          Paid Services Terms and Refund Policy. Discord&apos;s Paid Services Terms state that
+          buyers who live in the European Union lose the statutory right to withdraw when they
+          complete the purchase, except as stated in Discord&apos;s Refund Policy. For legacy card subscriptions (Stripe), each paid
           tier is a digital <em>service</em> (not one-off digital content), so Article 16(a)
           applies: the right is lost only once the service has been{" "}
           <strong>fully performed</strong>, and only if, before it began, you gave your{" "}
@@ -204,6 +208,7 @@ export default function TermsPage() {
           <li>Collect or harvest personal data of other users without their consent;</li>
           <li>Attempt to gain unauthorised access to any part of the Service, other accounts, or infrastructure;</li>
           <li>Use the Service to process or store data for which you do not have legal authority;</li>
+          <li>Ask for or collect, through forms, applications or tickets, health data or other special categories of personal data (Article 9 GDPR), payment card or other financial account details, government identity numbers or documents, or passwords and access tokens;</li>
           <li>Circumvent technical measures, including rate limits or access controls;</li>
           <li>Resell, sublicense, or commercially exploit the Service without our written consent;</li>
           <li>Use the Service in any manner that could overload, damage, or impair its operation.</li>
@@ -269,7 +274,12 @@ export default function TermsPage() {
           <a href="/cookies" className="text-cs-cyan hover:underline">Cookie Policy</a>.
           If you are a data controller processing data of EU/EEA data subjects via our Service,
           you are responsible for ensuring you have a lawful basis for that processing and for
-          complying with the GDPR. Upon request, we will provide a Data Processing Agreement (DPA).
+          complying with the GDPR.
+        </p>
+        <p>
+          Our <a href="/dpa" className="text-cs-cyan hover:underline">Data Processing Agreement (DPA)</a>{" "}
+          is part of these Terms. It applies whenever we process personal data on your behalf
+          (Article 28 GDPR), and you accept it together with these Terms.
         </p>
       </S>
 
@@ -322,7 +332,7 @@ export default function TermsPage() {
           <strong>Statutory conformity guarantee (digital services).</strong> If you are a
           consumer in the EU/EEA, you benefit from the mandatory conformity regime for digital
           services under Directive (EU) 2019/770 (in Bulgaria: the Act on the Provision of
-          Digital Content, Digital Services and Sale of Goods — ЗПЦСЦУ). For a subscription
+          Digital Content, Digital Services and Sale of Goods — ЗПЦСЦУПС). For a subscription
           (continuous supply) we are liable for any lack of conformity that occurs or becomes
           apparent throughout the entire supply period. Your remedies, in order: bringing the
           service into conformity; a proportionate price reduction; termination of the contract.
@@ -370,7 +380,11 @@ export default function TermsPage() {
       <S title="14. Termination">
         <p>
           <strong>By you:</strong> You may stop using the Service at any time. To delete your
-          account data, contact us via the Support Server.
+          account data, use Privacy settings in the dashboard or <code>/privacy delete</code> in
+          Discord, or write to{" "}
+          <a href={`mailto:${EMAIL}`} className="text-cs-cyan hover:underline">{EMAIL}</a>.
+          Stopping use or deleting your account does not cancel a paid subscription: cancel it in
+          Discord (User Settings → Subscriptions).
         </p>
         <p>
           <strong>By us:</strong> We may suspend or terminate your access immediately and without
@@ -430,8 +444,16 @@ export default function TermsPage() {
 
       <S title="17. Miscellaneous">
         <p>
-          <strong>Entire Agreement.</strong> These Terms, together with the Privacy Policy and
-          Cookie Policy, constitute the entire agreement between you and us regarding the Service.
+          <strong>Entire Agreement.</strong> These Terms, together with the EULA, the Data
+          Processing Agreement, the Privacy Policy and the Cookie Policy, constitute the entire
+          agreement between you and us regarding the Service. On data protection, the Data
+          Processing Agreement prevails; on everything else, these Terms prevail.
+        </p>
+        <p>
+          <strong>Discord is not a party.</strong> These Terms are solely between you and us.
+          Discord is not a party to them and has no responsibility or liability under them. If
+          they conflict with the terms Discord applies to your use of Discord, Discord&apos;s terms
+          prevail. Supreme Bot is not affiliated with, endorsed or sponsored by Discord.
         </p>
         <p>
           <strong>Severability.</strong> If any provision is found invalid or unenforceable,

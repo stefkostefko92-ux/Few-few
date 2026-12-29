@@ -189,17 +189,14 @@ describe("DSR", () => {
     expect(r.status).toBe(400);
   });
 
-  it("erase иска confirm:true, отказва staff и активни абонаменти, одитира с обхвата", async () => {
+  it("erase иска confirm:true, отказва staff, минава и при активен абонамент, одитира с обхвата", async () => {
     let r = await request(app).post("/api/admin/dsr/123456/erase").send({ scope: "full" });
     expect(r.status).toBe(400);
     prismaMock.user.findUnique.mockResolvedValue({ id: "123456", globalRole: "SUPER_USER" });
     r = await request(app).post("/api/admin/dsr/123456/erase").send({ scope: "identity", confirm: true });
     expect(r.status).toBe(409); expect(r.body.code).toBe("STAFF_ACCOUNT");
     prismaMock.user.findUnique.mockResolvedValue({ id: "123456", globalRole: "USER" });
-    prismaMock.server.count.mockResolvedValue(1);
-    r = await request(app).post("/api/admin/dsr/123456/erase").send({ scope: "identity", confirm: true });
-    expect(r.status).toBe(409); expect(r.body.code).toBe("ACTIVE_SUBSCRIPTIONS");
-    prismaMock.server.count.mockResolvedValue(0);
+    prismaMock.server.count.mockResolvedValue(1); // платен план — 3.25.1 (ТС1): не спира изтриването
     prismaMock.user.update.mockResolvedValue({});
     prismaMock.session.deleteMany.mockResolvedValue({ count: 1 });
     prismaMock.apiKey.updateMany.mockResolvedValue({ count: 0 });

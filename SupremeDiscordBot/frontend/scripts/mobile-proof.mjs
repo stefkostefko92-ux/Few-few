@@ -271,6 +271,7 @@ const PAGES = [
   { path: "/bg", name: "landing-bg" },
   { path: "/status", name: "status" },
   { path: "/privacy", name: "privacy-policy" },
+  { path: "/dpa", name: "dpa" },
   { path: "/dashboard/privacy-settings", name: "privacy-settings" },
   { path: "/commands", name: "commands-public" },
   { path: "/features", name: "features-hub" },

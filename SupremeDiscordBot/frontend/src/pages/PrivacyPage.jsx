@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   const COUNTRY    = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="Privacy Policy" updated="27 December 2026">
+    <LegalPage title="Privacy Policy" updated="29 December 2026">
       <Seo
         title="Privacy Policy — Supreme Bot"
         description="Privacy Policy for Supreme Bot: what data we process, EU data residency, GDPR rights, subprocessors, and retention periods."
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
       <S title="1. Data Controller">
         <p>
           The data controller responsible for your personal data is <strong>{COMPANY}</strong>,
-          registered in {COUNTRY}.
+          registered in {COUNTRY}: UIC (ЕИК) 208725180, ul. Samuil 3, 2670 Bobov dol.
         </p>
         <p>
           Contact for data protection matters:{" "}
@@ -33,12 +33,17 @@ export default function PrivacyPage() {
         <p>
           Where we process personal data of your Discord server members on your behalf (e.g.,
           ticket messages, application answers), you are the <strong>data controller</strong> and
-          we act as your <strong>data processor</strong> under Article 28 GDPR. A Data Processing
-          Agreement (DPA) is available on request.
+          we act as your <strong>data processor</strong> under Article 28 GDPR, on the terms of
+          our <a href="/dpa" className="text-cs-cyan hover:underline">Data Processing Agreement (DPA)</a>.
         </p>
       </S>
 
       <S title="2. What Personal Data We Collect and Why">
+        <p>
+          We receive this data from Discord, from you and from the operators of the servers you use,
+          and from top.gg if you vote for Supreme Bot there. You need to sign in with Discord to use the dashboard; without your Discord identity data we
+          cannot give you access to it.
+        </p>
 
         <div className="overflow-x-auto mt-2">
           <table className="w-full min-w-[52rem] text-xs border-collapse">
@@ -87,14 +92,21 @@ export default function PrivacyPage() {
                 <Td>If the operator turns on round-robin ticket assignment: the Discord user IDs of the staff members the operator picks (up to 25)</Td>
                 <Td>Hand new tickets to the operator's staff in turn</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
-                <Td>Until the operator removes the person from the list. When a person uses <code>/privacy delete</code>, their ID is removed from every server's list. <code>/privacy info</code> and the data export show the lists a person is on. The list is cleared 30 days after the bot is removed from the server, unless the server still holds an active paid subscription or is within its export window</Td>
+                <Td>Until the operator removes the person from the list. When a person uses <code>/privacy delete</code>, their ID is removed from every server's list. <code>/privacy info</code> and the data export show the lists a person is on. The list is cleared 30 days after the bot is removed from the server, unless the server still has an active paid plan or free grant, or is within its export window</Td>
               </Tr>
               <Tr>
                 <Td>Ticket & message data</Td>
                 <Td>Discord user IDs of ticket creators, of the staff member assigned and of the person who closed the ticket, message content, attachment URLs; when a ticket is opened from a form, the IDs of the roles the member holds — compared once with the roles the operator set for ticket priority, not stored</Td>
-                <Td>Provide ticket system; generate transcripts; if the server operator turns them on for a panel, send the member the ticket is for a direct message when it opens and closes and a rating request — also when staff opened the ticket on the member's behalf</Td>
+                <Td>Provide ticket system; generate transcripts; if the server operator turns them on for a panel, send the member the ticket is for a direct message when it opens and closes and a rating request — also when staff opened the ticket on the member's behalf. Staff can move an open ticket to another category, and the operator can make it move by itself when it gets a certain priority; roles with access to the new category then see the ticket and its history. The audit log records who moved it, from which category to which and whether the priority caused it</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator determines the legal basis (typically Art. 6(1)(f))</Td>
-                <Td>The server operator chooses the period: 7, 14 or 30 days after the ticket closes on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it, the messages, the transcript, the close reason and the feedback comment are deleted; the ticket record itself (its number, the Discord IDs of the person who opened it, the staff member it was assigned to and the person who closed it, the channel, category and support-role IDs, the panel, form and linked application IDs, a channel name set with a rename, status, priority, dates, reopen count, whether staff removed the person who opened it, rating and the transcript link, which no longer opens a transcript) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once its 30-day export window has passed. The operator can delete a closed ticket at any time; the bot then also deletes the ticket's channel or thread in Discord (if it cannot, the ticket is still deleted and the operator is asked to delete the channel by hand). Purged 30 days after the bot is removed from the server, unless a paid subscription is active. Deleted earlier on request (section 7)</Td>
+                <Td>The server operator chooses the period: 7, 14 or 30 days after the ticket closes on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it, the messages, the transcript, the close reason and the feedback comment are deleted; the ticket record itself (its number, the Discord IDs of the person who opened it, the staff member it was assigned to and the person who closed it, the channel, category and support-role IDs, the panel, form and linked application IDs, a channel name set with a rename, status, priority, dates, reopen count, whether staff removed the person who opened it, rating and the transcript link, which no longer opens a transcript) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once its 30-day export window has passed. The operator can delete a closed ticket at any time; the bot then also deletes the ticket's channel or thread in Discord (if it cannot, the ticket is still deleted and the operator is asked to delete the channel by hand). Purged 30 days after the bot is removed from the server, unless the server still has an active paid plan or free grant, or is within its export window. Deleted earlier on request (section 7)</Td>
+              </Tr>
+              <Tr>
+                <Td>Polls, giveaways and form limits</Td>
+                <Td>Discord user ID with the option you voted for, the giveaways you entered or won, and, for each form you send, how many times and when you last sent it (used for the limits the operator may set)</Td>
+                <Td>Run the poll or the giveaway; apply the limit the operator set for the form</Td>
+                <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
+                <Td>Until the operator deletes the poll, the giveaway or the form, or 30 days after the bot is removed from the server, unless the server still has an active paid plan or free grant, or is within its export window. Earlier when you use <code>/privacy delete</code></Td>
               </Tr>
               <Tr>
                 <Td>Verification attempts</Td>
@@ -119,17 +131,17 @@ export default function PrivacyPage() {
               </Tr>
               <Tr>
                 <Td>Server structure backups (optional)</Td>
-                <Td>Server name, roles, categories, channels and their role permission overwrites — no messages, members or member roles; the Discord IDs of the server owner and of the person who made the copy</Td>
+                <Td>Server name, roles, categories, channels and their role permission overwrites — no messages, members or member roles; the Discord IDs of the server owner and of the person who made the copy; for a restore, the Discord ID of the person who started it, the servers and the result</Td>
                 <Td>Let the server operator restore the server's structure</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
-                <Td>The copy is encrypted (AES-256-GCM); the server name and the two Discord IDs are stored alongside it unencrypted. Until the operator deletes it (automatic copies rotate); 90 days after the bot is removed, then deleted. An erasure request removes your identity from the copies</Td>
+                <Td>The copy is encrypted (AES-256-GCM); the server name and the two Discord IDs are stored alongside it unencrypted. Until the operator deletes it (automatic copies rotate); 90 days after the bot is removed, then deleted. The record of a restore: 90 days after it ends. An erasure request removes your identity from the copies and from these records</Td>
               </Tr>
               <Tr>
                 <Td>Application form answers</Td>
                 <Td>Text answers submitted by Discord users in application forms</Td>
                 <Td>Provide application management feature</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator determines the legal basis (typically Art. 6(1)(f))</Td>
-                <Td>Encrypted in the database. Until the server operator deletes them, or the server's data is purged 30 days after the bot is removed; replaced with “[erased]” when the applicant uses the second button of <code>/privacy delete</code></Td>
+                <Td>Encrypted in the database. Until the server operator deletes them, or the server's data is purged 30 days after the bot is removed, unless the server still has an active paid plan or free grant, or is within its export window; replaced with “[erased]” when the applicant uses the second button of <code>/privacy delete</code></Td>
               </Tr>
               <Tr>
                 <Td>Welcome rules button (optional)</Td>
@@ -164,14 +176,14 @@ export default function PrivacyPage() {
                 <Td>Discord user ID with per-server counters (XP, level, season XP, sparks, daily streak, message-event count, voice minutes), one-off reward keys, shop purchases, caught companions with their trained stats, trades and battles between members (who fought whom, the result, the reward and the sparks the loser lost), quest contributions, trivia answers and wins, and the counting channel's current number and last counter. <strong>No message content is stored or read to award XP</strong> — only that a message event happened. Members count with the <code>/count</code> command or by mentioning the bot with the number in the counting channel the operator designates; ordinary messages are not read, and the number is not stored beyond the current count</Td>
                 <Td>Provide the in-server leveling and collecting game (levels, shop, companions and their battles, server quests, counting, trivia) when the server operator enables it</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator enables the game and determines the legal basis (typically Art. 6(1)(f))</Td>
-                <Td>While the game is enabled in that server; battle records 30 days; purged 30 days after the bot is removed from the server; deleted on your request (<code>/privacy delete</code>) — trivia wins and companion catches are anonymised so server statistics stay consistent</Td>
+                <Td>While the game is enabled in that server; battle records 30 days; purged 30 days after the bot is removed from the server, unless the server still has an active paid plan or free grant, or is within its export window; deleted on your request (<code>/privacy delete</code>) — trivia wins and companion catches are anonymised so server statistics stay consistent</Td>
               </Tr>
               <Tr>
                 <Td>Operator integrations (webhooks, public API, exports)</Td>
                 <Td>Discord user IDs and ticket data that the server operator sends out or reads: webhook events carry the Discord user IDs of the ticket creator, the assignee and the staff member who closed, reopened or deleted it and, depending on the event, the applicant, reviewer, verified member or giveaway winners, and free text (close reason, review note), which is delivered in clear to the endpoint the operator chose; the public API and the data exports return tickets, applications and member data of that server, including Discord user IDs. The webhook address and its secret are stored encrypted</Td>
                 <Td>Let the server operator connect the server to their own tools</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator decides what is sent and to whom, and determines the legal basis</Td>
-                <Td>Until the operator deletes the webhook or the API key; purged 30 days after the bot is removed from the server. The recipients the operator chooses are not our sub-processors, we do not control what they do with the data, and they may be outside the EU/EEA</Td>
+                <Td>Until the operator deletes the webhook or the API key; purged 30 days after the bot is removed from the server, unless the server still has an active paid plan or free grant, or is within its export window. The recipients the operator chooses are not our sub-processors, we do not control what they do with the data, and they may be outside the EU/EEA</Td>
               </Tr>
               <Tr>
                 <Td>Request logs and rate-limit counters</Td>
@@ -196,7 +208,7 @@ export default function PrivacyPage() {
               </Tr>
               <Tr>
                 <Td>Audit logs</Td>
-                <Td>Action type, actor ID, timestamp, target resource ID, and (for security/abuse events) IP address</Td>
+                <Td>Action type, actor ID, timestamp, target resource ID, and (for security/abuse events) IP address. If you vote for Supreme Bot on top.gg, top.gg may send us your Discord user ID; we then keep it with the time of the vote</Td>
                 <Td>Security audit trail; fraud prevention; compliance</Td>
                 <Td>Art. 6(1)(f) — legitimate interest (security)</Td>
                 <Td>2 years, including the records of erasure requests; abuse reports: 1 year; records of a data export from the dashboard and of the purge of a removed server&apos;s data: no automatic deletion</Td>
@@ -320,7 +332,7 @@ export default function PrivacyPage() {
                 <Td>SCC (Standard Contractual Clauses)</Td>
               </Tr>
               <Tr>
-                <Td>Discord, Inc. (seller of record)</Td>
+                <Td>Discord, Inc. (seller of record; for buyers in the EEA possibly Discord Netherlands BV)</Td>
                 <Td>Payment processing for all subscriptions purchased through Discord's Premium Apps store</Td>
                 <Td>Discord user ID, entitlement, SKU and subscription identifiers, status, period end</Td>
                 <Td>USA</Td>
@@ -460,18 +472,21 @@ export default function PrivacyPage() {
           your request stays, encrypted, in the audit log. If you are blocked from Supreme Bot, we
           keep the block, its dates and its reason until the block ends, to prevent abuse. You can
           object at {EMAIL}. For servers you own, the custom bot token, name and avatar are erased; the
-          servers and their data stay with the server. Erasure is refused while a paid subscription
-          is active, so cancel it first: a Discord subscription in Discord (User Settings →
-          Subscriptions), a legacy Stripe subscription in the dashboard.
+          servers and their data stay with the server. Erasure does not cancel a paid subscription:
+          you keep being charged until you cancel it in Discord (User Settings → Subscriptions). To
+          cancel a legacy Stripe subscription, sign in and use the Premium page of your server. The
+          record of an active subscription stays with the server.
         </p>
         <p>
           <strong>In Discord, without the dashboard:</strong> any user can run{" "}
           <code>/privacy info</code> to see what the bot stores about them and{" "}
           <code>/privacy delete</code> to erase it across every server that uses Supreme Bot. The
           first button removes your identity (profile, author signature on ticket messages,
-          sessions, role snapshots, temporary roles (the bot also removes the role itself where it is able to, and tells you if it could not), verification attempts, memberships, game data, your ID in round-robin staff lists and, for servers you own, the custom bot token, name and avatar),
+          sessions, role snapshots, temporary roles (the bot also removes the role itself where it is able to, and tells you if it could not), verification attempts, memberships, poll votes, giveaway entries, form limits, game data, your ID in round-robin staff lists and, for servers you own, the custom bot token, name and avatar),
           revokes your API keys and rebuilds the transcripts without your name. The second button does the same and also replaces
-          the text of your ticket messages and your application answers with “[erased]”. Your Discord ID remains in the records described above. Billing
+          the text of your ticket messages and your application answers with “[erased]”, and deletes your
+          feedback comments, the close reasons of your tickets and the review notes on your
+          applications. Your Discord ID remains in the records described above. Billing
           records required by law are kept. Server operators can also delete a closed ticket, with
           its messages, transcript and Discord channel or thread, from the dashboard.
         </p>
@@ -483,7 +498,10 @@ export default function PrivacyPage() {
             target="_blank" rel="noopener noreferrer"
             className="text-cs-cyan hover:underline">
             edpb.europa.eu
-          </a>.
+          </a>. In Bulgaria, where we are established, it is the Commission for Personal Data
+          Protection (КЗЛД),{" "}
+          <a href="https://www.cpdp.bg/" target="_blank" rel="noopener noreferrer"
+            className="text-cs-cyan hover:underline">cpdp.bg</a>.
         </p>
       </S>
 
@@ -493,15 +511,16 @@ export default function PrivacyPage() {
           <li><strong>Account data</strong> — Until you request deletion (you can delete your account at any time from the dashboard);</li>
           <li><strong>Discord OAuth2 tokens</strong> — Encrypted at rest; automatically refreshed; expired sessions are cleaned up regularly and deleted when you log out and when you delete your account;</li>
           <li><strong>Ticket transcripts and messages</strong> — The period the server operator chooses: 7, 14 or 30 days after ticket closure on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it they are purged together with the close reason and the feedback comment; the ticket record (its number, the Discord IDs of the person who opened it, the staff member it was assigned to and the person who closed it, the channel, category and support-role IDs, the panel, form and linked application IDs, a channel name set with a rename, status, priority, dates, reopen count, whether staff removed the person who opened it, rating and the transcript link, which no longer opens a transcript) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once the 30-day export window has passed. The operator can delete a closed ticket at any time, together with its channel or thread in Discord;</li>
-          <li><strong>A server's data after the bot is removed</strong> — Tickets and their messages, applications, forms, panels, API keys, webhooks and game data are purged 30 days later, unless the server still holds an active paid subscription or is within its export window. At the same time the custom bot token, name and avatar (if the server has no active white-label right), the round-robin staff list and the welcome texts are cleared. The server record (server ID, name, owner's Discord ID and other settings) is kept, as are audit log entries and billing records for their own periods;</li>
+          <li><strong>A server's data after the bot is removed</strong> — Tickets and their messages, applications, forms, panels, API keys, webhooks and game data are purged 30 days later, unless the server still has an active paid plan or free grant, or is within its export window. At the same time the custom bot token, name and avatar (if the server has no active white-label right), the round-robin staff list and the welcome texts are cleared. The server record (server ID, name, owner's Discord ID and other settings) is kept, as are audit log entries and billing records for their own periods;</li>
           <li><strong>Custom bot token</strong> — Deleted, together with the bot's name and avatar, no later than 30 days after the right to the white-label bot ends (our daily job starts on day 28). Removing the bot from the server does not delete it while that right is active, so the bot works again when you add it back. Servers that lost the white-label right (for example former Agency seats) have their custom bot stopped, and the token is deleted 28 days after our job first sees the server without the right, even if the bot has not been removed from the server; deleted at once when you remove it or delete your account;</li>
           <li><strong>Database backups</strong> — Daily backups and the snapshots taken before a software update or a restore are encrypted and deleted once they are 30 days old. Deletion runs once a day, so a copy can last about a day longer. Old daily backups are deleted only after a new daily backup has succeeded, so that a failing backup never leaves us without one. Data deleted in the live system (by a retention period or on request) leaves these backups only when they rotate out;</li>
-          <li><strong>Server structure backups</strong> — Until deleted by the server operator; 90 days after the bot is removed, then deleted;</li>
+          <li><strong>Server structure backups</strong> — Until deleted by the server operator; 90 days after the bot is removed, then deleted; the record of a restore: 90 days after it ends;</li>
+          <li><strong>Polls, giveaways and form limits</strong> — Until the operator deletes the poll, the giveaway or the form, or purged with the server's data (see above); your entries are deleted earlier when you use <code>/privacy delete</code>;</li>
           <li><strong>Verification attempts</strong> — 90 days;</li>
           <li><strong>Sticky-role snapshots</strong> — 180 days, or earlier when restored, on a kick, ban or unban, when the feature is turned off, or on request;</li>
           <li><strong>Temporary roles</strong> — Until the role is removed; earlier on a kick, ban or unban, if the role is deleted or removed by hand, or on request; if the bot cannot remove it, at most 30 days after it was due to end;</li>
           <li><strong>Application data</strong> — Until deleted by the server operator or purged with the server's data (see above); encrypted in the database;</li>
-          <li><strong>Server Season game data</strong> — While the game is enabled in the server; purged 30 days after the bot leaves the server; deleted (or anonymised where a record is shared, e.g. a trivia win) on your <code>/privacy delete</code> request;</li>
+          <li><strong>Server Season game data</strong> — While the game is enabled in the server; purged 30 days after the bot leaves the server, unless the server still has an active paid plan or free grant, or is within its export window; deleted (or anonymised where a record is shared, e.g. a trivia win) on your <code>/privacy delete</code> request;</li>
           <li><strong>Billing records</strong> are not deleted automatically: we keep them for at least 7 years, as accounting law requires. For former Agency plans, the invoices are kept in our Stripe account, not in Supreme&apos;s database.</li>
           <li><strong>Audit logs</strong> — 2 years, including the records of erasure requests; abuse reports: 1 year; records of a data export from the dashboard and of the purge of a removed server&apos;s data: no automatic deletion;</li>
           <li><strong>Platform blocks and team notes</strong> — The block, its dates and its reason: until the block ends (without an end date: until our team lifts it). Notes: until our team removes them or you ask for erasure;</li>
@@ -513,9 +532,10 @@ export default function PrivacyPage() {
 
       <S title="9. Children's Privacy">
         <p>
-          The Service is not directed at children under 13. We do not knowingly collect personal
-          data from children under 13. If we become aware that we have collected data from a
-          child under 13 without parental consent, we will delete it promptly. If you believe
+          The Service is not directed at children under 14, or under the higher minimum age set by
+          Discord or by the law of your country. We do not knowingly collect personal data from
+          children below that age. If we become aware that we have collected data from a child below
+          that age, we will delete it promptly. If you believe
           we have collected such data, contact us at{" "}
           <a href={`mailto:${EMAIL}`} className="text-cs-cyan hover:underline">{EMAIL}</a>.
         </p>
@@ -562,7 +582,8 @@ export default function PrivacyPage() {
         <p>
           We use cookies. For full details, see our{" "}
           <a href="/cookies" className="text-cs-cyan hover:underline">Cookie Policy</a>.
-          In summary, we use only one strictly necessary session cookie. We do not use advertising
+          In summary, we use one strictly necessary session cookie and two small settings in your
+          browser&apos;s local storage. We do not use advertising
           or tracking cookies.
         </p>
       </S>

@@ -71,7 +71,7 @@ export const LANDING_TRANSLATIONS = {
         ["Цена", "0 € завинаги", "4,99 €/мес · през Discord"],
       ],
     },
-    priceNote: "Всички цени са в евро с включен ДДС · на сървър, месечно · Плащането минава през Discord, който показва крайната цена · Абонаментът се подновява автоматично до отказ.",
+    priceNote: "Цените са ориентировъчни, в евро · на сървър, месечно · Плащането минава през Discord, който показва крайната цена с ДДС · Абонаментът се подновява автоматично до отказ.",
     tiers: {
       free: { name: "Безплатен", price: "0 €", per: "/ месец, завинаги", tagline: "Пуснете истински поток за тикети и кандидатури още днес.", bullets: ["1 тикет панел", "2 форми (по 5 въпроса)", "1 панел за верификация (с captcha и възраст на профила)", "Неограничени анкети и раздавания", "Игра Server Season: нива, магазин, 1 слот за спътник", "Канал-стръв за спам ботове", "Постоянни архиви (30 дни съхранение)"], cta: "Започнете безплатно" },
       premium: { name: "Premium", badge: "Препоръчан", price: "4,99 €", per: "/месец", tagline: "За сървъри, където поддръжката е работа, не занимание между другото.", bullets: ["50 панела · 50 форми · 50 въпроса", "10 панела за верификация", "Поемане · ескалация · round-robin", "Закачени + планирани + повтарящи се съобщения", "Раздавания, анкети и анализи", "Webhooks (HMAC) + публичен REST API", "Съхранение на архивите до 365 дни или без срок (по избор)", "Пълната игра: всички спътници, 3 куеста, дневна trivia"], cta: "Вземете Premium" },
@@ -149,7 +149,7 @@ export const LANDING_TRANSLATIONS = {
         ["Preis", "0 € für immer", "4,99 €/Mon. · über Discord"],
       ],
     },
-    priceNote: "Alle Preise in EUR inkl. MwSt. · pro Server, monatlich · Bezahlung über Discord, das den Endpreis anzeigt · Das Abonnement verlängert sich automatisch bis zur Kündigung.",
+    priceNote: "Richtpreise in EUR · pro Server, monatlich · Bezahlung über Discord, das den Endpreis mit MwSt. anzeigt · Das Abonnement verlängert sich automatisch bis zur Kündigung.",
     tiers: {
       free: { name: "Free", price: "0 €", per: "/ Monat, für immer", tagline: "Bring heute einen echten Ticket- und Bewerbungs-Flow live.", bullets: ["1 Ticket-Panel", "2 Formulare (je 5 Fragen)", "1 Verifizierungs-Panel (mit Captcha und Kontoalter)", "Unbegrenzte Umfragen & Gewinnspiele", "Server-Season-Spiel: Level, Shop, 1 Begleiter-Platz", "Köder-Kanal gegen Spam-Bots", "Dauerhafte Transkripte (30 Tage Aufbewahrung)"], cta: "Kostenlos starten" },
       premium: { name: "Premium", badge: "Empfohlen", price: "4,99 €", per: "/Monat", tagline: "Für Server, auf denen Support ein Job ist, keine Nebensache.", bullets: ["50 Panels · 50 Formulare · 50 Fragen", "10 Verifizierungs-Panels", "Claim · Eskalation · Round-Robin", "Sticky- + geplante + wiederkehrende Nachrichten", "Gewinnspiele, Umfragen & Analytics", "Webhooks (HMAC) + öffentliche REST-API", "Transkript-Aufbewahrung bis 365 Tage oder ohne Limit (wählbar)", "Das volle Spiel: alle Begleiter, 3 Quests, tägliches Trivia"], cta: "Premium holen" },
@@ -227,7 +227,7 @@ export const LANDING_TRANSLATIONS = {
         ["Precio", "0 € para siempre", "4,99 €/mes · vía Discord"],
       ],
     },
-    priceNote: "Todos los precios en EUR con IVA incluido · por servidor, mensual · El pago se realiza a través de Discord, que muestra el precio final · La suscripción se renueva automáticamente hasta su cancelación.",
+    priceNote: "Precios orientativos en EUR · por servidor, mensual · El pago se realiza a través de Discord, que muestra el precio final con IVA · La suscripción se renueva automáticamente hasta su cancelación.",
     tiers: {
       free: { name: "Gratis", price: "0 €", per: "/ mes, para siempre", tagline: "Pon en marcha hoy un flujo real de tickets y solicitudes.", bullets: ["1 panel de tickets", "2 formularios (5 preguntas cada uno)", "1 panel de verificación (con captcha y antigüedad de cuenta)", "Encuestas y sorteos ilimitados", "Juego Server Season: niveles, tienda, 1 hueco de compañero", "Canal cebo contra bots de spam", "Transcripciones persistentes (retención de 30 días)"], cta: "Empieza gratis" },
       premium: { name: "Premium", badge: "Recomendado", price: "4,99 €", per: "/mes", tagline: "Para servidores donde el soporte es un trabajo, no una tarea secundaria.", bullets: ["50 paneles · 50 formularios · 50 preguntas", "10 paneles de verificación", "Reclamar · escalar · round-robin", "Mensajes fijados + programados + recurrentes", "Sorteos, encuestas y analíticas", "Webhooks (HMAC) + API REST pública", "Retención de transcripciones hasta 365 días o sin límite (a elegir)", "El juego completo: todos los compañeros, 3 misiones, trivia diaria"], cta: "Obtener Premium" },
@@ -305,7 +305,7 @@ export const LANDING_TRANSLATIONS = {
         ["Prix", "0 € pour toujours", "4,99 €/mois · via Discord"],
       ],
     },
-    priceNote: "Tous les prix en EUR, TVA incluse · par serveur, mensuel · Paiement via Discord, qui affiche le prix final · L'abonnement se renouvelle automatiquement jusqu'à résiliation.",
+    priceNote: "Prix indicatifs en EUR · par serveur, mensuel · Paiement via Discord, qui affiche le prix final avec la TVA · L'abonnement se renouvelle automatiquement jusqu'à résiliation.",
     tiers: {
       free: { name: "Gratuit", price: "0 €", per: "/ mois, pour toujours", tagline: "Lancez dès aujourd'hui un vrai flux de tickets et de candidatures.", bullets: ["1 panneau de tickets", "2 formulaires (5 questions chacun)", "1 panneau de vérification (captcha et ancienneté du compte inclus)", "Sondages et concours illimités", "Jeu Server Season : niveaux, boutique, 1 emplacement de compagnon", "Salon appât anti-bots de spam", "Transcriptions persistantes (conservées 30 jours)"], cta: "Commencer gratuitement" },
       premium: { name: "Premium", badge: "Recommandé", price: "4,99 €", per: "/mois", tagline: "Pour les serveurs où le support est un métier, pas une tâche secondaire.", bullets: ["50 panneaux · 50 formulaires · 50 questions", "10 panneaux de vérification", "Prise en charge · escalade · round-robin", "Messages épinglés + programmés + récurrents", "Concours, sondages et analytics", "Webhooks (HMAC) + API REST publique", "Transcriptions conservées jusqu'à 365 jours ou sans limite (au choix)", "Le jeu complet : tous les compagnons, 3 quêtes, trivia quotidien"], cta: "Obtenir Premium" },
@@ -383,7 +383,7 @@ export const LANDING_TRANSLATIONS = {
         ["Prezzo", "0 € per sempre", "4,99 €/mese · tramite Discord"],
       ],
     },
-    priceNote: "Tutti i prezzi in EUR, IVA inclusa · per server, mensile · Il pagamento avviene tramite Discord, che mostra il prezzo finale · L'abbonamento si rinnova automaticamente fino alla disdetta.",
+    priceNote: "Prezzi indicativi in EUR · per server, mensile · Il pagamento avviene tramite Discord, che mostra il prezzo finale con IVA · L'abbonamento si rinnova automaticamente fino alla disdetta.",
     tiers: {
       free: { name: "Gratuito", price: "0 €", per: "/ mese, per sempre", tagline: "Attiva oggi stesso un vero flusso di ticket e candidature.", bullets: ["1 pannello ticket", "2 moduli (5 domande ciascuno)", "1 pannello di verifica (con captcha ed età dell'account)", "Sondaggi e giveaway illimitati", "Gioco Server Season: livelli, negozio, 1 slot compagno", "Canale esca contro i bot di spam", "Trascrizioni persistenti (conservate 30 giorni)"], cta: "Inizia gratis" },
       premium: { name: "Premium", badge: "Consigliato", price: "4,99 €", per: "/mese", tagline: "Per i server dove il supporto è un lavoro, non un'attività secondaria.", bullets: ["50 pannelli · 50 moduli · 50 domande", "10 pannelli di verifica", "Presa in carico · escalation · round-robin", "Messaggi fissati + programmati + ricorrenti", "Giveaway, sondaggi e analytics", "Webhook (HMAC) + API REST pubblica", "Trascrizioni conservate fino a 365 giorni o senza limiti (a scelta)", "Il gioco completo: tutti i compagni, 3 missioni, trivia giornaliera"], cta: "Ottieni Premium" },
@@ -461,7 +461,7 @@ export const LANDING_TRANSLATIONS = {
         ["Prijs", "€0 voor altijd", "€4,99/mnd · via Discord"],
       ],
     },
-    priceNote: "Alle prijzen in EUR incl. btw · per server, maandelijks · Betaling via Discord, dat de eindprijs toont · Het abonnement wordt automatisch verlengd tot opzegging.",
+    priceNote: "Richtprijzen in EUR · per server, maandelijks · Betaling via Discord, dat de eindprijs met btw toont · Het abonnement wordt automatisch verlengd tot opzegging.",
     tiers: {
       free: { name: "Gratis", price: "€0", per: "/ maand, voor altijd", tagline: "Zet vandaag een echte ticket- en sollicitatieflow live.", bullets: ["1 ticketpanel", "2 formulieren (elk 5 vragen)", "1 verificatiepanel (met captcha en accountleeftijd)", "Onbeperkte polls & giveaways", "Server Season-spel: levels, winkel, 1 metgezelplek", "Lokaaskanaal tegen spambots", "Blijvende transcripties (30 dagen bewaring)"], cta: "Gratis starten" },
       premium: { name: "Premium", badge: "Aanbevolen", price: "€4,99", per: "/maand", tagline: "Voor servers waar support een baan is, geen bijzaak.", bullets: ["50 panels · 50 formulieren · 50 vragen", "10 verificatiepanels", "Claimen · escaleren · round-robin", "Sticky- + geplande + terugkerende berichten", "Giveaways, polls & analytics", "Webhooks (HMAC) + publieke REST-API", "Transcript-bewaring tot 365 dagen of onbeperkt (naar keuze)", "Het volledige spel: alle metgezellen, 3 quests, dagelijkse trivia"], cta: "Kies Premium" },
@@ -539,7 +539,7 @@ export const LANDING_TRANSLATIONS = {
         ["Cena", "0 € na zawsze", "4,99 €/mies. · przez Discord"],
       ],
     },
-    priceNote: "Wszystkie ceny w EUR z VAT · za serwer, miesięcznie · Płatność przez Discord, który pokazuje cenę końcową · Subskrypcja odnawia się automatycznie do momentu anulowania.",
+    priceNote: "Ceny orientacyjne w EUR · za serwer, miesięcznie · Płatność przez Discord, który pokazuje cenę końcową z VAT · Subskrypcja odnawia się automatycznie do momentu anulowania.",
     tiers: {
       free: { name: "Darmowy", price: "0 €", per: "/ miesiąc, na zawsze", tagline: "Uruchom prawdziwy proces ticketów i rekrutacji już dziś.", bullets: ["1 panel ticketów", "2 formularze (po 5 pytań)", "1 panel weryfikacji (z captcha i wiekiem konta)", "Nielimitowane ankiety i konkursy", "Gra Server Season: poziomy, sklep, 1 miejsce na towarzysza", "Kanał-przynęta na boty spamujące", "Trwałe transkrypcje (przechowywanie 30 dni)"], cta: "Zacznij za darmo" },
       premium: { name: "Premium", badge: "Polecany", price: "4,99 €", per: "/mies.", tagline: "Dla serwerów, gdzie wsparcie to praca, nie zajęcie na boku.", bullets: ["50 paneli · 50 formularzy · 50 pytań", "10 paneli weryfikacji", "Przejmowanie · eskalacja · round-robin", "Przypięte + zaplanowane + cykliczne wiadomości", "Konkursy, ankiety i analityka", "Webhooks (HMAC) + publiczne API REST", "Przechowywanie transkrypcji do 365 dni lub bez limitu (do wyboru)", "Pełna gra: wszyscy towarzysze, 3 misje, codzienna trivia"], cta: "Wybierz Premium" },

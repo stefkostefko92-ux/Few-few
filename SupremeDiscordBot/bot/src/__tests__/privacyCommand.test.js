@@ -205,11 +205,14 @@ describe("изпълнение", () => {
     expect(reply.content).not.toMatch(/undefined/);
   });
 
-  it("активен абонамент → обяснение, не грешка", async () => {
-    apiPost.mockRejectedValue({ response: { status: 409, data: { code: "ACTIVE_SUBSCRIPTIONS" } } });
+  // 3.25.1 (ТС1): активният абонамент вече не е отказ — данните са изтрити, а човекът научава, че плащането върви.
+  it("активен абонамент → изтрито, с указание къде се спира", async () => {
+    apiPost.mockResolvedValue({ data: { ok: true, registered: true, counts: {}, subscriptions: { servers: 1 } } });
     const i = fakeInteraction("delete", { click: (x) => `privacy:erase:${x.user.id}:${x.id}` });
     i.user.id = "777777777777777777"; // друг човек — охлаждането е по потребител
     await privacy.execute(i);
-    expect(JSON.stringify(i.editReply.mock.calls.at(-1)[0])).toContain("active paid subscription");
+    const { content } = i.editReply.mock.calls.at(-1)[0];
+    expect(content).toContain("✅ Done.");
+    expect(content).toMatch(/1 server you own still has a paid plan/);
   });
 });
