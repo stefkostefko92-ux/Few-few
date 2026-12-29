@@ -142,6 +142,15 @@ describe("К3 — премиум ключове на безплатен сърв
     expect(r.body.code).toBe("PREMIUM_REQUIRED");
   });
 
+  it("П10: категория на приоритет без Premium → 403 при запис и при нова форма, без нищо записано", async () => {
+    const ticketSettings = { supportRoleIds: [A], priorityCategoryUrgentId: "700000000000000001" };
+    const put = await request(app()).put(`/api/forms/${SID}/${form2.id}`).send({ ticketSettings });
+    const post = await request(app()).post(`/api/forms/${SID}`).send({ name: "Нова", questions: [{ label: "Защо?", type: "SHORT_TEXT", order: 0 }], ticketSettings });
+    for (const r of [put, post]) { expect(r.status).toBe(403); expect(r.body.code).toBe("PREMIUM_REQUIRED"); }
+    expect((await prisma.form.findUnique({ where: { id: form2.id } })).ticketSettings?.priorityCategoryUrgentId ?? null).toBeNull();
+    expect(await prisma.form.count({ where: { serverId: SID, name: "Нова" } })).toBe(0);
+  });
+
   it("стар, непроменен премиум ключ (от платения период) не блокира записа", async () => {
     const stored = (await prisma.form.findUnique({ where: { id: form.id } })).ticketSettings;
     const r = await request(app()).put(`/api/forms/${SID}/${form.id}`).send({ ticketSettings: { ...stored, supportRoleIds: [A] } });

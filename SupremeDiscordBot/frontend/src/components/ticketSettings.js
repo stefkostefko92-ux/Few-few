@@ -21,20 +21,22 @@ export const TICKET_SETTING_KEYS = Object.freeze([
   "defaultPriority", "slaFirstResponseMinutes", "slaResolutionMinutes",
   "autoPriorityUrgentRoleIds", "autoPriorityHighRoleIds", "autoPriorityNormalRoleIds", "autoPriorityLowRoleIds",
   "priorityPingUrgentRoleIds", "priorityPingHighRoleIds", "priorityPingNormalRoleIds", "priorityPingLowRoleIds",
+  "priorityCategoryUrgentId", "priorityCategoryHighId", "priorityCategoryNormalId", "priorityCategoryLowId",
 ]);
 
-/** 3.24.0: „Приоритет и роли“ — двата списъка на всеки приоритет, от най-високия. */
+/** „Приоритет и роли“ — двата списъка на всеки приоритет и категорията му (3.25.0), от най-високия. */
 export const PRIORITY_LEVELS = Object.freeze([
-  { value: "URGENT", autoKey: "autoPriorityUrgentRoleIds", pingKey: "priorityPingUrgentRoleIds" },
-  { value: "HIGH", autoKey: "autoPriorityHighRoleIds", pingKey: "priorityPingHighRoleIds" },
-  { value: "NORMAL", autoKey: "autoPriorityNormalRoleIds", pingKey: "priorityPingNormalRoleIds" },
-  { value: "LOW", autoKey: "autoPriorityLowRoleIds", pingKey: "priorityPingLowRoleIds" },
+  { value: "URGENT", autoKey: "autoPriorityUrgentRoleIds", pingKey: "priorityPingUrgentRoleIds", categoryKey: "priorityCategoryUrgentId" },
+  { value: "HIGH", autoKey: "autoPriorityHighRoleIds", pingKey: "priorityPingHighRoleIds", categoryKey: "priorityCategoryHighId" },
+  { value: "NORMAL", autoKey: "autoPriorityNormalRoleIds", pingKey: "priorityPingNormalRoleIds", categoryKey: "priorityCategoryNormalId" },
+  { value: "LOW", autoKey: "autoPriorityLowRoleIds", pingKey: "priorityPingLowRoleIds", categoryKey: "priorityCategoryLowId" },
 ]);
 const PRIORITY_ROLE_KEYS = PRIORITY_LEVELS.flatMap((p) => [p.autoKey, p.pingKey]);
+const PRIORITY_CATEGORY_KEYS = PRIORITY_LEVELS.map((p) => p.categoryKey);
 
 const ROLE_KEYS = ["supportRoleIds", "observerRoleIds", "pingRoleIds", "requireVerifiedRoleIds", "blockedRoleIds", ...PRIORITY_ROLE_KEYS];
 const TEXT_KEYS = ["welcomeMessage", "closeAskMessage", "dmOnOpenMessage", "dmOnCloseMessage", "verificationDeniedMessage"];
-const CHANNEL_KEYS = ["categoryOpenId", "categoryClosedId", "logChannelId", "transcriptChannelId"];
+const CHANNEL_KEYS = ["categoryOpenId", "categoryClosedId", "logChannelId", "transcriptChannelId", ...PRIORITY_CATEGORY_KEYS];
 const OPTIONAL_INT_KEYS = ["maxOpenPerUserPanel", "inactivityCloseHours", "slaFirstResponseMinutes", "slaResolutionMinutes"];
 const BOOL_KEYS = ["closeAskEnabled", "dmOnOpen", "dmOnClose", "autoCloseOnLeave", "feedbackEnabled"];
 
@@ -70,7 +72,7 @@ export const TICKET_UI_DEFAULTS = Object.freeze({
   defaultPriority: "NORMAL",
   slaFirstResponseMinutes: "",
   slaResolutionMinutes: "",
-  ...Object.fromEntries(PRIORITY_ROLE_KEYS.map((key) => [key, ""])),
+  ...Object.fromEntries([...PRIORITY_ROLE_KEYS, ...PRIORITY_CATEGORY_KEYS].map((key) => [key, ""])),
 });
 
 const csv = (s) => String(s || "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -128,6 +130,7 @@ export function uiToSettings(raw) {
     slaFirstResponseMinutes: ui.slaFirstResponseMinutes === "" ? null : num(ui.slaFirstResponseMinutes, null),
     slaResolutionMinutes: ui.slaResolutionMinutes === "" ? null : num(ui.slaResolutionMinutes, null),
     ...Object.fromEntries(PRIORITY_ROLE_KEYS.map((key) => [key, csv(ui[key]).filter((x) => SNOWFLAKE.test(x))])),
+    ...Object.fromEntries(PRIORITY_CATEGORY_KEYS.map((key) => [key, ui[key] || null])),
   };
 }
 
@@ -137,9 +140,13 @@ export function gateRoleOverlap(ui) {
   return csv(ui?.requireVerifiedRoleIds).filter((r) => blocked.has(r));
 }
 
-/** 3.24.0: роли, които приоритетът тагва, без да виждат тикета (предупреждение — тагът не дава достъп). */
-export function priorityPingOutside(ui) {
+/**
+ * 3.24.0: роли, които приоритетът тагва, без да виждат тикета (предупреждение — тагът не дава достъп).
+ * Приоритет с категория се пропуска (3.25.0): там достъпът идва от нея, а таблото не знае правата ѝ. Без Premium
+ * категорията не важи и тикетът не се мести → предупреждението остава.
+ */
+export function priorityPingOutside(ui, { isPremium = true } = {}) {
   const team = new Set([...csv(ui?.supportRoleIds), ...csv(ui?.observerRoleIds)]);
-  const pinged = PRIORITY_LEVELS.flatMap((p) => csv(ui?.[p.pingKey]));
+  const pinged = PRIORITY_LEVELS.filter((p) => !(isPremium && ui?.[p.categoryKey])).flatMap((p) => csv(ui?.[p.pingKey]));
   return [...new Set(pinged)].filter((r) => !team.has(r));
 }

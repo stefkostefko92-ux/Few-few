@@ -95,8 +95,12 @@ describe("Прозорецът „Управлявай“", () => {
     expect(dialog).toMatch(/!!ticket\.movedCategoryId \|\| moved/);
   });
   it("№2: бележките стигат до човека и ако е затворил прозореца", () => {
+    expect(dialog).toMatch(/const tell = \(notes, show\) => \{ if \(open\.current\) show\(notes\); else if \(notes\.length\) toast\.error\(notes\.join\(" "\)\); \};/);
     const at = dialog.indexOf("const moveCategory");
-    expect(dialog.slice(at, dialog.indexOf("const member", at))).toMatch(/toast\.error\(notes\.join\(" "\)\)/);
+    expect(dialog.slice(at, dialog.indexOf("const member", at))).toContain("tell(notes, setMoveNotes)");
+    // 3.25.0: и бележките от приоритет с категория.
+    const prio = dialog.indexOf("const prio = useMutation");
+    expect(dialog.slice(prio, dialog.indexOf("const release", prio))).toMatch(/tell\(.+, setPrioNotes\)/);
   });
   it("№4: закъснял отговор не затваря прозореца на друг тикет", () => {
     expect(src("pages/TicketsPage.jsx")).toMatch(/setManaging\(\(cur\) => \(cur === managing \? null : cur\)\)/);

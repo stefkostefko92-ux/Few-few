@@ -8,79 +8,11 @@ import { TICKET_PRIORITIES, priorityColor } from "../utils/priority.js";
 import { t, resolveLang, resolveLangForGuild } from "../i18n/index.js";
 import { describeTicketError, describeActionConflict } from "../utils/ticketErrors.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
-import { announceTicketMoved, announceUserAdded, announceUserRemoved } from "../utils/ticketManage.js";
-import { moveTicketToCategory } from "../utils/ticketCategory.js";
-import { openerOf, setMember } from "../utils/ticketAccess.js";
-import { settleOpener } from "../utils/ticketLifecycle.js";
+import { announceUserAdded, announceUserRemoved } from "../utils/ticketManage.js";
+import { moveForPriority, moveTicketFlow } from "../utils/ticketMoveFlow.js";
+import { setMember } from "../utils/ticketAccess.js";
 import { priorityPingPayload } from "../utils/ticketPing.js";
 import { ourBotIds } from "../services/guildScope.js";
-
-const MOVE_REFUSED = { THREAD: "tkt.moveThread", BAD_CATEGORY: "tkt.moveBadCategory", CATEGORY_FULL: "tkt.err.maxChannels" };
-const NO_ACCESS = new Set([50001, 50013]); // Missing Access · Missing Permissions
-// Съобщението в Discord е до 2000 знака, а сървърът — до 250 роли.
-const MAX_ROLES_SHOWN = 20;
-const mentions = (roleIds) => roleIds.slice(0, MAX_ROLES_SHOWN).map((id) => `<@&${id}>`).join(" ")
-  + (roleIds.length > MAX_ROLES_SHOWN ? ` +${roleIds.length - MAX_ROLES_SHOWN}` : "");
-
-/**
- * /ticket move (3.24.0, docs/TICKET_MOVE_PRIORITY_SPEC.md): друга категория, ролите — от нея, хората
- * в тикета остават. Проверката за Premium е ПРЕДИ Discord; записът — след него (той казва кои роли
- * имат достъп). Записът падне ли, второ пускане със същата категория го довършва.
- */
-async function moveToCategory(interaction, ticket, lang) {
-  const { channel, guild } = interaction;
-  const reply = (key, vars) => interaction.editReply(t(key, lang, vars));
-  if (channel.isThread()) return reply("tkt.moveThread");
-  const category = interaction.options.getChannel("category");
-  try {
-    await api.get(`/bot/ticket/${ticket.id}/move-check`, { params: { serverId: interaction.guildId } });
-  } catch (err) {
-    const code = err?.response?.data?.code;
-    return interaction.editReply(code ? describeActionConflict(code, lang) : t("tkt.err.generic", lang));
-  }
-
-  const from = channel.parent;
-  // homeTeam: наблюдателите на формата, ако тикетът вече е местен веднъж.
-  const current = [ticket.panel, ticket.panel?.homeTeam].flatMap((p) => p?.observerRoleIds || []).concat(ticket.panel?.supportRoleIds || []);
-  let moved;
-  try {
-    moved = await moveTicketToCategory(channel, category, { guild, teamRoleIds: current, ticket, reason: `Ticket moved by ${interaction.user.id}` });
-  } catch (err) {
-    console.error(`[ticket:move] ${ticket.id}: ${err?.code} ${err?.message}`);
-    return NO_ACCESS.has(Number(err?.code))
-      ? reply("tkt.moveMissingPerms", { category: category.name })
-      : interaction.editReply(describeTicketError(err, lang));
-  }
-  if (!moved.ok) return reply(MOVE_REFUSED[moved.code]);
-  await settleOpener(channel, guild, openerOf(ticket), { supportRoleIds: current }); // екипът отпреди местенето
-
-  let notSaved = "tkt.moveNotSaved";
-  const saved = await api.post(`/bot/ticket/${ticket.id}/moved`, {
-    serverId: interaction.guildId, categoryId: category.id, fromCategoryId: moved.fromCategoryId,
-    roleIds: moved.roleIds, modRoleIds: moved.modRoleIds, actorId: interaction.user.id,
-    // Тикетът отпреди Discord: сменил ли го е някой междувременно, записът се отказва.
-    before: { panelId: ticket.panelId ?? null, formId: ticket.formId ?? null, movedCategoryId: ticket.movedCategoryId ?? null },
-  }).then((r) => r.data).catch((err) => {
-    console.error(`[ticket:moved] ${ticket.id}: ${err?.message}`);
-    if (err?.response?.data?.code === "TICKET_NOT_OPEN") notSaved = "tkt.moveClosed";
-    return null;
-  });
-
-  if (!moved.same) {
-    const gl = await resolveLangForGuild(interaction.guildId).catch(() => lang);
-    await announceTicketMoved(channel, { from, to: category, by: interaction.user, lang: gl });
-  }
-  const team = saved?.teamRoleIds || [];
-  const viewers = moved.roleIds.filter((id) => !team.includes(id));
-  await interaction.editReply([
-    t(moved.same ? "tkt.moveSynced" : "tkt.moveOk", lang, { category: category.name }),
-    !saved && t(notSaved, lang),
-    team.length && t("tkt.moveTeam", lang, { roles: mentions(team) }),
-    saved && viewers.length && t("tkt.moveViewers", lang, { roles: mentions(viewers) }),
-    saved && viewers.length && !team.length && t("tkt.moveNoTeam", lang),
-    ...moved.warnings.map((w) => t(`tkt.moveWarn.${w}`, lang)),
-  ].filter(Boolean).join("\n"));
-}
 
 export default {
   data: new SlashCommandBuilder()
@@ -240,13 +172,19 @@ export default {
         try {
           const { data } = await api.patch(`/bot/ticket/${ticket.id}/priority`, { priority: level, actorId: interaction.user.id });
           const gl = await resolveLangForGuild(interaction.guildId);
+          const changed = data?.changed ?? level !== ticket.priority;
+          // Първо мести, после тагва: Discord не известява роля, която още не вижда канала (3.25.0).
+          const move = changed ? await moveForPriority({
+            channel: interaction.channel, guild: interaction.guild, ticket, priority: level, by: interaction.user, lang,
+          }) : null;
           // Ролите на новия приоритет — само ако точно тази команда го е сменила (3.24.0). Нишка: само поддръжката.
-          const ping = !(data?.changed ?? level !== ticket.priority) ? undefined : priorityPingPayload(panel, level, {
+          const ping = !changed ? undefined : priorityPingPayload(panel, level, {
             guildId: interaction.guildId, hasRole: (id) => interaction.guild?.roles?.cache?.has(id) === true,
             restrictTo: interaction.channel.isThread() ? (panel?.supportRoleIds || []) : undefined,
           });
-          await announce("🎯 Ticket Priority", t("ticket.priorityUpdated", gl, { priority: level }), priorityColor(level), ping);
-          await interaction.editReply(t("ticket.priorityUpdated", lang, { priority: level }));
+          // Затворен, докато се е местил: обява и таг в затворен тикет никой не чака.
+          if (!move?.closed) await announce("🎯 Ticket Priority", t("ticket.priorityUpdated", gl, { priority: level }), priorityColor(level), ping);
+          await interaction.editReply([t("ticket.priorityUpdated", lang, { priority: level }), ...(move?.lines || [])].join("\n"));
         } catch (err) {
           const closed = err?.response?.data?.code === "TICKET_NOT_OPEN";
           await interaction.editReply(closed ? t("tkt.notOpen", lang) : friendlyError(err, interaction));
@@ -255,7 +193,11 @@ export default {
     }
 
     else if (sub === "move") {
-      await moveToCategory(interaction, ticket, lang);
+      const { lines } = await moveTicketFlow({
+        channel: interaction.channel, guild: interaction.guild, ticket, category: interaction.options.getChannel("category"),
+        by: interaction.user, lang,
+      });
+      await interaction.editReply(lines.join("\n"));
     }
 
     else if (sub === "unclaim") {
