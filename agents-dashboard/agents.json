@@ -14284,7 +14284,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 282
+        "lessons": 283
       },
       "evolution": [
         {
@@ -14694,9 +14694,20 @@
           "date": "2026-12-29",
           "event": "v27.9 — учене",
           "detail": "Научи: support-dev.discord.com и support.discord.com връщат 403 на WebFetch за статиите, но he… (+2 още)"
+        },
+        {
+          "version": "28.0.0",
+          "date": "2026-12-29",
+          "event": "v28.0 — учене",
+          "detail": "Научи: support-dev.discord.com върна 403 на WebFetch за статии, но help-center API (/api/v2/he…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-29",
+          "type": "learning",
+          "summary": "Научи: „support-dev.discord.com върна 403 на WebFetch за статии, но help-center API (/api/v2/he…\""
+        },
         {
           "date": "2026-12-29",
           "type": "learning",

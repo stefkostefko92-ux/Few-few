@@ -6,6 +6,7 @@
 (verified → тук; друго → Карантина); `tools/memory/curate.mjs` дедупира и пази от дрейф.
 **Закон:** само проверено става факт; източник или нищо; противоречие → стоп (човек решава).
 ## Проверени поуки (verified)
+- **2026-12-29:** support-dev.discord.com върна 403 на WebFetch за статии, но help-center API (/api/v2/help_center/en-us/articles/<id>.json) ги отдава с curl; edited_at е реалната редакция, updated_at се мести сам _(сверяване на Discord правни документи; verified; curl https://support-dev.discord.com/api/v2/help_center/en-us/articles/8562894815383.json → 200)_
 - **2026-12-29:** support-dev.discord.com и support.discord.com връщат 403 на WebFetch за статиите, но help-center API (/api/v2/help_center/en-us/articles/<id>.json) ги отдава с curl; edited_at е реалната редакция, updated_at се мести сам _(сверяване на Discord правни документи; verified; curl https://support-dev.discord.com/api/v2/help_center/en-us/articles/8562894815383.json → 200)_
 - **2026-12-29:** Paid Services Terms на Discord са обновени (Effective 15.12.2026, Last Updated 23.11.2026) _(монетизация и Terms на продукта; verified; https://discord.com/terms/paid-services-terms)_
 - **2026-12-29:** Каталогът с команди за /help и сайта може да обещава аргумент, който slash builder-ът няма (вкл. таен токен); сверявай signature срещу опциите в commands/*.js _(преглед преди Discord верификация; verified; SupremeDiscordBot/bot/src/commands/premium.js (custombot) срещу bot/src/utils/commandsCatalog.js)_
