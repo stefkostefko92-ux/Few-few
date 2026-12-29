@@ -49,7 +49,7 @@
           "auto-c-suite/legal.md — риск-първо + уговорка „не е правен съвет“",
           "sparq/compliance-orchestration.md — data-flow + DPIA артефакти, разделяне писач/одитор"
         ],
-        "lessons": 582
+        "lessons": 584
       },
       "evolution": [
         {
@@ -723,9 +723,20 @@
           "date": "2026-12-29",
           "event": "v53.5 — учене",
           "detail": "Научи: Discord Paid Services Terms (15.12.2026) казват, че за живеещи в ЕИП страна по покупкат… (+1 още)"
+        },
+        {
+          "version": "53.7.0",
+          "date": "2026-12-29",
+          "event": "v53.7 — учене",
+          "detail": "Научи: Чл. 28(3)(а) GDPR иска в договора изрично и „including with regard to transfers“, и уве… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-29",
+          "type": "learning",
+          "summary": "Научи: „Чл. 28(3)(а) GDPR иска в договора изрично и „including with regard to transfers“, и уве…\" (+1 още)"
+        },
         {
           "date": "2026-12-29",
           "type": "learning",
