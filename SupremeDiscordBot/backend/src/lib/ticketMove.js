@@ -27,6 +27,8 @@ export const ticketMoveSchema = z.object({
   modRoleIds: roleIds.default([]),
   /** Как е бил тикетът, преди ботът да започне (от `by-channel`). */
   before: z.object({ panelId: rowId, formId: rowId, movedCategoryId: snowflake.nullable() }).optional(),
+  /** Защо се мести, ако не го е поискал човек: приоритетът има категория (3.25.0). */
+  cause: z.literal("priority").optional(),
 });
 
 /**
@@ -71,7 +73,7 @@ export async function recordTicketMove(ticket, move, { actorId = null, via = "di
   await writeAudit({
     actorId, actorTag: actorId ? undefined : "SYSTEM", serverId: ticket.serverId,
     action: "TICKET_CATEGORY_MOVED", targetId: ticket.id,
-    metadata: { fromCategoryId: move.fromCategoryId ?? null, toCategoryId: move.categoryId, teamRoleIds, via },
+    metadata: { fromCategoryId: move.fromCategoryId ?? null, toCategoryId: move.categoryId, teamRoleIds, via, ...(move.cause && { cause: move.cause }) },
   });
   return { teamRoleIds };
 }

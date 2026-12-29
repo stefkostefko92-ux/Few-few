@@ -38,8 +38,8 @@ describe("effectivePanelForForm", () => {
     expect(eff.buttonStyle).toBe("BUTTON");
     expect(JSON.stringify(panel)).toBe(before);
   });
-  it("същите 38 ключа като в бекенда (3.24.0: + 8 за приоритет и роли)", () => {
-    expect(TICKET_SETTING_KEYS).toHaveLength(38);
+  it("същите 42 ключа като в бекенда (3.25.0: + 4 категории по приоритет)", () => {
+    expect(TICKET_SETTING_KEYS).toHaveLength(42);
   });
 });
 

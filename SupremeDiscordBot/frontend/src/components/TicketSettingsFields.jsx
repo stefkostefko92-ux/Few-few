@@ -87,7 +87,7 @@ function TeamPingSection({ value, set, t }) {
 }
 
 /** „Приоритет и роли“ (3.24.0): ролята дава приоритет при отваряне, приоритетът тагва роля. */
-function PriorityRolesSection({ value, set, t }) {
+function PriorityRolesSection({ value, set, t, isPremium }) {
   return (
     <details className="cs-card !p-4 !bg-cs-panel">
       <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.priorityRoles")}</summary>
@@ -100,9 +100,14 @@ function PriorityRolesSection({ value, set, t }) {
               onChange={(v) => set({ [p.autoKey]: v })} requireAssignable={false} />
             <RoleField label={t("panels.prio.pingFor")} help="help.ticket.priorityPing" max={ROLE_LIMITS.ping} multi value={value[p.pingKey]}
               onChange={(v) => set({ [p.pingKey]: v })} requireAssignable={false} requireMentionable />
+            <label className="block">
+              <span className="cs-label">{t("panels.prio.moveTo")}<HelpTip k="help.ticket.priorityCategory" /> {!isPremium && <PremiumBadge small />}</span>
+              <DiscordChannelSelect kind="category" value={value[p.categoryKey]} emptyLabel={t("panels.prio.noMove")}
+                onChange={(v) => set({ [p.categoryKey]: v })} />
+            </label>
           </fieldset>
         ))}
-        {priorityPingOutside(value).length > 0 && <PingWarn>{t("panels.prio.outside")}</PingWarn>}
+        {priorityPingOutside(value, { isPremium }).length > 0 && <PingWarn>{t("panels.prio.outside")}</PingWarn>}
       </div>
     </details>
   );
@@ -188,7 +193,7 @@ export default function TicketSettingsFields({ value, onChange, isPremium, only 
       {/* Отворено: без него никой не вижда и не научава за новия тикет (заявка 15.12.2026). */}
       <TeamPingSection value={value} set={set} t={t} />
 
-      <PriorityRolesSection value={value} set={set} t={t} />
+      <PriorityRolesSection value={value} set={set} t={t} isPremium={isPremium} />
 
       <details className="cs-card !p-4 !bg-cs-panel">
         <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.channels")}</summary>

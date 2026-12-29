@@ -15,8 +15,7 @@ import LoadFailed from "../LoadFailed";
 
 const PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"];
 
-function manageError(err, t) {
-  const code = err?.response?.data?.code;
+function refusalText(code, t) {
   if (code === "PREMIUM_REQUIRED") return t("tickets.manage.premium");
   if (code === "BOT_ACTION_FAILED") return t("tickets.manage.botFailed");
   if (code === "TICKET_NOT_OPEN") return t("tickets.manage.closed");
@@ -29,6 +28,7 @@ function manageError(err, t) {
   if (code === "BOT_TIMEOUT") return t("tickets.manage.slow");
   return t("tickets.manage.error");
 }
+const manageError = (err, t) => refusalText(err?.response?.data?.code, t);
 
 /** Какво да знае човекът след местенето в друга категория: бележките на бота и дали има кой да управлява. */
 function categoryNotes(result, t) {
@@ -36,6 +36,18 @@ function categoryNotes(result, t) {
   const notes = ["people", "private", "partial", "nobody"].filter((w) => warnings.includes(w)).map((w) => t(`tickets.manage.warn.${w}`));
   if (!result?.teamRoleIds?.length && !warnings.includes("nobody")) notes.push(t("tickets.manage.categoryNoTeam"));
   return notes;
+}
+
+function Notes({ notes }) {
+  return (
+    <div role="status">
+      {notes.length > 0 && (
+        <ul className="mt-3 space-y-2">
+          {notes.map((note) => <li key={note} className="text-sm text-warning">{note}</li>)}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 export default function TicketManageDialog({ serverId, ticket, onClose }) {
@@ -54,6 +66,7 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
   const [panelId, setPanelId] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [moveNotes, setMoveNotes] = useState([]);
+  const [prioNotes, setPrioNotes] = useState([]);
   const [query, setQuery] = useState("");
   const [searchFor, setSearchFor] = useState("");
 
@@ -66,9 +79,21 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
   });
 
   const onErr = (e) => toast.error(manageError(e, t));
+  // Бележките остават в прозореца: известието изчезва след няколко секунди. Затворил ли го е човекът,
+  // докато ботът мести, се казват като известие.
+  const tell = (notes, show) => { if (open.current) show(notes); else if (notes.length) toast.error(notes.join(" ")); };
   const prio = useMutation({
     mutationFn: (value) => setTicketPriority(serverId, ticket.id, value),
-    onSuccess: (_d, value) => { setSavedPriority(value); toast.success(t("tickets.manage.prioritySaved")); refresh(); },
+    onMutate: () => setPrioNotes([]),
+    onSuccess: (r, value) => {
+      setSavedPriority(value);
+      refresh();
+      // 3.25.0: приоритетът може да има категория — тогава тикетът вече е там или отговорът казва защо не е.
+      const to = r?.move;
+      if (to?.ok) setMoved(true);
+      toast.success(to?.ok ? t("tickets.manage.priorityMoved") : t("tickets.manage.prioritySaved"));
+      if (to) tell(to.ok ? categoryNotes(to, t) : [`${t("tickets.manage.priorityNotMoved")} ${refusalText(to.code, t)}`], setPrioNotes);
+    },
     onError: onErr,
   });
   const release = useMutation({ mutationFn: () => unclaimTicket(serverId, ticket.id), onSuccess: () => { toast.success(t("tickets.manage.released")); refresh(); onClose(); }, onError: onErr });
@@ -90,12 +115,9 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
       toast.success(t("tickets.manage.categoryMoved"));
       setMoved(true);
       refresh();
-      // Бележките остават в прозореца: известието изчезва след няколко секунди. Затворил ли го е човекът,
-      // докато ботът мести, се казват като известие.
       const notes = categoryNotes(r, t);
-      if (!notes.length) onClose();
-      else if (open.current) setMoveNotes(notes);
-      else toast.error(notes.join(" "));
+      if (notes.length) tell(notes, setMoveNotes);
+      else onClose();
     },
     onError: onErr,
   });
@@ -122,6 +144,7 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
             {t("tickets.manage.savePriority")}
           </button>
         </div>
+        <Notes notes={prioNotes} />
       </div>
 
       {ticket.status === "CLAIMED" && (
@@ -161,13 +184,7 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
           </div>
           <button type="button" className="cs-btn-secondary self-start" disabled={moveCategory.isPending || !categoryId} onClick={() => moveCategory.mutate()}>{t("tickets.manage.categorySave")}</button>
         </div>
-        <div role="status">
-          {moveNotes.length > 0 && (
-            <ul className="mt-3 space-y-2">
-              {moveNotes.map((note) => <li key={note} className="text-sm text-warning">{note}</li>)}
-            </ul>
-          )}
-        </div>
+        <Notes notes={moveNotes} />
       </div>
 
       <div className={section}>

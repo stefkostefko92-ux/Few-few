@@ -11,7 +11,7 @@ import { requirePremium } from "../lib/premium.js";
 import { tokenizedArchiveUrl, archiveTokenMatches, archiveTokenFresh, ensureArchiveToken } from "../lib/archiveToken.js";
 import { closeTicketIfOpen, archiveBase } from "../lib/ticketClose.js";
 import { writeAudit } from "../lib/auditLog.js";
-import { normalizeTicketSettings, priorityPingRoleIds } from "../lib/ticketSettings.js";
+import { normalizeTicketSettings, priorityCategoryId, priorityPingRoleIds } from "../lib/ticketSettings.js";
 import { ACTIVE_TICKET, CLEAR_MOVE, recordTicketMove, setOpenerRemoved, ticketMoveSchema } from "../lib/ticketMove.js";
 import { loadTicketPanel } from "../lib/ticketPanel.js";
 import { setTicketPriority } from "../lib/ticketPriority.js";
@@ -182,7 +182,9 @@ const SNOWFLAKE = /^\d{15,22}$/;
 
 const ticketClosed = (res) => res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" });
 const movedElsewhere = (res) => res.status(409).json({ error: "The ticket was moved by someone else.", code: "MOVED_ELSEWHERE" });
-const movedClosed = (res) => res.status(409).json({ error: "The ticket was closed while it was being moved. Reopen it, then move it again.", code: "MOVED_CLOSED" });
+const refusal = (status, code, error, extra) => ({ ok: false, status, body: { error, code, ...extra } });
+const send = (res, { status, body }) => res.status(status).json(body);
+const MOVED_CLOSED = refusal(409, "MOVED_CLOSED", "The ticket was closed while it was being moved. Reopen it, then move it again.");
 /** Още ли е отворен: пита се наново, след като Discord или друг човек може да го е променил. */
 const isActive = async (tk) => (await prisma.ticket.count({ where: { id: tk.id, serverId: tk.serverId, status: { in: ACTIVE_TICKET } } })) > 0;
 
@@ -208,13 +210,11 @@ const openerOf = ({ creatorId, creatorRemoved }) => ({ creatorId, creatorRemoved
 const MOVE_TIMEOUT = { timeout: 45_000 };
 // Изтеклото време не е отказ: ботът може да довърши. Записът остава какъвто беше, затова второ местене на
 // СЪЩОТО място го изравнява с Discord. На друго място екипът от първото местене би останал в канала.
-const botTimedOut = (res) => res.status(504).json({
-  error: "Discord took too long to answer. Wait a minute, then move the ticket to the same place again to finish.", code: "BOT_TIMEOUT",
-});
-const botFailed = (res, error) => res.status(502).json({
-  error: "The bot could not do this in Discord. Check that its role has Manage Channels and Manage Roles and sits above the roles it manages.",
-  code: "BOT_ACTION_FAILED", detail: String(error || "").slice(0, 200),
-});
+const BOT_TIMEOUT = refusal(504, "BOT_TIMEOUT", "Discord took too long to answer. Wait a minute, then move the ticket to the same place again to finish.");
+const botRefusal = (error) => refusal(502, "BOT_ACTION_FAILED",
+  "The bot could not do this in Discord. Check that its role has Manage Channels and Manage Roles and sits above the roles it manages.",
+  { detail: String(error || "").slice(0, 200) });
+const botFailed = (res, error) => send(res, botRefusal(error));
 /** Същото чистене като /rename в бота: малки латински букви, цифри, тирета; без тире в краищата. */
 export function cleanTicketName(raw) {
   return String(raw || "").toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
@@ -239,19 +239,28 @@ router.patch("/:serverId/:ticketId/priority", requireServerAdmin, async (req, re
   try {
     const tk = await activeTicket(req, res);
     if (!tk) return;
+    // Преди записа: не се ли прочетат настройките, нищо не е сменено и човекът опитва пак. След записа същият
+    // приоритет вече не е промяна и тикетът не би се преместил.
+    const panel = tk.channelId ? await loadTicketPanel(tk) : null;
     const saved = await setTicketPriority(tk, priority, { actorId: req.user.id, via: "dashboard" });
     if (!saved) return ticketClosed(res);
     // Обявата в канала е като при командата — вторична: провал не връща записа назад.
     // 3.24.0: при реална смяна ботът тагва ролите на новия приоритет (проверява ги в Discord).
+    let move = null;
     if (tk.channelId) {
-      // Приоритетът вече е записан: непрочетен екип значи само без таг, не грешка.
-      const panel = saved.changed ? await loadTicketPanel(tk).catch(() => null) : null;
-      botTicketAction({
+      // 3.25.0: първо мести, после тагва — Discord не известява роля, която още не вижда канала.
+      const categoryId = saved.changed ? priorityCategoryId(panel, priority) : null;
+      if (categoryId) move = await moveToCategory(tk, categoryId, { actorId: req.user.id, panel, cause: "priority" });
+      // Затворен, докато се е местил: обява и таг в затворен тикет никой не чака.
+      if (move?.body?.code !== "MOVED_CLOSED") botTicketAction({
         action: "priority", serverId: tk.serverId, channelId: tk.channelId, priority, actorId: req.user.id,
-        pingRoleIds: priorityPingRoleIds(panel, priority), supportRoleIds: panel?.supportRoleIds || [],
+        pingRoleIds: saved.changed ? priorityPingRoleIds(panel, priority) : [], supportRoleIds: panel?.supportRoleIds || [],
       }).catch(() => {});
     }
-    res.json(openTicket(await prisma.ticket.findUnique({ where: { id: tk.id }, select: TICKET_COLUMNS })));
+    const row = openTicket(await prisma.ticket.findUnique({ where: { id: tk.id }, select: TICKET_COLUMNS }));
+    // Нишката няма категория — това не е отказ, за който човекът да направи нещо.
+    const tell = move && move.body?.code !== "THREAD";
+    res.json(tell ? { ...row, move: move.ok ? move : { ok: false, ...move.body } } : row);
   } catch (err) { next(err); }
 });
 
@@ -320,8 +329,8 @@ router.post("/:serverId/:ticketId/move", requireServerAdmin, requirePremium("tic
         where: { id: tk.id, serverId: tk.serverId, panelId: target.id, formId, movedCategoryId: null },
         data: { panelId: tk.panelId, formId: tk.formId, movedCategoryId: tk.movedCategoryId, teamRoleIds: tk.teamRoleIds },
       });
-      if (closed) return movedClosed(res);
-      return bot.timedOut ? botTimedOut(res) : botFailed(res, bot.error);
+      if (closed) return send(res, MOVED_CLOSED);
+      return bot.timedOut ? send(res, BOT_TIMEOUT) : botFailed(res, bot.error);
     }
     await writeAudit({ actorId: req.user.id, serverId: tk.serverId, action: "TICKET_ESCALATED", targetId: tk.id, metadata: { fromPanelId: tk.panelId, toPanelId: target.id, via: "dashboard" } });
     res.json({ ok: true, panel: { id: target.id, name: target.name }, warnings: bot.warnings });
@@ -329,6 +338,32 @@ router.post("/:serverId/:ticketId/move", requireServerAdmin, requirePremium("tic
 });
 
 // ─── POST /api/tickets/:serverId/:ticketId/category ──────────────────────────
+/**
+ * Мести канала и записва новия екип — общо за „Премести в категория“ и за приоритет с категория (3.25.0).
+ * `panel` — сегашният екип на тикета, `cause` — защо се мести, ако не го е поискал човек.
+ * @returns {Promise<{ok:true, teamRoleIds:string[], warnings:string[]} | {ok:false, status:number, body:object}>}
+ */
+async function moveToCategory(tk, categoryId, { actorId, panel, cause }) {
+  const bot = await botTicketAction({
+    action: "category", serverId: tk.serverId, channelId: tk.channelId, ...openerOf(tk), categoryId, actorId,
+    // homeTeam: наблюдателите на формата, ако тикетът вече е местен веднъж.
+    teamRoleIds: [...(panel?.supportRoleIds || []), ...(panel?.observerRoleIds || []), ...(panel?.homeTeam?.observerRoleIds || [])],
+  }, MOVE_TIMEOUT);
+  if (bot.timedOut) return BOT_TIMEOUT;
+  if (!bot.ok && bot.code === "THREAD") return refusal(409, "THREAD", "A thread has no category.");
+  if (!bot.ok && bot.code === "BAD_CATEGORY") return refusal(400, "BAD_CATEGORY", "Category not found.");
+  if (!bot.ok && bot.code === "CATEGORY_FULL") return refusal(409, "CATEGORY_FULL", "This category already has 50 channels.");
+  if (!bot.ok) return botRefusal(bot.error);
+  // Каналът вече е преместен. Записът падне ли, човекът го научава: второ „Премести“ го довършва.
+  const move = ticketMoveSchema.safeParse({ ...bot.result, categoryId, cause });
+  const { teamRoleIds, refused } = move.success
+    ? await recordTicketMove(tk, move.data, { actorId, via: "dashboard" }).catch((e) => { console.error(`[ticket:move] ${tk.id}: ${e?.message}`); return {}; })
+    : {};
+  if (refused === "closed") return MOVED_CLOSED;
+  if (!teamRoleIds) return refusal(refused ? 409 : 500, "MOVE_NOT_SAVED", "The channel was moved, but the change was not saved. Move it again.");
+  return { ok: true, teamRoleIds, warnings: bot.warnings };
+}
+
 // 3.24.0: /ticket move от таблото — друга категория, правата идват от нея (docs/TICKET_MOVE_PRIORITY_SPEC.md).
 router.post("/:serverId/:ticketId/category", requireServerAdmin, requirePremium("ticket.escalate"), async (req, res, next) => {
   const categoryId = String(req.body?.categoryId || "");
@@ -337,25 +372,8 @@ router.post("/:serverId/:ticketId/category", requireServerAdmin, requirePremium(
     const tk = await activeTicket(req, res);
     if (!tk) return;
     if (!tk.channelId) return res.status(409).json({ error: "This ticket has no channel.", code: "NO_CHANNEL" });
-    const panel = await loadTicketPanel(tk);
-    const bot = await botTicketAction({
-      action: "category", serverId: tk.serverId, channelId: tk.channelId, ...openerOf(tk), categoryId, actorId: req.user.id,
-      // homeTeam: наблюдателите на формата, ако тикетът вече е местен веднъж.
-      teamRoleIds: [...(panel?.supportRoleIds || []), ...(panel?.observerRoleIds || []), ...(panel?.homeTeam?.observerRoleIds || [])],
-    }, MOVE_TIMEOUT);
-    if (bot.timedOut) return botTimedOut(res);
-    if (!bot.ok && bot.code === "THREAD") return res.status(409).json({ error: "A thread has no category.", code: "THREAD" });
-    if (!bot.ok && bot.code === "BAD_CATEGORY") return res.status(400).json({ error: "Category not found.", code: "BAD_CATEGORY" });
-    if (!bot.ok && bot.code === "CATEGORY_FULL") return res.status(409).json({ error: "This category already has 50 channels.", code: "CATEGORY_FULL" });
-    if (!bot.ok) return botFailed(res, bot.error);
-    // Каналът вече е преместен. Записът падне ли, човекът го научава: второ „Премести“ го довършва.
-    const move = ticketMoveSchema.safeParse({ ...bot.result, categoryId });
-    const { teamRoleIds, refused } = move.success
-      ? await recordTicketMove(tk, move.data, { actorId: req.user.id, via: "dashboard" }).catch((e) => { console.error(`[ticket:move] ${tk.id}: ${e?.message}`); return {}; })
-      : {};
-    if (refused === "closed") return movedClosed(res);
-    if (!teamRoleIds) return res.status(refused ? 409 : 500).json({ error: "The channel was moved, but the change was not saved. Move it again.", code: "MOVE_NOT_SAVED" });
-    res.json({ ok: true, teamRoleIds, warnings: bot.warnings });
+    const moved = await moveToCategory(tk, categoryId, { actorId: req.user.id, panel: await loadTicketPanel(tk) });
+    return moved.ok ? res.json(moved) : send(res, moved);
   } catch (err) { next(err); }
 });
 

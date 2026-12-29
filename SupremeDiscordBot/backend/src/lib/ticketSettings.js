@@ -59,19 +59,25 @@ export const TICKET_SETTING_DEFAULTS = Object.freeze({
   priorityPingHighRoleIds: [],
   priorityPingNormalRoleIds: [],
   priorityPingLowRoleIds: [],
+  // 3.25.0 — тикет с този приоритет се мести в категорията, с нейните права (същото като /ticket move).
+  priorityCategoryUrgentId: null,
+  priorityCategoryHighId: null,
+  priorityCategoryNormalId: null,
+  priorityCategoryLowId: null,
 });
 
 // От най-високия: при няколко съвпадащи роли печели първият.
-const PRIORITY_ROLE_KEYS = Object.freeze([
-  ["URGENT", "autoPriorityUrgentRoleIds", "priorityPingUrgentRoleIds"],
-  ["HIGH", "autoPriorityHighRoleIds", "priorityPingHighRoleIds"],
-  ["NORMAL", "autoPriorityNormalRoleIds", "priorityPingNormalRoleIds"],
-  ["LOW", "autoPriorityLowRoleIds", "priorityPingLowRoleIds"],
+const PRIORITY_KEYS = Object.freeze([
+  { priority: "URGENT", auto: "autoPriorityUrgentRoleIds", ping: "priorityPingUrgentRoleIds", category: "priorityCategoryUrgentId" },
+  { priority: "HIGH", auto: "autoPriorityHighRoleIds", ping: "priorityPingHighRoleIds", category: "priorityCategoryHighId" },
+  { priority: "NORMAL", auto: "autoPriorityNormalRoleIds", ping: "priorityPingNormalRoleIds", category: "priorityCategoryNormalId" },
+  { priority: "LOW", auto: "autoPriorityLowRoleIds", ping: "priorityPingLowRoleIds", category: "priorityCategoryLowId" },
 ]);
 
 export const TICKET_SETTING_KEYS = Object.freeze(Object.keys(TICKET_SETTING_DEFAULTS));
 
-// Същата карта като PANEL_PREMIUM_FIELDS в routes/panels.js (тест я сверява).
+// Картата на панела (PANEL_PREMIUM_FIELDS в routes/panels.js, тест я сверява) + категориите по приоритет: те
+// са само във формата и местят тикета, затова са под правото на /ticket move.
 export const TICKET_SETTINGS_PREMIUM_FIELDS = Object.freeze({
   observerRoleIds:      "panel.observerRoles",
   dmOnOpen:             "panel.dmOnOpen",
@@ -85,6 +91,7 @@ export const TICKET_SETTINGS_PREMIUM_FIELDS = Object.freeze({
   categoryClosedId:     "panel.multipleCategories",
   slaFirstResponseMinutes: "panel.sla",
   slaResolutionMinutes:    "panel.sla",
+  ...Object.fromEntries(PRIORITY_KEYS.map(({ category }) => [category, "ticket.escalate"])),
 });
 
 // ─── Вход от таблото (строг) ────────────────────────────────────────────────
@@ -124,13 +131,15 @@ export const ticketSettingsSchema = z.object({
   defaultPriority:        z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]),
   slaFirstResponseMinutes: intOrNull(1, 20160),
   slaResolutionMinutes:    intOrNull(1, 20160),
-  ...Object.fromEntries(PRIORITY_ROLE_KEYS.flatMap(([, auto, ping]) => [[auto, roleList(PING_MAX)], [ping, roleList(PING_MAX)]])),
+  ...Object.fromEntries(PRIORITY_KEYS.flatMap(({ auto, ping, category }) => [
+    [auto, roleList(PING_MAX)], [ping, roleList(PING_MAX)], [category, channelOrNull],
+  ])),
 }).partial().strict();
 
 // ─── Четене от базата (търпеливо) ───────────────────────────────────────────
 // Записаното може да е от миграцията или от по-стара версия — нормализираме по
 // ключ: валидно → остава, иначе подразбиране. Никога не хвърля.
-const SHORT_ROLE_LISTS = new Set(["pingRoleIds", ...PRIORITY_ROLE_KEYS.flatMap(([, auto, ping]) => [auto, ping])]);
+const SHORT_ROLE_LISTS = new Set(["pingRoleIds", ...PRIORITY_KEYS.flatMap(({ auto, ping }) => [auto, ping])]);
 const SHAPE = ticketSettingsSchema._def.schema?.shape || ticketSettingsSchema.shape;
 
 function normalizeKey(key, value) {
@@ -217,14 +226,20 @@ export function changedTicketSettings(stored, incoming) {
 /** Приоритетът на нов тикет по ролите на човека: най-високият съвпаднал, иначе подразбирането. */
 export function priorityForRoles(settings, roleIds) {
   const mine = new Set(Array.isArray(roleIds) ? roleIds : []);
-  const hit = PRIORITY_ROLE_KEYS.find(([, auto]) => (settings?.[auto] || []).some((r) => mine.has(r)));
-  return hit ? hit[0] : settings?.defaultPriority || "NORMAL";
+  const hit = PRIORITY_KEYS.find(({ auto }) => (settings?.[auto] || []).some((r) => mine.has(r)));
+  return hit ? hit.priority : settings?.defaultPriority || "NORMAL";
 }
 
 /** Кои роли тагва ботът при този приоритет. */
 export function priorityPingRoleIds(settings, priority) {
-  const row = PRIORITY_ROLE_KEYS.find(([p]) => p === priority);
-  return row ? [...(settings?.[row[2]] || [])] : [];
+  const row = PRIORITY_KEYS.find((k) => k.priority === priority);
+  return row ? [...(settings?.[row.ping] || [])] : [];
+}
+
+/** В коя категория отива тикет с този приоритет (3.25.0); null = остава, където е. */
+export function priorityCategoryId(settings, priority) {
+  const row = PRIORITY_KEYS.find((k) => k.priority === priority);
+  return (row && settings?.[row.category]) || null;
 }
 
 // ─── Планировчикът ─────────────────────────────────────────────────────────

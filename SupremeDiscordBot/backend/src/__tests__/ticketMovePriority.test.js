@@ -8,7 +8,7 @@ vi.mock("../lib/prisma.js", () => ({ prisma: {} }));
 
 const {
   TICKET_SETTING_KEYS, TICKET_SETTING_DEFAULTS, TICKET_SETTINGS_PREMIUM_FIELDS, ticketSettingsSchema,
-  normalizeTicketSettings, priorityForRoles, priorityPingRoleIds,
+  normalizeTicketSettings, prepareFormTicketSettings, priorityForRoles, priorityPingRoleIds, priorityCategoryId,
 } = await import("../lib/ticketSettings.js");
 const { movedTeam } = await import("../lib/ticketMove.js");
 const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -73,6 +73,37 @@ describe("П6 — priorityPingRoleIds", () => {
     const s = normalizeTicketSettings({ priorityPingUrgentRoleIds: [A, B] });
     expect(priorityPingRoleIds(s, "URGENT")).toEqual([A, B]);
     for (const [cfg, p] of [[s, "HIGH"], [s, "SUPER"], [null, "URGENT"], [{}, "URGENT"]]) expect(priorityPingRoleIds(cfg, p)).toEqual([]);
+  });
+});
+
+describe("П9/П10 — категория на приоритета (3.25.0)", () => {
+  const CATEGORY_KEYS = ["Urgent", "High", "Normal", "Low"].map((p) => `priorityCategory${p}Id`);
+  it("четири ключа, празни по подразбиране; ID на категория или празно, нищо друго", () => {
+    for (const k of CATEGORY_KEYS) {
+      expect(TICKET_SETTING_KEYS, k).toContain(k);
+      expect(TICKET_SETTING_DEFAULTS[k], k).toBeNull();
+      expect(ticketSettingsSchema.parse({ [k]: A }), k).toEqual({ [k]: A });
+      for (const empty of ["", null]) expect(ticketSettingsSchema.parse({ [k]: empty }), k).toEqual({ [k]: null });
+      for (const bad of ["vip", 5, [A], "1".repeat(21)]) expect(ticketSettingsSchema.safeParse({ [k]: bad }).success, `${k} ${bad}`).toBe(false);
+    }
+    expect(TICKET_SETTING_KEYS).toHaveLength(42);
+  });
+  it("повреден запис се чете като празно", () => {
+    expect(normalizeTicketSettings({ priorityCategoryHighId: "vip", priorityCategoryLowId: [A], priorityCategoryUrgentId: B }))
+      .toMatchObject({ priorityCategoryHighId: null, priorityCategoryLowId: null, priorityCategoryUrgentId: B });
+  });
+  it("Premium, под същото право като /ticket move; Free не ги получава, останалото от приоритета — да", () => {
+    for (const k of CATEGORY_KEYS) expect(TICKET_SETTINGS_PREMIUM_FIELDS[k], k).toBe("ticket.escalate");
+    const raw = { ...Object.fromEntries(CATEGORY_KEYS.map((k) => [k, A])), autoPriorityUrgentRoleIds: [B], priorityPingUrgentRoleIds: [C] };
+    const free = prepareFormTicketSettings(raw, { plan: "free" });
+    for (const k of CATEGORY_KEYS) expect(free[k], k).toBeNull();
+    expect(free).toMatchObject({ autoPriorityUrgentRoleIds: [B], priorityPingUrgentRoleIds: [C] });
+    for (const plan of ["premium", "whitelabel"]) expect(prepareFormTicketSettings(raw, { plan }).priorityCategoryUrgentId, plan).toBe(A);
+  });
+  it("priorityCategoryId: категорията на приоритета; без настройка, панел без тях или непознат приоритет → null", () => {
+    const s = normalizeTicketSettings({ priorityCategoryUrgentId: A });
+    expect(priorityCategoryId(s, "URGENT")).toBe(A);
+    for (const [cfg, p] of [[s, "HIGH"], [s, "SUPER"], [null, "URGENT"], [{}, "URGENT"]]) expect(priorityCategoryId(cfg, p)).toBeNull();
   });
 });
 

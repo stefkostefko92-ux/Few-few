@@ -1483,3 +1483,6 @@
 {"t":"handoff","ts":"2026-12-28T05:05:13.208Z","id":"r33cb280a","from":"друг","to":"човек","status":"има бележки","run":"01daac96","fromRaw":"Правния Разбирач"}
 {"t":"start","ts":"2026-12-28T05:08:34.442Z","id":"r8a9bccc1","flow":"авто","lead":"razbivacha","auto":true}
 {"t":"handoff","ts":"2026-12-28T05:08:34.442Z","id":"r8a9bccc1","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"ea7ca673"}
+{"t":"start","ts":"2026-12-29T11:40:39.882Z","id":"r5c2a8dc0","flow":"авто","lead":"diskordjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-29T11:40:39.883Z","id":"r5c2a8dc0","from":"diskordjiyata","to":"друг","status":"има бележки","run":"93df7138","toRaw":"агента, който възложи прегледа"}
+{"t":"handoff","ts":"2026-12-29T11:41:41.898Z","id":"r5c2a8dc0","from":"kodadjiyata","to":"човек","status":"има бележки","run":"7643304c"}

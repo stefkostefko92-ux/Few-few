@@ -17,6 +17,7 @@ export const TICKET_SETTING_KEYS = Object.freeze([
   "defaultPriority", "slaFirstResponseMinutes", "slaResolutionMinutes",
   "autoPriorityUrgentRoleIds", "autoPriorityHighRoleIds", "autoPriorityNormalRoleIds", "autoPriorityLowRoleIds",
   "priorityPingUrgentRoleIds", "priorityPingHighRoleIds", "priorityPingNormalRoleIds", "priorityPingLowRoleIds",
+  "priorityCategoryUrgentId", "priorityCategoryHighId", "priorityCategoryNormalId", "priorityCategoryLowId",
 ]);
 
 /**

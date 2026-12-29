@@ -1,7 +1,7 @@
 // bot/src/events/interactionCreate.js
 import {
   MessageFlags, ActionRowBuilder, ButtonBuilder, ChannelType, ThreadAutoArchiveDuration,
-  ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder,
+  ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder, PermissionFlagsBits,
 } from "discord.js";
 import api, {
   isBlacklisted, getPanel, createTicket, getTags, useTag, suggestKbArticle, sendKbFeedback,
@@ -25,7 +25,8 @@ import { invalidateTicketChannel } from "../utils/ticketCaches.js";
 import { loadVerificationPanelCapped } from "../utils/verificationPanelCache.js";
 import { resetSelectMenu } from "../utils/selectReset.js";
 import { ticketPingPayload } from "../utils/ticketPing.js";
-import { botAccessOverwrite, OPENER_ACCESS } from "../utils/ticketAccess.js";
+import { moveForPriority } from "../utils/ticketMoveFlow.js";
+import { botAccessOverwrite, inServer, OPENER_ACCESS } from "../utils/ticketAccess.js";
 import { answerLimits } from "../utils/answerLimits.js";
 import { answerPairs, buildTicketWelcomeMessages, plainMessages } from "../utils/ticketWelcome.js";
 import { handledByCollector, isCollectorComponent } from "../utils/liveComponents.js";
@@ -822,6 +823,22 @@ async function creatorRoleIds(interaction, onBehalfOf) {
 // @param {string} [opts.quotedMessage] - message content to post as context
 //   right after the welcome embed (Message context-menu path).
 
+/**
+ * Автоматичното разпределяне избира от екипа на формата. Не вижда ли избраният новата категория, тикетът остава
+ * „поет“ от човек, който не може да го отвори — затова се освобождава (3.25.0, П18).
+ */
+async function releaseIfOutside(guild, channel, ticket) {
+  if (await inServer(guild, ticket.assigneeId)) {
+    const member = guild.members.cache.get(ticket.assigneeId);
+    // Без член Discord просто не е отговорил: това не е „няма достъп“.
+    if (!member || channel.permissionsFor(member)?.has(PermissionFlagsBits.ViewChannel)) return false;
+  }
+  return api.post(`/bot/ticket/${ticket.id}/unclaim`).then(() => true, (err) => {
+    console.error(`[ticket] освобождаването на ${ticket.id} не мина: ${err?.message}`);
+    return false;
+  });
+}
+
 async function createTicketFromPanel(interaction, panel, formAnswers, opts = {}) {
   const { onBehalfOf, quotedMessage, reason: openReason } = opts;
   const creator = onBehalfOf || interaction.user;
@@ -1009,6 +1026,16 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
     await channel.setName(buildChannelName(ticketNumber)).catch(() => {});
   }
 
+  // ─── Приоритетът има категория → тикетът отива там (3.25.0) ─────────────────
+  // Преди приветствието: то тагва екипа, а Discord известява само хора, които вече виждат канала.
+  const move = await moveForPriority({
+    channel, guild, ticket: { ...ticketResult, creatorId: creator.id, panel }, priority: ticketResult.priority, lang: guildLang,
+  });
+  const released = move?.ok && ticketResult.assigneeId ? await releaseIfOutside(guild, channel, ticketResult) : false;
+  // Оттук нататък екипът на тикета е този от новата категория.
+  if (move?.ok) panel = { ...panel, supportRoleIds: move.team, observerRoleIds: [] };
+  const moveNote = (move?.ok ? move.problems : move?.lines || []).join("\n");
+
   // ─── Build welcome embed with variables ─────────────────────────────────────
   const { interpolate, defaultWelcomeMessage } = await import("../utils/variables.js");
   const ctx = {
@@ -1092,6 +1119,14 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
     welcomed = await sendPages(pages).then(() => true, () => false);
   }
 
+  // Човекът, избран автоматично, не вижда новата категория: каналът вече е казал, че тикетът е негов.
+  if (released) {
+    await channel.send({
+      embeds: [{ title: t("tkt.unclaimedTitle", guildLang), description: t("tkt.unclaimedBody", guildLang), color: WARNING }],
+      allowedMentions: { parse: [] },
+    }).catch(() => {});
+  }
+
   // ─── On-behalf-of note (User context menu "Open ticket for user") ─────────
   if (onBehalfOf) {
     await channel.send({
@@ -1140,12 +1175,18 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
   }
 
   // ─── Log to log channel ────────────────────────────────────────────────────
+  // Защо тикетът не е в категорията на приоритета си: в лог канала; няма ли такъв — в самия тикет.
+  const hasLog = !!panel.logChannelId && guild.channels.cache.has(panel.logChannelId);
+  if (moveNote && !hasLog) {
+    await channel.send({ embeds: [{ description: moveNote, color: WARNING }], allowedMentions: { parse: [] } }).catch(() => {});
+  }
   if (panel.logChannelId) {
     await logTicketEvent(guild, panel.logChannelId, "OPEN", {
       ticketNumber, padding,
       channel, user: creator,
       actor: onBehalfOf ? interaction.user : undefined,
       color: welcomeColor,
+      extra: moveNote || undefined,
     }).catch(() => {});
   }
 
