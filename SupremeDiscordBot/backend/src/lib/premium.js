@@ -192,6 +192,8 @@ const PANEL_FEATURE_STRIP = {
   "panel.observerRoles":       (p) => { p.observerRoleIds = []; },
   "panel.sla":                 (p) => { p.slaFirstResponseMinutes = null; p.slaResolutionMinutes = null; },
   "panel.multipleCategories":  (p) => { p.categoryClosedId = null; },
+  // 3.25.0: приоритетът мести тикета — същото право като /ticket move. Ключовете са само в настройките на формата.
+  "ticket.escalate":           (p) => { for (const k of Object.keys(p)) if (/^priorityCategory\w+Id$/.test(k)) p[k] = null; },
 };
 
 /** Нулира premium полетата на панел, които планът не покрива. Мутира и връща p. */

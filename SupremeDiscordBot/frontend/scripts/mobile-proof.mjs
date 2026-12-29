@@ -332,7 +332,25 @@ const PAGES = [
   { path: `/dashboard/${SID}/forms`, name: "forms-priority", click: `^${DICT["forms.new"]}$`, after: async (page) => {
     await page.locator("summary", { hasText: DICT["panels.sec.priorityRoles"] }).click();
     await page.getByText(DICT["panels.prio.intro"]).scrollIntoViewIfNeeded({ timeout: 5000 });
+    // 3.25.0 — по една категория на приоритет; избраната остава, другите са „не мести“.
+    const pick = page.getByLabel(new RegExp(`^${DICT["panels.prio.moveTo"]}`));
+    if (await pick.count() !== 4) throw new Error(`категории: ${await pick.count()} вместо 4`);
+    await pick.first().selectOption("331");
+    await expectState(async () => (await pick.first().inputValue()) === "331" && (await pick.nth(1).inputValue()) === "", "категорията е избрана само за първия приоритет");
+    await pick.first().scrollIntoViewIfNeeded();
   } },
+  // 3.25.0 — приоритет с категория: прозорецът казва, че тикетът е преместен, или защо не е.
+  ...[
+    ["tickets-priority-moved", { ok: true, teamRoleIds: [], warnings: ["private"] }, "tickets.manage.priorityMoved", "tickets.manage.warn.private"],
+    ["tickets-priority-stayed", { ok: false, code: "CATEGORY_FULL" }, "tickets.manage.prioritySaved", "tickets.manage.categoryFull"],
+  ].map(([name, move, toast, note]) => ({ path: `/dashboard/${SID}/tickets`, name, click: TICKET_MANAGE,
+    override: { [`PATCH /api/tickets/${SID}/tk000000000000000000000001/priority`]: { body: { priority: "URGENT", move } } },
+    after: async (page) => {
+      await page.locator("#tm-priority").selectOption("URGENT");
+      await page.getByRole("button", { name: DICT["tickets.manage.savePriority"], exact: true }).click();
+      await page.getByRole("status").filter({ hasText: DICT[toast] }).first().waitFor({ timeout: 5000 });
+      await page.getByRole("dialog").getByText(DICT[note], { exact: false }).waitFor({ timeout: 5000 });
+    } })),
   // 3.24.1 — записаният приоритет се помни: след HIGH → LOW старият HIGH пак може да се избере и запише.
   { path: `/dashboard/${SID}/tickets`, name: "tickets-priority-back", click: TICKET_MANAGE, after: async (page) => {
     const save = page.getByRole("button", { name: DICT["tickets.manage.savePriority"], exact: true });
@@ -551,7 +569,7 @@ for (const view of VIEWS.filter((v) => !VIEWS_ONLY.length || VIEWS_ONLY.includes
       return;
     }
     await route.fulfill({ status: 200, contentType: "application/json",
-      body: JSON.stringify(fixtureFor(req.method(), url.pathname)) });
+      body: JSON.stringify(forced?.body ?? fixtureFor(req.method(), url.pathname)) });
   });
   const page = await ctx.newPage();
   const consoleErrors = [];

@@ -18,9 +18,9 @@ const B = "222222222222222222";
 const C = "333333333333333333";
 
 describe("ключовете — точно секциите от редактора на панела", () => {
-  it("38 ключа (3.24.0: + 8 за приоритет и роли), без дубли, всеки има подразбиране", () => {
-    expect(TICKET_SETTING_KEYS).toHaveLength(38);
-    expect(new Set(TICKET_SETTING_KEYS).size).toBe(38);
+  it("42 ключа (3.25.0: + 4 категории по приоритет), без дубли, всеки има подразбиране", () => {
+    expect(TICKET_SETTING_KEYS).toHaveLength(42);
+    expect(new Set(TICKET_SETTING_KEYS).size).toBe(42);
     for (const k of TICKET_SETTING_KEYS) expect(TICKET_SETTING_DEFAULTS, k).toHaveProperty(k);
     expect(Object.keys(TICKET_SETTING_DEFAULTS).sort()).toEqual([...TICKET_SETTING_KEYS].sort());
   });
@@ -40,8 +40,10 @@ describe("ключовете — точно секциите от редакто
       expect(TICKET_SETTING_KEYS).not.toContain(k);
     }
   });
-  it("премиум картата е същата като на панела", () => {
-    expect(TICKET_SETTINGS_PREMIUM_FIELDS).toEqual(PANEL_PREMIUM_FIELDS);
+  it("премиум картата е тази на панела + категориите по приоритет, които панелът няма (3.25.0)", () => {
+    const { priorityCategoryUrgentId, priorityCategoryHighId, priorityCategoryNormalId, priorityCategoryLowId, ...shared } = TICKET_SETTINGS_PREMIUM_FIELDS;
+    expect(shared).toEqual(PANEL_PREMIUM_FIELDS);
+    expect([priorityCategoryUrgentId, priorityCategoryHighId, priorityCategoryNormalId, priorityCategoryLowId]).toEqual(Array(4).fill("ticket.escalate"));
   });
 });
 

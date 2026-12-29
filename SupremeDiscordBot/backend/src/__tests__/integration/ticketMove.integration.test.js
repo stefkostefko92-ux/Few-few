@@ -354,13 +354,121 @@ describe("М32 — дребните от ревюто", () => {
     expect(r.status).toBeLessThan(300);
     expect((await prisma.ticket.findFirst({ where: { panelId: low.id } })).priority).toBe("LOW");
   });
-  it("приоритетът е записан, а екипът не се прочете → 200, не грешка за вече станало", async () => {
+  it("екипът не се прочете → грешка ПРЕДИ записа, не за вече станало: приоритетът не е сменен (3.25.0)", async () => {
     await seed();
     const spy = vi.spyOn(appPrisma.form, "findFirst").mockRejectedValue(new Error("db"));
     const r = await api.patch(`/api/tickets/${SID}/${ticket.id}/priority`, { priority: "URGENT" });
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
+    expect(r.status).toBe(500);
+    expect((await row()).priority).toBe("NORMAL");
+  });
+});
+
+// ─── 3.25.0: приоритетът мести тикета (П10, П14, П17) ────────────────────────
+describe("П14 — приоритетът от таблото мести тикета", () => {
+  const set = (priority) => api.patch(`/api/tickets/${SID}/${ticket.id}/priority`, { priority });
+  const done = { ok: true, fromCategoryId: CAT_A, roleIds: [MANAGERS, MEMBERS], modRoleIds: [MANAGERS], warnings: ["private"] };
+  const actions = () => notifyBotVerbose.mock.calls.map(([, d]) => d.action);
+  const seedWith = async (extra = {}, opts) => {
+    await seed(opts);
+    await prisma.form.update({ where: { id: form.id }, data: { ticketSettings: { ...form.ticketSettings, priorityCategoryUrgentId: CAT_B, ...extra } } });
+  };
+
+  it("първо мести, после тагва; отговорът носи екипа и бележките; одитът казва защо", async () => {
+    await seedWith();
+    notifyBotVerbose.mockResolvedValueOnce(done);
+    const r = await set("URGENT");
     expect(r.status).toBe(200);
-    expect((await row()).priority).toBe("URGENT");
+    expect(r.body).toMatchObject({ priority: "URGENT", movedCategoryId: CAT_B, move: { ok: true, teamRoleIds: [MANAGERS], warnings: ["private"] } });
+    expect(actions()).toEqual(["category", "priority"]);
+    expect(notifyBotVerbose.mock.calls[0]).toEqual(["TICKET_MANAGE", expect.objectContaining({
+      serverId: SID, channelId: CHANNEL, categoryId: CAT_B, teamRoleIds: [TEAM], creatorId: USER, creatorRemoved: false }), expect.objectContaining({ timeout: 45_000 })]);
+    expect(notifyBotVerbose.mock.calls[1][1]).toMatchObject({ pingRoleIds: [MANAGERS] });
+    expect(await row()).toMatchObject({ priority: "URGENT", movedCategoryId: CAT_B, teamRoleIds: [MANAGERS] });
+    const [log] = await prisma.auditLog.findMany({ where: { action: "TICKET_CATEGORY_MOVED" } });
+    expect(log).toMatchObject({ actorId: "u_admin", metadata: { toCategoryId: CAT_B, via: "dashboard", cause: "priority" } });
+  });
+  it("същият приоритет и приоритет без категория → не мести и няма `move`", async () => {
+    await seedWith();
+    await prisma.ticket.update({ where: { id: ticket.id }, data: { priority: "URGENT" } });
+    for (const p of ["URGENT", "LOW"]) expect((await set(p)).body, p).not.toHaveProperty("move");
+    expect(actions()).toEqual(["priority", "priority"]);
+  });
+  it("махнат отворил → ботът го научава", async () => {
+    await seedWith();
+    await prisma.ticket.update({ where: { id: ticket.id }, data: { creatorRemoved: true } });
+    notifyBotVerbose.mockResolvedValueOnce(done);
+    await set("URGENT");
+    expect(notifyBotVerbose.mock.calls[0][1]).toMatchObject({ action: "category", creatorRemoved: true });
+  });
+  it.each([
+    ["Discord отказва", { botError: "Missing Permissions" }, "BOT_ACTION_FAILED"],
+    ["изтрита категория", { ok: false, code: "BAD_CATEGORY" }, "BAD_CATEGORY"],
+    ["пълна категория", { ok: false, code: "CATEGORY_FULL" }, "CATEGORY_FULL"],
+    ["ботът не отговори навреме", { botError: "timeout of 45000ms exceeded", timedOut: true }, "BOT_TIMEOUT"],
+  ])("%s → приоритетът е записан и обявен, `move` казва защо не е преместен", async (_n, answer, code) => {
+    await seedWith();
+    notifyBotVerbose.mockResolvedValueOnce(answer);
+    const r = await set("URGENT");
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ priority: "URGENT", move: { ok: false, code } });
+    expect(actions()).toEqual(["category", "priority"]);
+    expect(await row()).toMatchObject({ priority: "URGENT", movedCategoryId: null, teamRoleIds: [] });
+  });
+  it("нишка → само приоритетът, без думи за местене", async () => {
+    await seedWith();
+    notifyBotVerbose.mockResolvedValueOnce({ ok: false, code: "THREAD" });
+    expect((await set("URGENT")).body).not.toHaveProperty("move");
+  });
+  it("затворен, докато се мести → `MOVED_CLOSED`, без запис на местенето", async () => {
+    await seedWith();
+    notifyBotVerbose.mockImplementationOnce(async () => {
+      await prisma.ticket.update({ where: { id: ticket.id }, data: { status: "CLOSED" } });
+      return done;
+    });
+    expect((await set("URGENT")).body.move).toMatchObject({ ok: false, code: "MOVED_CLOSED" });
+    expect(await row()).toMatchObject({ movedCategoryId: null, teamRoleIds: [] });
+    expect(actions(), "затворен тикет не тагва никого").toEqual(["category"]);
+  });
+  it("друг го премести междувременно → `MOVE_NOT_SAVED`, а записът остава неговият", async () => {
+    await seedWith();
+    notifyBotVerbose.mockImplementationOnce(async () => {
+      await prisma.ticket.update({ where: { id: ticket.id }, data: { movedCategoryId: CAT_C, teamRoleIds: [BILLING] } });
+      return done;
+    });
+    expect((await set("URGENT")).body.move).toMatchObject({ ok: false, code: "MOVE_NOT_SAVED" });
+    expect(await row()).toMatchObject({ movedCategoryId: CAT_C, teamRoleIds: [BILLING] });
+  });
+  it("настройките на формата не се прочитат → нищо не е сменено и човекът може да опита пак", async () => {
+    await seedWith();
+    const spy = vi.spyOn(appPrisma.form, "findFirst").mockRejectedValue(new Error("база"));
+    const r = await set("URGENT");
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+    expect(r.status).toBe(500);
+    expect(await row()).toMatchObject({ priority: "NORMAL", movedCategoryId: null });
+    expect(actions()).toEqual([]);
+    notifyBotVerbose.mockResolvedValueOnce(done);
+    expect((await set("URGENT")).body.move, "вторият опит мести").toMatchObject({ ok: true });
+  });
+  it("П10: свален на Free → приоритетът и тагът работят, местене няма", async () => {
+    await seedWith({}, { plan: "free" });
+    const r = await set("URGENT");
+    expect(r.status).toBe(200);
+    expect(r.body).not.toHaveProperty("move");
+    expect(actions()).toEqual(["priority"]);
+    expect(notifyBotVerbose.mock.calls[0][1].pingRoleIds).toEqual([MANAGERS]);
+  });
+});
+
+describe("П17 — записът от бота", () => {
+  it("`cause: priority` влиза в одита, при нов тикет без човек; друга причина се отказва, /ticket move остава без", async () => {
+    await seed();
+    expect((await moved({ cause: "priority", actorId: null })).status).toBe(200);
+    expect((await moved({ cause: "друго" })).status).toBe(400);
+    expect((await moved({ categoryId: CAT_C })).status).toBe(200);
+    const logs = await prisma.auditLog.findMany({ where: { action: "TICKET_CATEGORY_MOVED" }, orderBy: { createdAt: "asc" } });
+    expect(logs.map((l) => [l.actorId, l.metadata.cause])).toEqual([[null, "priority"], [ADMIN, undefined]]);
   });
 });

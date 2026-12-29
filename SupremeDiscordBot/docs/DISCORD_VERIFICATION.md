@@ -1,4 +1,4 @@
-# Discord App Verification + Privileged Intents — готовите отговори (v3.24.2)
+# Discord App Verification + Privileged Intents — готовите отговори (v3.25.0)
 
 Един документ за трите формуляра в Developer Portal, които собственикът попълва
 **сам**: App Verification, Privileged Intent review (при 10 000+ потребители и
@@ -104,7 +104,8 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 `/privacy delete`, Redis, ЛС, подизпълнители, ретенция) са пренаписани за 3.18.0 на 17.12.2026.
 Сверено пак ред по ред с кода на 27.12.2026 (3.24.1): добавени са тикетите в нишки, ролите за приоритет,
 местенето в друга категория и какво точно остава от тикета след срока. 3.24.2: махнат от екипа отворил не се връща
-при местене и тикетът помни само „да“ или „не“.
+при местене и тикетът помни само „да“ или „не“. 3.25.0: приоритет с категория мести тикета по същите правила — без нови
+данни, права или intents; в §4 е добавено, че тикетът може да се премести и сам.
 Текстът за 3.17.0 е пренаписан след
 промените, които махат две употреби: броенето вече не чете обикновени съобщения (Р1), а
 разпределянето по ред не тегли списъка с членове (Р5). Списъкът с членове се тегли само на
@@ -193,7 +194,8 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 > the panel, form and linked application IDs, a channel name set with a rename,
 > status, priority, dates, reopen count, whether staff removed the opener, rating and the transcript link (the
 > transcript behind it is gone). Staff can move an open ticket to another category
-> of the same server: the roles that the category's permission settings give access
+> of the same server, and an administrator can set a category for a ticket priority, so that a ticket which gets that
+> priority moves there: the roles that the category's permission settings give access
 > to then see the ticket and its history, the person who opened it keeps seeing it
 > while it is open, unless staff removed them from it, and the ticket is never opened to @everyone. The category ID and the IDs of the roles that handle the ticket are
 > stored with it. If a paid plan ends, a longer period falls back to 30 days once
@@ -570,7 +572,7 @@ Short screen recordings per feature are even better (§8).
 |---|---|
 | View Channels, Send Messages, Embed Links, Read Message History | тикети, панели, приветствия, транскрипти |
 | Attach Files | правото се дава на отворилия тикета, на екипа и на кандидата в техните канали, за да прикачват файлове (`interactionCreate.js`, `index.js`); ботът сам не качва файлове, но може да даде само право, което има |
-| Manage Channels | създаване/затваряне на тикет канали; местене в друга категория (`/ticket move`, 3.24.0); триене на канала на затворен тикет, когато администраторът го изтрие от таблото (3.17.0; при неуспех тикетът пак се трие от базата, а таблото иска ръчно триене на канала); създаване на частния канал `discuss-…` за кандидатура; създаване на канала капан за спам ботове (`/bait`) |
+| Manage Channels | създаване/затваряне на тикет канали; местене в друга категория (`/ticket move`, 3.24.0; сам, когато приоритетът на тикета има категория във формата, 3.25.0); триене на канала на затворен тикет, когато администраторът го изтрие от таблото (3.17.0; при неуспех тикетът пак се трие от базата, а таблото иска ръчно триене на канала); създаване на частния канал `discuss-…` за кандидатура; създаване на канала капан за спам ботове (`/bait`) |
 | Manage Threads, Create Private Threads, Send Messages in Threads | тикети в нишки; триене на нишката на затворен тикет, изтрит от таблото (3.17.0 — за нишка Discord иска Manage Threads, не Manage Channels) |
 | Manage Messages | (1) триене на всяко съобщение, пуснато в канала-капан — спам бот, или член от екипа, когото капанът пощадява (`utils/bait.js`); (2) махане на реакцията на член под съобщение за роли — при „една роля наведнъж“ и при отказана опасна роля (`events/messageReactionAdd.js`, `reaction.users.remove`); (3) махане на емоджи за ВСИЧКИ членове, когато администраторът е изтрил двойката му от съобщението за роли в таблото — синхронизацията по `/internal/reaction-role-update` вика `MessageReaction.remove()` (Delete All Reactions for Emoji, изисква Manage Messages; `index.js`); (4) правото се дава на екипа в тикет каналите (`interactionCreate.js`, `ticketLifecycle.js`) и, в отделния частен текстов канал `discuss-…` за кандидатурата (не в нишка — на нишки не се дават права по канал), на проверяващия и на ролите-мениджъри от `managerRoleIds` (`index.js`) — ботът може да даде само право, което има. Собствените съобщения на бота (лепкави, панели) се трият и без него; закачането е Pin Messages. |
 | Manage Roles | верификация, autorole, reaction roles, sticky roles, временни роли; ролите при одобрена кандидатура (`index.js`) и от играта — за ниво и от магазина (`utils/game.js`); правата по канал в тикетите — при отваряне, `/ticket add`, `/ticket remove`, `/ticket move`, `/escalate` и затваряне (`interactionCreate.js`, `ticketManage.js`, `ticketCategory.js`, `ticketLifecycle.js`); връщане на достъпа на човека, отворил тикета, когато администратор премести или синхронизира канала на ръка, освен ако екипът го е махнал (`ticketHandMove.js`, 3.24.2) |
@@ -662,7 +664,7 @@ curl -s https://discord.com/api/v10/applications/1495342622670323743/rpc | jq '.
 - [ ] **Имейл през Brevo — само ако го включваш.** Преди `BREVO_API_KEY`: поискай от Brevo да изключи
       проследяването и си прати тестово писмо (`deploy/RELEASE-3.18.0.md` §1.8). Без ключа текстът е верен.
 - [ ] **Сървърите с роля за разпределяне** трябва да си изберат хора в таблото. До избора тикетите не се назначават.
-- [ ] **3.24.2 е деплойната**, преди да подадеш: текстът описва нея.
+- [ ] **3.25.0 е деплойната**, преди да подадеш: текстът описва нея.
 - [ ] **Магазинът в Discord.** §2 казва, че платените планове още не се продават. Отвориш ли го преди подаването,
       кажи и изречението се сменя.
 
