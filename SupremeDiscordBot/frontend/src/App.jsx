@@ -18,6 +18,7 @@ const TermsPage = lazy(() => import("./pages/TermsPage"));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
 const CookiesPage = lazy(() => import("./pages/CookiesPage"));
 const EulaPage = lazy(() => import("./pages/EulaPage"));
+const DpaPage = lazy(() => import("./pages/DpaPage"));
 const AccessibilityPage = lazy(() => import("./pages/AccessibilityPage"));
 const StatusPage = lazy(() => import("./pages/StatusPage"));
 const PublicCommandsPage = lazy(() => import("./pages/PublicCommandsPage"));
@@ -162,6 +163,7 @@ export default function App() {
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/cookies" element={<CookiesPage />} />
               <Route path="/eula" element={<EulaPage />} />
+              <Route path="/dpa" element={<DpaPage />} />
               <Route path="/accessibility" element={<AccessibilityPage />} />
               <Route path="/status" element={<StatusPage />} />
               <Route path="/commands" element={<PublicCommandsPage />} />

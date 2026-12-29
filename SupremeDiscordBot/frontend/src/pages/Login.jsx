@@ -159,7 +159,7 @@ export default function Login() {
         {/* PRICING — Free · Premium · White-label + ЕС хостинг */}
         <PlansSection
           c={C}
-          note="All prices VAT-inclusive · per server / month · Monthly subscriptions sold and billed through the Discord store · Renews automatically until cancelled · 99.9% uptime target (not a contractual SLA) · EU hosting · GDPR · Cancel anytime"
+          note="Prices are indicative, in EUR · per server / month · Discord shows the final price with VAT before you pay · Monthly subscriptions sold and billed through the Discord store · Renews automatically until cancelled · 99.9% uptime target (not a contractual SLA) · EU hosting · GDPR · Cancel anytime"
           after={
             <details className="group mt-8 cs-card !p-0">
               <summary className="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none select-none">

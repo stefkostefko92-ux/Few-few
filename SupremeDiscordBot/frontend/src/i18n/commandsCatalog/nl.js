@@ -55,7 +55,7 @@ export default {
     "/admin schedule list": "Toont alle geplande berichten.",
     "/admin schedule remove": "Verwijdert een gepland bericht.",
     "/premium status": "Toont de Premium-status van de server en een link om te upgraden.",
-    "/premium custombot": "Koppelt je eigen white-label-bottoken (White-label-abonnement).",
+    "/premium custombot": "Wijzigt de naam of de avatar van je white-label-bot (White-label-abonnement). De bot zelf koppel je alleen in het dashboard — stuur de toegangsgegevens nooit in Discord.",
     "/premium export": "Exporteert servergegevens als CSV (Premium).",
     "/debug": "Controleert de rechten van de bot in deze server. Markeert ontbrekende rechten met instructies om ze te herstellen.",
     "/stats": "Momentopname van tickets en team: open/gesloten (7 en 30 dagen), top 3 van het team op gesloten tickets, gemiddelde beoordeling.",

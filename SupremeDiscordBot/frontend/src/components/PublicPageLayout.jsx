@@ -62,6 +62,7 @@ export default function PublicPageLayout({ crumb, children, maxWidth = "max-w-4x
             <a href="/commands"  className="hover:text-cs-cyan transition-colors">Commands</a>
             <a href="/terms"     className="hover:text-cs-cyan transition-colors">Terms</a>
             <a href="/privacy"   className="hover:text-cs-cyan transition-colors">Privacy</a>
+            <a href="/dpa"       className="hover:text-cs-cyan transition-colors">DPA</a>
           </nav>
         </div>
       </footer>

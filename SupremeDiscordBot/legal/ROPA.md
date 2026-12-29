@@ -5,7 +5,8 @@
 **EIK:** 208725180 · **VAT (ЗДДС):** BG208725180  
 **Address:** ul. Samuil 3, Bobov Dol, Kyustendil Province, Bulgaria  
 **Contact:** info@carbonstealth.eu  
-**Last updated:** 2026-12-27  
+**Last updated:** 2026-12-29  
+**Version:** 1.22 — version 3.25.1: Activity 25 added (poll votes, giveaway entries and form limits; stored before too, but not listed). Activity 2 — recipients after a ticket is moved. Activities 2 and 3 — the legal basis is stated as in the Privacy Policy (processed on behalf of the operator, Article 28). Activity 3 — the Terms now forbid collecting sensitive data through forms. Activity 4 — the seller for buyers in the EEA may be Discord Netherlands BV. Activity 6 — votes on top.gg. Activity 21 — the record of a restore. Activity 7 — the reporter's ID is required and their IP address is recorded. An erasure request is no longer refused while a paid subscription is active: the identity is erased at once and the subscription record stays with the server  
 **Version:** 1.21 — version 3.24.2: Activity 2 — the ticket record also says whether staff removed the person who opened it (yes or no, no reason and no staff ID), so that moving or reopening the ticket does not bring them back  
 **Version:** 1.20 — version 3.24.1: Activity 2 — the list of what stays in the ticket record after the retention period is complete (staff IDs, channel, category, role, panel, form and application IDs, a renamed channel's name, priority, dates, reopen count and the transcript link were stored before too, but were not listed). Activity 6 — the retention of each kind of audit entry is stated as the code enforces it. Transcripts written before they were encrypted are now sealed by the nightly job. The notice to a server owner whose plan ended is recorded in the audit log (server ID and time); nothing else new is stored  
 **Version:** 1.19 — version 3.24.0: Activity 2 — when a member opens a ticket from a form, the bot sends the role IDs the member holds to the backend, which compares them with the roles the operator set for ticket priority; the role IDs are used for this one check and are not stored  
@@ -41,11 +42,13 @@
 
 | Channel | Who | Scope | Record |
 |---|---|---|---|
-| `/privacy info` · `/privacy delete` in Discord | any Discord user the bot has data about (no dashboard account needed) | identity: profile, message author signature, sessions (OAuth and dashboard login), role snapshots, temporary roles (Activity 24), verification attempts, memberships, actor name in the audit log, internal team notes (an active platform block stays, see Activity 23); revokes the user's API keys; game (Activity 18): progress counters, reward keys, companions, purchases, quest contributions, trivia answers (wins and catches anonymised). Second button (3.17.0): full — also the user's ticket message text and application answers → "[erased]"; only for the user who runs the command | audit `DSR_ERASED` (via: bot, scope) |
-| Dashboard → Privacy settings | dashboard users | Art. 15 export, Art. 17 account deletion, Art. 7(3) consent withdrawal | audit `GDPR_*` |
+| `/privacy info` · `/privacy delete` in Discord | any Discord user the bot has data about (no dashboard account needed) | identity: profile, message author signature, sessions (OAuth and dashboard login), role snapshots, temporary roles (Activity 24), verification attempts, memberships, poll votes, giveaway entries and form counters (Activity 25), the place in round-robin staff lists, the identity in structure backups and restore records, the custom bot token, name and avatar of owned servers, actor name in the audit log, internal team notes (an active platform block stays, see Activity 23); revokes the user's API keys; game (Activity 18): progress counters, reward keys, companions, purchases, quest contributions, trivia answers (wins and catches anonymised). Second button (3.17.0): full — also the user's ticket message text and application answers → "[erased]"; only for the user who runs the command | audit `DSR_ERASED` (via: bot, scope) |
+| Dashboard → Privacy settings | dashboard users | Art. 15 export, Art. 17 account deletion, Art. 7(3) consent withdrawal | audit `GDPR_DATA_EXPORT`, `GDPR_CONSENT_WITHDRAWN`; account deletion: `DSR_ERASED` (via: dashboard) |
 | info@carbonstealth.eu → Admin console → Compliance | anyone; handled by Main Owner with a fresh second factor | identity or full (also ticket message text and application answers → "[erased]") | audit `DSR_ERASED` (via: admin, note = request reference, encrypted at rest since 3.18.0) |
 
-Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid subscriptions are refused until demoted/cancelled.
+Target: handled promptly, ≤72 h. Only Supreme Bot staff accounts are refused, until the staff role is removed. An active paid subscription does not stop the erasure and is not cancelled by it; the subscription record stays with the server.
+
+**Deletion after the bot is removed.** Wherever this record says that data is purged or deleted 30 days after the bot is removed from a server, a server that still has an active paid plan or free grant, or is within its export window, is purged once that ends (`backend/src/jobs/dataRetention.js`).
 
 ## Processing Activity 1 — Supreme Bot Account Management
 
@@ -66,12 +69,12 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 | Field | Value |
 |---|---|
 | **Purpose** | Manage customer support tickets for Customer's Discord communities |
-| **Legal basis** | Article 6(1)(b) — Contract performance; Article 6(1)(f) — Legitimate interest of Customer |
+| **Legal basis** | Processed on behalf of the server operator (controller) under Article 28; the operator's basis is typically Article 6(1)(f) |
 | **Data categories** | Ticket content (messages), Discord IDs of participants, attachments URLs, timestamps; the role IDs held by the member who opens a ticket from a form (compared once with the form's priority roles, not stored); Discord IDs of the staff members the operator picks for round-robin assignment (up to 25, in the server's settings) |
 | **Data subjects** | Discord community members who open tickets; the Customer's staff members picked for round-robin assignment (processed on behalf of the Customer under Article 28, typically Article 6(1)(f) — not under a contract with the staff member) |
-| **Recipients** | Customer's authorized staff only; Supreme Bot internal staff for technical support (rare) |
+| **Recipients** | Customer's authorized staff; after a ticket is moved (by staff, or automatically because of its priority), every role that the new category gives access to; Supreme Bot internal staff for technical support (rare) |
 | **3rd country transfers** | USA (Discord Inc.) — the ticket channel itself is on Discord and the bot posts the closing transcript to the server's archive channel; SCC (TIA transfer 1). Ticket records kept by Supreme Bot are stored in the EU (netcup, Germany) |
-| **Retention period** | The period the server operator chooses (`archiveRetentionDays`): 7, 14 or 30 days after close on the Free tier (30 by default); on a paid plan also 90, 180 or 365 days or no limit. After it the messages, transcript, close reason and feedback comment are deleted (the ticket record — number; Discord IDs of the creator, the assignee and the person who closed it; channel, category and support-role IDs; panel, form and linked application IDs; a channel name set with a rename; status, priority, dates, reopen count, whether staff removed the creator, rating and the transcript link, which no longer opens a transcript — stays until the server's data is purged). If a paid plan ends, a period above 30 days becomes 30 days after the 30-day export window. The operator can delete a closed ticket at any time (audit `TICKET_DELETED`); the bot then also deletes the ticket's channel or thread in Discord, and if it cannot, the ticket is still deleted and the dashboard asks the operator to delete the channel by hand. **Round-robin staff list:** kept until the operator removes the person from it; a person's ID is removed from every server's list on `/privacy delete`, and `/privacy info` and the data export show the lists a person is on; the list is cleared 30 days after the bot is removed from the server, unless the server still holds an active paid subscription or is within its export window. Purged 30 days after the bot is removed from the server unless a paid subscription is active (`backend/src/jobs/dataRetention.js`); identity anonymized, or with the full scope also the text erased, on an erasure request (`backend/src/lib/dsr.js`). The Discord ID of the creator and of message authors remains in the ticket records until the purge. **Transcript link:** opens without signing in; expires 30 days after it is created (`ARCHIVE_LINK_DAYS` in `backend/src/lib/archiveToken.js`); staff get a new one from the dashboard |
+| **Retention period** | The period the server operator chooses (`archiveRetentionDays`): 7, 14 or 30 days after close on the Free tier (30 by default); on a paid plan also 90, 180 or 365 days or no limit. After it the messages, transcript, close reason and feedback comment are deleted (the ticket record — number; Discord IDs of the creator, the assignee and the person who closed it; channel, category and support-role IDs; panel, form and linked application IDs; a channel name set with a rename; status, priority, dates, reopen count, whether staff removed the creator, rating and the transcript link, which no longer opens a transcript — stays until the server's data is purged). If a paid plan ends, a period above 30 days becomes 30 days after the 30-day export window. The operator can delete a closed ticket at any time (audit `TICKET_DELETED`); the bot then also deletes the ticket's channel or thread in Discord, and if it cannot, the ticket is still deleted and the dashboard asks the operator to delete the channel by hand. **Round-robin staff list:** kept until the operator removes the person from it; a person's ID is removed from every server's list on `/privacy delete`, and `/privacy info` and the data export show the lists a person is on; the list is cleared 30 days after the bot is removed from the server, unless the server still has an active paid plan or free grant, or is within its export window. Purged 30 days after the bot is removed from the server, unless the server still has an active paid plan or free grant, or is within its export window (`backend/src/jobs/dataRetention.js`); identity anonymized, or with the full scope also the text erased, on an erasure request (`backend/src/lib/dsr.js`). The Discord ID of the creator and of message authors remains in the ticket records until the purge. **Transcript link:** opens without signing in; expires 30 days after it is created (`ARCHIVE_LINK_DAYS` in `backend/src/lib/archiveToken.js`); staff get a new one from the dashboard |
 | **Security measures** | Transcripts encrypted at application level (AES-256-GCM); ticket messages (text, earlier text of edits, attachment links), close reason and feedback comment encrypted in the database (`backend/src/lib/textAtRest.js`); TLS; channel-level Discord permissions |
 
 ## Processing Activity 3 — Application Forms
@@ -79,13 +82,13 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 | Field | Value |
 |---|---|
 | **Purpose** | Collect and review applications for Customer's Discord communities (staff applications, membership, etc.) |
-| **Legal basis** | Article 6(1)(a) — Consent (applicant voluntarily fills form); Article 6(1)(b) — Contract performance |
+| **Legal basis** | Processed on behalf of the server operator (controller) under Article 28; the operator's basis is typically Article 6(1)(f) |
 | **Data categories** | Form answers (may include free-text with PII), Discord IDs, application status |
 | **Data subjects** | Applicants to Customer's communities |
 | **Recipients** | Customer's authorized reviewers |
 | **3rd country transfers** | USA (Discord Inc.) — applications are submitted through Discord and the bot posts them to the server's review channel; SCC (TIA transfer 1). Application records kept by Supreme Bot are stored in the EU (netcup, Germany) |
-| **Retention period** | No automatic deletion while the bot is on the server: until the server operator deletes the application. Purged 30 days after the bot is removed from the server (`backend/src/jobs/dataRetention.js`); on an erasure request with the full scope the answers are replaced with "[erased]" (`backend/src/lib/dsr.js`). Answers and the review note are encrypted in the database (`backend/src/lib/textAtRest.js`) |
-| **Special categories** | Customer may collect sensitive data via forms (not recommended); if so, explicit consent required |
+| **Retention period** | No automatic deletion while the bot is on the server: until the server operator deletes the application. Purged 30 days after the bot is removed from the server, unless the server still has an active paid plan or free grant, or is within its export window (`backend/src/jobs/dataRetention.js`); on an erasure request with the full scope the answers are replaced with "[erased]" (`backend/src/lib/dsr.js`). Answers and the review note are encrypted in the database (`backend/src/lib/textAtRest.js`) |
+| **Special categories** | Not allowed: Section 7 of the Terms forbids collecting special categories, payment details, government identity numbers and passwords through forms and tickets. If such data is submitted anyway, it is deleted with the rest of the record |
 
 ## Processing Activity 4 — Billing and Payments
 
@@ -95,7 +98,7 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 | **Legal basis** | Article 6(1)(b) — Contract; Article 6(1)(c) — Legal obligation (tax records) |
 | **Data categories** | Discord entitlement ID, SKU ID, subscription ID, subscription status and period end (all new purchases); legacy: Stripe customer ID, subscription ID, payment status, invoice metadata |
 | **Data subjects** | Paying customers |
-| **Recipients** | Discord Inc. (seller of record — collects payment, assesses VAT, issues receipts, handles refunds); Stripe (legacy subscriptions only); Bulgarian tax authorities (annual declarations) |
+| **Recipients** | Discord Inc., or Discord Netherlands BV for buyers in the EEA (seller of record — collects payment, assesses VAT, issues receipts, handles refunds); Stripe (legacy subscriptions only); Bulgarian tax authorities (annual declarations) |
 | **3rd country transfers** | Discord Inc. (USA) — SCC; Stripe Payments Europe Ltd (Ireland) for legacy subscriptions |
 | **Retention period** | No automatic deletion: billing records are kept for at least 7 years, as accounting law requires. For former Agency plans, the invoices are kept in our Stripe account, not in Supreme's database. Discord holds the originals of Discord purchases |
 | **Security measures** | No payment instrument data reaches Supreme Bot systems (Discord and Stripe hold it); entitlement events accepted only from the bot (shared secret); Stripe webhooks signature-verified |
@@ -122,8 +125,8 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 |---|---|
 | **Purpose** | Security investigation, compliance evidence, dispute resolution |
 | **Legal basis** | Article 6(1)(f) — Legitimate interest (platform security) |
-| **Data categories** | Actor ID, action type, target ID, timestamp, metadata JSON, IP address |
-| **Data subjects** | Anyone performing privileged actions on the platform |
+| **Data categories** | Actor ID, action type, target ID, timestamp, metadata JSON, IP address; for a vote on top.gg: the voter's Discord ID, the time and whether it was a weekend vote |
+| **Data subjects** | Anyone performing privileged actions on the platform; people who vote for Supreme Bot on top.gg |
 | **Recipients** | Internal staff for investigations; law enforcement on valid legal request |
 | **3rd country transfers** | None |
 | **Retention period** | 2 years (`backend/src/jobs/dataRetention.js`, step 2); this includes the records of erasure requests, `DSR_ERASED`. `ABUSE_REPORT`: 1 year (step 3, see Activity 7). `GDPR_DATA_EXPORT` and `SERVER_DATA_PURGED`: no automatic deletion |
@@ -135,7 +138,7 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 |---|---|
 | **Purpose** | Receive and investigate reports of illegal content or platform abuse |
 | **Legal basis** | Article 6(1)(c) — Legal obligation (Digital Services Act); Article 6(1)(f) — Legitimate interest |
-| **Data categories** | Reporter's Discord ID (optional), reported target ID, reason, details |
+| **Data categories** | Reporter's Discord ID and IP address, reported target type and ID, reason and details (encrypted) |
 | **Data subjects** | Reporters; reported parties |
 | **Recipients** | Internal moderation team; competent authorities if content is illegal |
 | **3rd country transfers** | None |
@@ -378,11 +381,11 @@ This ROPA is reviewed:
 |---|---|
 | **Purpose** | Let the server operator restore the server's structure (roles, categories, channels and their permission overwrites). Optional |
 | **Legal basis** | Processed on behalf of the server operator (controller) under Article 28; the operator's basis is typically Article 6(1)(f) |
-| **Data categories** | Server name, roles, categories, channels and their role permission overwrites — no messages, members or member roles; the Discord ID of the server owner and of the person who made the copy |
+| **Data categories** | Server name, roles, categories, channels and their role permission overwrites — no messages, members or member roles; the Discord ID of the server owner and of the person who made the copy; for a restore, the Discord ID of the person who started the restore, the servers involved and the result (`BackupRestore`) |
 | **Data subjects** | The server owner and the operator staff member who made the copy |
 | **Recipients** | The operator who restores it |
 | **3rd country transfers** | USA (Discord Inc.) when the structure is read from or restored to the server; SCC (TIA transfer 1). Copies kept by Supreme Bot are stored in the EU (netcup, Germany) |
-| **Retention period** | Until the operator deletes the copy (automatic copies rotate); 90 days after the bot is removed from the server, then deleted (`BACKUP_KEEP_AFTER_REMOVAL_DAYS` in `backend/src/lib/backups.js`). An erasure request removes the person's identity from the copies |
+| **Retention period** | Until the operator deletes the copy (automatic copies rotate); 90 days after the bot is removed from the server, then deleted (`BACKUP_KEEP_AFTER_REMOVAL_DAYS` in `backend/src/lib/backups.js`). The record of a restore: 90 days after it ends (`RESTORE_HISTORY_DAYS`). An erasure request removes the person's identity from the copies and from these records |
 | **Security measures** | The copy is encrypted at application level (AES-256-GCM); the server name and the two Discord IDs are stored next to it unencrypted; a copy can be restored into another server only by its recorded owner |
 
 ## Processing Activity 22 — Request logs and rate-limit counters
@@ -426,3 +429,18 @@ This ROPA is reviewed:
 | **3rd country transfers** | USA (Discord) — Standard Contractual Clauses |
 | **Retention period** | Until the role is removed (`backend/src/lib/tempRoles.js`, checked every minute). If it cannot be removed, 30 days after it was due to end (`backend/src/jobs/dataRetention.js`, step 2в). Deleted at once when the member is kicked, banned or unbanned, the role is deleted or someone removes the role by hand, while the bot is online. After the bot was offline, the next check deletes the records of members whose kick or ban is in the audit log (View Audit Log permission, 45 days) and of present members from whom the role was removed by hand (`bot/src/utils/roleCatchUp.js`); other records are deleted at their end; 30 days after the bot is removed from the server (step 3б). A member who leaves keeps the record until its end, so that the remaining time applies if they rejoin. An erasure request (Article 17) removes the role in Discord and deletes the record; for the person who gave roles, their ID is cleared from the records (`backend/src/lib/dsr.js`). Included in the Article 15 export, without the other person's ID. Giving, changing and removing a temporary role is recorded in the audit log (its own retention applies) |
 | **Security measures** | The bot checks the server-wide Manage Roles permission and the role hierarchy live in Discord on every change, for the command and for the dashboard alike; roles with moderation or administrator permissions, managed roles and roles above the bot are refused; every query is scoped by server |
+
+---
+
+## Processing Activity 25 — Polls, giveaways and form limits
+
+| Field | Value |
+|---|---|
+| **Purpose** | Run the polls and giveaways a server's staff start, and apply the limits the operator sets for a form (cooldown, number of submissions) |
+| **Legal basis** | Processed on behalf of the server operator (controller) under Article 28; the operator's basis is typically Article 6(1)(f) |
+| **Data categories** | Discord user ID with the chosen option and time (`PollVote`); Discord user ID and time of entry (`GiveawayEntry`) and the winners' IDs in the giveaway; for each form a member sends, Discord user ID with the number of submissions and the time of the last one (`FormCooldown`; kept for every form, used when the operator sets a limit). No free text |
+| **Data subjects** | Members of the Customer's Discord server who vote, enter a giveaway or send a form |
+| **Recipients** | The Customer's authorized staff; giveaway winners are announced in the server's channel |
+| **3rd country transfers** | USA (Discord Inc.) — votes and entries are made through Discord; SCC (TIA transfer 1). Records kept by Supreme Bot are stored in the EU (netcup, Germany) |
+| **Retention period** | Until the operator deletes the poll, the giveaway or the form. Purged 30 days after the bot is removed from the server, unless the server still has an active paid plan or free grant, or is within its export window (`backend/src/jobs/dataRetention.js`). On an erasure request the votes, entries and counters are deleted and the person's ID is taken out of the winners (`backend/src/lib/dsr.js`) |
+| **Security measures** | Access scoped by server; TLS; encrypted database backups |

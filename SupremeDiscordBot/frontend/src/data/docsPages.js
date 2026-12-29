@@ -718,7 +718,7 @@ export const DOCS_PAGES = [
         id: "white-label",
         heading: "The White-label plan",
         body: [
-          "White-label includes everything in Premium and runs the bot under your own Discord application, with your own name and avatar. Add the bot token in Settings → White-label bot, or run `/premium custombot` with the token.",
+          "White-label includes everything in Premium and runs the bot under your own Discord application, with your own name and avatar. Add the bot token in Settings → White-label bot. Never paste it in Discord. `/premium custombot` changes only the name and the avatar.",
         ],
       },
       {
@@ -795,10 +795,10 @@ export const DOCS_PAGES = [
         id: "members-privacy-command",
         heading: "For members: /privacy",
         list: [
-          "`/privacy info` shows what the bot stores about you: tickets, ticket messages, applications, role snapshots, temporary roles, verification attempts and game progress, with counts, and links to the policy.",
+          "`/privacy info` shows what the bot stores about you: tickets, ticket messages, applications, role snapshots, temporary roles, verification attempts, poll votes, giveaway entries and game progress, with counts, and links to the policy.",
           "`/privacy delete` offers two buttons. Yes, delete my data anonymises your profile and the author signature on your ticket messages, deletes your sessions (including dashboard logins), role snapshots, verification attempts and membership records, removes your temporary roles, across all servers that use Supreme Bot, and revokes your API keys. Also erase the text of my ticket messages does the same and also replaces the text of your ticket messages and your application answers with “[erased]”. Transcripts are rebuilt without your name. It cannot be undone. The erasure is all or nothing: if a step fails, no data is removed, you are asked to try again, and the failure is recorded in the audit log.",
         ],
-        note: "Payment records required by law are kept. An active paid subscription must be cancelled first, in Discord under User Settings → Subscriptions.",
+        note: "Payment records required by law are kept. Deleting your data does not cancel a paid subscription: you keep being charged until you cancel it in Discord under User Settings → Subscriptions.",
       },
       {
         id: "owners-retention",

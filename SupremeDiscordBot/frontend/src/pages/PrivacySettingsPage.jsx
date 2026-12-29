@@ -7,6 +7,7 @@ import { useAuth } from "../contexts/AuthContext";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
+import AccountErased, { erasedText } from "../components/AccountErased";
 import api from "../api";
 
 export default function PrivacySettingsPage() {
@@ -17,6 +18,7 @@ export default function PrivacySettingsPage() {
   const [exporting, setExporting] = useState(false);
   const [message, setMessage] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [erased, setErased] = useState(null);
 
   const exportData = async () => {
     setExporting(true);
@@ -52,8 +54,15 @@ export default function PrivacySettingsPage() {
     setDeleting(true);
     setMessage(null);
     try {
-      await api.post("/gdpr/delete-account", { confirmDiscordId: user.id });
+      const { data } = await api.post("/gdpr/delete-account", { confirmDiscordId: user.id });
       setConfirmOpen(false);
+      // Абонаментът се плаща и след изтриването (3.25.1, ТС1.6) — човекът чете как се спира, затова
+      // страницата не си тръгва сама.
+      const stillBilled = erasedText(data?.activeSubscriptions, t);
+      if (stillBilled) {
+        setErased(stillBilled);
+        return;
+      }
       setMessage({ type: "success", text: t("privacy.deleteSuccess") });
       setTimeout(() => { window.location.href = "/"; }, 2000);
     } catch (err) {
@@ -62,6 +71,8 @@ export default function PrivacySettingsPage() {
       setDeleting(false);
     }
   };
+
+  if (erased) return <AccountErased text={erased} t={t} />;
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-4xl">
@@ -144,6 +155,7 @@ export default function PrivacySettingsPage() {
               <a href="/privacy" className="cs-btn-secondary text-xs">{t("privacy.privacyPolicy")}</a>
               <a href="/cookies" className="cs-btn-secondary text-xs">{t("privacy.cookies")}</a>
               <a href="/eula"    className="cs-btn-secondary text-xs">{t("privacy.eula")}</a>
+              <a href="/dpa"     className="cs-btn-secondary text-xs col-span-2">{t("privacy.dpa")}</a>
             </div>
           </div>
         </div>
@@ -162,7 +174,7 @@ export default function PrivacySettingsPage() {
               <strong>{t("privacy.retainedLabel")}</strong> {t("privacy.retainedBody")}
             </p>
             <p className="text-xs text-cs-dim mb-3">
-              {t("privacy.cancelFirst")}
+              {t("privacy.subscriptionStays")}
             </p>
             <label htmlFor="confirm-discord-id" className="block text-xs text-cs-muted mb-1">
               {t("privacy.typeIdBefore")}<code className="text-cs-cyan">{user?.id}</code>{t("privacy.typeIdAfter")}
@@ -190,7 +202,7 @@ export default function PrivacySettingsPage() {
       <ConfirmDialog
         open={confirmOpen}
         title={t("privacy.confirmTitle")}
-        message={t("privacy.confirmMsg")}
+        message={`${t("privacy.confirmMsg")} ${t("privacy.subscriptionStays")}`}
         confirmLabel={t("privacy.confirmDelete")}
         cancelLabel={t("common.cancel")}
         destructive

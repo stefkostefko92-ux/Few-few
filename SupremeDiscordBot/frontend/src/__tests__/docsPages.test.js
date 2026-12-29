@@ -37,7 +37,7 @@ const KNOWN_ROUTES = new Set([
   DOCS_HUB.path, ...DOCS_PAGES.map(docsPath),
   ...FEATURE_ROUTES,
   ...[TICKET_TOOL_COMPARE, APPY_COMPARE, BEST_TICKET_BOT_GUIDE, GDPR_GUIDE, PANEL_SETUP_GUIDE].map((d) => d.path),
-  "/", "/commands", "/status", "/terms", "/privacy", "/cookies", "/eula", "/accessibility", "/dashboard",
+  "/", "/commands", "/status", "/terms", "/privacy", "/cookies", "/eula", "/dpa", "/accessibility", "/dashboard",
 ]);
 const routeOf = (href) => href.split("#")[0].split("?")[0] || "/";
 

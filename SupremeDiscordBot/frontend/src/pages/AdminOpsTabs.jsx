@@ -608,7 +608,7 @@ export function ComplianceTab() {
   const { data: summary, isFetching, error } = useQuery({ queryKey: ["admin-dsr", activeId], queryFn: () => getDsrSummary(activeId), enabled: !!activeId });
   const erase = useMutation({
     mutationFn: () => dsrErase(activeId, { scope, note: note || undefined, confirm: true }),
-    onSuccess: (r) => { toast.success(`Erased (${r.scope}): ${Object.entries(r.counts).map(([k, v]) => `${k} ${v}`).join(" · ")}`); qc.invalidateQueries({ queryKey: ["admin-dsr", activeId] }); qc.invalidateQueries({ queryKey: ["admin-dsr-requests"] }); },
+    onSuccess: (r) => { toast.success(`Erased (${r.scope}): ${Object.entries(r.counts).map(([k, v]) => `${k} ${v}`).join(" · ")}${r.subscriptions?.servers === 0 ? "" : r.subscriptions?.servers > 0 ? ` · ${r.subscriptions.servers} server(s) still on a paid plan` : " · paid plans not checked"}`); qc.invalidateQueries({ queryKey: ["admin-dsr", activeId] }); qc.invalidateQueries({ queryKey: ["admin-dsr-requests"] }); },
     onError: (e) => toast.error(e?.response?.data?.error || adminErr(e)),
   });
   const c = summary?.counts || {};
@@ -619,7 +619,7 @@ export function ComplianceTab() {
           <input className="cs-input !w-72 font-mono" value={lookupId} onChange={(e) => setLookupId(e.target.value)} placeholder="Discord user id (snowflake)" inputMode="numeric" />
           <button type="submit" className="cs-btn-primary">Look up</button>
         </form>
-        <p className="text-xs leading-relaxed text-cs-dim mt-2">Discord Developer Terms §5(b): delete API Data promptly when the user asks. Users can also self-serve with <code>/privacy delete</code> in Discord (identity scope) or the dashboard Privacy settings.</p>
+        <p className="text-xs leading-relaxed text-cs-dim mt-2">Discord Developer Terms §5(b): delete API Data promptly when the user asks. Users can also self-serve with <code>/privacy delete</code> in Discord (identity or full) or the dashboard Privacy settings (identity).</p>
         {error && <p role="alert" className="text-danger text-sm mt-3">{adminErr(error)}</p>}
         {activeId && summary && (
           <div className="mt-4 space-y-4">
@@ -643,7 +643,7 @@ export function ComplianceTab() {
                   <Trash2 className="w-4 h-4" /> Erase data
                 </button>
               </div>
-              <p className="text-xs text-cs-dim">identity: profile, message author signature, sessions (OAuth and dashboard login), role snapshots, temporary roles, verification attempts, memberships; revokes the user's API keys. full: additionally replaces the user's ticket message text and application answers with “[erased]” — the server operator loses that text. Staff accounts and accounts with active paid subscriptions are refused. Every erasure is audited as DSR_ERASED with your note.</p>
+              <p className="text-xs text-cs-dim">identity: profile, message author signature, sessions (OAuth and dashboard login), role snapshots, temporary roles, verification attempts, memberships, game data, poll votes, giveaway entries; revokes the user's API keys. full: additionally replaces the user's ticket message text and application answers with “[erased]” — the server operator loses that text. Staff accounts are refused. An active paid subscription is not cancelled: the user cancels it in Discord, and a white-label bot on a server they own stops. Every erasure is audited as DSR_ERASED with your note.</p>
             </div>
           </div>
         )}

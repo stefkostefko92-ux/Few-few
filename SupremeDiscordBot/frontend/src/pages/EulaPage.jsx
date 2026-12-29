@@ -13,7 +13,7 @@ export default function EulaPage() {
   const COUNTRY = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="End User License Agreement (EULA)" updated="22 December 2026">
+    <LegalPage title="End User License Agreement (EULA)" updated="29 December 2026">
       <Seo
         title="End User License Agreement — Supreme Bot"
         description="End User License Agreement for Supreme Bot: SaaS access, bot deployment, premium features, white-label terms, and API usage."
@@ -31,7 +31,7 @@ export default function EulaPage() {
       <S title="1. Definitions">
         <p>For the purposes of this EULA, the following terms have the meanings set out below:</p>
         <ul>
-          <li><strong className="text-cs-text">"Agreement"</strong> means this End User License Agreement, together with the Terms of Service, Privacy Policy, and Cookie Policy, all of which are incorporated herein by reference.</li>
+          <li><strong className="text-cs-text">"Agreement"</strong> means this End User License Agreement, together with the Terms of Service, Data Processing Agreement, Privacy Policy, and Cookie Policy, all of which are incorporated herein by reference.</li>
           <li><strong className="text-cs-text">"Licensor"</strong> means <strong>{COMPANY}</strong>, registered in {COUNTRY}.</li>
           <li><strong className="text-cs-text">"Licensee"</strong> or <strong>"you"</strong> means the individual or legal entity accessing the Service, including in the capacity of a Discord server administrator.</li>
           <li><strong className="text-cs-text">"Service"</strong> means the {COMPANY} software-as-a-service platform, including the web dashboard, Discord bot, backend API, all associated software, documentation, and content.</li>
@@ -43,7 +43,7 @@ export default function EulaPage() {
           <li><strong className="text-cs-text">"Subscription Term"</strong> means the period during which you have an active, paid Premium subscription.</li>
           <li><strong className="text-cs-text">"Free Tier"</strong> means the no-cost access to the Service subject to the limitations described in Section 6.</li>
           <li><strong className="text-cs-text">"White-label Bot"</strong> means the White-label-tier feature permitting a Licensee to operate the bot under a custom Discord application token, name, and avatar.</li>
-          <li><strong className="text-cs-text">"API"</strong> means the application programming interface exposed by the backend service at port 3000.</li>
+          <li><strong className="text-cs-text">"API"</strong> means the application programming interface exposed by the backend service.</li>
           <li><strong className="text-cs-text">"Effective Date"</strong> means the date on which you first authenticate via Discord OAuth2 or begin using the Service, whichever is earlier.</li>
         </ul>
       </S>
@@ -207,7 +207,8 @@ export default function EulaPage() {
           The Service offers the following paid tiers (monthly billing only, sold through
           Discord's Premium Apps store). The euro prices below are indicative. The binding price
           is the one Discord shows at checkout, in your local currency and with VAT. Legacy
-          Stripe subscriptions keep the price they were bought at:
+          Stripe subscriptions keep the price they were bought at. Until our Discord store is
+          open, no paid plan can be bought:
         </p>
         <ul>
           <li>
@@ -238,7 +239,8 @@ export default function EulaPage() {
           auto-renew at the end of each billing period unless cancelled. Subscriptions are
           purchased through Discord's Premium Apps store: Discord Inc. is the seller of record,
           collects the payment, assesses VAT, issues the receipt and handles refunds under its
-          Paid Services Terms and Refund Policy. Access is granted when Discord confirms the
+          Paid Services Terms and Refund Policy. If you live in the European Economic Area, your
+          contract may be with Discord Netherlands BV instead of Discord Inc. Access is granted when Discord confirms the
           entitlement and ends when the entitlement ends. Legacy card subscriptions are
           processed by Stripe, Inc. and managed from the billing portal.
         </p>
@@ -250,8 +252,8 @@ export default function EulaPage() {
         <p>
           <strong className="text-cs-text">7.4 Price Changes.</strong>{" "}
           The Licensor may change the subscription price with at least 30 days' notice. For
-          subscriptions bought through Discord, Discord sets and shows the price and applies a
-          new one under its own terms; you can cancel in Discord before it takes effect. Your
+          subscriptions bought through Discord, we choose the price tier; Discord shows the final
+          price with VAT and applies a new one under its own terms; you can cancel in Discord before it takes effect. Your
           continued use of the Premium subscription after the effective date of a price change
           constitutes acceptance of the new price.
         </p>
@@ -343,8 +345,9 @@ export default function EulaPage() {
           <strong className="text-cs-text">9.1 Controller/Processor Relationship.</strong>{" "}
           In respect of data submitted by your End Users (ticket messages, application form answers,
           Discord user IDs), you act as the data controller and the Licensor acts as data processor.
-          The Licensor will process such data only on your behalf and in accordance with a Data
-          Processing Agreement (DPA) available upon request.
+          The Licensor will process such data only on your behalf and in accordance with the{" "}
+          <a href="/dpa" className="text-cs-cyan hover:underline">Data Processing Agreement (DPA)</a>,
+          which is part of this Agreement.
         </p>
         <p>
           <strong className="text-cs-text">9.2 Your Obligations as Controller.</strong>{" "}
@@ -370,15 +373,18 @@ export default function EulaPage() {
         <p>
           <strong className="text-cs-text">9.4 Breach Notification.</strong>{" "}
           In the event of a personal data breach affecting End User data for which you are the
-          controller, the Licensor will notify you within 48 hours of becoming aware, as required
-          by GDPR Article 33.
+          controller, the Licensor will notify you without undue delay (Article 33(2) GDPR), and
+          in any case within 48 hours of becoming aware.
         </p>
         <p>
           <strong className="text-cs-text">9.5 Data Retention and Deletion.</strong>{" "}
           Retention periods are described in the Privacy Policy. You can delete your account
-          and associated User Content from the dashboard (Privacy settings), or run{" "}
-          <code>/privacy delete</code> in Discord to erase your identity and, with the second
-          button, the text of your messages and application answers. You can also write to{" "}
+          from the dashboard (Privacy settings). This erases your identity data, game progress, poll
+          votes, giveaway entries and temporary roles, and the custom bot token, name and avatar of
+          servers you own; the text of tickets and applications stays with that Discord Server. To
+          also erase the text of your own ticket
+          messages and application answers, use the second button of <code>/privacy delete</code>{" "}
+          in Discord. You can also write to{" "}
           <a href={`mailto:${EMAIL}`} className="text-cs-cyan hover:underline">{EMAIL}</a>.
           Billing records are not deleted automatically: we keep them for at least 7 years, as
           accounting law requires. For former Agency plans, the invoices are kept in our Stripe
@@ -400,7 +406,7 @@ export default function EulaPage() {
           </li>
           <li>
             <strong className="text-cs-text">Discord, Inc. (Premium Apps)</strong> — Seller of
-            record for all subscriptions: payment collection, VAT, receipts and refunds under
+            record for all subscriptions (for buyers in the EEA possibly Discord Netherlands BV): payment collection, VAT, receipts and refunds under
             Discord's Paid Services Terms. The Licensor receives only entitlement and
             subscription identifiers and status.
           </li>
@@ -411,9 +417,12 @@ export default function EulaPage() {
           </li>
           <li>
             <strong className="text-cs-text">Functional Software, Inc. (Sentry)</strong> — Error
-            monitoring (optional, requires SENTRY_DSN configuration). Subject to Sentry's Privacy Policy.
+            monitoring (optional). Subject to Sentry's Privacy Policy.
           </li>
         </ul>
+        <p>
+          The current list of sub-processors is in Section 5 of the Privacy Policy.
+        </p>
         <p>
           The Licensor is not responsible for the availability, accuracy, or legality of any
           third-party service. Changes to third-party services may affect the functionality of the Service.
@@ -532,11 +541,11 @@ export default function EulaPage() {
         <p>
           <strong className="text-cs-text">15.2 Termination by You.</strong>{" "}
           You may terminate this Agreement at any time by ceasing to use the Service. To delete
-          your account and associated data, use the dashboard (Privacy settings) or{" "}
-          <code>/privacy delete</code> in Discord; you can also write to{" "}
+          your account, use the dashboard (Privacy settings) or <code>/privacy delete</code> in
+          Discord, as described in Section 9.5; you can also write to{" "}
           <a href={`mailto:${EMAIL}`} className="text-cs-cyan hover:underline">{EMAIL}</a>.
-          If you have an active Premium subscription, cancel it in Discord (User Settings →
-          Subscriptions); cancellation takes effect at the end of the current billing period.
+          Deleting your account does not cancel a paid subscription: cancel it in Discord (User
+          Settings → Subscriptions); cancellation takes effect at the end of the current billing period.
         </p>
         <p>
           <strong className="text-cs-text">15.3 Termination by Licensor.</strong>{" "}
@@ -554,8 +563,9 @@ export default function EulaPage() {
           <strong className="text-cs-text">15.4 Effects of Termination.</strong>{" "}
           Upon termination: (a) all licences granted hereunder cease immediately; (b) you must
           cease all use of the Service; (c) any outstanding payment obligations remain due;
-          (d) User Content will be retained for 30 days following termination then deleted,
-          unless a shorter period is required by law; (e) billing records are kept as
+          (d) the User Content of a Discord Server is deleted 30 days after the bot is removed
+          from it, unless the server still has an active paid plan or free grant or is within its
+          export window; other periods are in Section 8 of the Privacy Policy; (e) billing records are kept as
           described in Section 9.5.
         </p>
         <p>
@@ -614,7 +624,8 @@ export default function EulaPage() {
       <S title="18. General Provisions">
         <p>
           <strong className="text-cs-text">18.1 Entire Agreement.</strong>{" "}
-          This EULA, together with the Terms of Service, Privacy Policy, and Cookie Policy,
+          This EULA, together with the Terms of Service, Data Processing Agreement, Privacy
+          Policy, and Cookie Policy,
           constitutes the entire agreement between you and the Licensor regarding the Service
           and supersedes all prior and contemporaneous agreements, representations, and
           understandings.
@@ -678,7 +689,7 @@ export default function EulaPage() {
           <li>Support Server: <a href={SUPPORT} target="_blank" rel="noopener noreferrer" className="text-cs-cyan hover:underline">{SUPPORT_LABEL}</a></li>
         </ul>
         <p className="mt-4 text-xs text-cs-muted">
-          This EULA was last updated on 22 December 2026.
+          This EULA was last updated on 29 December 2026.
           It covers the {COMPANY} platform as deployed with Node.js, React, Discord.js v14,
           PostgreSQL, Redis, Discord Premium Apps and Stripe (legacy) integrations.
         </p>

@@ -11,6 +11,7 @@ Allow: /terms
 Allow: /privacy
 Allow: /cookies
 Allow: /eula
+Allow: /dpa
 Allow: /accessibility
 Allow: /status
 Disallow: /dashboard

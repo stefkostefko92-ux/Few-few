@@ -713,50 +713,17 @@
           "detail": "Научи: Редът „Author: gre / License: MIT“ в gl-transitions не изчерпва произхода — InkBleed съ… (+4 още)"
         },
         {
-          "version": "53.3.0",
-          "date": "2026-12-29",
-          "event": "v53.3 — учене",
-          "detail": "Научи: EDPB Насоки 3/2019 v2.0, т. 35 съдържат изричен пример за dash cam (да не записва посто… (+2 още)"
-        },
-        {
-          "version": "53.5.0",
-          "date": "2026-12-29",
-          "event": "v53.5 — учене",
-          "detail": "Научи: Discord Paid Services Terms (15.12.2026) казват, че за живеещи в ЕИП страна по покупкат… (+1 още)"
-        },
-        {
-          "version": "53.7.0",
-          "date": "2026-12-29",
-          "event": "v53.7 — учене",
-          "detail": "Научи: Чл. 28(3)(а) GDPR иска в договора изрично и „including with regard to transfers“, и уве… (+1 още)"
-        },
-        {
           "version": "53.8.0",
           "date": "2026-12-29",
           "event": "v53.8 — учене",
-          "detail": "Научи: Ако условията се приемат „при всеки вход“, клауза „новата версия важи за всеки, който п…"
+          "detail": "Научи: Ако условията се приемат „при всеки вход“, клауза „новата версия важи за всеки, който п… (+7 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-29",
           "type": "learning",
-          "summary": "Научи: „Ако условията се приемат „при всеки вход“, клауза „новата версия важи за всеки, който п…\""
-        },
-        {
-          "date": "2026-12-29",
-          "type": "learning",
-          "summary": "Научи: „Чл. 28(3)(а) GDPR иска в договора изрично и „including with regard to transfers“, и уве…\" (+1 още)"
-        },
-        {
-          "date": "2026-12-29",
-          "type": "learning",
-          "summary": "Научи: „Discord Paid Services Terms (15.12.2026) казват, че за живеещи в ЕИП страна по покупкат…\" (+1 още)"
-        },
-        {
-          "date": "2026-12-29",
-          "type": "learning",
-          "summary": "Научи: „EDPB Насоки 3/2019 v2.0, т. 35 съдържат изричен пример за dash cam (да не записва посто…\" (+2 още)"
+          "summary": "Научи: „Ако условията се приемат „при всеки вход“, клауза „новата версия важи за всеки, който п…\" (+7 още)"
         },
         {
           "date": "2026-12-28",
@@ -2356,39 +2323,17 @@
           "detail": "Научи: trigger-check.mjs гейтва само нула общи основи между should фраза и описанието (плюс по…"
         },
         {
-          "version": "95.9.0",
-          "date": "2026-12-29",
-          "event": "v95.9 — учене",
-          "detail": "Научи: В discord.js guild.channels.fetch(id) хвърля GuildChannelUnowned за канал от друг сървъ…"
-        },
-        {
-          "version": "96.1.0",
-          "date": "2026-12-29",
-          "event": "v96.1 — учене",
-          "detail": "Научи: В таблото на SupremeDiscordBot се превърта main#main-content, а не прозорецът, затова w… (+1 още)"
-        },
-        {
           "version": "96.2.0",
           "date": "2026-12-29",
           "event": "v96.2 — учене",
-          "detail": "Научи: Тест на команда с охлаждане по потребител в паметта минава празно, ако повтори ID от по…"
+          "detail": "Научи: Тест на команда с охлаждане по потребител в паметта минава празно, ако повтори ID от по… (+3 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-29",
           "type": "learning",
-          "summary": "Научи: „Тест на команда с охлаждане по потребител в паметта минава празно, ако повтори ID от по…\""
-        },
-        {
-          "date": "2026-12-29",
-          "type": "learning",
-          "summary": "Научи: „В таблото на SupremeDiscordBot се превърта main#main-content, а не прозорецът, затова w…\" (+1 още)"
-        },
-        {
-          "date": "2026-12-29",
-          "type": "learning",
-          "summary": "Научи: „В discord.js guild.channels.fetch(id) хвърля GuildChannelUnowned за канал от друг сървъ…\""
+          "summary": "Научи: „Тест на команда с охлаждане по потребител в паметта минава празно, ако повтори ID от по…\" (+3 още)"
         },
         {
           "date": "2026-12-28",
@@ -14745,39 +14690,17 @@
           "detail": "Научи: В discord.js 14 при channelUpdate старият канал е клонинг със свой PermissionOverwriteM…"
         },
         {
-          "version": "27.9.0",
-          "date": "2026-12-29",
-          "event": "v27.9 — учене",
-          "detail": "Научи: support-dev.discord.com и support.discord.com връщат 403 на WebFetch за статиите, но he… (+2 още)"
-        },
-        {
-          "version": "28.0.0",
-          "date": "2026-12-29",
-          "event": "v28.0 — учене",
-          "detail": "Научи: support-dev.discord.com върна 403 на WebFetch за статии, но help-center API (/api/v2/he…"
-        },
-        {
           "version": "28.1.0",
           "date": "2026-12-29",
           "event": "v28.1 — учене",
-          "detail": "Научи: Правните страници на Discord в support-dev.discord.com и Monetization Terms в support.d…"
+          "detail": "Научи: Правните страници на Discord в support-dev.discord.com и Monetization Terms в support.d… (+4 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-29",
           "type": "learning",
-          "summary": "Научи: „Правните страници на Discord в support-dev.discord.com и Monetization Terms в support.d…\""
-        },
-        {
-          "date": "2026-12-29",
-          "type": "learning",
-          "summary": "Научи: „support-dev.discord.com върна 403 на WebFetch за статии, но help-center API (/api/v2/he…\""
-        },
-        {
-          "date": "2026-12-29",
-          "type": "learning",
-          "summary": "Научи: „support-dev.discord.com и support.discord.com връщат 403 на WebFetch за статиите, но he…\" (+2 още)"
+          "summary": "Научи: „Правните страници на Discord в support-dev.discord.com и Monetization Terms в support.d…\" (+4 още)"
         },
         {
           "date": "2026-12-28",
