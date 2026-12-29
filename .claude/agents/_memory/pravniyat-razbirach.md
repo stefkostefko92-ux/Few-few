@@ -6,6 +6,7 @@
 (verified → тук; друго → Карантина); `tools/memory/curate.mjs` дедупира и пази от дрейф.
 **Закон:** само проверено става факт; източник или нищо; противоречие → стоп (човек решава).
 ## Проверени поуки (verified)
+- **2026-12-29:** Ако условията се приемат „при всеки вход“, клауза „новата версия важи за всеки, който приеме условията“ хваща и старите клиенти и обезсмисля отделното предизвестие; пиши „who first accepts“. _(преходни правила при нова версия на DPA или общи условия; verified; SupremeDiscordBot/frontend/src/pages/TermsPage.jsx (§1) срещу SupremeDiscordBot/legal/DPA.md (Version history 1.8))_
 - **2026-12-29:** Чл. 28(3)(а) GDPR иска в договора изрично и „including with regard to transfers“, и уведомяване преди обработване, наложено от закон; само „only on documented instructions“ е непълно. _(преглед на всеки DPA, наш или чужд; verified; https://gdpr-info.eu/art-28-gdpr/)_
 - **2026-12-29:** Чл. 28(3)(з) GDPR иска одит, включително инспекции, и от друг одитор, упълномощен от администратора; клауза само за „Customer may audit“ е непълна. _(клаузи за одит в DPA; verified; https://gdpr-info.eu/art-28-gdpr/)_
 - **2026-12-29:** Discord Paid Services Terms (15.12.2026) казват, че за живеещи в ЕИП страна по покупката може да е Discord Netherlands BV и че купувачът в ЕС губи правото на отказ. _(Terms, EULA и Privacy на продукт, продаван през Discord Premium Apps; verified; https://discord.com/terms/paid-services-terms)_
