@@ -55,7 +55,7 @@ export default {
     "/admin schedule list": "Listet alle geplanten Nachrichten.",
     "/admin schedule remove": "Entfernt eine geplante Nachricht.",
     "/premium status": "Zeigt den Premium-Status des Servers und einen Link zum Upgrade.",
-    "/premium custombot": "Hinterlegt Ihr eigenes White-Label-Bot-Token (Tarif White-label).",
+    "/premium custombot": "Ändert den Namen oder den Avatar Ihres White-Label-Bots (Tarif White-label). Der Bot selbst wird nur im Dashboard verbunden – senden Sie seine Zugangsdaten niemals in Discord.",
     "/premium export": "Exportiert Serverdaten als CSV (Premium).",
     "/debug": "Prüft die Rechte des Bots auf diesem Server. Markiert fehlende Rechte mit Anleitung zur Behebung.",
     "/stats": "Momentaufnahme zu Tickets und Team: offen/geschlossen (7 und 30 Tage), Top 3 im Team nach geschlossenen Tickets, durchschnittliche Bewertung.",

@@ -8,7 +8,7 @@ Discord Premium Apps. Stripe остава единствено за **завар
 
 Всичко по-долу е сверено с живата документация на Discord на 12.09.2026 —
 **сверявай пак преди промяна на цени/SKU**, Discord обновява политиките (Developer
-Policy — Effective July 8, 2024 · Last updated June 6, 2024, сверена на живо 27.12.2026 (вж. `DISCORD_COMPLIANCE.md`); Premium Apps FAQ — 29.08.2026; Paid Services Terms — 29.08.2025).
+Policy — Effective July 8, 2024 · Last updated June 6, 2024, сверена на живо 27.12.2026 (вж. `DISCORD_COMPLIANCE.md`); Premium Apps FAQ — 29.08.2026; Paid Services Terms — Effective 15.12.2026 · Last updated 23.11.2026, сверени на живо 29.12.2026: за купувачи от ЕИП продавачът може да е Discord Netherlands BV).
 
 ---
 

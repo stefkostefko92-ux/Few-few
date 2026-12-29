@@ -28,7 +28,7 @@ export default {
       .addChannelOption((o) => o.setName("channel").setDescription("Existing channel to use as bait").addChannelTypes(ChannelType.GuildText))
       .addStringOption((o) => o.setName("action").setDescription("What happens to whoever writes there (default: kick)").addChoices(...ACTIONS))
       .addChannelOption((o) => o.setName("log_channel").setDescription("Where to report who was caught").addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement))
-      .addBooleanOption((o) => o.setName("dm").setDescription("Tell the caught user why by DM (default: on)")))
+      .addBooleanOption((o) => o.setName("dm").setDescription("Tell the caught user why by DM (default: off)")))
     .addSubcommand((s) => s.setName("disable").setDescription("Turn the bait off (the channel stays)"))
     .addSubcommand((s) => s.setName("status").setDescription("Show the bait settings and how many spam bots bit")),
 

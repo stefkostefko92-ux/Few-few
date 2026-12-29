@@ -38,6 +38,9 @@ import { FEATURES_HUB, FEATURE_PAGES, featureJsonLd, hubJsonLd } from "../src/da
 import { DOCS_HUB, DOCS_PAGES, DOCS_KINDS, docsPath } from "../src/data/docsPages.js";
 import { parseInline, groupByKind, docsJsonLd, docsHubJsonLd } from "../src/data/docsFormat.js";
 import { EN_LANDING_FAQ } from "../src/data/landingFaqEn.js";
+import { DPA_MD } from "../src/data/dpaText.js";
+import { DPA_HEAD } from "../src/data/dpaHead.js";
+import { legalToHtml } from "../src/lib/legalMarkdown.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = join(__dirname, "..", "dist");
@@ -195,7 +198,8 @@ function docsLinks() {
 // Същите данни като видимия footer: имейл, правни страници, седалище.
 function contactFooter() {
   return `<footer><p>Supreme Bot by Carbon Stealth VCC — ul. Samuil 3, 2670 Bobov dol, Bulgaria. Contact: <a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a></p>
-    <ul><li><a href="/terms">Terms of Service</a></li><li><a href="/privacy">Privacy Policy</a></li><li><a href="/cookies">Cookie Policy</a></li><li><a href="/accessibility">Accessibility</a></li></ul></footer>`;
+    <p>Supreme Bot is not affiliated with, endorsed or sponsored by Discord Inc.</p>
+    <ul><li><a href="/terms">Terms of Service</a></li><li><a href="/privacy">Privacy Policy</a></li><li><a href="/cookies">Cookie Policy</a></li><li><a href="/dpa">Data Processing Agreement</a></li><li><a href="/accessibility">Accessibility</a></li></ul></footer>`;
 }
 
 function guideLinks(t) {
@@ -341,7 +345,7 @@ for (const [locale, t] of Object.entries(LANDING_TRANSLATIONS)) {
   const pricingHtml = `<div><h3>Free — €0</h3><ul><li>1 ticket panel</li><li>2 application forms (up to 5 questions each)</li><li>1 verification panel</li><li>Persistent transcripts (30-day retention)</li></ul></div>`
     + `<div><h3>Premium — €4.99 / server / month</h3><ul><li>Up to 50 panels, 50 forms, 50 questions each</li><li>Round-robin assignment and SLA alerts</li><li>Webhooks (HMAC), public REST API, advanced analytics, unlimited retention</li></ul></div>`
     + `<div><h3>White-label — €9.99 / server / month</h3><ul><li>Everything in Premium</li><li>White-label custom bot — connect your own Discord bot application (bot token from the Discord Developer Portal)</li><li>Runs under your own brand (name & avatar)</li></ul></div>`
-    + `<p>All prices in EUR, VAT included · per server, monthly · sold and billed through the Discord store (Discord is the seller of record) · subscriptions renew automatically until cancelled.</p>`;
+    + `<p>Prices are indicative, in EUR · per server, monthly · Discord shows the final price with VAT before you pay · sold and billed through the Discord store (Discord is the seller of record) · subscriptions renew automatically until cancelled.</p>`;
   // Free-vs-Premium comparison — the most AI-citable, answer-first content.
   // Rendered as a real <table> so non-JS AEO crawlers (ClaudeBot/GPTBot/Perplexity)
   // can quote it; the SPA replaces it on mount. Mirrors the visible CompareRow table.
@@ -634,6 +638,20 @@ const STATIC_ROUTES = {
 for (const [path, [title, description]] of Object.entries(STATIC_ROUTES)) {
   let html = withHead(template, { title, description, path, lang: "en" });
   html = injectRoot(html, `<div class="prerender-content" style="max-width:48rem;margin:0 auto;padding:2rem;color:#c9c9c9;font-family:system-ui,sans-serif"><h1>${esc(title)}</h1><p>${esc(description)}</p></div>`);
+  writeRoute(path, html);
+  count++;
+}
+
+// 5a) /dpa — договорът е в снимката целият (3.25.1, ТС5.2): Terms и EULA сочат към него, затова
+//     текстът се чете и без JavaScript. Договорът носи собственото си <h1>.
+const DPA_ROUTES = { "/dpa": DPA_HEAD };
+for (const [path, head] of Object.entries(DPA_ROUTES)) {
+  const [heading, body] = legalToHtml(DPA_MD).split(/(?<=<\/h1>)/);
+  const html = injectRoot(withHead(template, { ...head, lang: "en" }),
+    `<div class="prerender-content" style="max-width:48rem;margin:0 auto;padding:2rem;color:#c9c9c9;font-family:system-ui,sans-serif">
+      <h1>${heading.replace(/<\/?h1>/g, "")}</h1>
+      ${body}
+    </div>`);
   writeRoute(path, html);
   count++;
 }

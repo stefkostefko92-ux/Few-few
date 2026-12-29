@@ -7,7 +7,7 @@ export default function CookiesPage() {
   const EMAIL      = import.meta.env.VITE_CONTACT_EMAIL || "info@carbonstealth.eu";
 
   return (
-    <LegalPage title="Cookie Policy" updated="23 October 2026">
+    <LegalPage title="Cookie Policy" updated="29 December 2026">
       <Seo
         title="Cookie Policy — Supreme Bot"
         description="Cookie Policy for Supreme Bot: a single strictly-necessary session cookie, no advertising or tracking cookies."
@@ -15,10 +15,10 @@ export default function CookiesPage() {
       />
 
       <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4 mb-8 text-sm text-cs-text">
-        <strong className="text-cs-text">Short version:</strong> We use exactly <strong>one cookie</strong>,
+        <strong className="text-cs-text">Short version:</strong> We use <strong>one cookie</strong>,
         which is strictly necessary for login to work. We do not use advertising cookies, tracking
         cookies, or analytics cookies. We show a consent banner and remember your choice in your
-        browser's local storage (a single strictly-necessary entry) so we don't ask again.
+        browser's local storage so we don't ask again.
       </div>
 
       <S title="1. What Is a Cookie?">
@@ -154,13 +154,24 @@ export default function CookiesPage() {
           personal data and is never transmitted to our servers.
         </p>
         <p>
-          We use <strong>localStorage</strong> (persistent browser storage) for exactly one
-          strictly-necessary purpose: the key{" "}
-          <code className="bg-cs-panel px-1 rounded text-xs">supreme-bot-cookie-consent</code>{" "}
-          described in section 3, which records your cookie-consent choice so the banner is not
-          shown on every visit. It stores only your consent decision, a version number, and a
-          timestamp — no personal data — and is never sent to our servers. We do not use
-          localStorage for analytics, advertising, or tracking.
+          We use <strong>localStorage</strong> (persistent browser storage) for two purposes:
+        </p>
+        <ul>
+          <li>
+            <code className="bg-cs-panel px-1 rounded text-xs">supreme-bot-cookie-consent</code>{" "}
+            (described in section 3) records your cookie-consent choice so the banner is not shown on
+            every visit: your decision, a version number, and a timestamp;
+          </li>
+          <li>
+            <code className="bg-cs-panel px-1 rounded text-xs">supreme-nav-collapsed</code>{" "}
+            remembers which menu groups you collapsed in the dashboard. It is written only when you
+            collapse or open a group.
+          </li>
+        </ul>
+        <p>
+          Neither contains personal data and neither is sent to our servers. Both stay until you clear
+          your browser&apos;s site data. We do not use localStorage for analytics, advertising, or
+          tracking.
         </p>
       </S>
 

@@ -192,24 +192,26 @@ describe("POST /api/gdpr/delete-account — чл. 17", () => {
 });
 
 describe("POST /api/gdpr/delete-account — гардове преди изтриването", () => {
-  it("отказва при активен Premium абонамент (иначе клиентът плаща за изтрит акаунт)", async () => {
-    prismaMock.server.count.mockResolvedValue(1);
-    const res = await request(app()).post("/api/gdpr/delete-account").send({ confirmDiscordId: "100000000000000001" });
-    expect(res.status).toBe(400);
-    expect(res.body.code).toBe("ACTIVE_SUBSCRIPTIONS");
-    expect(prismaMock.user.update).not.toHaveBeenCalled();
-  });
-
-  // 3.18.0: агенционните абонаменти ги няма — единствената проверка е по сървърите,
-  // а съобщението не праща клиента към несъществуващ портал.
-  it("проверява само собствените абонаменти на сървърите; текстът е без Agency", async () => {
+  // 3.25.1 (ТС1, решение на собственика): активен абонамент вече не спира изтриването — Developer Terms §5(b).
+  it("активен абонамент не спира изтриването; отговорът казва колко са и как се спират", async () => {
     prismaMock.server.count.mockResolvedValue(2);
     const res = await request(app()).post("/api/gdpr/delete-account").send({ confirmDiscordId: "100000000000000001" });
-    expect(res.status).toBe(400);
-    expect(res.body.code).toBe("ACTIVE_SUBSCRIPTIONS");
-    expect(res.body.error).toContain("2 active Premium subscription(s)");
-    expect(res.body.error).not.toMatch(/agency/i);
-    expect(prismaMock.server.count.mock.calls.at(-1)[0].where).toMatchObject({ ownerId: "100000000000000001" });
+    expect(res.status).toBe(200);
+    expect(res.body.activeSubscriptions).toBe(2);
+    expect(res.body.message).toMatch(/does not cancel/);
+    expect(res.body.message).toMatch(/User Settings → Subscriptions/);
+    expect(res.body.message).not.toMatch(/agency/i);
+    expect(prismaMock.user.update).toHaveBeenCalled();
+    // Броят се само собствените сървъри.
+    expect(prismaMock.server.count.mock.calls.every((c) => c[0].where.ownerId === "100000000000000001")).toBe(true);
+  });
+
+  it("без платен план отговорът не говори за абонамент", async () => {
+    prismaMock.server.count.mockResolvedValue(0);
+    const res = await request(app()).post("/api/gdpr/delete-account").send({ confirmDiscordId: "100000000000000001" });
+    expect(res.status).toBe(200);
+    expect(res.body.activeSubscriptions).toBe(0);
+    expect(res.body.message).not.toMatch(/subscription/i);
   });
 
   it("отказва при грешно потвърждение (иска собствения Discord ID)", async () => {

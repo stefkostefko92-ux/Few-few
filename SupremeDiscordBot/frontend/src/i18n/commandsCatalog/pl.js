@@ -55,7 +55,7 @@ export default {
     "/admin schedule list": "Wyświetla wszystkie zaplanowane wiadomości.",
     "/admin schedule remove": "Usuwa zaplanowaną wiadomość.",
     "/premium status": "Pokazuje status Premium serwera i link do zmiany planu.",
-    "/premium custombot": "Podłącza token Twojego własnego bota white-label (plan White-label).",
+    "/premium custombot": "Zmienia nazwę lub awatar Twojego bota white-label (plan White-label). Samego bota podłączysz tylko w panelu — nigdy nie wysyłaj jego danych dostępowych na Discordzie.",
     "/premium export": "Eksportuje dane serwera do CSV (Premium).",
     "/debug": "Sprawdza uprawnienia bota na tym serwerze. Wskazuje brakujące uprawnienia z instrukcją naprawy.",
     "/stats": "Migawka zgłoszeń i zespołu: otwarte/zamknięte (7 i 30 dni), top 3 zespołu wg zamkniętych zgłoszeń, średnia ocena.",

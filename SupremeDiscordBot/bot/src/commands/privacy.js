@@ -29,6 +29,14 @@ const PRIVACY_EMAIL = "info@carbonstealth.eu";
 const BLOCK_AND_NOTES =
   "Notes our team wrote about you are deleted. If you are blocked from Supreme Bot, we keep the block, its dates and its reason until the block ends, to prevent abuse. " +
   `You can object at ${PRIVACY_EMAIL}.`;
+// 3.25.1 (ТС1): абонаментът не спира изтриването и изтриването не спира абонамента — къде се спира.
+const CANCEL_HOW = "cancel it in Discord (User Settings → Subscriptions); a legacy Stripe subscription — sign in to the dashboard again and use the server's Premium page";
+/** Редът след изтриване: на притежаван сървър остава платен план или броенето не е минало (null). */
+function stillPaid(n) {
+  if (n === 0) return "";
+  if (n == null) return `⚠️ We could not check whether a server you own has a paid plan. Deleting your data does not cancel one. If you pay for a plan, ${CANCEL_HOW}.\n`;
+  return `⚠️ ${n} ${n === 1 ? "server you own still has" : "servers you own still have"} a paid plan. Deleting your data did not cancel it. If you pay for it, ${CANCEL_HOW}.\n`;
+}
 // Охлаждане по потребител (10 min) — изтриването е идемпотентно, но всяко
 // повикване пише одитен ред; без дросел командата е усилвател на шум.
 const COOLDOWN_MS = 10 * 60 * 1000;
@@ -59,6 +67,7 @@ export default {
               `verification attempts, (if the server enables it) a snapshot of your roles so they can be restored if you rejoin, ` +
               `temporary roles you were given (which role, until when and who gave it), ` +
               `(if you are on a server's staff) your place in its round-robin ticket list, ` +
+              `your poll votes, the giveaways you entered and how many times you sent each form, ` +
               `and (if the server enables the Server Season game) your game progress — XP, sparks, companions, purchases, quest contributions and trivia answers. Ordinary messages are never read for the game; only a message that mentions the bot in the counting channel is read, to get the number. ` +
               `We also store any block on your account (dates and reason) and any internal note our team wrote about you.\n\n` +
               `Full details: ${PRIVACY_URL}`
@@ -72,9 +81,10 @@ export default {
               { name: "Temporary roles", value: String(c.tempRoles ?? 0), inline: true },
               { name: "Verification attempts", value: String(c.verificationAttempts ?? 0), inline: true },
               { name: "Round-robin staff lists", value: String(c.roundRobinLists ?? 0), inline: true },
+              { name: "Polls · giveaways · forms sent", value: `${c.pollVotes ?? 0} · ${c.giveawayEntries ?? 0} · ${c.formCooldowns ?? 0}`, inline: true },
               { name: "Game (servers · companions · purchases)", value: `${c.gameProfiles ?? 0} · ${c.companions ?? 0} · ${c.purchases ?? 0}`, inline: true },
               { name: "Game (quest contributions · trivia answers)", value: `${c.questContributions ?? 0} · ${c.triviaAnswers ?? 0}`, inline: true },
-              { name: "Delete your data", value: `\`/privacy delete\` here offers two buttons: delete your data, or also erase the text of your ticket messages and application answers. The dashboard (Privacy settings) deletes your account data (identity only). For a full copy of your data, use "Export your data" there. If you cannot sign in (for example, because you are blocked), ask for a copy at ${PRIVACY_EMAIL}. Questions: ${PRIVACY_EMAIL}` },
+              { name: "Delete your data", value: `\`/privacy delete\` here offers two buttons: delete your data, or also erase the text of your ticket messages and application answers. The dashboard (Privacy settings) does the same as the first button (identity only: the text of your messages stays). For a full copy of your data, use "Export your data" there. If you cannot sign in (for example, because you are blocked), ask for a copy at ${PRIVACY_EMAIL}. Questions: ${PRIVACY_EMAIL}` },
             )],
         });
       } catch (err) {
@@ -104,16 +114,18 @@ export default {
           .setDescription(
             // 17.12.2026 (ревюто на Разбивача): ключовете се отменят (revokedAt), не се трият — dsr.js.
             "This anonymises your profile and the author signature on your ticket messages, deletes your sessions, role snapshots, " +
-            "verification attempts and membership records, removes your temporary roles, and revokes your API keys, across **all servers** that use Supreme Bot. It cannot be undone.\n\n" +
+            "verification attempts and membership records, removes your temporary roles, and revokes your API keys, across **all servers** that use Supreme Bot. " +
+            "You also lose your game progress (levels, sparks, companions, purchases), your poll votes, your giveaway entries and your place in round-robin lists. It cannot be undone.\n\n" +
             // LG5 (3.18.0): dsr.js (К16.2) трие белия бот на притежаваните сървъри — казваме го преди необратимото.
             "For servers you own, it also erases the custom bot token, name and avatar — the white-label bot stops.\n\n" +
             "**Yes, delete my data** keeps the text of your ticket messages as the server's record, under an anonymous name. " +
             "**Also erase the text of my ticket messages** does all of the above and also replaces the text of every ticket message you wrote, " +
-            "and your answers in applications, with a removal marker; transcripts are rebuilt without them.\n\n" +
+            "and your answers in applications, with a removal marker; transcripts are rebuilt without them. " +
+            "It also deletes your feedback comments, the close reasons of your tickets and the review notes on your applications.\n\n" +
             `${BLOCK_AND_NOTES}\n\n` +
             // KD (3.18.0): същото изречение като в таблото (privacy.retainedBody) и в политиката.
             "Billing records are not deleted automatically: we keep them for at least 7 years, as accounting law requires. For former Agency plans, the invoices are kept in our Stripe account, not in Supreme's database. " +
-            "Active paid subscriptions must be cancelled first (Discord → User Settings → Subscriptions)."
+            `**This does not cancel a paid subscription in Discord or Stripe.** If you pay for one, you keep being charged until you ${CANCEL_HOW}.`
           )],
         components: [row],
       }).catch((err) => { release(); throw err; });
@@ -154,6 +166,7 @@ export default {
             `role snapshots: ${c.roleSnapshots ?? 0} · temporary roles: ${c.tempRoles ?? 0} · verification attempts: ${c.verificationAttempts ?? 0} · memberships: ${c.memberships ?? 0} · ` +
             // LG5: броят идва от backend-а (dsr.js, стъпка ownedCustomBots → counts.ownedCustomBots).
             `custom bots: ${c.ownedCustomBots ?? 0}.\n` +
+            stillPaid(data.subscriptions?.servers) +
             (stuck ? `⚠️ ${stuck} temporary ${stuck === 1 ? "role" : "roles"} could not be removed. Ask the server's staff to remove ${stuck === 1 ? "it" : "them"}.\n` : "") +
             // 17.12.2026: пълният списък на колоните, които dsr.js оставя (гейт: backend dsrRetainedDisclosure.test.js).
             `Your Discord ID remains as a plain number: on your profile record (name, avatar and email removed), in tickets you opened, were assigned or closed, in the author field of ticket messages, in applications you submitted or reviewed, on server items you created (polls, giveaways, scheduled and sticky messages, saved replies, webhooks, knowledge-base articles), on your revoked API keys, in audit and billing records, and as owner ID of servers you own. ${BLOCK_AND_NOTES}`,
@@ -161,9 +174,6 @@ export default {
         });
       } catch (err) {
         const code = err?.response?.data?.code;
-        if (code === "ACTIVE_SUBSCRIPTIONS") {
-          return interaction.editReply({ content: "❌ You still have an active paid subscription. Cancel it first (Discord → User Settings → Subscriptions), then run `/privacy delete` again.", embeds: [], components: [] });
-        }
         if (code === "DSR_COOLDOWN") {
           return interaction.editReply({ content: "⏳ An erasure for your account was just processed. Try again in a few minutes.", embeds: [], components: [] });
         }
