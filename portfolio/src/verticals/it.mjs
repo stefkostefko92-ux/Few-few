@@ -75,7 +75,7 @@ export default {
     title: "Sito per hotel e casa vacanze: prenotazioni dirette",
     desc: "Sito per hotel, B&B o casa vacanze con prenotazioni dirette senza commissioni, camere con prezzi e foto, contatti e recensioni. Demo Silver Fir da {start} €.",
     intro: [
-      "Ogni prenotazione tramite un portale costa il 15–18% di commissione. Il sito per hotel o casa vacanze riporta le prenotazioni dirette: camere con foto reali e prezzi, modulo di richiesta di prenotazione con data, indirizzo, recensioni e tre lingue per gli ospiti stranieri.",
+      "Ogni prenotazione tramite un portale costa una commissione. Il sito per hotel o casa vacanze riporta le prenotazioni dirette: camere con foto reali e prezzi, modulo di richiesta di prenotazione con data, indirizzo, recensioni e tre lingue per gli ospiti stranieri.",
       "La demo Silver Fir è un sito finito: camere, richiesta di prenotazione, galleria, recensioni, FAQ e contatti. I dati strutturati LodgingBusiness dicono a Google che siete una struttura ricettiva, con indirizzo e prezzi.",
     ],
     faq: [

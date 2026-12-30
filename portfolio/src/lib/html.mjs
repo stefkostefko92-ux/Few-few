@@ -51,6 +51,9 @@ export const PATHS = {
 /** PDF брошурата (tools/brochure.mjs → public/broshura/); линкът е винаги същият. */
 export const BROCHURE_PDF = { bg: "/broshura/carbon-stealth-portfolio-bg.pdf", en: "/broshura/carbon-stealth-portfolio-en.pdf", it: "/broshura/carbon-stealth-portfolio-it.pdf" };
 
+/** Рендерите и общите картинки на новия вид (marketing/blender → export.py). */
+export const V4 = "/img/v4";
+
 export const demoPath = (lang, demo) => `/${lang}/demo/${demo.slug[lang]}/`;
 
 const PUBLIC_DIR = fileURLToPath(new URL("../../public/", import.meta.url));
@@ -95,7 +98,7 @@ const OG_LOCALE = { bg: "bg_BG", en: "en_GB", it: "it_IT" };
  * Общ <head>. Гарантира: title <60, description <160 (гейтвано в тестовете), canonical, hreflang,
  * OG + Twitter, keywords ≥5 с „Carbon Stealth", theme-color, шрифтове само за тази страница.
  */
-export function head({ lang, title, description, keywords, path, paths, fonts, css, themeColor, ogImage, noindex, extra = "" }) {
+export function head({ lang, title, description, keywords, path, paths, fonts, css, themeColor, ogImage, noindex, early = "", extra = "" }) {
   const url = SITE + path;
   const kws = [...new Set([...keywords, "Carbon Stealth"])];
   // Шрифтовете са самостоятелно хостнати (tools/fonts.mjs → /fonts/*.woff2, по един CSS на семейство):
@@ -133,6 +136,7 @@ export function head({ lang, title, description, keywords, path, paths, fonts, c
     `<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">`,
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`,
     `<link rel="alternate" type="application/rss+xml" title="Carbon Stealth Portfolio" href="${PATHS.blog[lang]}feed.xml">`,
+    early,
     ...preload,
     ...fontCss.map((c) => `<link rel="stylesheet" href="${c}">`),
     ...css.map((c) => `<link rel="stylesheet" href="${c}">`),
@@ -185,3 +189,6 @@ export const ICON = {
   heart: `<span class="ico ico-heart" aria-hidden="true"></span>`,
   menu: `<span class="ico ico-menu" aria-hidden="true"></span>`,
 };
+
+/** Дата за хора („26 декември 2026 г.“) по езика на страницата. */
+export const dateFmt = (iso, lang) => new Date(iso + "T00:00:00Z").toLocaleDateString({ bg: "bg-BG", en: "en-GB", it: "it-IT" }[lang], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

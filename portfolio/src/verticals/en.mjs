@@ -3,7 +3,7 @@ export default {
   avtoservis: {
     h1: "Website for a car service",
     title: "Car service website: price, timeline, demo",
-    desc: "A car service website with online booking, priced services and reviews. Ready demo, fixed price from {start} € and delivery in 5–7 working days.",
+    desc: "A car service website with online booking, priced services and reviews. Ready demo, fixed price from €{start} and delivery in 5–7 working days.",
     intro: [
       "A garage customer wants three things in 20 seconds on their phone: how much, when is there a slot, and where are you. The car service website we build answers all three on the first screen: priced services, a booking form with date and time, the address and a one-tap phone number.",
       "The Motor Lab demo is a finished website: six priced services, an offer of the month, gallery, reviews, FAQ and AutoRepair structured data for Google. You get the same with your services, prices, photos and opening hours.",
@@ -11,13 +11,13 @@ export default {
     faq: [
       { q: "Can customers book a slot online without calling?", a: "Yes. The booking form picks a service, date and time and sends the request to your email or phone. In the Premium package booking runs in a real system with SMS confirmation and a calendar." },
       { q: "Will the garage show up in Google Maps and for “car service + town”?", a: "The site carries LocalBusiness/AutoRepair structured data with address, hours and phone and links to your Google Business profile. That is the basis for appearing on the map and in local results." },
-      { q: "Can we show “from” prices without committing to a final amount?", a: "Yes, every service has a free-text price field: “from 25 €”, “on request” or a fixed number. You change them yourself in the admin panel in a minute." },
+      { q: "Can we show “from” prices without committing to a final amount?", a: "Yes, every service has a free-text price field: “from €25”, “on request” or a fixed number. You change them yourself in the admin panel in a minute." },
     ],
   },
   fitnes: {
     h1: "Website for a gym or fitness studio",
     title: "Gym website: timetable, memberships, demo",
-    desc: "A gym or studio website with a selectable class timetable, priced memberships, trainers and reviews. Ready demo FORMA, price from {start} €, delivered in days.",
+    desc: "A gym or studio website with a selectable class timetable, priced memberships, trainers and reviews. Ready demo FORMA, price from €{start}, delivered in days.",
     intro: [
       "Anyone looking for a gym checks the timetable and the membership price before showing up. A gym website shows the weekly timetable by day and hour, the memberships with what they include, and a button for a free first session. That is what fills the room.",
       "The FORMA demo is a finished page: a timetable with class selection, six priced memberships, trainers, gallery, reviews and FAQ. You get it with your classes, prices, photos and hours, in Bulgarian, English and Italian if you have foreign members.",
@@ -31,7 +31,7 @@ export default {
   mebeli: {
     h1: "Website for a furniture store",
     title: "Furniture store website: catalogue and material preview",
-    desc: "A furniture store or studio website with collections, a live material and colour preview and quote requests. Oak & Linen demo, price from {start} €.",
+    desc: "A furniture store or studio website with collections, a live material and colour preview and quote requests. Oak & Linen demo, price from €{start}.",
     intro: [
       "Furniture is bought with the eyes. A furniture store website shows the collections in large photos, lets the customer switch material and colour live and sends them to a quote request with the exact model, instead of calling to describe “that sofa in the window”.",
       "The Oak & Linen demo is a finished site with catalogue tiles, a counter and total, a material preview, gallery, reviews and FAQ. For a store selling online we extend it into a full online shop with cart and card payment.",
@@ -45,7 +45,7 @@ export default {
   advokati: {
     h1: "Website for a law firm",
     title: "Law firm website: practice areas, team, consultation",
-    desc: "A law firm or solicitor website: practice areas, team, consultation request. Serious design, GDPR compliant. Lex Aurea demo, price from {start} €.",
+    desc: "A law firm or solicitor website: practice areas, team, consultation request. Serious design, GDPR compliant. Lex Aurea demo, price from €{start}.",
     intro: [
       "A law firm's client decides on two things: whether you understand their exact problem and whether they can trust you. A law firm website arranges practice areas by problem (“divorce”, “commercial dispute”, “property”), presents the team and leads to a consultation request with a description of the case.",
       "The Lex Aurea demo is a finished site with restrained design: six practice areas, team, how we work, reviews, FAQ and a consultation form. The legal page and personal data handling are GDPR compliant from day one, not “later”.",
@@ -59,7 +59,7 @@ export default {
   salon: {
     h1: "Website for a beauty salon",
     title: "Beauty salon website: online booking and prices",
-    desc: "A beauty salon or hairdresser website with online booking, price list, gallery and live colour preview. Atelier Luna demo, ready in days from {start} €.",
+    desc: "A beauty salon or hairdresser website with online booking, price list, gallery and live colour preview. Atelier Luna demo, ready in days from €{start}.",
     intro: [
       "A salon lives on booked appointments. A beauty salon website lets the client choose a service, date and time from her phone at 11 pm, when she decides and you are not answering. Prices are visible, the gallery shows your work, the reviews do the rest.",
       "The Atelier Luna demo is a finished site: online booking, a price list by category, live colour preview, gallery, reviews and FAQ. You get it with your services, prices, photos and team.",
@@ -73,9 +73,9 @@ export default {
   hotel: {
     h1: "Website for a hotel or guest house",
     title: "Hotel and guest house website: direct bookings",
-    desc: "A hotel or guest house website with commission-free direct bookings, rooms with prices and photos, contact details and reviews. Silver Fir demo from {start} €.",
+    desc: "A hotel or guest house website with commission-free direct bookings, rooms with prices and photos, contact details and reviews. Silver Fir demo from €{start}.",
     intro: [
-      "Every booking through an accommodation platform costs 15–18% commission. A hotel or guest house website brings direct bookings back: rooms with real photos and prices, a booking request form with a date, the address, reviews and three languages for foreign guests.",
+      "Every booking through an accommodation platform costs commission. A hotel or guest house website brings direct bookings back: rooms with real photos and prices, a booking request form with a date, the address, reviews and three languages for foreign guests.",
       "The Silver Fir demo is a finished site: rooms, booking request, gallery, reviews, FAQ and contact details. LodgingBusiness structured data tells Google you are a place to stay, with address and prices.",
     ],
     faq: [
@@ -87,7 +87,7 @@ export default {
   schetovodstvo: {
     h1: "Website for an accounting firm",
     title: "Accounting firm website: packages, calculator, enquiry",
-    desc: "An accounting firm website with packages by company type, a monthly price calculator and a quote form. Balance Pro demo, price from {start} €, ready in days.",
+    desc: "An accounting firm website with packages by company type, a monthly price calculator and a quote form. Balance Pro demo, price from €{start}, ready in days.",
     intro: [
       "A company looking for an accountant wants to know the price before calling. An accounting firm website has a calculator: number of documents and employees, and the price appears at once with a quote button. That turns a visitor into an enquiry instead of “I'll think about it”.",
       "The Balance Pro demo is a finished site with a calculator, packages, services, team, reviews and FAQ. You get it with your prices and services; the calculator is set to your pricing logic.",
@@ -101,7 +101,7 @@ export default {
   avtokashta: {
     h1: "Website for a car dealership",
     title: "Car dealership website: stock and test drive",
-    desc: "A car dealership website with a catalogue of cars in stock, a leasing calculator and test drive requests. Drive Line demo, price from {start} €.",
+    desc: "A car dealership website with a catalogue of cars in stock, a leasing calculator and test drive requests. Drive Line demo, price from €{start}.",
     intro: [
       "A car buyer looks at the cars in stock with photos, mileage and price, calculates the leasing instalment and wants a test drive. A car dealership website arranges exactly that: a tile catalogue, a leasing calculator, a test drive request and trust: warranty, history, reviews.",
       "The Drive Line demo is a finished site with new arrivals, a live leasing calculator, services, gallery, reviews and FAQ. You get it with your cars and terms; when stock changes you update it yourself.",
@@ -115,7 +115,7 @@ export default {
   drehi: {
     h1: "Website for a clothing store",
     title: "Clothing store website: collections, catalogue, online shop",
-    desc: "A clothing store or boutique website with collections, a catalogue with cart, sizes and stock. NORD Studio demo from {start} €; a full online shop from {ecommerce} €.",
+    desc: "A clothing store or boutique website with collections, a catalogue with cart, sizes and stock. NORD Studio demo from €{start}; a full online shop from €{ecommerce}.",
     intro: [
       "A fashion boutique sells with mood and photos. A clothing store website is editorial: large shots, collections by season, tiles with price and sizes, a cart. For a physical store it is the window that brings the customer to the door; for online sales, a real shop with card payment.",
       "The NORD Studio demo is a finished site with a collection, catalogue tiles with selection and total, reviews and FAQ. The Shop package adds a cart, variants (size/colour), stock, orders, card payment and courier delivery.",
@@ -129,7 +129,7 @@ export default {
   burger: {
     h1: "Website for a fast food restaurant",
     title: "Burger bar and fast food website: menu and ordering",
-    desc: "A burger bar, pizzeria or fast food website with a priced menu, takeaway ordering, opening hours and address. Crunch Corner demo, price from {start} €.",
+    desc: "A burger bar, pizzeria or fast food website with a priced menu, takeaway ordering, opening hours and address. Crunch Corner demo, price from €{start}.",
     intro: [
       "A hungry customer wants the menu with prices and an “order” or “call” button, in seconds. A fast food website shows the menu by category with prices and photos, collects an order with tiles and a total, and gives opening hours and the address. No app, no platform commission.",
       "The Crunch Corner demo is a finished site with menu tiles, counter and total, an offer, gallery, reviews and FAQ. You get it with your menu and prices; for online payment and delivery we extend it to the Shop package.",
@@ -142,8 +142,8 @@ export default {
   },
   magazin: {
     h1: "Online shop development",
-    title: "Online shop development: {ecommerce} €, ready demo",
-    desc: "Online shop development with catalogue, cart, card payment (Stripe), cash on delivery, courier shipping and EU VAT/OSS. Orbit Store demo, price {ecommerce} €.",
+    title: "Online shop development: €{ecommerce}, ready demo",
+    desc: "Online shop development with catalogue, cart, card payment (Stripe), cash on delivery, courier shipping and EU VAT/OSS. Orbit Store demo, price €{ecommerce}.",
     intro: [
       "An online shop has to sell, not just “be there”. We build a shop with a fast catalogue, cart, card payment and cash on delivery, courier shipping and invoices ready for EU VAT, all on your domain, with no monthly fees to a shop platform.",
       "The Orbit Store demo is a real shop in the browser: catalogue, cart with quantities and a free-shipping threshold, order with a number. The Shop package adds an admin panel for products, variants, stock, orders and statuses.",
@@ -157,7 +157,7 @@ export default {
   klinika: {
     h1: "Website for a medical or dental clinic",
     title: "Clinic and dental centre website: appointment booking",
-    desc: "A medical or dental clinic website with online appointments, specialists, a price list and GDPR-compliant forms. Clinica Vita demo, price from {start} €.",
+    desc: "A medical or dental clinic website with online appointments, specialists, a price list and GDPR-compliant forms. Clinica Vita demo, price from €{start}.",
     intro: [
       "A patient looks for a specialist, a free slot and a price, and wants to book without waiting on the phone. A clinic website arranges the specialities, the price list and appointment booking; patient data is handled as health data (Art. 9 GDPR), securely and explicitly.",
       "The Clinica Vita demo is a finished site: booking by speciality, date and time, price list, gallery, reviews and FAQ. A real appointment system with calendar and SMS reminders is the Premium package.",
@@ -171,7 +171,7 @@ export default {
   restorant: {
     h1: "Website for a restaurant",
     title: "Restaurant website: priced menu, ordering, events",
-    desc: "A restaurant or bistro website with a menu by category, takeaway ordering, events, gallery and reviews. Trattoria Sole demo, price from {start} €, ready in days.",
+    desc: "A restaurant or bistro website with a menu by category, takeaway ordering, events, gallery and reviews. Trattoria Sole demo, price from €{start}, ready in days.",
     intro: [
       "A guest picks a restaurant by the menu, the photos and whether a table can be booked for Saturday. A restaurant website shows the menu with prices, takes takeaway orders and table requests, and tells the kitchen's story with a gallery and reviews, which booking platforms do not do for you.",
       "The Trattoria Sole demo is a finished site with menu tiles, events, gallery, reviews and FAQ. You get it with your menu and photos in three languages if you have foreign guests.",
@@ -185,7 +185,7 @@ export default {
   imoti: {
     h1: "Website for a real estate agency",
     title: "Real estate agency website: listings, viewings, valuation",
-    desc: "A real estate agency website with listings by type and town, viewing requests and property valuation. Casa Nova demo, price from {start} €.",
+    desc: "A real estate agency website with listings by type and town, viewing requests and property valuation. Casa Nova demo, price from €{start}.",
     intro: [
       "A buyer filters: town, type, price, rooms, and wants a viewing. A seller wants to know what the property is worth. A real estate agency website serves both: listings with galleries, a viewing request and a free valuation form, plus trust: team, process, reviews.",
       "The Casa Nova demo is a finished site with selected listings, services, a consultation request, gallery, reviews and FAQ. Hundreds of listings with filters and portal import need the Shop package (a catalogue with admin panel).",
@@ -199,7 +199,7 @@ export default {
   stroitelstvo: {
     h1: "Website for a construction company",
     title: "Construction company website: projects, services, quote",
-    desc: "A construction or renovation company website with services, projects, site visit and quote requests. Bauhaus Build demo from {start} €.",
+    desc: "A construction or renovation company website with services, projects, site visit and quote requests. Bauhaus Build demo from €{start}.",
     intro: [
       "A construction company's client wants to see finished work and get a quote. A construction company website shows completed projects, services with indicative prices and a site visit request form, so the request arrives ready for a quote.",
       "The Bauhaus Build demo is a finished site: services, projects, how we work, consultation request, gallery, reviews and FAQ. You get it with your projects and services; each new project you add yourself from the admin panel.",

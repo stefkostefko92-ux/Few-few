@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-26",
+  "date": "2026-12-30",
   "viewport": "1366×900",
   "rules": {
     "errors": [
@@ -28,28 +28,23 @@
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "137×17 https://carbonstealth.eu"
+          "detail": "24×42 /it/blog/hosting-in-ue-e-gdpr/"
         }
       ]
     },
     "/bg/blog/": {
       "errors": 0,
-      "warnings": 3,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "33×15 /bg/blog/feed.xml"
+          "detail": "24×42 /it/blog/"
         },
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "705×22 /bg/blog/kolko-struva-sait/"
-        },
-        {
-          "rule": "target-size",
-          "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
@@ -60,7 +55,7 @@
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "137×17 https://carbonstealth.eu"
+          "detail": "24×42 /it/blog/obblighi-di-legge-sito-web-aziendale-e-commerce/"
         }
       ]
     },
@@ -71,7 +66,7 @@
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "137×17 https://carbonstealth.eu"
+          "detail": "24×42 /it/blog/quanto-costa-un-sito-web/"
         }
       ]
     },
@@ -82,7 +77,7 @@
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "137×17 https://carbonstealth.eu"
+          "detail": "24×42 /it/blog/quanto-tempo-ci-vuole-per-creare-un-sito-web/"
         }
       ]
     },
@@ -93,7 +88,7 @@
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "137×17 https://carbonstealth.eu"
+          "detail": "24×42 /it/blog/lighthouse-95-cosa-significa/"
         }
       ]
     },
@@ -104,7 +99,7 @@
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "137×17 https://carbonstealth.eu"
+          "detail": "24×42 /it/blog/reverse-charge-iva-aziende-ue/"
         }
       ]
     },
@@ -115,7 +110,7 @@
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "137×17 https://carbonstealth.eu"
+          "detail": "24×42 /it/blog/sito-statico-invece-di-wordpress/"
         }
       ]
     },
@@ -126,7 +121,7 @@
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "137×17 https://carbonstealth.eu"
+          "detail": "24×42 /it/blog/perche-il-mio-sito-non-appare-su-google/"
         }
       ]
     },
@@ -137,13 +132,30 @@
     },
     "/bg/ceni/": {
       "errors": 0,
-      "warnings": 0,
-      "issues": []
+      "warnings": 2,
+      "issues": [
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "24×42 /it/prezzi/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
+        }
+      ]
     },
     "/bg/demo/admin-panel/": {
       "errors": 0,
-      "warnings": 0,
-      "issues": []
+      "warnings": 1,
+      "issues": [
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "24×42 /it/demo/pannello-admin/"
+        }
+      ]
     },
     "/bg/demo/advokatska-kantora/": {
       "errors": 0,
@@ -222,346 +234,514 @@
     },
     "/bg/dostapnost/": {
       "errors": 0,
-      "warnings": 0,
-      "issues": []
-    },
-    "/bg/hosting-i-poddrazhka/": {
-      "errors": 0,
       "warnings": 1,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/accessibilita/"
+        }
+      ]
+    },
+    "/bg/hosting-i-poddrazhka/": {
+      "errors": 0,
+      "warnings": 2,
+      "issues": [
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "24×42 /it/hosting-e-manutenzione/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/izrabotka-na-sait/blagoevgrad/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/realizzazione-siti/blagoevgrad/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/izrabotka-na-sait/bobov-dol/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/realizzazione-siti/bobov-dol/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/izrabotka-na-sait/bologna/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/realizzazione-siti/bologna/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/izrabotka-na-sait/dupnica/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/realizzazione-siti/dupnitsa/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/izrabotka-na-sait/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/realizzazione-siti/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/izrabotka-na-sait/kyustendil/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/realizzazione-siti/kyustendil/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/izrabotka-na-sait/milano/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/realizzazione-siti/milano/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/izrabotka-na-sait/pernik/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/realizzazione-siti/pernik/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/izrabotka-na-sait/sofia/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/realizzazione-siti/sofia/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/oferta/": {
       "errors": 0,
-      "warnings": 0,
-      "issues": []
+      "warnings": 1,
+      "issues": [
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "24×42 /it/preventivo/"
+        }
+      ]
     },
     "/bg/pravna-informacia/": {
-      "errors": 0,
-      "warnings": 0,
-      "issues": []
-    },
-    "/bg/proekti/": {
       "errors": 0,
       "warnings": 1,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/note-legali/"
+        }
+      ]
+    },
+    "/bg/proekti/": {
+      "errors": 0,
+      "warnings": 2,
+      "issues": [
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "24×42 /it/progetti/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/advokatska-kantora/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/studio-legale/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/agencia-za-imoti/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/agenzia-immobiliare/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/avtokashta/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/concessionaria/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/avtoservis/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/autofficina/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/barzo-hranene/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/fast-food/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/fitnes/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/palestra/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/hotel-kashta-za-gosti/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/hotel-casa-vacanze/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/magazin-za-drehi/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/negozio-abbigliamento/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/mebelen-magazin/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/negozio-arredamento/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/medicinski-centar/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/poliambulatorio/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/onlain-magazin/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/negozio-online/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/restorant/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/ristorante/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/salon-za-krasota/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/salone-bellezza/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/schetovodna-kashta/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/studio-commercialista/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/bg/sait-za/stroitelstvo-i-remonti/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "210×17 /bg/pravna-informacia/"
+          "detail": "24×42 /it/sito-per/impresa-edile/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "223×18 /bg/pravna-informacia/"
         }
       ]
     },
     "/en/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "103×17 /en/legal/"
+          "detail": "24×42 /it/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "97×18 /en/legal/"
         }
       ]
     },
     "/it/": {
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "issues": [
         {
           "rule": "target-size",
           "el": "a",
-          "detail": "184×17 /it/note-legali/"
+          "detail": "24×42 /it/"
+        },
+        {
+          "rule": "target-size",
+          "el": "a",
+          "detail": "164×18 /it/note-legali/"
         }
       ]
     }
@@ -569,6 +749,6 @@
   "summary": {
     "pages": 60,
     "errors": 0,
-    "warnings": 41
+    "warnings": 76
   }
 }

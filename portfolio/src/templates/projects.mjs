@@ -1,20 +1,22 @@
 // projects.mjs — реалните проекти: карта (ползва се и в хъба) + страница /proekti/ · /projects/ · /progetti/.
 // Снимка = реален скрийншот (public/img/projects/<id>.webp); без снимка → типографска обложка със стека.
-import { esc, join, head, jsonLd, ICON, ORG, PATHS, SITE, LANGS } from "../lib/html.mjs";
+import { esc, jsonLd, ORG, PATHS, SITE } from "../lib/html.mjs";
 import { I18N } from "../i18n/index.mjs";
 import { PROJECTS, CASE_STUDY_PATH } from "../projects.mjs";
-import { boot, siteNav, siteFooter, ghost, contact, HUB_FONTS, BRAND_BG } from "./hub.mjs";
+import { page, pageHead, crumbs, contact } from "./layout.mjs";
 
 const initials = (name) => name.replace(/[„“"]/g, "").split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
 
-/** Една карта. full=true (страницата) показва и фактите; в хъба — само стек + линкове. */
-export function projectCard(lang, pr, ui, i, full) {
-  const t = pr.t[lang], p = ui.projects;
-  const cover = pr.shot
-    ? `<img class="pj-shot" src="/img/projects/${pr.id}-sm.webp" srcset="/img/projects/${pr.id}-sm.webp 960w, /img/projects/${pr.id}.webp 1920w" sizes="${full ? "(max-width:560px) 100vw, 50vw" : "(max-width:560px) 45vw, (max-width:900px) 50vw, 33vw"}" alt="${esc(t.name)} — ${esc(t.category)}" width="960" height="600" loading="lazy" decoding="async">`
-    : `<span class="pj-type" style="--pa:${pr.accent}" aria-hidden="true"><b>${esc(initials(t.name))}</b><i>${esc(pr.stack.slice(0, 3).join(" · "))}</i></span>`;
-  const cs = pr.caseStudy ? `<a class="pj-cs" href="${CASE_STUDY_PATH[lang](pr.caseStudy)}" target="_blank" rel="noopener">${esc(p.caseStudy)} ↗</a>` : "";
-  return `<article class="cell pj reveal" data-cursor><a class="pj-cover" href="${pr.url}" target="_blank" rel="noopener" aria-label="${esc(p.visit)}: ${esc(t.name)}">${cover}<span class="live" aria-hidden="true">${esc(p.live)}</span></a><div class="pj-meta"><span class="mono-num">${String(i + 1).padStart(3, "0")}</span> <span class="cat">${esc(t.category)}</span><${full ? "h2" : "h3"}>${esc(t.name)}</${full ? "h2" : "h3"}><p>${esc(t.desc)}</p>${full ? `<ul class="pj-facts">${t.facts.map((f) => `<li>${ICON.check}${esc(f)}</li>`).join("")}</ul>` : ""}<div class="pj-stack" aria-label="${esc(p.stack)}">${pr.stack.map((s) => `<span>${esc(s)}</span>`).join("")}</div><div class="pj-links"><a class="pj-visit" href="${pr.url}" target="_blank" rel="noopener">${esc(p.visit)} ↗</a>${cs}${!pr.shot && full ? `<span class="pj-note">${esc(p.noShot)}</span>` : ""}</div></div></article>`;
+/** Един проект. full = ред на страницата (с фактите и стека); иначе — плоча в лентата на началната. */
+export function projectCard(lang, pr, ui, full) {
+  const t = pr.t[lang], p = ui.projects, h = full ? "h2" : "h3";
+  const img = pr.shot
+    ? `<img class="pj-shot" src="/img/projects/${pr.id}-sm.webp" srcset="/img/projects/${pr.id}-sm.webp 960w, /img/projects/${pr.id}.webp 1920w" sizes="${full ? "(max-width:900px) 92vw, 54vw" : "(max-width:640px) 80vw, 500px"}" alt="${esc(t.name)} — ${esc(t.category)}" width="960" height="600" loading="lazy" decoding="async">`
+    : `<span class="pj-type" aria-hidden="true">${esc(initials(t.name))}</span>`;
+  const cover = `<a class="pj-cover" href="${pr.url}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${img}</a>`;
+  const links = `<p class="pj-links"><a href="${pr.url}" target="_blank" rel="noopener" aria-label="${esc(p.visit)}: ${esc(t.name)}">${esc(p.visit)}</a>${pr.caseStudy ? `<a href="${CASE_STUDY_PATH[lang](pr.caseStudy)}" target="_blank" rel="noopener" aria-label="${esc(p.caseStudy)}: ${esc(t.name)}">${esc(p.caseStudy)}</a>` : ""}</p>`;
+  if (!full) return `<article class="pj">${cover}<h3>${esc(t.name)}</h3><p class="cat">${esc(t.category)}</p><p>${esc(t.desc)}</p>${links}</article>`;
+  return `<article class="pj">${cover}<div class="tx"><p class="cat">${esc(t.category)}</p><${h}>${esc(t.name)}</${h}><p>${esc(t.desc)}</p><ul class="pj-facts">${t.facts.map((f) => `<li>${esc(f)}</li>`).join("")}</ul><p class="st-l">${esc(p.stack)}: ${esc(pr.stack.join(", "))}</p>${links}</div></article>`;
 }
 
 function schema(lang, ui, path) {
@@ -28,11 +30,9 @@ function schema(lang, ui, path) {
 
 export function renderProjects(lang) {
   const ui = I18N[lang], p = ui.projects, path = PATHS.projects[lang];
-  return join([
-    head({ lang, title: ui.meta.projectsTitle, description: ui.meta.projectsDesc, keywords: ui.meta.projectsKeywords, path, paths: PATHS.projects, fonts: HUB_FONTS, css: ["/assets/site.css"], themeColor: BRAND_BG, extra: schema(lang, ui, path) }),
-    `<body class="hub">`, boot(ui), siteNav(lang, ui, PATHS.projects),
-    `<main id="main"><section class="section" id="projects" style="padding-top:140px"><div class="wrap"><div class="tag reveal">// ${esc(p.eyebrow)}</div><h1 class="h2 reveal">${p.title}</h1><p class="lede reveal">${esc(p.pageLede)}</p><ul class="stats reveal" style="margin:0 0 48px;grid-template-columns:repeat(3,1fr)"><li><b>${PROJECTS.length}</b><span>${esc(p.countLabel)}</span></li><li><b>${PROJECTS.filter((x) => x.caseStudy).length}</b><span>${esc(p.caseStudy)}</span></li><li><b>3</b><span>BG · EN · IT</span></li></ul><div class="grid1 grid1-2 projects">${PROJECTS.map((pr, i) => projectCard(lang, pr, ui, i, true)).join("")}</div></div></section>`,
-    contact(lang, ui), `</main>`,
-    siteFooter(lang, ui), `<script src="/assets/site.js" defer></script>`, `</body></html>`,
-  ]);
+  return page(lang, {
+    title: ui.meta.projectsTitle, description: ui.meta.projectsDesc, keywords: ui.meta.projectsKeywords, path, paths: PATHS.projects, schema: schema(lang, ui, path), css: ["/assets/page.css"],
+    main: pageHead(lang, { crumb: crumbs(lang, [[null, p.eyebrow]]), h1: p.title, lede: esc(p.pageLede), scene: "street" })
+      + `<div class="pg">${PROJECTS.map((pr) => projectCard(lang, pr, ui, true)).join("")}</div>` + contact(lang, ui),
+  });
 }

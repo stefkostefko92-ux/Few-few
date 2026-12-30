@@ -4,26 +4,24 @@
 // pricing.mjs, реалният Lighthouse резултат от perf/lab.json, демото със статично превю, FAQ (3 уникални + 2
 // общи), Service + FAQPage + BreadcrumbList + Speakable JSON-LD и гъста вътрешна мрежа: демо ↔ вертикала ↔
 // оферта ↔ блог ↔ градове ↔ други вертикали.
-import { esc, join, head, jsonLd, ICON, ORG, PATHS, demoPath, SITE, LANGS, whatsapp, previewPath, ogPath } from "../lib/html.mjs";
+import { esc, jsonLd, ORG, PATHS, demoPath, SITE, LANGS, whatsapp, previewPath, ogPath } from "../lib/html.mjs";
 import { I18N } from "../i18n/index.mjs";
 import { DEMOS } from "../demos/index.mjs";
-import { DEMO_ICONS } from "./icons.mjs";
-import { TIERS, money, shown, tx } from "../pricing.mjs";
-import { VERTICALS, verticalPath, verticalPaths } from "../verticals/index.mjs";
-import { siteNav, siteFooter, boot, contact, ghost, HUB_FONTS, BRAND_BG, LAB } from "./hub.mjs";
+import { fmt, TIERS, money, shown, tx } from "../pricing.mjs";
+import { VERTICALS, verticalPath, verticalPaths, noun, fillBusiness } from "../verticals/index.mjs";
+import { LAB, roomView } from "./hub.mjs";
+import { page, pageHead, crumbs, contact, row, faqList } from "./layout.mjs";
 import { ARTICLES } from "../blog/index.mjs";
 import { articlePath } from "./blog.mjs";
 import { CITIES } from "../local/cities.mjs";
 import { localPath } from "./local.mjs";
 
 const tier = (id) => TIERS.find((t) => t.id === id);
-const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 export { previewPath, ogPath };
 
 /** Плейсхолдърите на вертикалата: {business} = браншът (преди tx, защото tx има {business} = цената на пакета). */
 function filler(lang, demo) {
-  const business = lc(demo.t[lang].category);
-  return (s) => tx(String(s).replace(/\{business_price\}/g, money(shown(tier("business").price, lang), lang).replace(/\s€$/, "")).replace(/\{business\}/g, business).replace(/\{n\}/g, DEMOS.length), lang);
+  return (s) => tx(fillBusiness(String(s).replace(/\{business_price\}/g, fmt(shown(tier("business").price, lang), lang)), lang, demo).replace(/\{n\}/g, DEMOS.length), lang);
 }
 
 function includesList(lang, demo, V) {
@@ -40,9 +38,12 @@ function includesList(lang, demo, V) {
   return items;
 }
 
+/** Стаята на бранша като връзка: рендерът с демото на екрана ѝ и плочата с текста. */
+export const roomLink = (href, lang, demo, title, text, note, h = "h3", sizes = "(max-width:600px) 92vw, (max-width:900px) 46vw, 31vw") => `<a href="${href}"><span class="rv">${roomView(lang, demo, { sizes })}</span><span class="tt"><${h}>${esc(title)}</${h}><p>${esc(text)}</p>${note ? `<p class="k">${note}</p>` : ""}</span></a>`;
+
 export function renderVertical(lang, demo) {
   const ui = I18N[lang], V = ui.vertical, v = VERTICALS[lang][demo.id], t = demo.t[lang], path = verticalPath(lang, demo);
-  const rep = filler(lang, demo), business = lc(t.category);
+  const rep = filler(lang, demo), business = noun(lang, demo);
   const paths = verticalPaths(demo);
   const preview = previewPath(lang, demo), og = ogPath(lang, demo);
   const start = tier("start"), biz = tier("business"), shop = tier("ecommerce");
@@ -62,20 +63,26 @@ export function renderVertical(lang, demo) {
     { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Carbon Stealth Portfolio", item: SITE + PATHS.hub[lang] }, { "@type": "ListItem", position: 2, name: V.eyebrow, item: SITE + PATHS.vertical[lang] }, { "@type": "ListItem", position: 3, name: t.category, item: SITE + path }] },
     { "@type": "FAQPage", mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
   ] });
-  const hero = `<section class="section" style="padding-top:140px"><div class="wrap"><nav class="crumbs tag" aria-label="breadcrumb"><a href="${PATHS.hub[lang]}">Portfolio</a> / <a href="${PATHS.vertical[lang]}">${esc(V.crumb)}</a> / ${esc(t.category)}</nav><h1 class="h2 reveal">${esc(v.h1)}</h1><p class="lede v-lede reveal">${esc(rep(v.intro[0]))}</p><div class="cta-row reveal"><a class="btn btn-solid" href="${demoPath(lang, demo)}" data-magnetic>${esc(V.openDemo)} ${ICON.arrow}</a><a class="btn" href="${PATHS.quote[lang]}?demo=${demo.id}" data-magnetic>${esc(rep(V.quote))}</a><a class="btn" href="${esc(whatsapp(waText))}" target="_blank" rel="noopener" data-magnetic>${ICON.chat} WhatsApp</a></div><ul class="stats reveal"><li><b>${money(shown(entry.price, lang), lang)}</b><span>${esc(V.stats.from)}</span></li><li><b>${span[0]}–${span[1]}</b><span>${esc(V.stats.days)}</span></li><li><b>3</b><span>${esc(V.stats.langs)}</span></li>${lab ? `<li><b>${lab.mobile.score}/${lab.desktop.score}</b><span>${esc(V.stats.lab)}</span></li>` : ""}</ul></div></section>`;
-  const demoBlock = `<section class="section alt" id="demo"><div class="wrap"><h2 class="tag reveal">// ${esc(V.demoTitle)}</h2><p class="lede reveal">${esc(V.demoLede)}</p><a class="v-shot reveal" href="${demoPath(lang, demo)}" style="--c-bg:${demo.theme.bg}">${preview ? `<img src="${preview}" alt="${esc(t.name)} — ${esc(t.category)}" width="960" height="600" loading="lazy" decoding="async">` : `<span class="v-shot-type" aria-hidden="true">${DEMO_ICONS[demo.icon] || ""}</span>`}<span class="v-shot-cta">${esc(V.openDemo)} ${ICON.arrow}</span></a></div></section>`;
-  const includesBlock = `<section class="section" id="includes"><div class="wrap">${ghost(esc(rep(V.includesTitle)))}<ul class="v-includes">${includes.map((i) => `<li class="reveal">${ICON.check}<span>${esc(i)}</span></li>`).join("")}</ul></div></section>`;
-  const priceBlock = `<section class="section alt" id="price"><div class="wrap">${ghost(esc(V.priceTitle))}<p class="lede reveal">${esc(V.priceLede)}</p><div class="grid1 v-tiers">${[[start, V.tierStart], [biz, V.tierBusiness], [shop, V.tierEcommerce]].map(([tr, note]) => `<a class="cell reveal" href="${PATHS.pricing[lang]}#${tr.id}" data-cursor><span class="cat">${esc(ui.pricing.tiers[tr.id].tag)}</span><h3>${esc(ui.pricing.tiers[tr.id].name)}</h3><b class="v-price">${money(shown(tr.price, lang), lang)}</b><p>${esc(note)} · ${tr.days[0]}–${tr.days[1]} ${esc(ui.pricing.days)}</p><span class="open">${esc(ui.brand.open)}</span></a>`).join("")}</div><p class="more reveal"><a class="btn" href="${PATHS.pricing[lang]}">${esc(V.allPrices)} ${ICON.arrow}</a> <a class="btn btn-solid" href="${PATHS.quote[lang]}?demo=${demo.id}">${esc(rep(V.quote))}</a></p></div></section>`;
-  const whyBlock = `<section class="section" id="why"><div class="wrap" style="max-width:820px"><h2 class="tag reveal">// ${esc(rep(V.whyTitle))}</h2><p class="lede reveal">${esc(rep(v.intro[1]))}</p></div></section>`;
-  const faqBlock = `<section class="section alt" id="faq"><div class="wrap" style="max-width:820px"><h2 class="tag">// ${esc(rep(V.faqTitle))}</h2>${faqs.map((f, i) => `<details class="faq"${i === 0 ? " open" : ""}><summary><h3>${esc(f.q)}</h3></summary><p style="padding:0 0 18px;font-size:12px;line-height:1.9;color:var(--text-2)">${esc(f.a)}</p></details>`).join("")}</div></section>`;
-  const relatedBlock = `<section class="section" id="related"><div class="wrap"><h2 class="tag reveal">// ${esc(V.relatedTitle)}</h2><div class="grid1 grid1-4">${relatedFilled.map((d) => `<a class="cell reveal" href="${verticalPath(lang, d)}" data-cursor><span class="ic">${DEMO_ICONS[d.icon] || ""}</span><h3>${esc(VERTICALS[lang][d.id].h1)}</h3><p>${esc(d.t[lang].name)} · ${esc(d.t[lang].category)}</p><span class="open">${esc(ui.brand.open)}</span></a>`).join("")}</div><p class="more reveal"><a class="btn" href="${PATHS.vertical[lang]}">${esc(V.eyebrow)} ${ICON.arrow}</a></p></div></section>`;
-  const moreBlock = `<section class="section alt" id="more"><div class="wrap"><div class="grid1 grid1-2"><div class="cell"><h3 class="tag">// ${esc(V.blogTitle)}</h3><ul class="city-list">${articles.map((a) => `<li><a href="${articlePath(lang, a)}">${esc(a.t[lang].title)} →</a></li>`).join("")}</ul></div><div class="cell"><h3 class="tag">// ${esc(V.citiesTitle)}</h3><ul class="city-list">${cities.map((c) => `<li><a href="${localPath(lang, c)}">${esc(c.name[lang])} →</a></li>`).join("")}</ul></div></div></div></section>`;
-  return join([
-    head({ lang, title: rep(v.title), description: rep(v.desc), keywords: [...demo.keywords[lang], ...V.keywords.slice(0, 2)], path, paths, fonts: HUB_FONTS, css: ["/assets/site.css"], themeColor: BRAND_BG, ogImage: og || preview || undefined, extra: schema }),
-    `<body class="hub">`, boot(ui), siteNav(lang, ui, paths),
-    `<main id="main">`, hero, demoBlock, includesBlock, priceBlock, whyBlock, faqBlock, relatedBlock, moreBlock, contact(lang, ui, rep(V.contactTitle), undefined, waText), `</main>`,
-    siteFooter(lang, ui), `<script src="/assets/site.js" defer></script>`, `</body></html>`,
-  ]);
+  const wa = esc(whatsapp(waText));
+  const head = pageHead(lang, {
+    crumb: crumbs(lang, [[PATHS.vertical[lang], V.crumb], [null, t.category]]), h1: esc(v.h1), lede: esc(rep(v.intro[0])), ledeCls: "v-lede",
+    extra: `<div class="ctas"><a class="cta" href="${demoPath(lang, demo)}">${esc(V.openDemo)}</a><a class="go" href="${PATHS.quote[lang]}?demo=${demo.id}">${esc(rep(V.quote))}</a><a class="go" href="${wa}" target="_blank" rel="noopener">WhatsApp</a></div>`,
+    scene: `<div class="sc"><a class="rv" href="${demoPath(lang, demo)}" aria-label="${esc(V.openDemo)}: ${esc(t.name)}">${roomView(lang, demo, { sizes: "(max-width:900px) 100vw, 54vw", eager: true, alt: `${t.name} — ${t.category}` })}</a></div>`,
+  });
+  const nums = `<ul class="nums"><li><b>${money(shown(entry.price, lang), lang)}</b><span>${esc(V.stats.from)}</span></li><li><b>${span[0]}–${span[1]}</b><span>${esc(V.stats.days)}</span></li><li><b>3</b><span>${esc(V.stats.langs)}</span></li>${lab ? `<li><b>${lab.mobile.score} / ${lab.desktop.score}</b><span>${esc(V.stats.lab)}</span></li>` : ""}</ul>`;
+  const plans = `<div class="pls">${[[start, V.tierStart], [biz, V.tierBusiness], [shop, V.tierEcommerce]].map(([tr, note]) => `<a class="pl-r" href="${PATHS.pricing[lang]}#${tr.id}"><h3>${esc(ui.pricing.tiers[tr.id].name)}</h3><p>${esc(note)} · ${tr.days[0]}–${tr.days[1]} ${esc(ui.pricing.days)}</p><b>${money(shown(tr.price, lang), lang)}</b></a>`).join("")}</div><p><a href="${PATHS.pricing[lang]}">${esc(V.allPrices)}</a></p>`;
+  return page(lang, {
+    title: rep(v.title), description: rep(v.desc), keywords: [...demo.keywords[lang], ...V.keywords.slice(0, 2)], path, paths, schema, ogImage: og || preview || undefined, css: ["/assets/page.css"],
+    main: head + `<div class="pg">${nums}`
+      + row(esc(rep(V.whyTitle)), `<p class="lead">${esc(rep(v.intro[1]))}</p>`, { id: "why" })
+      + row(esc(rep(V.includesTitle)), `<ul class="v-includes">${includes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul><div class="ctas"><a class="cta" href="${demoPath(lang, demo)}">${esc(V.openDemo)}</a></div>`, { id: "includes" })
+      + row(esc(V.priceTitle), plans, { id: "price", lede: esc(V.priceLede) })
+      + row(esc(rep(V.faqTitle)), faqList(faqs), { id: "faq" })
+      + row(esc(V.relatedTitle), `<div class="rooms r4">${relatedFilled.map((d) => roomLink(verticalPath(lang, d), lang, d, VERTICALS[lang][d.id].h1, `${d.t[lang].name} · ${d.t[lang].category}`, "", "h3", "(max-width:600px) 92vw, (max-width:1180px) 46vw, 23vw")).join("")}</div><p><a href="${PATHS.vertical[lang]}">${esc(V.eyebrow)}</a></p>`, { id: "related", wide: true })
+      + row(esc(V.blogTitle), `<ul class="links">${articles.map((a) => `<li><a href="${articlePath(lang, a)}">${esc(a.t[lang].title)}</a></li>`).join("")}</ul>`, { id: "more" })
+      + row(esc(V.citiesTitle), `<ul class="cities">${cities.map((c) => `<li><a href="${localPath(lang, c)}">${esc(c.name[lang])}</a></li>`).join("")}</ul>`)
+      + `</div>` + contact(lang, ui, rep(V.contactTitle), undefined, waText),
+  });
 }
 
 export function renderVerticalIndex(lang) {
@@ -86,11 +93,10 @@ export function renderVerticalIndex(lang) {
     { "@type": "CollectionPage", "@id": SITE + path, url: SITE + path, name: rep(V.indexTitle), description: rep(V.indexDesc), inLanguage: lang, isPartOf: { "@id": `${SITE}/#website` }, hasPart: DEMOS.map((d) => ({ "@type": "WebPage", name: VERTICALS[lang][d.id].h1, url: SITE + verticalPath(lang, d) })) },
     { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Carbon Stealth Portfolio", item: SITE + PATHS.hub[lang] }, { "@type": "ListItem", position: 2, name: V.eyebrow, item: SITE + path }] },
   ] });
-  return join([
-    head({ lang, title: rep(V.indexTitle), description: rep(V.indexDesc), keywords: V.keywords, path, paths: PATHS.vertical, fonts: HUB_FONTS, css: ["/assets/site.css"], themeColor: BRAND_BG, extra: schema }),
-    `<body class="hub">`, boot(ui), siteNav(lang, ui, PATHS.vertical),
-    `<main id="main"><section class="section" style="padding-top:140px"><div class="wrap"><div class="tag reveal">// ${esc(V.eyebrow)}</div><h1 class="h2 reveal">${V.indexH1}</h1><p class="lede reveal">${esc(rep(V.indexLede))}</p><div class="grid1">${DEMOS.map((d) => { const v = VERTICALS[lang][d.id], lab = LAB?.pages?.[d.id]; return `<a class="cell reveal" href="${verticalPath(lang, d)}" data-cursor><span class="ic">${DEMO_ICONS[d.icon] || ""}</span><span class="cat">${esc(d.t[lang].category)}</span><h2>${esc(v.h1)}</h2><p>${esc(rep(v.desc))}</p><span class="open">${esc(ui.brand.open)}${lab ? ` · Lighthouse ${lab.mobile.score}/${lab.desktop.score}` : ""}</span></a>`; }).join("")}</div></div></section>`,
-    contact(lang, ui), `</main>`,
-    siteFooter(lang, ui), `<script src="/assets/site.js" defer></script>`, `</body></html>`,
-  ]);
+  return page(lang, {
+    title: rep(V.indexTitle), description: rep(V.indexDesc), keywords: V.keywords, path, paths: PATHS.vertical, schema, css: ["/assets/page.css"],
+    main: pageHead(lang, { crumb: crumbs(lang, [[null, V.eyebrow]]), h1: V.indexH1, lede: esc(rep(V.indexLede)), scene: "door" })
+      + `<div class="pg"><section class="s wd"><div class="rooms">${DEMOS.map((d) => { const v = VERTICALS[lang][d.id], lab = LAB?.pages?.[d.id]; return roomLink(verticalPath(lang, d), lang, d, v.h1, rep(v.desc), lab ? `${esc(V.stats.lab)}: ${lab.mobile.score} / ${lab.desktop.score}` : "", "h2"); }).join("")}</div></section></div>`
+      + contact(lang, ui),
+  });
 }

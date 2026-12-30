@@ -6,30 +6,30 @@
 център · ресторант · агенция за имоти · строителство) + 14 реални проекта от carbonstealth.eu + цени и пакети,
 на **BG · EN · IT**. Пращаме го на бъдещи клиенти, за да си изберат. Root правилата — в кореновия `CLAUDE.md`.
 
-_Stack: **генератор с нула runtime зависимости** (Node ≥20, plain ESM) → статичен `dist/` зад Nginx.
-`npm install` е нужен САМО за конвейера на снимките (`sharp`, devDependency). **Дизайн езикът на хъба е
-този на carbonstealth.eu** (проектът `carbonstealth/` на клон `claude/carbonstealth-scrape-redesign-ogjbgy`,
-`data/design-tokens.json`): черно · cyan `#00e5ff` · Inter Tight 900 uppercase + Space Mono · 1px рамки без
-радиуси · „// ТАГ" секции · boot екран · курсор · canvas hero · scramble/ghost/magnetic. По нареждане на
-собственика за бранд сайта: БЕЗ prefers-reduced-motion гейт в хъба (демотата го уважават); без строб._
+_Stack: **генератор с нула runtime зависимости** (Node ≥20, plain ESM) → статичен `dist/` зад Nginx. `npm ci` е нужен
+САМО за конвейерите на снимките (`sharp`, devDependency). **Дизайнът (12.2026) е езикът на carbonstealth.eu**: карбон ·
+циан нишка `#00e5ff` · светло „студио“ за четене · метал · рендери от Blender. Тук историята е **сградата с 15 бизнеса**:
+всяко демо е стая и върви на екрана ѝ (сграда → асансьор → врати → една стая в четири състояния → студио → макро карбон
+с формата). Space Grotesk, за български Onest. Продуктите не делят код: нужното от `cs-revolution/` е копирано тук.
+**Логото не се променя.** Демотата пазят собствените си 15 идентичности; общо имат само горната лента._
 
 ## Команди (гейтът)
 
 ```bash
 node build.mjs                                  # → dist/ (броят файлове/URL се печата; 15 демота ×3 езика + хъб · проекти · цени · правна)
-node --test test/build.test.mjs                 # паритет на езиците · SEO инварианти · цени ≥15% под пазара · формата
+node --test test/build.test.mjs                 # паритет на езиците · SEO инварианти · цени ≥15% под пазара (вътрешно) · формата · без безкрайни анимации
 node --test api/server.test.mjs                 # контактният API (валидация · honeypot · лимит · HTTP договор, мокнат send)
 node --test api/ops.test.mjs                    # алармата и седмичният отчет (кога пращат, какво броят, че IP не излиза)
-node --test test/raven.test.mjs                 # пренесеното от boy/: регулаторът на резолюцията · мълнията ≤2 импулса/s · грейдът · безопасността на hero.js
 node tools/a11y.mjs                             # WCAG проверка в Chromium → a11y/report.json (гейтната в теста: 0 грешки; след промяна по шаблон/CSS)
 node tools/brochure.mjs                         # брошурата А5 → public/broshura/*.pdf (след промяна по цени/демота/проекти; иска dist/ + Chromium)
 node tools/project-shots.mjs [id] [--live] [--url id=http://…]   # скрийншотите на реалните проекти → public/img/projects/ (1920×1200 + -sm 960×600)
-node tools/og.mjs [lang] [demo]                 # OG изображения 1200×630 от превютата → public/og/<lang>/<id>.jpg (след previews.mjs)
+node tools/og.mjs [lang] [demo]                 # OG изображения 1200×630 = стаята с демото на екрана + home.jpg (сградата) → public/og/<lang>/ (след export.py и previews.mjs)
 node tools/perf.mjs [demo] [--runs 3]           # лабораторен Lighthouse → perf/lab.json (гейтнат ≥95; след промяна по демо/CSS)
 node ../tools/qa/static-site-check.mjs dist     # препратки · ключови думи · title/lang (repo гейтът)
 node serve.mjs                                  # локален преглед на http://127.0.0.1:4180/
 node tools/brand.mjs                            # всички бранд асети от brand/logo-source.png (само при смяна на логото)
-node tools/previews.mjs [demo]                  # статичните превюта на демотата за хъба (след промяна по демо; иска dist/ + Chromium)
+node tools/previews.mjs [demo]                  # статичните превюта на демотата, без лентата (след промяна по демо; иска dist/ + Chromium), после export.py и og.mjs
+PY=… bash marketing/blender/render-all.sh; $PY marketing/blender/export.py   # рендерите → public/img/v4/ (marketing/blender/README.md)
 node tools/fonts.mjs                            # самостоятелно хостване на шрифтовете (при смяна на семейство)
 node tools/photos.mjs --openimages [demo]       # снимките от photos.picks.json (CC BY 2.0) → public/img/<demo>/ (виж „Снимки")
 PEXELS_API_KEY=… node tools/photos.mjs [demo]   # алтернатива: Pexels по photos.manifest.json
@@ -49,9 +49,11 @@ src/pricing.mjs             ЕДИНСТВЕНИЯТ източник на чи�
 src/demos/<id>.mjs          едно демо = тема (цветове, шрифтове, hero вариант) + съдържание ×3 езика
 src/templates/demo.mjs      шаблонът на демо страница (една структура, 15 идентичности; catalog/кошница само при t.catalog)
 src/templates/widgets.mjs   „живите" карти в hero-то: booking · schedule · tiles · stats · consult
-src/templates/hub.mjs       началната (бранд тема), pricing.mjs — цените, misc.mjs — правна/404/robots/llms/sitemap
+src/templates/layout.mjs    обвивката на хъба: page() · siteNav · siteFooter · pageHead(сцена) · row() · faqList() · contact() — нова страница минава оттук
+src/templates/hub.mjs       началната: hero · етажите (FLOORS → бранш) · процесът · проекти · цени; pricing.mjs — цените, misc.mjs — правна/404/корен/robots/llms/sitemap
 src/templates/photos.mjs    снимките на демо: чете public/img/<id>/credits.json, <picture> + srcset, кредити
-src/assets/                 site.css+js+raven.js+hero.js (хъб), demo.css+js + premium.css+js (демота), fx/ (4 продуктови добавки + `core.js` + `shop.js` — кошницата на онлайн магазина) · root.js (пренасочването на корена), fonts/*.css — без билд
+src/assets/                 site.css+js (общото) · home.css+js (началната) · page.css (вътрешните) · loose.css (корен и 404) · admin.css+js · quote.js · brochure.css; demo.css+js + premium.css+js (демотата), fx/ (продуктови добавки + `core.js` + `shop.js`) · root.js · fonts/*.css — без билд
+marketing/blender/          сцените на рендерите (README вътре); готовите webp са в public/img/v4/
 brand/logo-source.png       ЕДИНСТВЕНИЯТ източник на логото (1254², „CS" монограм + надпис) — не се редактира на ръка
 public/                     logo.png/webp (lockup) · logo-square · mark · icon-192/512 · apple-touch-icon · favicon.ico · og.png — всички от tools/brand.mjs; fonts/*.woff2, img/<demo>/, img/previews/<lang>/<demo>.webp (tools/previews.mjs), indexnow-key.txt
 photos.picks.json           ръчният подбор от Open Images (id · subset · автор · Flickr линк · CC BY 2.0) за всеки слот
@@ -108,8 +110,9 @@ tools/project-shots.mjs     скрийншотите на реалните пр�
   места равни число по число. Смяна на цена = първо сайтът, после тук (или обратното, но едновременно).
   Цените в текстовете минават през плейсхолдъри на `tx()` (`{start}` … `{hosting}` `{maintenance}` `{hourly}`) —
   не пиши число на ръка в i18n. Изключение са датираните блог статии (`src/blog/*.mjs`): цитират цените към
-  датата си — при смяна ги провери с grep. **Бейджът −N% се смята от показаните числа** (`shownDiscount`, една
-  ДДС база); `discountPct` (бруто срещу нето) остава само за гейта ≥15% и паритета с carbonstealth.eu.
+  датата си — при смяна ги провери с grep. **Публично няма „X% под пазара“, −N% и зачеркнати чужди цени**
+  (решение на собственика 17.09.2026, гейтнато): пазарните диапазони стоят като информация с източници, а `market` и
+  `discountPct` ≥15% са вътрешно правило. Английските цени се пишат `€1,575`, BG/IT `1 890 €` / `1.575 €` (`money()`).
 - **Съдържанието на демотата е примерно** (фиктивни фирми, `.example` имейли, фиктивни телефони) — лентата
   отгоре го казва изрично. Никакви реални имена на хора.
 - **Снимки** (реални, свободно лицензирани): каноничният източник е `photos.picks.json` — ръчно подбрани
@@ -153,42 +156,26 @@ tools/project-shots.mjs     скрийншотите на реалните пр�
   `deploy/portfolio-api.service` под www-data, имейл през Brevo HTTPS API; тайните САМО в
   `/etc/portfolio-api.env` mode 600 — `api/README.md`). Формата в хъба (`contactForm()` в `hub.mjs`,
   `site.js` → fetch JSON; без JS — обикновен POST и HTML отговор) има honeypot `website`, консент с линк към
-  правната, `?demo=<id>` избира демото. Валидация · лимит 5/15 мин · JSON логове без PII · `node --test
+  правната, `?demo=<id>` избира демото. Грешката стои до самото поле (`data-bad` от `i18n.contact.form.bad` ×3), а кръглият бутон за WhatsApp се
+  крие, докато формата е на екрана (≤900px) — на телефон съобщението при бутона е извън екрана. Валидация · лимит 5/15 мин · JSON логове без PII · `node --test
   api/server.test.mjs` (мокнат send). Правната страница описва обработката (чл. 6(1)(б), Brevo чл. 28).
-- **Прегледи в хъба**: картата носи **статична снимка** (`img/previews/<lang>/<id>.webp`, 960×600, от
-  `tools/previews.mjs` — headless Chromium + `--virtual-time-budget`, после sharp; **проследени в git**, след
-  промяна по демо ги прегенерирай). Живият iframe идва **само при hover** (fine pointer, ≥901px, не LITE, не
-  Save-Data) и живи са най-много 2 — 10 пълни документа с анимации в 10 iframe-а бяха основният лаг на хъба
-  на слаба машина. CSP `frame-src 'self'` / `frame-ancestors 'self'` ги позволява.
-- **Производителност (гейтната в теста)**: един общ `requestAnimationFrame` цикъл в `site.js` (`FRAME[]`),
-  работа само при движение на курсора; без фосфорна следа (full-screen canvas с `mix-blend-mode`, презаписван
-  всеки кадър); магнитните букви с кеширани правоъгълници и само `transform` (без `font-weight` — variable
-  шрифт се пренарежда всеки кадър); **без `backdrop-filter` на фиксирани/sticky навигации** (преизчислява се на
-  всеки scroll кадър; фонът е 92–97% плътен и изглежда същото); без `will-change` на reveal елементите.
-  **Hero = езикът на „Двубой в Рейвънхолд“ (`boy/`, клон `claude/medieval-3d-fight-animation-9ybhpo`)**:
-  `raven.js` (класически скрипт, `window.CSRaven`) носи общото — регулаторът на `boy/src/quality.js` (мести
-  вътрешната резолюция, не FPS-а), началната скала 0.5/0.75, мълнията като два импулса (`flashAt`, ≤2 за секунда —
-  под прага на WCAG 2.3.1, няма я при reduced motion/LITE) и грейдът на `boy/src/post-grade.js` като GLSL (ACES
-  RRT/ODT · split-tone · S-крива · зърно · дитер). `hero.js` е ЕДИН фрагментен шейдър (WebGL2, един триъгълник):
-  ядрото на бранда (икосаедър, проектиран на CPU → 30 сегмента) в буря — облаци, лунни лъчи, дъжд, жарава, мъгла,
-  мокър карбонов под с отражение; 30 кадъра/с, старт след `load` + `requestIdleCallback`, паралелна компилация,
-  пауза при скрит таб/извън екрана. **LITE при старта или софтуерен WebGL (SwiftShader/llvmpipe) → изобщо не
-  компилира**, показва CSS постера (`.hero::before`: ядро · пръстен · жарава · лъчи; `html.hero-static`) — един
-  кадър на CPU е ~0.4 s блокирана нишка (desktop 83 → 100). LITE по-късно → замразен кадър. Бранд атмосферата на
-  останалите страници е само CSS на псевдоелементи (`body.hub …section::before`, `body.hub::after` винетка + зърно)
-  — така a11y проверката вижда истинския фон. Boot екранът е с резервирана височина и `transform` сканираща линия
-  (растящият списък даваше CLS 0.022). **LITE режим** (`html.lite`): по Navigator API (≤4 ядра / ≤4 GB /
-  Save-Data / `update: slow`) или измерени <40 FPS две секунди подред (след 4-тата s) — спира безкрайните
-  декоративни анимации, филтрите, живите iframe-и; в демотата спира Ken Burns + color blend. Съдържанието и
-  функциите са същите. Reading progress в демото е `transform:scaleX`, не `width`.
+- **Стаите в хъба**: рендерът на стаята (`img/v4/room-<id>-*.webp`) с **статична снимка** на демото върху екрана (`.scr`,
+  `img/previews/<lang>/<id>.webp`, 960×600, **проследени в git**). Живият iframe тръгва на екрана **само при задържане**
+  (fine pointer, ≥901px, без Save-Data), най-много два наведнъж. CSP `frame-src 'self'` / `frame-ancestors 'self'` ги позволява.
+- **Движение и производителност (гейтнати)**: в хъба **нищо не се движи само** — всичко следва скрола или натискане;
+  `home.js` рисува само при промяна (един `requestAnimationFrame`, без постоянен цикъл). Анимират се само
+  `transform`/`opacity`/`clip-path`; `prefers-reduced-motion` → нишката стои цяла, преходите са изключени. Без
+  `backdrop-filter` на фиксирани навигации. LCP е статичната снимка на сградата (`#i1`, `fetchpriority="high"`). Без JS:
+  вратите отворени, стъпките една под друга, всичко се чете. **LITE** (`html.lite`, `demo.js`) остава само в демотата.
 - **Достъпност (гейтната)**: `tools/a11y.mjs` зарежда всяка BG страница + EN/IT хъб в Chromium и проверява
   alt · достъпно име на контроли/бутони/линкове · title на iframe · един h1 без прескачане · lang · уникални id ·
   без tabindex>0 · `<main>` · **контраст ≥4.5:1** (3:1 едър) · цели ≥24×24 (само предупреждение). Тестът иска
   `a11y/report.json` с 0 грешки, покритие на всички BG страници и дата <6 месеца — **след промяна по шаблон или
   CSS пусни го пак** (иначе докладът лъже). Акцентът/приглушеният цвят на демотата минават през `readable()`
   (`src/lib/color.mjs`) — не „поправяй“ контраста на ръка в темата. Заглавията в подножието са `h2.foot-h`, картите
-  под h1 са h2 (без h1→h3). Бутонът „Анимации: стоп“ (`data-fx-toggle`, и в мобилното меню) е потребителският
-  контрол по WCAG 2.2.2 — включва LITE и се помни в `localStorage` (`cs-lite`); не го махай. Декларацията
+  под h1 са h2 (без h1→h3). Бутонът „Анимации: стоп“ отпадна заедно с
+  движението, заради което го имаше: WCAG 2.2.2 иска контрол само за движение, което тръгва само и трае над 5 s.
+  **Добавиш ли такова в хъба → върни и бутона** (тестът пада при `animation … infinite`). Декларацията
   (`/bg/dostapnost/` ×3) описва честно известните ограничения — при нова, добави я в `a11y.limits`.
 - **Снимките на реалните проекти** (`public/img/projects/<id>.webp` 1920×1200 + `<id>-sm.webp` 960×600, проследени в git):
   `tools/project-shots.mjs` снима при **1200 CSS px и DPR 2** (не 1440 — в карта от ~400 px пълният десктоп става
@@ -201,9 +188,9 @@ tools/project-shots.mjs     скрийншотите на реалните пр�
   `/#/projects`, където няма снимки на деца — **никога кадър с лица на деца**. `deploy.sh` още налива
   `/opt/portfolio/img-projects` в `public/img/projects/` преди билда (репото има предимство, `cp -n`). Няма файл → `shot=false` → типографска обложка (никога
   placeholder снимка).
-- **Филтър и компактни карти.** Браншът на демото е в `BRANCH` (`hub.mjs`) → `data-branch` + бутоните на
-  `.demo-filter`; ново демо = нов ред там (гейтнато). До 560 px картите са компактни редове — началната на телефон
-  падна от ~21 500 на ~12 900 px. Редът на проектите е `ORDER` в `projects.mjs`.
+- **Етажи и филтър.** Етажът = бранш: `FLOORS` в `hub.mjs` → `data-branch` + бутоните на асансьора; ново демо = място
+  там и в `marketing/blender/tower.py` (гейтнато). На телефон етажът се плъзга настрани. Редът на проектите е `ORDER` в
+  `projects.mjs`.
 - **Телефон и WhatsApp**: `BRAND_PHONES` + `whatsapp()` в `lib/html.mjs` са единственият източник (същите като на
   carbonstealth.eu) — контактът, мобилното меню, вертикалите, `ORG` и llms.txt четат оттам.
 - **Аларма и отчет** (`api/watch.mjs`, `api/report.mjs`, таймерите в `deploy/`): проверка на `/api/health` през
@@ -215,9 +202,6 @@ tools/project-shots.mjs     скрийншотите на реалните пр�
   6 страници, проследени в git, линк „Брошура · PDF A5“ в подножието): същите данни като сайта (демота · проекти
   със снимка · цени от `pricing.mjs` · процес · защо · контакт). Смяна на цена/демо/проект → регенерирай PDF-ите
   (тестът проверява само, че съществуват с 6 страници — свежестта е твоя).
-- **Reveal анимациите** са само с JS (`html.js`), елементите във viewport-а се показват веднага, има и
-  предпазен таймер — без JS всичко е видимо. В демотата `prefers-reduced-motion` ги изключва; в хъба не
-  (нареждане на собственика за бранд сайта).
 - **ДДС текстът** (BG +20% · ЕС фирми reverse charge чл. 196 Дир. 2006/112/ЕО / чл. 21 ал. 2 ЗДДС · извън
   ЕС без БГ ДДС) завършва с „не е данъчен съвет“ — не го премахвай.
 - SEO промяна → `node ../tools/seo/indexnow.mjs https://portfolio.carbonstealth.eu` (ключът е в web root-а).
