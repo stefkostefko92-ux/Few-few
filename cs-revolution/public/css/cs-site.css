@@ -72,12 +72,14 @@ nav.nav>a img{height:56px;width:auto}
   .js .open .nav-m{opacity:1;visibility:visible;transform:none}
   .js .open::before{opacity:1}
   .js .nav-m>a,.js .nav-dd-t{display:block;font-size:26px;letter-spacing:-.02em;padding:13px 0;border-bottom:1px solid var(--hair-d);text-decoration:none}
-  .js .nav-dd-m{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;margin:0;padding:6px 0 10px;border-bottom:1px solid var(--hair-d)}
+  /* inherit, не visible: иначе подменюто на ЗАТВОРЕНОТО меню лежи невидимо над страницата и лови докосванията */
+  .js .nav-dd .nav-dd-m{position:static;opacity:1;visibility:inherit;transition:none;transform:none;box-shadow:none;margin:0;padding:6px 0 10px;border-bottom:1px solid var(--hair-d)}
   .js .nav-dd-t{border:0;padding-bottom:4px}.nav-dd::after{display:none!important}
   .js .nav-dd-m a{padding:10px 0 10px 18px;font-size:17px;color:var(--mid)}
   .js .nav-m>a.pv{margin-top:24px;border:0;text-align:center;font-size:18px;padding:16px}
   .js .nav-l{margin:18px 0 0;gap:10px}.js .nav-l a{padding:12px 14px;font-size:16px}
   html:not(.js) .nav-m{overflow-x:auto}
+  .at-form .wa-float{opacity:0;visibility:hidden}
 }
 
 /* ── бутон ── */
@@ -114,7 +116,7 @@ nav.nav>a img{height:56px;width:auto}
 @media(max-width:640px){.foot-g{grid-template-columns:1fr 1fr;gap:32px 20px}.foot-l span:first-child{width:100%}.foot{padding-bottom:96px}}
 
 /* WhatsApp: растерна икона (без SVG) */
-.wa-float{position:fixed;right:18px;bottom:18px;z-index:30;width:54px;height:54px;border-radius:50%;background:#25D366;display:grid;place-items:center;box-shadow:0 10px 26px -8px #000a;transition:transform .25s var(--ease)}
+.wa-float{position:fixed;right:18px;bottom:18px;z-index:30;width:54px;height:54px;border-radius:50%;background:#25D366;display:grid;place-items:center;box-shadow:0 10px 26px -8px #000a;transition:transform .25s var(--ease),opacity .25s,visibility .25s}
 .wa-float:hover{transform:scale(1.07)}.wa-float img{width:28px;height:28px}
 
 /* ── форма ── */
@@ -129,6 +131,8 @@ nav.nav>a img{height:56px;width:auto}
 .form :is(input,select,textarea)[aria-invalid=true]{border-color:#FF9AA8}
 .form .gdpr{font-size:14px;color:var(--mid)}.form .gdpr a{text-decoration:underline;text-underline-offset:3px;color:var(--hi)}
 .form .cta{justify-self:start}.form .cta[disabled]{opacity:.6;cursor:progress}
+.form :is(input,select,textarea){scroll-margin:calc(var(--nav) + 48px) 0 60px}
+.form .bad{font-size:15px;color:#FF9AA8}.pg .form .bad,.lt .form .bad{color:#B3203A}
 .form .msg{border-radius:12px;padding:14px 18px;background:#0A0C0E;color:var(--hi);box-shadow:inset 0 0 0 1px var(--cyan)}
 .form .msg.err{box-shadow:inset 0 0 0 1px #FF9AA8}.form .msg:empty,.form [hidden]{display:none}
 .pg .form label,.lt .form label,.pg .form .gdpr,.lt .form .gdpr{color:var(--text)}

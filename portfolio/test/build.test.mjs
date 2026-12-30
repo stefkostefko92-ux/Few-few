@@ -74,7 +74,7 @@ test("цени: всеки пакет и добавка е поне 15% под �
   for (const t of [...TIERS, ...ADDONS]) assert.ok(1 - t.price / t.market >= MIN_DISCOUNT, `${t.id}: ${discountPct(t)}% < ${MIN_DISCOUNT * 100}%`);
   assert.ok(SOURCES.length >= 8);
   for (const s of SOURCES) assert.ok(/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\//.test(s.url), s.url);
-  assert.ok(TIERS.filter((t) => t.popular).length === 1, "точно един „най-избиран“ пакет");
+  assert.ok(TIERS.filter((t) => t.popular).length === 1, "точно един „препоръчваме“ пакет");
 });
 
 test("ДДС конвенцията е тази на carbonstealth.eu (cs-revolution/src/pricing.json @ c841100e4): BG бруто, EN/IT нето ÷1,20, пазар за BG ×1,20", () => {
@@ -88,7 +88,7 @@ test("ДДС конвенцията е тази на carbonstealth.eu (cs-revolu
   assert.deepEqual(VAT_CONVENTION, { bg: "gross", en: "net", it: "net" });
   for (const t of TIERS) { for (const l of LANGS) assert.equal(shown(t.price, l), site.tiers[t.id][l], `${t.id}/${l}`); assert.equal(shownMarket(t.market, "bg"), site.market[t.id], `${t.id}: пазар BG`); assert.equal(shownMarket(t.market, "en"), t.market); assert.equal(discountPct(t), site.discount[t.id]); }
   for (const a of ADDONS) { assert.equal(shown(a.price, "en"), site.addons[a.id].net, a.id); assert.equal(shown(a.price, "it"), site.addons[a.id].net); assert.equal(shown(a.price, "bg"), site.addons[a.id].bg); assert.equal(shownMarket(a.market, "bg"), site.addons[a.id].mbg); assert.equal(discountPct(a), site.discount[a.id]); }
-  assert.equal(money(1890, "bg"), "1\u202F890 €"); assert.equal(money(1575, "en"), "1,575 €"); assert.equal(money(1575, "it"), "1.575 €");
+  assert.equal(money(1890, "bg"), "1\u202F890 €"); assert.equal(money(1575, "en"), "€1,575"); assert.equal(money(1575, "it"), "1.575 €");
   assert.equal(tx("{start}/{hourly}", "en"), "658/45"); assert.equal(tx("{start}/{hourly}", "bg"), "790/54");
 });
 
@@ -99,10 +99,12 @@ test("страницата с цени: reverse charge + Директива 2006
     assert.ok(/reverse charge/i.test(html), `${l}: reverse charge`);
     assert.ok(html.includes("2006/112"), `${l}: Директива 2006/112`);
     assert.ok(html.includes(vatText[l]), `${l}: ДДС текст „${vatText[l]}“`);
-    for (const t of TIERS) { assert.ok(html.includes(`id="${t.id}"`), `${l}: пакет ${t.id}`); assert.ok(html.includes(`<strong>${money(shown(t.price, l), l)}</strong>`), `${l}: ${t.id} = ${money(shown(t.price, l), l)}`); assert.ok(html.includes(`<s>${money(shownMarket(t.market, l), l)}</s>`), `${l}: пазар ${t.id}`); }
+    for (const t of TIERS) { assert.ok(html.includes(`id="${t.id}"`), `${l}: пакет ${t.id}`); assert.ok(html.includes(`<strong>${money(shown(t.price, l), l)}</strong>`), `${l}: ${t.id} = ${money(shown(t.price, l), l)}`); }
     for (const a of ADDONS) assert.ok(html.includes(`<strong>${money(shown(a.price, l), l)}</strong>`), `${l}: добавка ${a.id}`);
-    // Процентът се смята от ПОКАЗАНИТЕ числа (същата ДДС база) — бруто срещу нето пишеше −16% до „790 € срещу 1 140 €“.
-    for (const t of [...TIERS, ...ADDONS]) { const pct = Math.floor((1 - shown(t.price, l) / shownMarket(t.market, l)) * 100); assert.equal(shownDiscount(t, l), pct); assert.ok(pct >= discountPct(t), `${l}: ${t.id}`); assert.ok(html.includes(`−${pct}%`), `${l}: ${t.id} −${pct}%`); }
+    // Решение на собственика (17.09.2026): ≥15% под пазара остава вътрешно правило за цените; публично няма
+    // „X% под пазара“, −N% или зачеркната чужда цена. Пазарните диапазони стоят като информация с източници.
+    for (const t of [...TIERS, ...ADDONS]) assert.ok(shownDiscount(t, l) >= discountPct(t) && discountPct(t) >= 15, `${l}: ${t.id} е ≥15% под пазара`);
+    assert.ok(!/<s>|−\d+%/.test(html), `${l}: зачеркната цена или процент под пазара`);
     assert.ok(!/\{(start|business|premium|ecommerce|hosting|maintenance|hourly)\}/.test(html), `${l}: непопълнен плейсхолдър`);
     assert.ok(html.includes(`"valueAddedTaxIncluded":${VAT_CONVENTION[l] === "gross"}`), `${l}: JSON-LD valueAddedTaxIncluded`);
     const hub = readFileSync(join(OUT, I18N[l].code, "index.html"), "utf8");
@@ -132,7 +134,7 @@ test("снимки: без public/img демото пада на генерат�
   assert.ok(/data-widget="booking"/.test(html) && /<select name="service"/.test(html), "hero формата за резервация е реална форма");
 });
 
-test("логото на Carbon Stealth VCC е навсякъде: lockup в nav/footer, знак в boot/демо лентата/root, favicon.ico + icon-192 + apple-touch, og.png, Organization.logo — всички файлове съществуват", () => {
+test("логото на Carbon Stealth VCC е навсякъде: lockup в nav/footer, знак в демо лентата/root, favicon.ico + icon-192 + apple-touch, og.png, Organization.logo — всички файлове съществуват", () => {
   const dist = OUT;
   for (const f of ["logo.png", "logo.webp", "logo-square.png", "logo-square.webp", "mark.png", "mark.webp", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon.ico", "og.png"]) assert.ok(existsSync(join(dist, f)), f);
   assert.ok(!existsSync(join(dist, "favicon.svg")), "favicon.svg е заменен от favicon.ico");
@@ -144,30 +146,28 @@ test("логото на Carbon Stealth VCC е навсякъде: lockup в nav/
     assert.ok(!html.includes("favicon.svg"));
   }
   assert.strictEqual((hub.match(/src="\/logo\.png" alt="Carbon Stealth VCC" width="673" height="160"/g) || []).length, 2, "nav + footer lockup");
-  assert.ok(hub.includes('<picture class="boot-cs"><source srcset="/mark.webp"'), "boot знак");
   assert.ok(demo.includes('<a class="cs-mark" href="/bg/" aria-label="Carbon Stealth VCC"><picture><source srcset="/mark.webp"'), "cs-bar знак");
   assert.ok(root.includes('src="/mark.png" alt="Carbon Stealth VCC"'), "root знак");
   assert.ok(hub.includes('"logo":{"@type":"ImageObject","url":"https://portfolio.carbonstealth.eu/logo-square.png","width":1024,"height":1024}'), "Organization.logo");
-  assert.ok(hub.includes('content="https://portfolio.carbonstealth.eu/og.png"'), "og:image");
+  assert.ok(hub.includes('content="https://portfolio.carbonstealth.eu/og/bg/home.jpg"'), "og:image е сградата с логото");
+  for (const p of pages) { const m = readFileSync(p, "utf8").match(/<meta property="og:image" content="https:\/\/portfolio\.carbonstealth\.eu(\/[^"]+)"/); assert.ok(m && /\.(jpg|png)$/.test(m[1]) && existsSync(join(OUT, m[1])), `${p.replace(OUT, "")}: og:image ${m && m[1]}`); }
 });
 
-test("производителност: статични превюта за всяко демо ×3 езика, без trail canvas, без backdrop-filter на фиксираните навигации, iframe само при hover", () => {
+test("производителност: статични превюта за всяко демо ×3 езика, iframe само при задържане, рисуване само при скрол, LCP е снимка с висок приоритет", () => {
   const rd = (p) => readFileSync(join(OUT, p), "utf8");
   for (const l of LANGS) {
-    const html = rd(`${l}/index.html`);
-    assert.strictEqual((html.match(/class="cover-shot"/g) || []).length, DEMOS.length, `${l}: превю на всяка карта`);
+    const html = rd(`${l}/index.html`), tower = html.slice(html.indexOf('id="bd"'), html.indexOf('id="process"'));
+    assert.strictEqual((tower.match(/class="cover-shot"/g) || []).length, DEMOS.length, `${l}: превю на екрана на всяка стая`);
     for (const d of DEMOS) assert.ok(existsSync(join(OUT, "img", "previews", l, `${d.id}.webp`)), `previews/${l}/${d.id}.webp`);
+    assert.ok(/<img id="i1"[^>]*fetchpriority="high"/.test(html) && !/<img id="i1"[^>]*loading="lazy"/.test(html), `${l}: главната снимка (LCP) се зарежда първа`);
+    assert.ok(!/<iframe[^>]+src="\/(bg|en|it)\//.test(html), `${l}: нито едно живо демо не тръгва само`);
   }
-  const siteJs = rd("assets/site.js"), siteCss = rd("assets/site.css"), demoCss = rd("assets/demo.css"), heroJs = rd("assets/hero.js");
-  assert.ok(!siteJs.includes("cur-trail") && !siteCss.includes("cur-trail"), "фосфорната следа (full-screen mix-blend canvas) е махната");
-  assert.ok(!siteJs.includes("fontWeight"), "магнитните букви не пипат font-weight (variable шрифт = пренареждане всеки кадър)");
-  assert.ok(siteJs.includes('addEventListener("pointerenter", function () { mount(c); }'), "живият iframe идва само при hover");
-  assert.ok(siteJs.includes("var FRAME = []") && (siteJs.match(/requestAnimationFrame\(loop\)/g) || []).length === 1, "един общ rAF цикъл");
-  assert.ok(!/\.nav\{[^}]*backdrop-filter/.test(siteCss) && !demoCss.includes("backdrop-filter"), "фиксираните навигации са без backdrop-filter");
-  assert.ok(!siteCss.includes("will-change:transform,opacity"), "reveal без will-change (стотици композитни слоеве)");
-  // hero (boy/): непрозрачна WebGL2 канва на ≤0.75 резолюция с регулатор, старт след load (LCP/TBT), 30 fps, пауза извън екрана
-  for (const needle of ["alpha: false", "R.createGovernor", "R.initialPixelCap", 'addEventListener("load"', "FRAME_MS = 1000 / 30", "IntersectionObserver", "visibilitychange"]) assert.ok(heroJs.includes(needle), `hero: ${needle}`);
-  assert.ok(siteCss.includes(".lite .hero-scan i") && rd("assets/premium.css").includes(".lite .hero-bg picture{animation:none"), "LITE режим в CSS");
+  const homeJs = rd("assets/home.js"), siteJs = rd("assets/site.js"), css = rd("assets/site.css") + rd("assets/home.css") + rd("assets/page.css");
+  assert.ok(homeJs.includes('addEventListener("pointerenter"') && homeJs.includes("live.length > 2"), "живото демо идва при задържане, най-много две наведнъж");
+  assert.strictEqual((homeJs.match(/requestAnimationFrame\(/g) || []).length, 1, "един общ кадър, поискан само при промяна");
+  assert.ok(!/setInterval/.test(homeJs + siteJs), "нищо не върви по часовник");
+  assert.ok(!/\.nav\{[^}]*backdrop-filter/.test(css) && !rd("assets/demo.css").includes("backdrop-filter"), "фиксираните навигации са без backdrop-filter");
+  assert.ok(rd("assets/premium.css").includes(".lite .hero-bg picture{animation:none"), "LITE режим в демотата");
 });
 
 test("реални проекти: 14 от carbonstealth.eu ×3 езика, 6 в хъба, снимка или типографска обложка, външни линкове с noopener, в llms.txt и sitemap", () => {
@@ -176,8 +176,8 @@ test("реални проекти: 14 от carbonstealth.eu ×3 езика, 6 в
   for (const pr of PROJECTS) { for (const l of LANGS) { const t = pr.t[l]; assert.ok(t.name && t.category && t.desc && t.facts.length >= 3, `${pr.id}/${l}`); } assert.ok(/^https:\/\//.test(pr.url)); if (pr.shot) assert.ok(existsSync(join(OUT, "img", "projects", `${pr.id}.webp`)), `${pr.id}.webp`); }
   for (const l of LANGS) {
     const page = rd(`${l}/${{ bg: "proekti", en: "projects", it: "progetti" }[l]}/index.html`), hub = rd(`${l}/index.html`);
-    assert.strictEqual((page.match(/class="cell pj reveal"/g) || []).length, PROJECTS.length, `${l}: карта за всеки проект`);
-    assert.strictEqual((hub.match(/class="cell pj reveal"/g) || []).length, 6, `${l}: 6 в хъба`);
+    assert.strictEqual((page.match(/<article class="pj">/g) || []).length, PROJECTS.length, `${l}: карта за всеки проект`);
+    assert.strictEqual((hub.match(/<article class="pj">/g) || []).length, 6, `${l}: 6 в хъба`);
     assert.strictEqual((page.match(/class="pj-shot"/g) || []).length, PROJECTS.filter((p) => p.shot).length);
     assert.strictEqual((page.match(/class="pj-type"/g) || []).length, PROJECTS.filter((p) => !p.shot).length);
     for (const pr of PROJECTS) assert.ok(page.includes(`href="${pr.url}" target="_blank" rel="noopener"`), `${l}: ${pr.url}`);
@@ -198,7 +198,7 @@ test("лабораторни резултати: perf/lab.json покрива х
   const hub = readFileSync(join(OUT, "bg/index.html"), "utf8");
   assert.strictEqual((hub.match(/class="lab"/g) || []).length, DEMOS.length, "бадж на всяка карта");
   assert.ok(hub.includes(`title="${I18N.bg.demos.labTitle} · ${lab.date}"`));
-  for (const d of DEMOS) assert.ok(hub.includes(`>${lab.pages[d.id].mobile.score}</i><i class="ok">${lab.pages[d.id].desktop.score}</i>`), `${d.id}: числата в баджа са от lab.json`);
+  for (const d of DEMOS) assert.ok(hub.includes(`телефон <b>${lab.pages[d.id].mobile.score}</b> · компютър <b>${lab.pages[d.id].desktop.score}</b></span>`), `${d.id}: числата в баджа са от lab.json`);
 });
 
 test("блог и локални страници: 8 статии ×3 езика с Article JSON-LD, автор, дати, източници; RSS на всеки език; 8 града с geo meta + ProfessionalService/areaServed; всичко в sitemap", () => {
@@ -240,6 +240,7 @@ test("формата за запитване: POST /api/contact на трите 
   for (const lang of LANGS) {
     const html = readFileSync(join(OUT, `${lang}/index.html`), "utf8");
     assert.ok(html.includes('<form class="c-form" id="cform" action="/api/contact" method="post"'), `${lang}: форма`);
+    assert.equal((html.match(/ data-bad="[^"]{8,}"/g) || []).length, 4, `${lang}: всяко задължително поле носи своята грешка`);
     for (const needle of ['name="name" required', 'type="email" name="email" required', 'name="message" required minlength="10"', 'type="checkbox" name="consent" value="on" required', 'name="website" tabindex="-1"', `<input type="hidden" name="lang" value="${lang}">`, `href="${PATHS.legal[lang]}"`, 'role="status" aria-live="polite"']) assert.ok(html.includes(needle), `${lang}: ${needle}`);
     assert.equal((html.match(/<option value="[a-z-]+">/g) || []).length, DEMOS.length, `${lang}: демотата в избора`);
     const legal = readFileSync(join(OUT, PATHS.legal[lang].slice(1), "index.html"), "utf8");
@@ -247,12 +248,9 @@ test("формата за запитване: POST /api/contact на трите 
   }
   assert.ok(readFileSync(join(ROOT_DIR, "nginx.conf"), "utf8").includes("location /api/"), "nginx проксира /api/");
   assert.ok(readFileSync(join(ROOT_DIR, "src/assets/site.js"), "utf8").includes('getElementById("cform")'), "site.js обработва формата");
-  // „Анимации: стоп" е двупосочен (WCAG 2.2.2): никога не се заключва, „пусни" помни "0" и надделява над автоматичния LITE.
-  const siteJs = readFileSync(join(ROOT_DIR, "src/assets/site.js"), "utf8");
-  assert.ok(!/t\.disabled\s*=\s*true/.test(siteJs) && siteJs.includes('localStorage.setItem("cs-lite", "0")') && siteJs.includes("!FORCED && !!("), "бутонът за анимациите пуска отново");
 });
 
-test("достъпност: a11y/report.json покрива всички BG страници + EN/IT хъб с нула грешки; декларацията ×3 носи реалните числа; бутон „Анимации: стоп“ в хъба; брошурата А5 ×3 (HTML noindex + PDF с 6 страници, линк в подножието)", () => {
+test("достъпност: a11y/report.json покрива всички BG страници + EN/IT хъб с нула грешки; декларацията ×3 носи реалните числа; нищо в хъба не се движи само и движението спира при prefers-reduced-motion; брошурата А5 ×3 (HTML noindex + PDF с 6 страници, линк в подножието)", () => {
   const report = JSON.parse(readFileSync(join(ROOT_DIR, "a11y/report.json"), "utf8"));
   assert.equal(report.summary.errors, 0, "нула грешки за достъпност (виж tools/a11y.mjs)");
   const bgPages = pages.filter((p) => p.startsWith("/bg/"));
@@ -264,16 +262,24 @@ test("достъпност: a11y/report.json покрива всички BG ст
     assert.ok(a.includes(report.date) && a.includes(`${report.summary.pages} `), `${lang}: декларацията носи датата и броя страници от доклада`);
     assert.ok(a.includes("WCAG 2.1"), `${lang}: стандартът е посочен`);
     const hub = readFileSync(join(OUT, `${lang}/index.html`), "utf8");
-    assert.ok(hub.includes('data-fx-toggle') && hub.includes('aria-pressed="false"'), `${lang}: бутон за спиране на анимациите`);
-    assert.ok(hub.includes(`data-on="${I18N[lang].nav.pauseOn}"`), `${lang}: бутонът носи и текста за пускане`);
     assert.ok(hub.includes(`href="${PATHS.a11y[lang]}"`) && hub.includes(`href="${BROCHURE_PDF[lang]}" download`), `${lang}: линкове към декларацията и PDF брошурата`);
     const b = readFileSync(join(OUT, PATHS.brochure[lang].slice(1), "index.html"), "utf8");
     assert.ok(b.includes('content="noindex, follow"') && (b.match(/<section class="bp/g) || []).length === 6, `${lang}: брошурата е noindex с 6 страници`);
-    assert.equal((b.match(/<li>(?:<span class="ico )/g) || []).length, DEMOS.length, `${lang}: всички демота в брошурата`);
+    assert.equal((b.match(/<li><img src="\/img\/previews\//g) || []).length, DEMOS.length, `${lang}: всички демота в брошурата`);
     const pdf = readFileSync(join(ROOT_DIR, "public", BROCHURE_PDF[lang]), "latin1");
     assert.ok(pdf.startsWith("%PDF-") && (pdf.match(/\/Type\s*\/Page(?!s)/g) || []).length === 6, `${lang}: PDF брошура с 6 страници (node tools/brochure.mjs)`);
     assert.ok(!readFileSync(join(OUT, "sitemap.xml"), "utf8").includes(PATHS.brochure[lang]), `${lang}: брошурата не е в sitemap`);
   }
+});
+
+// WCAG 2.2.2 иска бутон за спиране само за движение, което тръгва само и трае над 5 секунди. Хъбът няма такова:
+// всичко следва скрола или натискане, затова бутонът „Анимации: стоп“ отпадна заедно с безкрайните анимации.
+test("хъбът: без безкрайни анимации и видео; prefers-reduced-motion се уважава в стиловете и в скрипта", () => {
+  const css = ["site", "home", "page", "loose", "admin"].map((f) => [f, readFileSync(join(ROOT_DIR, `src/assets/${f}.css`), "utf8")]);
+  for (const [f, t] of css) assert.ok(!/animation[^;}]*infinite/.test(t), `${f}.css: безкрайна анимация`);
+  assert.ok(css.some(([f, t]) => f === "site" && t.includes("prefers-reduced-motion")), "site.css спира преходите при reduced motion");
+  assert.ok(readFileSync(join(ROOT_DIR, "src/assets/home.js"), "utf8").includes("prefers-reduced-motion:reduce"), "home.js пита за reduced motion");
+  for (const lang of LANGS) assert.ok(!/<video|autoplay|<marquee/.test(readFileSync(join(OUT, `${lang}/index.html`), "utf8")), `${lang}: нищо не се пуска само`);
 });
 
 test("нищо с adblock-примамващ клас (ad-/ads/adv/banner/sponsor/promo) — EasyList го скрива при клиента", () => {
@@ -294,16 +300,26 @@ test("всеки /assets/*.css|js в HTML-а носи версия по съдъ
   }
 });
 
+test("менюто не подскача при зареждане: js-flag.js е синхронен и преди стиловете на всяка страница с менюто", () => {
+  let n = 0;
+  for (const p of pages) {
+    const h = readFileSync(p, "utf8"); if (!h.includes('<nav class="nav"')) continue; n++;
+    const flag = h.search(/<script src="\/assets\/js-flag\.js\?v=[0-9a-f]+"><\/script>/);
+    assert.ok(flag > 0 && flag < h.indexOf('rel="stylesheet"'), p);
+  }
+  assert.ok(n > 100, `само ${n} страници с менюто`);
+});
+
 test("SEO вертикали: страница „сайт за <бизнес>“ за всяко демо ×3 езика с H1 = фразата, Service + FAQPage + Breadcrumb + Speakable, превю, линкове към демото/офертата; индекс с всички; хъбът с FAQPage + ProfessionalService; sitemap с image; RSS link навсякъде; демо лентата води към вертикалата", () => {
   const sm = readFileSync(join(OUT, "sitemap.xml"), "utf8");
   assert.ok(sm.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"') && (sm.match(/<image:image>/g) || []).length >= DEMOS.length * LANGS.length * 2, "sitemap с image:image за демота и вертикали");
   for (const lang of LANGS) {
     const idx = readFileSync(join(OUT, PATHS.vertical[lang].slice(1), "index.html"), "utf8");
-    assert.equal((idx.match(/class="cell reveal" href="/g) || []).length, DEMOS.length, `${lang}: индексът листва всички вертикали`);
+    assert.equal(DEMOS.filter((d) => idx.includes(`<a href="${verticalPath(lang, d)}"><span class="rv">`)).length, DEMOS.length, `${lang}: индексът листва всички вертикали`);
     for (const d of DEMOS) {
       const v = VERTICALS[lang][d.id], path = verticalPath(lang, d);
       const html = readFileSync(join(OUT, path.slice(1), "index.html"), "utf8");
-      assert.ok(html.includes(`<h1 class="h2 reveal">${v.h1}</h1>`), `${path}: H1`);
+      assert.ok(html.includes(`<h1>${v.h1}</h1>`), `${path}: H1`);
       for (const needle of ['"@type":"Service"', '"@type":"FAQPage"', '"@type":"BreadcrumbList"', '"@type":"SpeakableSpecification"', `href="${demoPath(lang, d)}"`, `href="${PATHS.quote[lang]}?demo=${d.id}"`, `href="${PATHS.pricing[lang]}"`, 'class="v-includes"', `/img/previews/${lang}/${d.id}.webp`]) assert.ok(html.includes(needle), `${path}: ${needle}`);
       assert.ok((html.match(/<details class="faq"/g) || []).length === 5, `${path}: 5 въпроса (3 уникални + 2 общи)`);
       assert.ok(!/\{(business|start|ecommerce|business_price|n)\}/.test(html), `${path}: незаменен плейсхолдър`);
@@ -317,10 +333,12 @@ test("SEO вертикали: страница „сайт за <бизнес>�
   }
 });
 
-test("хъбът носи бранд компонентите: boot, canvas hero, тикер, ghost заглавия, живи прегледи, лого", () => {
+test("хъбът носи сцените си: сградата, асансьорът, вратите, стаята в четири състояния, живите прегледи и логото", () => {
   const html = readFileSync(join(OUT, "bg/index.html"), "utf8");
-  for (const needle of ['id="boot"', 'id="hero-canvas"', 'class="ticker"', 'class="ghost ghost-5"', 'data-preview="/bg/demo/', 'src="/logo.png"', "/assets/hero.js", "/assets/fonts/brand.css"]) assert.ok(html.includes(needle), needle);
+  for (const needle of ['id="bd"', 'id="cab"', 'id="process"', 'id="contact"', '<canvas id="t"', 'data-preview="/bg/demo/', 'src="/logo.png"', "/assets/home.js", "/assets/fonts/brand-bg.css"]) assert.ok(html.includes(needle), needle);
   assert.equal((html.match(/data-preview=/g) || []).length, DEMOS.length);
+  // Всеки рендер, който страниците викат, е на диска (сцените се правят на ръка от marketing/blender/).
+  for (const p of pages) for (const m of readFileSync(p, "utf8").matchAll(/\/img\/v4\/[a-z0-9-]+\.webp/g)) assert.ok(existsSync(join(OUT, m[0])), `${p.replace(OUT, "")}: ${m[0]}`);
 });
 
 test("служебни файлове: sitemap с всички URL и hreflang, robots сочи sitemap, llms.txt съдържа цените, security.txt", () => {
@@ -348,7 +366,7 @@ test("маркетинг слой: proof ред, оферта, линк във �
   for (const d of DEMOS) for (const l of LANGS) assert.ok(d.t[l].offer?.title && d.t[l].hero.proof, `${d.id}/${l}: offer + proof`);
   const hub = readFileSync(join(OUT, "bg/index.html"), "utf8");
   assert.ok(hub.includes('id="devmodal"') && (hub.match(/class="dev-btn"/g) || []).length === DEMOS.length, "device preview за всяко демо");
-  const branches = [...hub.matchAll(/data-branch="([^"]+)"/g)].map((m) => m[1]), chips = [...hub.matchAll(/data-filter="([^"]+)"/g)].map((m) => m[1]).filter((c) => c !== "all");
+  const branches = [...hub.matchAll(/<article [^>]*data-branch="([^"]+)"/g)].map((m) => m[1]), chips = [...hub.matchAll(/data-filter="([^"]+)"/g)].map((m) => m[1]).filter((c) => c !== "all");
   assert.strictEqual(branches.length, DEMOS.length, "всяка демо карта има бранш"); assert.deepStrictEqual([...new Set(branches)].sort(), [...new Set(chips)].sort(), "филтърът покрива точно браншовете на картите");
   assert.ok(hub.includes('class="hero-proof"') && (hub.match(/class="inc"/g) || []).length === DEMOS.length, "proof ред + „включва“ на всяка карта");
 });

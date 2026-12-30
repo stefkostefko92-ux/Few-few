@@ -2,11 +2,11 @@
 // редакция (начална · услуги · снимки · отзиви · настройки), дясно — жив преглед в телефонна рамка, който се
 // обновява при всяко натискане на клавиш; „Публикувай" → тост + история. Данните са от демото Motor Lab
 // (avtoservis) за текущия език; всичко живее в браузъра (admin.js), нищо не се качва.
-import { esc, join, head, jsonLd, ICON, ORG, PATHS, SITE, LANGS, demoPath } from "../lib/html.mjs";
+import { esc, jsonLd, ORG, PATHS, SITE, LANGS, demoPath } from "../lib/html.mjs";
 import { I18N } from "../i18n/index.mjs";
 import { DEMOS } from "../demos/index.mjs";
 import { photosOf } from "./photos.mjs";
-import { siteNav, siteFooter, boot, HUB_FONTS, BRAND_BG } from "./hub.mjs";
+import { page, pageHead, crumbs } from "./layout.mjs";
 
 const SRC = DEMOS.find((d) => d.id === "avtoservis");
 
@@ -32,11 +32,9 @@ export function renderAdmin(lang) {
     { "@type": "SoftwareApplication", name: `Carbon Stealth CMS (${a.eyebrow})`, applicationCategory: "BusinessApplication", operatingSystem: "Web", description: a.desc, provider: { "@id": ORG["@id"] } },
     { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Carbon Stealth Portfolio", item: SITE + PATHS.hub[lang] }, { "@type": "ListItem", position: 2, name: a.eyebrow, item: SITE + path }] },
   ] });
-  return join([
-    head({ lang, title: a.title, description: a.desc, keywords: a.keywords, path, paths: PATHS.admin, fonts: [...HUB_FONTS, "Inter:wght@400;500;600"], css: ["/assets/site.css", "/assets/admin.css"], themeColor: BRAND_BG, extra: schema }),
-    `<body class="hub admin-page">`, boot(ui), siteNav(lang, ui, PATHS.admin),
-    `<main id="main"><section class="section" style="padding-top:140px;padding-bottom:40px"><div class="wrap"><div class="tag reveal">// ${esc(a.eyebrow)}</div><h1 class="h2 reveal">${a.h1}</h1><p class="lede reveal">${esc(a.lede)}</p></div></section>`,
-    `<section class="wrap cms-wrap"><div class="cms-app" data-admin="${esc(JSON.stringify({ saved: a.actions.saved, changed: a.actions.changed, none: a.actions.none }))}"><aside class="cms-side"><div class="cms-brand">${ICON.layers}<span>${esc(a.brand)}</span></div><nav class="cms-nav" aria-label="${esc(a.eyebrow)}">${Object.entries(a.nav).map(([k, v], i) => `<button type="button" class="${i === 0 ? "on" : ""}" data-pane="${k}">${esc(v)}</button>`).join("")}</nav><div class="cms-history"><h2 class="cms-h">${esc(a.actions.history)}</h2><ul data-history><li class="cms-none">${esc(a.actions.none)}</li></ul></div></aside><div class="cms-main"><div class="cms-top"><span class="cms-dirty" data-dirty hidden></span><button type="button" class="cms-undo" data-undo>${esc(a.actions.undo)}</button><button type="button" class="cms-save" data-save>${esc(a.actions.save)}</button></div>${Object.entries(panes).map(([k, html], i) => `<div class="cms-pane" data-pane-body="${k}"${i ? " hidden" : ""}>${html}</div>`).join("")}</div><div class="cms-preview"><div class="cms-pv-head"><span class="hud">${esc(a.actions.preview)}</span><a href="${demoPath(lang, SRC)}" target="_blank" rel="noopener">${esc(a.actions.openDemo)}</a></div>${preview}</div></div><p class="cms-note">${esc(a.note)}</p><p class="cms-note"><strong>${esc(a.included)}</strong> <a href="${PATHS.pricing[lang]}">${esc(ui.nav.pricing)} →</a></p></section><div class="cms-toast" data-toast hidden></div></main>`,
-    siteFooter(lang, ui), `<script src="/assets/site.js" defer></script><script src="/assets/admin.js" defer></script>`, `</body></html>`,
-  ]);
+  return page(lang, {
+    title: a.title, description: a.desc, keywords: a.keywords, path, paths: PATHS.admin, schema, css: ["/assets/page.css", "/assets/admin.css"], js: ["/assets/admin.js"],
+    main: pageHead(lang, { crumb: crumbs(lang, [[null, a.eyebrow]]), h1: a.h1, lede: esc(a.lede) })
+      + `<div class="pg"><section class="cms-wrap"><div class="cms-app" data-admin="${esc(JSON.stringify({ saved: a.actions.saved, changed: a.actions.changed, none: a.actions.none }))}"><aside class="cms-side"><p class="cms-brand">${esc(a.brand)}</p><nav class="cms-nav" aria-label="${esc(a.eyebrow)}">${Object.entries(a.nav).map(([k, v], i) => `<button type="button" class="${i === 0 ? "on" : ""}" data-pane="${k}">${esc(v)}</button>`).join("")}</nav><div class="cms-history"><h2 class="cms-h">${esc(a.actions.history)}</h2><ul data-history><li class="cms-none">${esc(a.actions.none)}</li></ul></div></aside><div class="cms-main"><div class="cms-top"><span class="cms-dirty" data-dirty hidden></span><button type="button" class="cms-undo" data-undo>${esc(a.actions.undo)}</button><button type="button" class="cms-save" data-save>${esc(a.actions.save)}</button></div>${Object.entries(panes).map(([k, html], i) => `<div class="cms-pane" data-pane-body="${k}"${i ? " hidden" : ""}>${html}</div>`).join("")}</div><div class="cms-preview"><div class="cms-pv-head"><span>${esc(a.actions.preview)}</span><a href="${demoPath(lang, SRC)}" target="_blank" rel="noopener">${esc(a.actions.openDemo)}</a></div>${preview}</div></div></section><section class="s bx"><div class="cta-box"><h2>${esc(a.included)}</h2><p>${esc(a.note)}</p><a class="cta" href="${PATHS.pricing[lang]}">${esc(ui.nav.pricing)}</a></div></section></div><div class="cms-toast" data-toast hidden></div>`,
+  });
 }

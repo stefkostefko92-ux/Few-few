@@ -8,7 +8,8 @@
 //   node tools/a11y.mjs /bg/ /en/       # само подадените пътища
 //   node tools/a11y.mjs --report-only   # не пада (за преглед)
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serveDist } from "./lib/serve-dist.mjs";
@@ -16,7 +17,7 @@ import { serveDist } from "./lib/serve-dist.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DIST = join(ROOT, "dist");
 const OUT = join(ROOT, "a11y", "report.json");
-const CHROME = process.env.CHROME || ["/opt/pw-browsers/chromium-1194/chrome-linux/chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"].find(existsSync);
+const CHROME = process.env.CHROME || ["/opt/pw-browsers/chromium", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"].find(existsSync);
 const argv = process.argv.slice(2);
 const reportOnly = argv.includes("--report-only");
 const only = argv.filter((a) => a.startsWith("/"));
@@ -102,9 +103,9 @@ const AUDIT = String.raw`(() => {
 // Стабилен рендер: без анимации, reveal елементите видими, boot екранът скрит (иначе половината текст е opacity 0).
 const FREEZE = `(() => { const s = document.createElement("style"); s.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1!important;transform:none!important}.boot{display:none!important}"; document.head.appendChild(s); return true; })()`;
 
-async function withChrome(fn) {
-  const port = 9400 + Math.floor(Math.random() * 400);
-  const ch = spawn(CHROME, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--window-size=1366,900", `--remote-debugging-port=${port}`, "about:blank"], { stdio: "ignore" });
+async function withChrome(fn, from = 9400) {
+  const port = from + Math.floor(Math.random() * 190);
+  const ch = spawn(CHROME, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--window-size=1366,900", `--user-data-dir=${mkdtempSync(join(tmpdir(), "a11y-"))}`, `--remote-debugging-port=${port}`, "about:blank"], { stdio: "ignore" });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   try {
     let tabs; for (let i = 0; i < 60; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (tabs?.length) break; } catch { /* още не е готов */ } await sleep(250); }
@@ -126,17 +127,20 @@ const pages = only.length ? only : [...pagesOf("bg"), "/en/", "/it/"];
 const report = { date: new Date().toISOString().slice(0, 10), viewport: "1366×900", rules: { errors: ["html-lang", "landmark-main", "h1-count", "img-alt", "control-name", "button-name", "iframe-title", "heading-skip", "dup-id", "tabindex-positive", "blank-noopener", "contrast"], warnings: [...WARN_RULES] }, pages: {} };
 let errors = 0, warnings = 0;
 try {
-  await withChrome(async ({ open, evaluate }) => {
-    for (const p of pages) {
+  // Три Chromium-а делят опашката (60 страници: ~2 мин → ~40 s); редът в доклада е редът на страниците.
+  const queue = [...pages], found = {};
+  await Promise.all([0, 1, 2].map((n) => withChrome(async ({ open, evaluate }) => {
+    for (let p; (p = queue.shift()); ) {
       await open(base + p);
       const issues = await evaluate(AUDIT);
       const e = issues.filter((i) => !WARN_RULES.has(i.rule)), w = issues.filter((i) => WARN_RULES.has(i.rule));
       errors += e.length; warnings += w.length;
-      report.pages[p] = { errors: e.length, warnings: w.length, issues };
+      found[p] = { errors: e.length, warnings: w.length, issues };
       console.log(`${e.length ? "✗" : "✓"} ${p}  грешки ${e.length} · предупреждения ${w.length}`);
       for (const i of e) console.log(`    ${i.rule}  ${i.el}  ${i.detail}`);
     }
-  });
+  }, 9400 + n * 200)));
+  for (const p of pages) report.pages[p] = found[p];
 } finally { srv.close(); }
 report.summary = { pages: pages.length, errors, warnings };
 mkdirSync(dirname(OUT), { recursive: true });

@@ -204,16 +204,19 @@ FORM = {
                message="Descrivi il tuo progetto", opt="facoltativo", pick="Scegli", send="Invia richiesta", busy="Invio in corso…",
                ok="Richiesta inviata. Ti risponderemo entro 24 ore.", err="Invio non riuscito. Riprova o scrivici direttamente a info@carbonstealth.eu",
                need="Compila nome, email e descrizione del progetto.",
+               bad=dict(name="Scrivi il tuo nome.", email="Controlla l'indirizzo email.", message="Descrivi in breve il progetto."),
                gdpr="Usiamo i tuoi dati solo per rispondere alla richiesta (art. 6.1.b GDPR), come spiegato nella nostra", pp="Informativa Privacy"),
     "en": dict(name="Full name", email="Email", company="Company", country="Country", solution="What do you need?", budget="Approximate budget", phone="Phone",
                message="Describe your project", opt="optional", pick="Choose", send="Send request", busy="Sending…",
                ok="Request sent. We will reply within 24 hours.", err="Send failed. Please try again or email us at info@carbonstealth.eu",
                need="Fill in your name, email and a description of the project.",
+               bad=dict(name="Enter your name.", email="Check your email address.", message="Describe the project in a few words."),
                gdpr="We use your details only to answer your request (Art. 6(1)(b) GDPR), as explained in our", pp="Privacy Policy"),
     "bg": dict(name="Име и фамилия", email="Имейл", company="Фирма", country="Държава", solution="От какво имате нужда?", budget="Приблизителен бюджет", phone="Телефон",
                message="Опишете проекта си", opt="по избор", pick="Изберете", send="Изпратете запитване", busy="Изпращане…",
                ok="Заявката е изпратена. Ще отговорим до 24 часа.", err="Изпращането е неуспешно. Опитайте отново или ни пишете на info@carbonstealth.eu",
                need="Попълнете име, имейл и описание на проекта.",
+               bad=dict(name="Напишете името си.", email="Проверете имейл адреса.", message="Опишете накратко проекта."),
                gdpr="Използваме данните Ви само за да отговорим на запитването (чл. 6, пар. 1, б. „б“ GDPR), както е описано в нашата", pp="Политика за поверителност"),
 }
 OPTIONS = {
@@ -234,16 +237,16 @@ def form(lang):
 
     def field(name, kind="text", half=True, req=False, extra=""):
         lab = f[name] + ("" if req else opt)
-        r = " required" if req else ""
+        r = f' required data-bad="{f["bad"][name]}"' if req else ""
         if kind == "select":
             body = f'<select name="{name}"><option value="">{f["pick"]}</option>' + "".join(f'<option value="{k}">{n[i]}</option>' for k, n in OPTIONS[name]) + "</select>"
         elif kind == "area":
-            body = f'<textarea name="{name}" rows="5"{r}></textarea>'
+            body = f'<textarea name="{name}" rows="5" maxlength="5000"{r}></textarea>'
         else:
             body = f'<input type="{kind}" name="{name}"{r}{extra}>'
         return f'<label{at("class", half and "h2")}><span>{lab}</span>{body}</label>'
     return (f'<form class="form" id="form" data-lang="{lang}" action="/api/contact.php" method="post" novalidate>'
-            + field("name", req=True, extra=' autocomplete="name"') + field("email", "email", req=True, extra=' autocomplete="email"')
+            + field("name", req=True, extra=' autocomplete="name" maxlength="200"') + field("email", "email", req=True, extra=' autocomplete="email"')
             + field("company", extra=' autocomplete="organization" maxlength="200"') + field("phone", "tel", extra=' autocomplete="tel"')
             + field("solution", "select") + field("budget", "select") + field("country", "select", half=False) + field("message", "area", half=False, req=True)
             + f'<p class="gdpr">{f["gdpr"]} <a href="{U[lang]["privacy"]}">{f["pp"]}</a>.</p>'

@@ -48,11 +48,11 @@ if (!function_exists('cs_contact_fields')) {
         ];
     }
 
-    /** null = наред; иначе текстът на грешката (400). Правилата за задължителните полета са непроменени. */
+    /** null = наред; иначе текстът на грешката (400). Дължините са в знаци, не в байтове (кирилицата е по 2 байта). */
     function cs_contact_invalid(array $f): ?string {
-        if ($f['name'] === '' || strlen($f['name']) < 2 || strlen($f['name']) > 200) return 'Invalid name';
+        if ($f['name'] === '' || mb_strlen($f['name'], 'UTF-8') < 2 || mb_strlen($f['name'], 'UTF-8') > 200) return 'Invalid name';
         if (!filter_var($f['email'], FILTER_VALIDATE_EMAIL)) return 'Invalid email';
-        if ($f['message'] === '' || strlen($f['message']) < 5 || strlen($f['message']) > 5000) return 'Invalid message';
+        if ($f['message'] === '' || mb_strlen($f['message'], 'UTF-8') < 5 || mb_strlen($f['message'], 'UTF-8') > 5000) return 'Invalid message';
         return null;
     }
 
