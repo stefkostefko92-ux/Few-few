@@ -15,6 +15,7 @@
  *  Ф5  Писмото до нас съдържа новите полета, екранирани (HTML); авто-отговорът към посетителя
  *      не съдържа нищо, написано от посетителя.
  *  Ф6  Библиотеката api/_contact.php не е входна точка (404 при пряка заявка).
+ *  Ф7  Дължините се броят в знаци, не в байтове: 5000 знака на кирилица минават като 5000 на латиница.
  */
 declare(strict_types=1);
 
@@ -47,6 +48,8 @@ ok(mb_strlen($f['company'], 'UTF-8') === 200, 'фирмата се реже до
 $f = cs_contact_fields(['name' => 'Ana', 'email' => 'a@b.it', 'message' => 'Ciao mondo']);
 ok($f['company'] === '' && $f['country'] === '' && $f['solution'] === '' && $f['budget'] === '', 'без новите полета → празни, без грешка');
 ok(cs_contact_invalid(cs_contact_fields(['name' => 'Ana', 'email' => 'a@b.it', 'message' => 'Ciao mondo', 'solution' => 'bogus'])) === null, 'невалидно незадължително поле не е грешка');
+foreach ([['дълго съобщение на кирилица (5000 знака) минава', str_repeat('я', 5000), null], ['5001 знака не минават', str_repeat('я', 5001), 'Invalid message'], ['твърде кратко не минава', 'Ало', 'Invalid message']] as [$t, $m, $want])
+    ok(cs_contact_invalid(cs_contact_fields(['name' => 'Мария', 'email' => 'a@b.it', 'message' => $m])) === $want, 'Ф7 ' . $t);
 
 section('Ф3 · логът');
 $evil = ['name' => "Mal | lory\r\nX", 'email' => 'm@x.it', 'phone' => "1 | 2", 'message' => "a | b\nc", 'company' => "Co | rp\nFAKE | ROW",
