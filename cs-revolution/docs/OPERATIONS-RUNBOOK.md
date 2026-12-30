@@ -102,7 +102,7 @@ Everything is applied by pasting commands into the server shell. Techniques:
   chown -R www-data:www-data /var/www/carbonstealth.eu/api
   ```
 - **Patch static HTML in place**: a small idempotent `python3 - "$WEBROOT" <<'PY' … PY`
-  that edits the deployed files (see `scripts/fix-analyzer-header.py` for the pattern).
+  that edits the deployed files.
 - **Edit nginx**: targeted `sed -i` on the vhost, then always `nginx -t && systemctl reload nginx`.
 - **Files sent via the chat do NOT land on the server.** Either the user pastes the
   script content into SSH, or (for big payloads) paste the inline `base64 | tar` one-liner.
@@ -144,7 +144,7 @@ $ok=cs_smtp_send(["host"=>SMTP_HOST,"port"=>SMTP_PORT,"secure"=>SMTP_SECURE,"use
 
 ```bash
 # locally
-npm install && npx vite build && python3 scripts/inject-widgets.py
+npm install && npx vite build
 
 # package (dist + api + nginx), see deploy.sh which expects /root/cs-revolution-vps.tar.gz
 tar czf cs-revolution-vps.tar.gz --exclude='api/smtp-local.php' --exclude='api/logs/*' \

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ключови думи на всяка статична страница (правило на репото: ≥5, една „Carbon Stealth").
 
-Пуска се след генераторите и inject-widgets:  python3 scripts/seo-keywords.py
+Пуска се след генераторите (scripts/regen.sh):  python3 scripts/seo-keywords.py
 Идемпотентно: страница, която вече има <meta name="keywords">, не се пипа (ръчно зададените
 на ценовите и сервизните страници остават).
 

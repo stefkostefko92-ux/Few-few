@@ -1,4 +1,4 @@
-// Tolerance design tokens — shared by App.jsx and the lazily loaded AdminPanel.jsx.
+// Tolerance design tokens — used by the admin panel (AdminPanel.jsx).
 export const C = "#00e5ff";       // cyan — reserved as the "active measurement" accent (<5% of any view)
 export const CR = "0,229,255";
 // ── Tolerance design tokens ──

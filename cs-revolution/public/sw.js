@@ -1,5 +1,5 @@
 /* Carbon Stealth VCC — service worker (offline + fast repeat visits, PWA installable) */
-const VERSION = 'cs-v6'; // v6: рекламите са само след съгласие — изхвърля старите страници със стария код за реклами
+const VERSION = 'cs-v7'; // v7: новият вид (декември 2026) — изхвърля старите страници, стилове и скриптове
 const CORE = ['/', '/manifest.webmanifest', '/logo.png', '/favicon.svg', '/offline.html'];
 
 self.addEventListener('install', (e) => {

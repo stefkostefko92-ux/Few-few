@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Нашата статистика без бисквитки (/js/cs-stats.js → /api/stats.php) на всяка публична страница.
 
-Слага <script id="cs-stats" defer …> преди </head> на всяка страница в public/ и в index.html
-(началната). Адресът носи ?v=<хеш на файла>, защото nginx и service worker пазят .js дълго —
+Слага <script id="cs-stats" defer …> преди </head> на всяка страница в public/. Адресът носи ?v=<хеш на файла>, защото nginx и service worker пазят .js дълго —
 смениш ли cs-stats.js, пусни скрипта пак. Какво се брои и какво не: api/_stats.php.
 Идемпотентно. Пуска се от cs-revolution/ след генераторите:  python3 scripts/stats-inject.py
 """
@@ -18,7 +17,7 @@ def main():
     v = hashlib.sha256(open("public/js/cs-stats.js", "rb").read()).hexdigest()[:10]
     tag = f'<script id="cs-stats" defer src="/js/cs-stats.js?v={v}"></script>\n'
     n = total = 0
-    for p in ["index.html"] + sorted(glob.glob("public/**/*.html", recursive=True)):
+    for p in sorted(glob.glob("public/**/*.html", recursive=True)):
         if p.rsplit("/", 1)[-1] in SKIP:
             continue
         s = open(p, encoding="utf-8").read()

@@ -6,23 +6,21 @@
 <title>Offline — Carbon Stealth VCC</title>
 <meta name="robots" content="noindex">
 <style>
-  *{margin:0;box-sizing:border-box}
-  body{background:#0A0C0E;color:#C9D1D6;font-family:'Space Mono',ui-monospace,monospace;
-    min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;
-    background-image:linear-gradient(rgba(201,209,214,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(201,209,214,.05) 1px,transparent 1px);background-size:64px 64px}
-  .w{max-width:460px}
-  .eyebrow{font-size:11px;letter-spacing:.4em;color:#00e5ff;margin-bottom:20px}
-  h1{font-family:'Inter Tight',system-ui,sans-serif;font-weight:600;font-size:2rem;color:#E6EBEE;letter-spacing:-.02em;margin-bottom:14px}
-  p{font-size:13px;line-height:1.9;color:#7C868D;margin-bottom:28px}
-  a{display:inline-block;padding:13px 28px;border:1px solid rgba(0,229,255,.4);color:#00e5ff;text-decoration:none;font-size:11px;letter-spacing:.25em}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:grid;align-content:end;gap:22px;padding:max(24px,6vw);background:#000 radial-gradient(90% 60% at 80% 0,#14191d,#0000);color:#AEB8BE;font:400 19px/1.55 "Space Grotesk","Onest",system-ui,-apple-system,"Segoe UI",sans-serif}
+i{display:block;height:4px;border-radius:4px;background:linear-gradient(90deg,#00e5ff 0 42%,#0000 42% 47%,#59646A 47%)}
+h1{font-weight:400;font-size:clamp(44px,8vw,120px);letter-spacing:-.05em;line-height:1;color:#F4F7F8}
+p{max-width:34em}
+a{justify-self:start;display:inline-block;padding:15px 28px;border-radius:999px;background:#00e5ff;color:#041014;font-weight:600;text-decoration:none}
+a:focus-visible{outline:2px solid #fff;outline-offset:4px}
 </style>
 </head>
 <body>
-  <div class="w">
-    <div class="eyebrow">// OFFLINE · ±0.02 TOL</div>
-    <h1>Sei offline</h1>
-    <p>Non c'è connessione al momento. Controlla la rete e riprova — le pagine già visitate restano disponibili.</p>
-    <a href="/" onclick="location.reload()">RIPROVA →</a>
-  </div>
+<i aria-hidden="true"></i>
+<h1>Il filo si è interrotto</h1>
+<p>Non c'è connessione al momento. Controlla la rete e riprova: le pagine già visitate restano disponibili.</p>
+<p lang="en">You are offline. Check your connection and try again.</p>
+<p lang="bg">Няма връзка с интернет. Проверете мрежата и опитайте пак.</p>
+<a href="/" onclick="location.reload();return false">Riprova · Retry · Опитай пак</a>
 </body>
 </html>

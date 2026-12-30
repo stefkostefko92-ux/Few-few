@@ -37,7 +37,7 @@ header('Referrer-Policy: no-referrer');
 header('X-Robots-Tag: noindex, nofollow');
 
 // ── FIXED allowlist — OUR domains only. Hard-coded. No user input. ──────────
-// Mirrors the `sites` array in src/App.jsx. Editing THIS array is the only way
+// The public list of our platforms (same sites as on the homepage). Editing THIS array is the only way
 // to change what is probed → the SSRF attack surface is exactly zero.
 $SERVICES = [
     ['name' => 'carbonstealth.eu',            'label' => 'Carbon Stealth',   'url' => 'https://carbonstealth.eu'],

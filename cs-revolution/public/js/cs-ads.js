@@ -32,12 +32,12 @@
 
   var css = d.createElement("style");
   css.textContent =
-    ".cs-ask{position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#0A0C0E;border-top:1px solid rgba(0,229,255,.35);padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:center}" +
-    ".cs-ask p{flex:1 1 320px;max-width:720px;margin:0;font-size:13px;line-height:1.7;color:#C9D1D6}" +
-    ".cs-ask a{color:#00e5ff;text-decoration:underline}" +
+    ".cs-ask{position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#0A0C0E;border-top:1px solid #2B3338;padding:18px max(20px,5vw);display:flex;flex-wrap:wrap;gap:14px 40px;align-items:center;justify-content:space-between}" +
+    ".cs-ask p{flex:1 1 320px;max-width:62em;margin:0;font-size:15px;line-height:1.55;color:#C9D1D6}" +
+    ".cs-ask a{color:#F4F7F8;text-decoration:underline;text-decoration-color:#00e5ff;text-decoration-thickness:2px;text-underline-offset:4px}" +
     ".cs-ask div{display:flex;gap:10px}" +
-    ".cs-ask button{font:inherit;font-size:13px;min-height:44px;min-width:112px;padding:8px 18px;border:1px solid rgba(0,229,255,.6);background:rgba(0,229,255,.08);color:#00e5ff;cursor:pointer}" +
-    ".cs-ask button:hover{background:rgba(0,229,255,.18)}";
+    ".cs-ask button{font:inherit;font-size:16px;font-weight:600;min-height:46px;min-width:124px;padding:9px 24px;border:0;border-radius:999px;background:#F4F7F8;color:#0A0C0E;cursor:pointer}" +
+    ".cs-ask button:hover{background:#8af4ff}";
   d.head.appendChild(css);
 
   var bar = d.createElement("section"), p = d.createElement("p"), a = d.createElement("a"), box = d.createElement("div");
