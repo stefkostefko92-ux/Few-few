@@ -97,7 +97,10 @@ Static generators use Python `.format()` — never inject brace-heavy JS into th
   a file is being trimmed. Change a period here → change privacy §5 and the `/test/` consent text in the three languages.
   Requests already delivered to the mailbox are not covered: those are deleted by hand.
 - **Claims:** publish only what we can prove today. No uptime percentages, partner or certification badges, or project
-  counts beyond the portfolio. Never name where the AI server is — "in the EU" is the whole statement.
+  counts beyond the portfolio. The numbers of our AI agents and teams on the homepage, the AI page and `llms.txt` are
+  counted from `.claude/agents/*.md` and `_teams.json` (37 and 11 on 2026-12-30), the automatic checks from the `guard-*`
+  hooks in `.claude/settings.json` (10); a project's stack and size from its own code in this repo, not from an older text.
+  When one changes, change it in `generate-solutions.py`, `home/content.py` and `llms.txt` together. Never name where the AI server is — "in the EU" is the whole statement.
 
 ## Production server — READ THE RUNBOOK
 Deploy, live-patch, and troubleshooting are documented in
