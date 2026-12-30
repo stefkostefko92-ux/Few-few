@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free website analysis: speed, SEO and AI readiness</title>
+<meta name="description" content="Free 30-second website analysis: speed test, SEO, Core Web Vitals and how well AI systems can read your pages, with Google PageSpeed Insights data.">
+<meta name="keywords" content="free website analysis, website speed test, free SEO check, Core Web Vitals test, website checker, Carbon Stealth">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://carbonstealth.eu/en/test/">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Free website analysis: speed, SEO and AI readiness">
+<meta property="og:description" content="Free 30-second website analysis: speed test, SEO, Core Web Vitals and how well AI systems can read your pages, with Google PageSpeed Insights data.">
+<meta property="og:image" content="https://carbonstealth.eu/og-image-en.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://carbonstealth.eu/og-image-en.png">
+<meta property="og:url" content="https://carbonstealth.eu/en/test/">
+
+<!-- hreflang -->
+<link rel="alternate" hreflang="it" href="https://carbonstealth.eu/test/">
+<link rel="alternate" hreflang="en" href="https://carbonstealth.eu/en/test/">
+<link rel="alternate" hreflang="bg" href="https://carbonstealth.eu/bg/test/">
+<link rel="alternate" hreflang="x-default" href="https://carbonstealth.eu/en/test/">
+
+<!-- Schema -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Carbon Stealth Site Analyzer",
+  "url": "https://carbonstealth.eu/test/",
+  "applicationCategory": "SEOApplication",
+  "operatingSystem": "All",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+  "description": "Free website analysis tool. Checks speed, SEO, AEO readiness, security, and Core Web Vitals using Google PageSpeed Insights.",
+  "provider": {"@type": "Organization", "name": "Carbon Stealth VCC", "url": "https://carbonstealth.eu"}
+}
+</script>
+
+<script id="cs-stats" defer src="/js/cs-stats.js?v=837f3b0050"></script>
+<!--cs-head--><script id="cs-js-flag">document.documentElement.classList.add("js")</script><link id="cs-theme-fonts-pre" rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin-ecea81.woff2" crossorigin><link id="cs-theme-fonts" rel="stylesheet" href="/fonts/fonts.css?v=04c0932d28"><link id="cs-css-site" rel="stylesheet" href="/css/cs-site.css?v=5fdee373c0"><link id="cs-css-page" rel="stylesheet" href="/css/cs-page.css?v=f45f20e2b1"><link id="cs-css-tool" rel="stylesheet" href="/css/cs-tool.css?v=b61f1ac962"><script id="cs-js-site" defer src="/js/cs-site.js?v=edd6930449"></script><!--/cs-head-->
+</head>
+<body>
+<!--cs-nav--><a class="skip" href="#main">Skip to content</a><nav class="nav" aria-label="Main menu" data-open="Open menu" data-close="Close menu"><a href="/en/" aria-label="Carbon Stealth, home page"><img src="/logo-nav-2x.webp?v=b7742be772" width="330" height="140" alt="Carbon Stealth VCC" decoding="async"></a><div class="nav-m" id="cs-nav-links"><span class="nav-dd"><a href="/en/solutions/" class="nav-dd-t">Solutions</a><span class="nav-dd-m"><a href="/en/solutions/business-software/">Business software</a><a href="/en/solutions/industrial-technology/">Industrial technology</a><a href="/en/solutions/websites-ecommerce/">Websites and e-commerce</a><a href="/en/solutions/artificial-intelligence/">Artificial intelligence</a><a href="/en/solutions/games-interactive/">Games and interactive</a></span></span><a href="/en/industries/">Industries</a><a href="/en/case-studies/">Case studies</a><a href="/en/pricing/">Pricing</a><a href="/en/about/">About</a><a class="pv" href="/en/contact/">Get a quote</a><span class="nav-l" role="group" aria-label="Language"><a href="/test/" hreflang="it" lang="it" aria-label="IT, Italiano">IT</a><a href="/en/test/" hreflang="en" lang="en" aria-label="EN, English" aria-current="true">EN</a><a href="/bg/test/" hreflang="bg" lang="bg" aria-label="BG, Български">BG</a></span></div></nav><!--/cs-nav-->
+<main id="main">
+<div class="hero-s k-test">
+<!--cs-pic hero--><div class="sc"><picture><source media="(max-width:520px)" srcset="/brand/v4/hero-m.webp?v=15872307c4"><img src="/brand/v4/hero-2000.webp?v=e19fc1f622" srcset="/brand/v4/hero-1280.webp?v=91e33aca82 1280w, /brand/v4/hero-2000.webp?v=e19fc1f622 2000w, /brand/v4/hero-2880.webp?v=d49a137ade 2880w" sizes="(max-width:900px) 150vw, 100vw" width="2880" height="1800" alt="" fetchpriority="high" decoding="async"></picture></div><!--/cs-pic-->
+<div class="w">
+<section class="hero">
+<h1>How fast is <span class="gradient">your website</span>?<br>Let's find out in 30 seconds.</h1>
+  <p class="subtitle">
+    Enter the URL. We analyze <strong>speed</strong>, <strong>SEO</strong>, <strong>Core Web Vitals</strong>, <strong>AI-readiness</strong> and security.
+    Free. No signup. No fluff.
+  </p>
+</section>
+
+<section class="analyzer">
+  <div class="analyzer-box">
+    <div class="input-row">
+      <input type="url" inputmode="url" id="url-input" aria-label="Website address" placeholder="https://example.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn-analyze" id="analyze-btn">Analyze Now</button>
+    </div>
+    <label class="consent">
+      <input type="checkbox" id="consent-check">
+      <span>I consent to Carbon Stealth keeping the address of the analysed site and its scores for 12 months, without my IP address, for aggregate analysis. <a href="/en/privacy/" target="_blank">Privacy policy</a></span>
+    </label>
+  </div>
+
+  <p class="src">Speed data: <a href="https://pagespeed.web.dev/" target="_blank" rel="noopener">Google PageSpeed Insights</a> (public API)</p>
+<div class="loading" id="loading" role="status">
+    <div class="loader" aria-hidden="true"></div>
+    <p class="lh">Analysis in progress...</p>
+    <p>Querying Google PageSpeed Insights and checking dozens of parameters.</p>
+    <div class="loading-steps" id="loading-steps">
+      <div class="loading-step" data-step="0">DNS</div>
+      <div class="loading-step" data-step="1">HTML</div>
+      <div class="loading-step" data-step="2">SSL</div>
+      <div class="loading-step" data-step="3">robots.txt</div>
+      <div class="loading-step" data-step="4">sitemap.xml</div>
+      <div class="loading-step" data-step="5">Schema.org</div>
+      <div class="loading-step" data-step="6">PageSpeed mobile</div>
+      <div class="loading-step" data-step="7">PageSpeed desktop</div>
+      <div class="loading-step" data-step="8">Core Web Vitals</div>
+    </div>
+  </div>
+
+  <div class="error-box" id="error-box" role="alert"></div>
+</section>
+
+</div>
+</div>
+<div class="pg"><section class="results" id="results" aria-live="polite"></section></div>
+</main>
+
+<!--cs-end--><section class="end" aria-label="Got a project?"><picture><img src="/brand/v4/macro-2000.webp?v=468b7600df" srcset="/brand/v4/macro-1280.webp?v=c4b4a4342a 1280w, /brand/v4/macro-2000.webp?v=468b7600df 2000w, /brand/v4/macro-2880.webp?v=c50c1da6b2 2880w" sizes="max(100vw,184vh)" width="2880" height="1440" alt="" loading="lazy" decoding="async"></picture><div class="z"><div><p class="h">Got a project?</p><a class="cta" href="/en/contact/">Free quote within 24 hours</a></div><div class="ways"><a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a><a href="https://wa.me/393792969699">+39 379 296 9699</a><a href="tel:+359877414874">+359 877 414 874</a></div></div></section><footer class="foot"><div class="foot-g"><div class="foot-b"><img src="/logo-nav-2x.webp?v=b7742be772" width="330" height="140" alt="Carbon Stealth VCC" loading="lazy" decoding="async"><p>Software, websites and e-commerce, apps and artificial intelligence for companies in Italy, Bulgaria and across the EU.</p><p>Registered office: ul. Samuil 3, 2670 Bobov Dol, Bulgaria<br><a href="tel:+393792969699">+39 379 296 9699</a><br><a href="tel:+359877414874">+359 877 414 874</a><br><a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a></p><p><a href="https://www.linkedin.com/company/carbonstealth.vcc" target="_blank" rel="noopener">LinkedIn</a>, <a href="https://www.youtube.com/@CarbonStealth" target="_blank" rel="noopener">YouTube</a>, <a href="https://www.tiktok.com/@carbonstealthofficial" target="_blank" rel="noopener">TikTok</a>, <a href="https://github.com/carbonstealth" target="_blank" rel="noopener">GitHub</a><br><a href="https://share.google/0XLOlO0r1ETbGpUkZ" target="_blank" rel="noopener">Leave a review on Google</a></p></div><div><p class="fh">Services</p><ul><li><a href="/en/services/web-development/">Web development</a></li><li><a href="/en/services/ecommerce/">E-commerce</a></li><li><a href="/en/services/software-development/">Custom software</a></li><li><a href="/en/services/erp/">ERP systems</a></li><li><a href="/en/services/mobile-apps/">Mobile apps</a></li><li><a href="/en/services/seo/">SEO, GEO and AEO</a></li><li><a href="/en/services/hosting/">Hosting and support</a></li></ul></div><div><p class="fh">Company</p><ul><li><a href="/en/about/">About</a></li><li><a href="/en/team/">The team</a></li><li><a href="/en/portfolio/">Portfolio</a></li><li><a href="/en/case-studies/">Case studies</a></li><li><a href="/en/industries/">Industries</a></li><li><a href="/en/pricing/">Pricing</a></li><li><a href="/en/careers/">Careers</a></li><li><a href="/en/contact/">Contact</a></li></ul></div><div><p class="fh">Resources</p><ul><li><a href="/en/blog/">Blog</a></li><li><a href="/en/glossary/">Glossary</a></li><li><a href="/en/comparisons/">Comparisons</a></li><li><a href="/en/geo/">Cities</a></li><li><a href="/en/local-services/">Local services</a></li><li><a href="/en/tools/">Free tools</a></li><li><a href="/en/tools/quote-calculator/">Website cost calculator</a></li><li><a href="/en/test/">Free website analysis</a></li></ul></div><div><p class="fh">Legal</p><ul><li><a href="/en/privacy/">Privacy</a></li><li><a href="/en/cookie/">Cookies</a></li><li><a href="/en/terms/">Terms</a></li><li><a href="/en/legal-notice/">Legal notice</a></li><li><a href="/status/">Service status</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></div></div><div class="foot-l"><span>&copy; 2025-2026 Carbon Stealth VCC, EIK 208725180, Bobov Dol, Bulgaria</span><a href="/" hreflang="it" lang="it">Italiano</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/bg/" hreflang="bg" lang="bg">Български</a></div></footer><aside aria-label="WhatsApp"><a class="wa-float" href="https://wa.me/393792969699" target="_blank" rel="noopener" aria-label="WhatsApp"><img src="/brand/v4/whatsapp.webp?v=a5c478e5ec" width="28" height="28" alt=""></a></aside><!--/cs-end-->
+
+<script>
+// ═══ A/B TESTING ═══
+const AB_VARIANTS = {
+  A: {
+    h1: 'How fast is <span class="gradient">your website</span>?<br>Let\'s find out in 30 seconds.',
+    sub: 'Enter the URL. We analyze <strong>speed</strong>, <strong>SEO</strong>, <strong>Core Web Vitals</strong>, <strong>AI-readiness</strong> and security.<br>Free. No signup. No fluff.',
+    cta: 'Analyze Now'
+  },
+  B: {
+    h1: 'How fast is <span class="gradient">your website</span>?<br>We\'ll tell you in 30 seconds.',
+    sub: 'Speed matters to visitors and to Google. Find your <strong>real score</strong> on speed, SEO, security and AI-readiness.<br>100% free. Zero spam.',
+    cta: 'Get Your Score'
+  }
+};
+
+// вариантът се тегли при всяко зареждане: не пазим бисквитка (политиката ни обещава, че няма такава)
+function getABVariant() { return Math.random() < 0.5 ? 'A' : 'B'; }
+
+const AB_VARIANT = getABVariant();
+const AB = AB_VARIANTS[AB_VARIANT];
+
+document.addEventListener('DOMContentLoaded', () => {
+  const h1 = document.querySelector('.hero h1');
+  const subtitle = document.querySelector('.hero .subtitle');
+  const btnEl = document.querySelector('.btn-analyze');
+  if (h1) h1.innerHTML = AB.h1;
+  if (subtitle) subtitle.innerHTML = AB.sub;
+  if (btnEl) btnEl.textContent = AB.cta;
+});
+
+// ═══ ANALYZER LOGIC ═══
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+
+const input = $('#url-input');
+const btn = $('#analyze-btn');
+const loading = $('#loading');
+const results = $('#results');
+const errorBox = $('#error-box');
+const consent = $('#consent-check');
+
+
+
+// Auto-prefix https://
+input.addEventListener('blur', () => {
+  let v = input.value.trim();
+  if (v && !v.match(/^https?:\/\//i)) {
+    input.value = 'https://' + v;
+  }
+});
+
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') runAnalysis();
+});
+
+btn.addEventListener('click', runAnalysis);
+
+// Loading step animation
+function setLoadingStep(step) {
+  $$('.loading-step').forEach(el => {
+    const s = parseInt(el.dataset.step);
+    el.classList.remove('active', 'done');
+    if (s < step) el.classList.add('done');
+    else if (s === step) el.classList.add('active');
+  });
+}
+
+function showError(msg) {
+  errorBox.textContent = msg;
+  errorBox.classList.add('active');
+  loading.classList.remove('active');
+  btn.disabled = false;
+  btn.textContent = 'Analyze Now';
+}
+
+async function runAnalysis() {
+  let url = input.value.trim();
+  if (!url) { input.focus(); return; }
+  if (!url.match(/^https?:\/\//i)) url = 'https://' + url;
+
+  try { new URL(url); } catch { showError('Invalid URL'); return; }
+
+  errorBox.classList.remove('active');
+  results.classList.remove('active');
+  loading.classList.add('active');
+  btn.disabled = true;
+  btn.textContent = 'Analyzing...';
+
+  // Animate loading steps
+  let step = 0;
+  setLoadingStep(0);
+  const stepInterval = setInterval(() => {
+    step++;
+    if (step > 8) { clearInterval(stepInterval); return; }
+    setLoadingStep(step);
+  }, 2500);
+
+  try {
+    const res = await fetch('/api/analyze.php?action=analyze', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ url, consent: consent.checked })
+    });
+    const data = await res.json();
+    clearInterval(stepInterval);
+    $$('.loading-step').forEach(el => el.classList.add('done'));
+    
+    if (!data.ok) { showError(data.error || 'Unknown error'); return; }
+    
+    setTimeout(() => {
+      loading.classList.remove('active');
+      renderResults(data);
+      btn.disabled = false;
+      btn.textContent = 'Analyze another site';
+    }, 400);
+  } catch (e) {
+    clearInterval(stepInterval);
+    showError('Connection failed. Try again.');
+  }
+}
+
+// === RENDER RESULTS ===
+function renderResults(d) {
+  const html = d.html || {};
+  const psi_m = d.psi_mobile || {};
+  const psi_d = d.psi_desktop || {};
+  const robots = d.robots || {};
+  const sitemap = d.sitemap || {};
+  const ssl = d.ssl;
+
+  // Compute overall score (mobile perf is most important)
+  const psiAvailable = psi_m.performance !== null && psi_m.performance !== undefined && !psi_m.error;
+  const perfM = psi_m.performance ?? 0;
+  const seoM = psi_m.seo ?? 0;
+  const accM = psi_m.accessibility ?? 0;
+  const bpM = psi_m.best_practices ?? 0;
+  const overall = Math.round((perfM + seoM + accM + bpM) / 4);
+
+  // Measured mobile LCP from PageSpeed Insights (no estimated or invented percentages)
+  const lcp = psi_m.lcp_ms || 0;
+  const lcpSec = lcp / 1000;
+
+  let verdictClass = 'bad', verdictLabel = 'Needs fixing';
+  let verdictTitle = 'Your website has important issues to fix.';
+  if (overall >= 80) {
+    verdictClass = 'good'; verdictLabel = 'Excellent';
+    verdictTitle = 'Your website is in good shape.';
+  } else if (overall >= 55) {
+    verdictClass = 'warn'; verdictLabel = 'Needs work';
+    verdictTitle = 'Your website has room for improvement.';
+  }
+
+  let html_out = '';
+  
+  // === PSI ERROR BANNER ===
+  if (!psiAvailable) {
+    const psiErr = psi_m.error || 'API unavailable';
+    html_out += `<div class="psi">
+      <div>
+        <div class="b">Google PageSpeed Insights unavailable</div>
+        <div>${psiErr.includes('429') ? "Daily limit reached. Try again tomorrow or contact us for a full analysis." : "API error: " + escapeHtml(psiErr)}</div>
+        <div class="sm">HTML data, on-page SEO, Schema.org and security are still analysed correctly.</div>
+      </div>
+    </div>`;
+  }
+
+  // === VERDICT ===
+  if (psiAvailable) {
+  html_out += `
+    <div class="verdict ${verdictClass}">
+      <div class="label">${verdictLabel}</div>
+      <h2>${verdictTitle}</h2>
+      <div class="shock">LCP measured by Google (mobile): <strong>${lcpSec.toFixed(1)} s</strong> — Google's “good” threshold is 2.5 s</div>
+      <div class="shock-sub">Google: as page load time goes from 1 to 3 seconds, the probability of a visitor bouncing increases by 32%.<br><small>Source: Think with Google, 2017 · LCP thresholds: web.dev/lcp</small></div>
+    </div>
+  `;
+  } else {
+    html_out += `
+      <div class="verdict warn">
+        <div class="label">Partial analysis</div>
+        <h2>We analyzed your site's HTML, SEO and security.</h2>
+        <div class="shock-sub">PageSpeed scores (speed, Core Web Vitals) are not available right now.<br>Contact us for a complete analysis with all data.</div>
+      </div>
+    `;
+  }
+
+  // === SCORES GRID ===
+  if (psiAvailable) {
+  html_out += `<div class="scores-grid">`;
+  const scoreCards = [
+    ['Performance mobile', perfM, '/100'],
+    ['Performance desktop', psi_d.performance ?? 0, '/100'],
+    ['SEO', seoM, '/100'],
+    ['Accessibility', accM, '/100'],
+    ['Best practices', bpM, '/100'],
+  ];
+  scoreCards.forEach(([label, val, unit]) => {
+    const isNA = !psiAvailable;
+    const cls = isNA ? '' : val >= 90 ? 'good' : val >= 50 ? 'warn' : 'bad';
+    html_out += `
+      <div class="score-card ${cls}">
+        <div class="cat">${label}</div>
+        <div class="value">${isNA ? '<span>N/A</span>' : val + '<span class="unit">' + unit + '</span>'}</div>
+        <div class="bar"><div class="bar-fill" style="width:${isNA ? 0 : val}%"></div></div>
+      </div>
+    `;
+  });
+  html_out += `</div>`;
+  } // end psiAvailable scores
+
+  // === CORE WEB VITALS ===
+  if (psiAvailable) {
+  html_out += `<div class="section">
+    <h3>Core Web Vitals (Mobile)</h3>
+    <p class="section-sub">Google uses these as ranking factors. These numbers need to be green.</p>
+    <div class="cwv-grid">
+      ${cwvCard('LCP', psi_m.lcp_ms, 'ms', 2500, 4000)}
+      ${cwvCard('FCP', psi_m.fcp_ms, 'ms', 1800, 3000)}
+      ${cwvCard('CLS', psi_m.cls, '', 0.1, 0.25)}
+      ${cwvCard('TBT', psi_m.tbt_ms, 'ms', 200, 600)}
+      ${cwvCard('SI', psi_m.si_ms, 'ms', 3400, 5800)}
+      ${cwvCard('TTI', psi_m.tti_ms, 'ms', 3800, 7300)}
+    </div>
+  </div>`;
+  } // end psiAvailable CWV
+
+  // === ISSUES ===
+  const issues = buildIssues(html, robots, sitemap, ssl, psi_m);
+  if (issues.length) {
+    const badCount = issues.filter(i => i.severity === 'bad').length;
+    const warnCount = issues.filter(i => i.severity === 'warn').length;
+    const goodCount = issues.filter(i => i.severity === 'good').length;
+    
+    html_out += `<div class="section">
+      <h3>Detailed Audit</h3>
+      <p class="section-sub">${badCount} critical · ${warnCount} warnings · ${goodCount} OK</p>
+      <div class="issues-list">
+        ${issues.map(i => `
+          <div class="issue ${i.severity}">
+            <div class="dot">${i.severity === 'bad' ? '✕' : i.severity === 'warn' ? '!' : '✓'}</div>
+            <div class="text"><strong>${escapeHtml(i.title)}</strong>${i.detail ? '<br><span>' + escapeHtml(i.detail) + '</span>' : ''}</div>
+            <div class="badge">${i.category}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+  }
+
+  // === COMPARISON ===
+  if (psiAvailable) html_out += renderComparison(perfM);
+
+  // === LEAD CAPTURE ===
+  const urgency = overall < 55 ? 'Your site ha bisogno di lavoro urgente.' :
+                  overall < 80 ? 'Ci sono ottimizzazioni importanti da fare.' :
+                  "There's always room for improvement.";
+  
+  html_out += `
+    <div class="lead-box" id="lead-box">
+      <div class="label">Free consultation, 15 minutes</div>
+      <h2>${urgency}</h2>
+      <p>Leave us your contact info. We'll call you within 24h with <strong>a concrete action plan</strong> to fix every issue found. No commitment, no pushy sales.</p>
+      <form class="lead-form" id="lead-form">
+        <input type="text" name="name" placeholder="Full name" aria-label="Full name" required>
+        <input type="email" name="email" placeholder="Email" aria-label="Email" required>
+        <input type="tel" name="phone" placeholder="Phone (optional)" aria-label="Phone (optional)">
+        <textarea name="message" placeholder="Want to add anything? (optional)" aria-label="Want to add anything? (optional)" rows="2"></textarea>
+        <input type="hidden" name="tested_url" value="${escapeHtml(d.url)}">
+        <button type="submit">Request free consultation</button>
+      </form>
+      <div class="lead-success" id="lead-success">
+        ✓ Request sent! We'll contact you within 24 hours.
+      </div>
+    </div>
+  `;
+
+  results.innerHTML = html_out;
+  results.classList.add('active');
+  results.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+
+  // Animate score bars
+  setTimeout(() => {
+    $$('.bar-fill').forEach(el => {
+      const w = el.style.width;
+      el.style.width = '0';
+      requestAnimationFrame(() => { el.style.width = w; });
+    });
+  }, 200);
+
+  // Counter animation for shock-big number
+  setTimeout(() => {
+    const el = $('.shock-big[data-target]');
+    if (el) {
+      const target = parseInt(el.getAttribute('data-target'));
+      let current = 0;
+      const duration = 1400;
+      const start = performance.now();
+      function tick(now) {
+        const elapsed = now - start;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        current = Math.round(target * eased);
+        el.textContent = current + '%';
+        if (progress < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+  }, 600);
+
+  // Animate scores counting up
+  setTimeout(() => {
+    $$('.score-card .value').forEach(el => {
+      const text = el.textContent;
+      const num = parseInt(text);
+      if (isNaN(num)) return;
+      const unit = el.querySelector('.unit');
+      const unitText = unit ? unit.outerHTML : '';
+      let current = 0;
+      const duration = 1200;
+      const start = performance.now();
+      function tick(now) {
+        const elapsed = now - start;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        current = Math.round(num * eased);
+        el.innerHTML = current + unitText;
+        if (progress < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }, 400);
+
+  // Attach lead form handler
+  const leadForm = $('#lead-form');
+  if (leadForm) leadForm.addEventListener('submit', handleLeadSubmit);
+}
+
+function cwvCard(abbr, val, unit, goodTh, warnTh) {
+  if (val === null || val === undefined) {
+    return `<div class="cwv-card"><div class="abbr">${abbr}</div><div class="val">—</div><div class="th">n/a</div></div>`;
+  }
+  let display = unit === 'ms' ? (val >= 1000 ? (val/1000).toFixed(1) + 's' : Math.round(val) + 'ms') : val;
+  let cls = 'good', th = 'good';
+  if (val > warnTh) { cls = 'bad'; th = 'poor'; }
+  else if (val > goodTh) { cls = 'warn'; th = 'needs improvement'; }
+  return `<div class="cwv-card ${cls}"><div class="abbr">${abbr}</div><div class="val">${display}</div><div class="th">${th}</div></div>`;
+}
+
+function buildIssues(html, robots, sitemap, ssl, psi) {
+  const issues = [];
+  
+  // === TITLE ===
+  if (!html.title) issues.push({severity:'bad', category:'SEO', title:'Meta title missing', detail:'Google will show an auto-generated title'});
+  else if (html.title_length < 30) issues.push({severity:'warn', category:'SEO', title:`Title too short (${html.title_length} chars)`, detail:'Optimal: 50-60 characters'});
+  else if (html.title_length > 65) issues.push({severity:'warn', category:'SEO', title:`Title too long (${html.title_length} chars)`, detail:'Google truncates over 60 chars'});
+  else issues.push({severity:'good', category:'SEO', title:`Meta title optimal (${html.title_length} chars)`});
+
+  // === DESCRIPTION ===
+  if (!html.description) issues.push({severity:'bad', category:'SEO', title:'Meta description missing', detail:'Google will auto-generate a snippet, reducing CTR'});
+  else if (html.description_length < 100) issues.push({severity:'warn', category:'SEO', title:`Description too short (${html.description_length} chars)`, detail:'Optimal: 140-160 characters'});
+  else if (html.description_length > 170) issues.push({severity:'warn', category:'SEO', title:`Description too long (${html.description_length} chars)`, detail:'Google truncates over 160 chars'});
+  else issues.push({severity:'good', category:'SEO', title:`Meta description optimal (${html.description_length} chars)`});
+
+  // === CANONICAL ===
+  if (!html.canonical) issues.push({severity:'warn', category:'SEO', title:'Canonical URL missing', detail:'Duplicate content risk'});
+  else issues.push({severity:'good', category:'SEO', title:'Canonical URL set'});
+
+  // === H1 ===
+  if (html.h1_count === 0) issues.push({severity:'bad', category:'SEO', title:'No H1 tag', detail:'Google uses H1 to understand the page topic'});
+  else if (html.h1_count > 1) issues.push({severity:'warn', category:'SEO', title:`${html.h1_count} H1 tags found`, detail:'Best practice: one H1 per page'});
+  else issues.push({severity:'good', category:'SEO', title:'H1 properly defined'});
+
+  // === VIEWPORT ===
+  if (!html.viewport) issues.push({severity:'bad', category:'Mobile', title:'Meta viewport missing', detail:'Site will NOT be mobile-friendly'});
+  else issues.push({severity:'good', category:'Mobile', title:'Meta viewport present'});
+
+  // === HTTPS ===
+  if (!html.is_https) issues.push({severity:'bad', category:'Security', title:'Site not on HTTPS', detail:'Google penalizes HTTP sites + browsers show "not secure"'});
+  else issues.push({severity:'good', category:'Security', title:'HTTPS active'});
+
+  // === SSL EXPIRY ===
+  if (ssl && ssl.days_until_expiry !== undefined) {
+    if (ssl.days_until_expiry < 7) issues.push({severity:'bad', category:'Security', title:`SSL certificate expires in ${ssl.days_until_expiry} days`, detail:`Issued by: ${ssl.issuer}`});
+    else if (ssl.days_until_expiry < 30) issues.push({severity:'warn', category:'Security', title:`SSL certificate expires in ${ssl.days_until_expiry} days`, detail:'Renew soon'});
+    else issues.push({severity:'good', category:'Security', title:`SSL certificate valid (${ssl.days_until_expiry} days)`});
+  }
+
+  // === SECURITY HEADERS ===
+  const missingSec = [];
+  if (!html.has_hsts) missingSec.push('HSTS');
+  if (!html.has_csp) missingSec.push('CSP');
+  if (!html.has_xfo) missingSec.push('X-Frame-Options');
+  if (!html.has_xcto) missingSec.push('X-Content-Type-Options');
+  if (!html.has_referrer_policy) missingSec.push('Referrer-Policy');
+  if (missingSec.length > 0) issues.push({severity: missingSec.length >= 3 ? 'bad' : 'warn', category:'Security', title:`${missingSec.length} security headers missing`, detail:`Missing: ${missingSec.join(', ')}`});
+  else issues.push({severity:'good', category:'Security', title:'All security headers present'});
+
+  // === OG TAGS ===
+  const missingOG = [];
+  if (!html.og_title) missingOG.push('og:title');
+  if (!html.og_description) missingOG.push('og:description');
+  if (!html.og_image) missingOG.push('og:image');
+  if (!html.og_url) missingOG.push('og:url');
+  if (missingOG.length > 0) issues.push({severity:'warn', category:'Social', title:`Open Graph incomplete`, detail:`Missing: ${missingOG.join(', ')}`});
+  else issues.push({severity:'good', category:'Social', title:'Open Graph complete'});
+
+  if (!html.twitter_card) issues.push({severity:'warn', category:'Social', title:'Twitter Card missing', detail:'Suboptimal preview when shared on Twitter/X'});
+
+  // === HREFLANG ===
+  if (html.hreflang_count === 0) issues.push({severity:'warn', category:'International', title:'No hreflang tags', detail:'Required for multilingual sites'});
+  else if (html.hreflang_count > 0) issues.push({severity:'good', category:'International', title:`${html.hreflang_count} hreflang tags present`});
+
+  // === SCHEMA.ORG ===
+  if (html.schema_count === 0) issues.push({severity:'bad', category:'Schema', title:'No Schema.org found', detail:'Rich results impossible. Lower rank.'});
+  else {
+    issues.push({severity:'good', category:'Schema', title:`${html.schema_count} Schema.org blocks found`, detail:html.schema_types.length ? 'Types: ' + html.schema_types.slice(0,5).join(', ') : ''});
+  }
+
+  // === IMAGES / ALT ===
+  if (html.total_images > 0 && html.images_without_alt > 0) {
+    const pct = Math.round(html.images_without_alt / html.total_images * 100);
+    issues.push({severity: pct > 50 ? 'bad' : 'warn', category:'Accessibility', title:`${html.images_without_alt}/${html.total_images} immagini senza alt text`, detail:'Penalizza SEO + accessibilità per screen reader'});
+  } else if (html.total_images > 0) {
+    issues.push({severity:'good', category:'Accessibility', title:'Tutte le immagini hanno alt text'});
+  }
+
+  // === ROBOTS.TXT ===
+  if (!robots.exists) issues.push({severity:'warn', category:'Crawling', title:'robots.txt missing', detail:'Google doesn\'t know how to crawl your site'});
+  else {
+    if (robots.blocks_all) issues.push({severity:'bad', category:'Crawling', title:'robots.txt blocks EVERYTHING', detail:'Site is not being indexed'});
+    else if (!robots.has_sitemap) issues.push({severity:'warn', category:'Crawling', title:'robots.txt doesn\'t declare sitemap', detail:'Add: Sitemap: https://.../sitemap.xml'});
+    else issues.push({severity:'good', category:'Crawling', title:'robots.txt properly configured'});
+    
+    // AI bots
+    const aiBotsAllowed = (robots.has_gptbot ? 1 : 0) + (robots.has_claude ? 1 : 0) + (robots.has_perplexity ? 1 : 0);
+    if (aiBotsAllowed === 0) {
+      issues.push({severity:'warn', category:'AEO', title:'No AI bot rules', detail:'ChatGPT/Claude/Perplexity may not index you'});
+    } else if (aiBotsAllowed < 3) {
+      issues.push({severity:'warn', category:'AEO', title:`Only ${aiBotsAllowed}/3 AI bots mentioned`, detail:'Missing: ' + (!robots.has_gptbot ? 'GPTBot ' : '') + (!robots.has_claude ? 'ClaudeBot ' : '') + (!robots.has_perplexity ? 'PerplexityBot' : '')});
+    } else {
+      issues.push({severity:'good', category:'AEO', title:'All AI bots handled'});
+    }
+  }
+
+  // === SITEMAP ===
+  if (!sitemap.exists) issues.push({severity:'bad', category:'Crawling', title:'sitemap.xml missing', detail:'Google struggles to discover all pages'});
+  else {
+    issues.push({severity:'good', category:'Crawling', title:`Sitemap XML with ${sitemap.url_count} URLs`});
+    if (!sitemap.has_priority || !sitemap.has_changefreq) {
+      issues.push({severity:'warn', category:'Crawling', title:'Sitemap without priority/changefreq', detail:'Optimize crawl budget'});
+    }
+  }
+
+  // === LLMS.TXT ===
+  if (!html.has_llms_txt) issues.push({severity:'warn', category:'AEO', title:'No llms.txt found', detail:'Emerging standard for AI engines (ChatGPT, Perplexity, Claude)'});
+  else issues.push({severity:'good', category:'AEO', title:'llms.txt present'});
+
+  // === FAVICON ===
+  if (!html.has_favicon) issues.push({severity:'warn', category:'Brand', title:'Favicon missing'});
+
+  // Sort: bad first, warn, good
+  issues.sort((a, b) => {
+    const order = {bad: 0, warn: 1, good: 2};
+    return order[a.severity] - order[b.severity];
+  });
+
+  return issues;
+}
+
+function renderComparison(perfM) {
+  const at = perfM >= 90 ? 0 : perfM >= 50 ? 1 : 2;
+  const row = (i, range, name) => `<li class="${['good', 'warn', 'bad'][i]}${i === at ? ' on' : ''}"><b>${range}</b><span>${name}</span></li>`;
+  return `
+    <div class="section bands">
+      <h3>How to read the score</h3>
+      <p class="section-sub">The official Google Lighthouse ranges. Your site on mobile: <strong>${perfM}</strong></p>
+      <ul>${row(0, '90–100', 'Good')}${row(1, '50–89', 'Needs improvement')}${row(2, '0–49', 'Poor')}</ul>
+      <p class="source-note">Source: developer.chrome.com — Lighthouse performance scoring</p>
+    </div>`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function handleLeadSubmit(e) {
+  e.preventDefault();
+  const form = e.target;
+  const btn = form.querySelector('button');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
+  
+  const formData = new FormData(form);
+  const payload = {};
+  for (const [k, v] of formData) payload[k] = v;
+
+  try {
+    const res = await fetch('/api/analyze.php?action=lead', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.ok) {
+      form.style.display = 'none';
+      $('#lead-success').classList.add('active');
+    } else {
+      btn.disabled = false;
+      btn.textContent = originalText;
+      alert(data.error || 'Send error');
+    }
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = originalText;
+    alert('Connection failed. Try again.');
+  }
+}
+
+// Prefill URL from ?url= param
+const urlParam = new URLSearchParams(location.search).get('url');
+if (urlParam) {
+  input.value = urlParam;
+  setTimeout(runAnalysis, 500);
+}
+</script>
+
+</body>
+</html>
