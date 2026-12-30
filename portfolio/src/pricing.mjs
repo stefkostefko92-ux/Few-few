@@ -81,10 +81,10 @@ export const SOURCES = [
   { name: "sunbytes.io — Website development cost Europe 2026", url: "https://sunbytes.io/blog/software-development/website-development-cost-europe/" },
 ];
 
-/** Хилядите по езика (BG тясно неделимо пространство · EN запетая · IT точка); „1 890 €“ както на сайта. */
+/** Хилядите по езика (BG тясно неделимо пространство · EN запетая · IT точка); „1 890 €“, на английски „€1,575“ — както на сайта. */
 const SEP = { bg: "\u202F", en: ",", it: "." };
 export const fmt = (n, lang = "bg") => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, SEP[lang] || SEP.bg);
-export const money = (n, lang = "bg") => `${fmt(n, lang)} €`;
+export const money = (n, lang = "bg") => (lang === "en" ? `€${fmt(n, lang)}` : `${fmt(n, lang)} €`);
 /** Плейсхолдърите в текстовете за дадения език: {start} {business} {premium} {ecommerce} {hosting} {maintenance} {hourly}. */
 export function numbers(lang) {
   const d = Object.fromEntries(TIERS.map((t) => [t.id, fmt(shown(t.price, lang), lang)]));

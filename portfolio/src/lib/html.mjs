@@ -51,6 +51,9 @@ export const PATHS = {
 /** PDF брошурата (tools/brochure.mjs → public/broshura/); линкът е винаги същият. */
 export const BROCHURE_PDF = { bg: "/broshura/carbon-stealth-portfolio-bg.pdf", en: "/broshura/carbon-stealth-portfolio-en.pdf", it: "/broshura/carbon-stealth-portfolio-it.pdf" };
 
+/** Рендерите и общите картинки на новия вид (marketing/blender → export.py). */
+export const V4 = "/img/v4";
+
 export const demoPath = (lang, demo) => `/${lang}/demo/${demo.slug[lang]}/`;
 
 const PUBLIC_DIR = fileURLToPath(new URL("../../public/", import.meta.url));
@@ -185,3 +188,6 @@ export const ICON = {
   heart: `<span class="ico ico-heart" aria-hidden="true"></span>`,
   menu: `<span class="ico ico-menu" aria-hidden="true"></span>`,
 };
+
+/** Дата за хора („26 декември 2026 г.“) по езика на страницата. */
+export const dateFmt = (iso, lang) => new Date(iso + "T00:00:00Z").toLocaleDateString({ bg: "bg-BG", en: "en-GB", it: "it-IT" }[lang], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
