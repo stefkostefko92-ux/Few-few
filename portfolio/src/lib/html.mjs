@@ -98,7 +98,7 @@ const OG_LOCALE = { bg: "bg_BG", en: "en_GB", it: "it_IT" };
  * Общ <head>. Гарантира: title <60, description <160 (гейтвано в тестовете), canonical, hreflang,
  * OG + Twitter, keywords ≥5 с „Carbon Stealth", theme-color, шрифтове само за тази страница.
  */
-export function head({ lang, title, description, keywords, path, paths, fonts, css, themeColor, ogImage, noindex, extra = "" }) {
+export function head({ lang, title, description, keywords, path, paths, fonts, css, themeColor, ogImage, noindex, early = "", extra = "" }) {
   const url = SITE + path;
   const kws = [...new Set([...keywords, "Carbon Stealth"])];
   // Шрифтовете са самостоятелно хостнати (tools/fonts.mjs → /fonts/*.woff2, по един CSS на семейство):
@@ -136,6 +136,7 @@ export function head({ lang, title, description, keywords, path, paths, fonts, c
     `<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">`,
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`,
     `<link rel="alternate" type="application/rss+xml" title="Carbon Stealth Portfolio" href="${PATHS.blog[lang]}feed.xml">`,
+    early,
     ...preload,
     ...fontCss.map((c) => `<link rel="stylesheet" href="${c}">`),
     ...css.map((c) => `<link rel="stylesheet" href="${c}">`),

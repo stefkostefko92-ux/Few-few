@@ -3,44 +3,15 @@
     "hub": {
       "path": "/bg/",
       "mobile": {
-        "score": 97,
-        "FCP": 2044,
-        "LCP": 2200,
-        "TBT": 26,
-        "CLS": 0,
-        "requests": 45,
-        "spread": {
-          "LCP": 188,
-          "TBT": 79,
-          "CLS": 0
-        }
-      },
-      "desktop": {
-        "score": 100,
-        "FCP": 556,
-        "LCP": 556,
+        "score": 98,
+        "FCP": 1240,
+        "LCP": 2316,
         "TBT": 0,
         "CLS": 0,
-        "requests": 53,
+        "requests": 18,
         "spread": {
-          "LCP": 112,
+          "LCP": 28,
           "TBT": 0,
-          "CLS": 0
-        }
-      }
-    },
-    "avtoservis": {
-      "path": "/bg/demo/avtoservis/",
-      "mobile": {
-        "score": 100,
-        "FCP": 1396,
-        "LCP": 1396,
-        "TBT": 3,
-        "CLS": 0,
-        "requests": 24,
-        "spread": {
-          "LCP": 744,
-          "TBT": 38,
           "CLS": 0
         }
       },
@@ -50,83 +21,25 @@
         "LCP": 140,
         "TBT": 0,
         "CLS": 0,
-        "requests": 27,
+        "requests": 44,
         "spread": {
-          "LCP": 24,
+          "LCP": 8,
           "TBT": 0,
           "CLS": 0
         }
       }
     },
-    "fitnes": {
-      "path": "/bg/demo/fitnes/",
+    "avtoservis": {
+      "path": "/bg/demo/avtoservis/",
       "mobile": {
-        "score": 99,
-        "FCP": 1588,
-        "LCP": 1588,
+        "score": 100,
+        "FCP": 1428,
+        "LCP": 1428,
         "TBT": 0,
         "CLS": 0,
         "requests": 26,
         "spread": {
-          "LCP": 192,
-          "TBT": 0,
-          "CLS": 0
-        }
-      },
-      "desktop": {
-        "score": 100,
-        "FCP": 120,
-        "LCP": 120,
-        "TBT": 0,
-        "CLS": 0,
-        "requests": 28,
-        "spread": {
-          "LCP": 4,
-          "TBT": 0,
-          "CLS": 0
-        }
-      }
-    },
-    "mebeli": {
-      "path": "/bg/demo/mebelen-magazin/",
-      "mobile": {
-        "score": 99,
-        "FCP": 1704,
-        "LCP": 1704,
-        "TBT": 0,
-        "CLS": 0.016,
-        "requests": 33,
-        "spread": {
-          "LCP": 64,
-          "TBT": 0,
-          "CLS": 0
-        }
-      },
-      "desktop": {
-        "score": 100,
-        "FCP": 164,
-        "LCP": 164,
-        "TBT": 0,
-        "CLS": 0,
-        "requests": 35,
-        "spread": {
-          "LCP": 24,
-          "TBT": 0,
-          "CLS": 0
-        }
-      }
-    },
-    "advokati": {
-      "path": "/bg/demo/advokatska-kantora/",
-      "mobile": {
-        "score": 99,
-        "FCP": 1620,
-        "LCP": 1752,
-        "TBT": 0,
-        "CLS": 0,
-        "requests": 29,
-        "spread": {
-          "LCP": 1388,
+          "LCP": 816,
           "TBT": 0,
           "CLS": 0
         }
@@ -137,84 +50,55 @@
         "LCP": 152,
         "TBT": 0,
         "CLS": 0,
-        "requests": 32,
+        "requests": 29,
         "spread": {
-          "LCP": 16,
+          "LCP": 4,
           "TBT": 0,
           "CLS": 0
         }
       }
     },
-    "salon": {
-      "path": "/bg/demo/salon-za-krasota/",
+    "fitnes": {
+      "path": "/bg/demo/fitnes/",
       "mobile": {
         "score": 99,
-        "FCP": 1724,
-        "LCP": 1724,
-        "TBT": 0,
-        "CLS": 0,
-        "requests": 33,
-        "spread": {
-          "LCP": 212,
-          "TBT": 0,
-          "CLS": 0
-        }
-      },
-      "desktop": {
-        "score": 100,
-        "FCP": 176,
-        "LCP": 176,
-        "TBT": 0,
-        "CLS": 0,
-        "requests": 34,
-        "spread": {
-          "LCP": 24,
-          "TBT": 0,
-          "CLS": 0
-        }
-      }
-    },
-    "hotel": {
-      "path": "/bg/demo/hotel-kashta-za-gosti/",
-      "mobile": {
-        "score": 99,
-        "FCP": 1744,
-        "LCP": 1768,
-        "TBT": 0,
-        "CLS": 0,
-        "requests": 24,
-        "spread": {
-          "LCP": 964,
-          "TBT": 0,
-          "CLS": 0
-        }
-      },
-      "desktop": {
-        "score": 100,
-        "FCP": 168,
-        "LCP": 168,
-        "TBT": 0,
-        "CLS": 0,
-        "requests": 27,
-        "spread": {
-          "LCP": 48,
-          "TBT": 0,
-          "CLS": 0
-        }
-      }
-    },
-    "schetovodstvo": {
-      "path": "/bg/demo/schetovodna-kashta/",
-      "mobile": {
-        "score": 98,
-        "FCP": 1868,
-        "LCP": 1868,
+        "FCP": 1616,
+        "LCP": 1712,
         "TBT": 0,
         "CLS": 0,
         "requests": 28,
         "spread": {
-          "LCP": 556,
-          "TBT": 50,
+          "LCP": 164,
+          "TBT": 0,
+          "CLS": 0
+        }
+      },
+      "desktop": {
+        "score": 100,
+        "FCP": 136,
+        "LCP": 136,
+        "TBT": 0,
+        "CLS": 0,
+        "requests": 30,
+        "spread": {
+          "LCP": 4,
+          "TBT": 0,
+          "CLS": 0
+        }
+      }
+    },
+    "mebeli": {
+      "path": "/bg/demo/mebelen-magazin/",
+      "mobile": {
+        "score": 95,
+        "FCP": 1504,
+        "LCP": 2776,
+        "TBT": 0,
+        "CLS": 0.015,
+        "requests": 35,
+        "spread": {
+          "LCP": 1120,
+          "TBT": 0,
           "CLS": 0
         }
       },
@@ -224,33 +108,62 @@
         "LCP": 148,
         "TBT": 0,
         "CLS": 0,
-        "requests": 31,
+        "requests": 37,
         "spread": {
-          "LCP": 20,
+          "LCP": 32,
           "TBT": 0,
           "CLS": 0
         }
       }
     },
-    "avtokashta": {
-      "path": "/bg/demo/avtokashta/",
+    "advokati": {
+      "path": "/bg/demo/advokatska-kantora/",
       "mobile": {
-        "score": 100,
-        "FCP": 1336,
-        "LCP": 1336,
+        "score": 97,
+        "FCP": 1600,
+        "LCP": 2404,
         "TBT": 0,
         "CLS": 0,
-        "requests": 35,
+        "requests": 32,
         "spread": {
-          "LCP": 536,
+          "LCP": 1476,
           "TBT": 0,
           "CLS": 0
         }
       },
       "desktop": {
         "score": 100,
-        "FCP": 172,
-        "LCP": 172,
+        "FCP": 128,
+        "LCP": 128,
+        "TBT": 0,
+        "CLS": 0,
+        "requests": 34,
+        "spread": {
+          "LCP": 8,
+          "TBT": 0,
+          "CLS": 0
+        }
+      }
+    },
+    "salon": {
+      "path": "/bg/demo/salon-za-krasota/",
+      "mobile": {
+        "score": 99,
+        "FCP": 1520,
+        "LCP": 1520,
+        "TBT": 0,
+        "CLS": 0.022,
+        "requests": 36,
+        "spread": {
+          "LCP": 452,
+          "TBT": 0,
+          "CLS": 0
+        }
+      },
+      "desktop": {
+        "score": 100,
+        "FCP": 160,
+        "LCP": 160,
         "TBT": 0,
         "CLS": 0,
         "requests": 36,
@@ -261,17 +174,75 @@
         }
       }
     },
-    "drehi": {
-      "path": "/bg/demo/magazin-za-drehi/",
+    "hotel": {
+      "path": "/bg/demo/hotel-kashta-za-gosti/",
       "mobile": {
-        "score": 97,
-        "FCP": 1544,
-        "LCP": 2344,
+        "score": 99,
+        "FCP": 1592,
+        "LCP": 1596,
         "TBT": 0,
         "CLS": 0,
-        "requests": 27,
+        "requests": 26,
         "spread": {
-          "LCP": 228,
+          "LCP": 988,
+          "TBT": 0,
+          "CLS": 0
+        }
+      },
+      "desktop": {
+        "score": 100,
+        "FCP": 136,
+        "LCP": 136,
+        "TBT": 0,
+        "CLS": 0,
+        "requests": 29,
+        "spread": {
+          "LCP": 8,
+          "TBT": 0,
+          "CLS": 0
+        }
+      }
+    },
+    "schetovodstvo": {
+      "path": "/bg/demo/schetovodna-kashta/",
+      "mobile": {
+        "score": 100,
+        "FCP": 1420,
+        "LCP": 1420,
+        "TBT": 0,
+        "CLS": 0,
+        "requests": 30,
+        "spread": {
+          "LCP": 1020,
+          "TBT": 0,
+          "CLS": 0
+        }
+      },
+      "desktop": {
+        "score": 100,
+        "FCP": 144,
+        "LCP": 144,
+        "TBT": 0,
+        "CLS": 0,
+        "requests": 33,
+        "spread": {
+          "LCP": 24,
+          "TBT": 0,
+          "CLS": 0
+        }
+      }
+    },
+    "avtokashta": {
+      "path": "/bg/demo/avtokashta/",
+      "mobile": {
+        "score": 100,
+        "FCP": 1360,
+        "LCP": 1360,
+        "TBT": 0,
+        "CLS": 0,
+        "requests": 37,
+        "spread": {
+          "LCP": 64,
           "TBT": 0,
           "CLS": 0
         }
@@ -282,9 +253,38 @@
         "LCP": 160,
         "TBT": 0,
         "CLS": 0,
-        "requests": 30,
+        "requests": 36,
         "spread": {
-          "LCP": 12,
+          "LCP": 16,
+          "TBT": 0,
+          "CLS": 0
+        }
+      }
+    },
+    "drehi": {
+      "path": "/bg/demo/magazin-za-drehi/",
+      "mobile": {
+        "score": 100,
+        "FCP": 1464,
+        "LCP": 1464,
+        "TBT": 0,
+        "CLS": 0,
+        "requests": 29,
+        "spread": {
+          "LCP": 40,
+          "TBT": 0,
+          "CLS": 0
+        }
+      },
+      "desktop": {
+        "score": 100,
+        "FCP": 148,
+        "LCP": 148,
+        "TBT": 0,
+        "CLS": 0,
+        "requests": 32,
+        "spread": {
+          "LCP": 20,
           "TBT": 0,
           "CLS": 0
         }
@@ -293,27 +293,27 @@
     "burger": {
       "path": "/bg/demo/barzo-hranene/",
       "mobile": {
-        "score": 99,
-        "FCP": 1536,
-        "LCP": 1536,
+        "score": 100,
+        "FCP": 1412,
+        "LCP": 1412,
         "TBT": 0,
         "CLS": 0,
-        "requests": 31,
+        "requests": 33,
         "spread": {
-          "LCP": 708,
+          "LCP": 456,
           "TBT": 0,
           "CLS": 0
         }
       },
       "desktop": {
         "score": 100,
-        "FCP": 140,
-        "LCP": 140,
+        "FCP": 148,
+        "LCP": 148,
         "TBT": 0,
         "CLS": 0,
-        "requests": 33,
+        "requests": 35,
         "spread": {
-          "LCP": 20,
+          "LCP": 16,
           "TBT": 0,
           "CLS": 0
         }
@@ -323,42 +323,13 @@
       "path": "/bg/demo/onlain-magazin/",
       "mobile": {
         "score": 99,
-        "FCP": 1660,
-        "LCP": 1660,
+        "FCP": 1652,
+        "LCP": 1652,
         "TBT": 0,
         "CLS": 0,
-        "requests": 33,
+        "requests": 35,
         "spread": {
-          "LCP": 408,
-          "TBT": 7,
-          "CLS": 0
-        }
-      },
-      "desktop": {
-        "score": 100,
-        "FCP": 168,
-        "LCP": 168,
-        "TBT": 0,
-        "CLS": 0,
-        "requests": 37,
-        "spread": {
-          "LCP": 44,
-          "TBT": 0,
-          "CLS": 0
-        }
-      }
-    },
-    "klinika": {
-      "path": "/bg/demo/medicinski-centar/",
-      "mobile": {
-        "score": 99,
-        "FCP": 1660,
-        "LCP": 1660,
-        "TBT": 0,
-        "CLS": 0,
-        "requests": 27,
-        "spread": {
-          "LCP": 92,
+          "LCP": 248,
           "TBT": 0,
           "CLS": 0
         }
@@ -369,9 +340,38 @@
         "LCP": 160,
         "TBT": 0,
         "CLS": 0,
-        "requests": 30,
+        "requests": 39,
         "spread": {
-          "LCP": 20,
+          "LCP": 28,
+          "TBT": 0,
+          "CLS": 0
+        }
+      }
+    },
+    "klinika": {
+      "path": "/bg/demo/medicinski-centar/",
+      "mobile": {
+        "score": 100,
+        "FCP": 1420,
+        "LCP": 1420,
+        "TBT": 0,
+        "CLS": 0,
+        "requests": 29,
+        "spread": {
+          "LCP": 792,
+          "TBT": 0,
+          "CLS": 0
+        }
+      },
+      "desktop": {
+        "score": 100,
+        "FCP": 144,
+        "LCP": 144,
+        "TBT": 0,
+        "CLS": 0,
+        "requests": 32,
+        "spread": {
+          "LCP": 4,
           "TBT": 0,
           "CLS": 0
         }
@@ -380,41 +380,12 @@
     "restorant": {
       "path": "/bg/demo/restorant/",
       "mobile": {
-        "score": 98,
-        "FCP": 1796,
-        "LCP": 1796,
-        "TBT": 0,
-        "CLS": 0,
-        "requests": 31,
-        "spread": {
-          "LCP": 44,
-          "TBT": 0,
-          "CLS": 0
-        }
-      },
-      "desktop": {
-        "score": 100,
-        "FCP": 148,
-        "LCP": 148,
-        "TBT": 0,
-        "CLS": 0,
-        "requests": 33,
-        "spread": {
-          "LCP": 32,
-          "TBT": 0,
-          "CLS": 0
-        }
-      }
-    },
-    "imoti": {
-      "path": "/bg/demo/agencia-za-imoti/",
-      "mobile": {
         "score": 99,
-        "FCP": 1584,
-        "LCP": 1584,
+        "FCP": 1488,
+        "LCP": 1500,
         "TBT": 0,
         "CLS": 0,
-        "requests": 27,
+        "requests": 34,
         "spread": {
           "LCP": 460,
           "TBT": 0,
@@ -423,13 +394,42 @@
       },
       "desktop": {
         "score": 100,
-        "FCP": 172,
-        "LCP": 172,
+        "FCP": 132,
+        "LCP": 132,
         "TBT": 0,
         "CLS": 0,
-        "requests": 30,
+        "requests": 35,
         "spread": {
-          "LCP": 24,
+          "LCP": 8,
+          "TBT": 0,
+          "CLS": 0
+        }
+      }
+    },
+    "imoti": {
+      "path": "/bg/demo/agencia-za-imoti/",
+      "mobile": {
+        "score": 100,
+        "FCP": 1396,
+        "LCP": 1396,
+        "TBT": 0,
+        "CLS": 0,
+        "requests": 29,
+        "spread": {
+          "LCP": 380,
+          "TBT": 0,
+          "CLS": 0
+        }
+      },
+      "desktop": {
+        "score": 100,
+        "FCP": 144,
+        "LCP": 144,
+        "TBT": 0,
+        "CLS": 0,
+        "requests": 32,
+        "spread": {
+          "LCP": 8,
           "TBT": 0,
           "CLS": 0
         }
@@ -439,26 +439,26 @@
       "path": "/bg/demo/stroitelstvo-i-remonti/",
       "mobile": {
         "score": 100,
-        "FCP": 1404,
-        "LCP": 1404,
+        "FCP": 1388,
+        "LCP": 1388,
         "TBT": 0,
         "CLS": 0,
-        "requests": 25,
+        "requests": 27,
         "spread": {
-          "LCP": 832,
+          "LCP": 168,
           "TBT": 0,
           "CLS": 0
         }
       },
       "desktop": {
         "score": 100,
-        "FCP": 148,
-        "LCP": 148,
+        "FCP": 152,
+        "LCP": 152,
         "TBT": 0,
         "CLS": 0,
-        "requests": 28,
+        "requests": 30,
         "spread": {
-          "LCP": 16,
+          "LCP": 20,
           "TBT": 0,
           "CLS": 0
         }
@@ -467,5 +467,5 @@
   },
   "tool": "tools/seo/prelaunch-audit.mjs (Lighthouse v10 криви; без Speed Index; лабораторно, не CrUX)",
   "runs": 3,
-  "date": "2026-12-26"
+  "date": "2026-12-30"
 }

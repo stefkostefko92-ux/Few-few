@@ -201,6 +201,7 @@ export default {
       sending: "Sending…",
       sent: "We received your enquiry. We reply within 24 hours to the email you gave.",
       invalid: "Check the fields — name, a valid email, a message of at least 10 characters and the checkbox.",
+      bad: { name: "Enter your name.", email: "Check your email address.", message: "Write at least 10 characters about the project.", consent: "Tick the box to send." },
       error: "Sending failed. Call us, message us on WhatsApp or write to info@carbonstealth.eu — the links are next to the form.",
       hp: "Leave this field empty",
     },

@@ -34,9 +34,9 @@ function contactForm(lang, ui) {
   const consent = esc(f.consent).replace("{legal}", `<a href="${PATHS.legal[lang]}">${esc(f.consentLink)}</a>`);
   const msgs = { sending: f.sending, sent: f.sent, invalid: f.invalid, error: f.error };
   return `<form class="c-form" id="cform" action="/api/contact" method="post" novalidate data-lang="${lang}" data-t="${esc(JSON.stringify(msgs))}"><input type="hidden" name="lang" value="${lang}">
-<label class="h2"><span>${esc(f.name)}</span><input name="name" required minlength="2" maxlength="80" autocomplete="name"></label><label class="h2"><span>${esc(f.email)}</span><input type="email" name="email" required maxlength="120" autocomplete="email" inputmode="email"></label><label class="h2"><span>${esc(f.company)}</span><input name="company" maxlength="120" autocomplete="organization"></label><label class="h2"><span>${esc(f.demo)}</span><select name="demo"><option value="">${esc(f.demoNone)}</option>${DEMOS.map((d) => `<option value="${d.id}">${esc(d.t[lang].name)} · ${esc(d.t[lang].category)}</option>`).join("")}</select></label>
-<label><span>${esc(f.message)}</span><textarea name="message" required minlength="10" maxlength="2000" rows="5" placeholder="${esc(f.messagePh)}"></textarea></label>
-<label class="c-consent"><input type="checkbox" name="consent" value="on" required><span>${consent}</span></label>
+<label class="h2"><span>${esc(f.name)}</span><input name="name" required minlength="2" data-bad="${esc(f.bad.name)}" maxlength="80" autocomplete="name"></label><label class="h2"><span>${esc(f.email)}</span><input type="email" name="email" required maxlength="120" data-bad="${esc(f.bad.email)}" autocomplete="email" inputmode="email"></label><label class="h2"><span>${esc(f.company)}</span><input name="company" maxlength="120" autocomplete="organization"></label><label class="h2"><span>${esc(f.demo)}</span><select name="demo"><option value="">${esc(f.demoNone)}</option>${DEMOS.map((d) => `<option value="${d.id}">${esc(d.t[lang].name)} · ${esc(d.t[lang].category)}</option>`).join("")}</select></label>
+<label><span>${esc(f.message)}</span><textarea name="message" required minlength="10" data-bad="${esc(f.bad.message)}" maxlength="2000" rows="5" placeholder="${esc(f.messagePh)}"></textarea></label>
+<label class="c-consent"><input type="checkbox" name="consent" value="on" required data-bad="${esc(f.bad.consent)}"><span>${consent}</span></label>
 <div class="c-hp" aria-hidden="true"><label>${esc(f.hp)}<input name="website" tabindex="-1" autocomplete="off"></label></div>
 <button class="cta" type="submit">${esc(f.send)}</button>
 <p class="c-status" role="status" aria-live="polite"></p></form>`;
@@ -72,7 +72,7 @@ export const faqList = (items) => items.map((f, i) => `<details class="faq"${i =
 export function page(lang, { title, description, keywords, path, paths, schema, main, css = [], js = [], cls = "", ogImage, fonts = [], preload = "" }) {
   const ui = I18N[lang];
   return join([
-    head({ lang, title, description, keywords, path, paths, fonts: [...hubFonts(lang), ...fonts], css: ["/assets/site.css", ...css], themeColor: BRAND_BG, ogImage: ogImage || `/og/${lang}/home.jpg`, extra: preload + schema }),
+    head({ lang, title, description, keywords, path, paths, fonts: [...hubFonts(lang), ...fonts], css: ["/assets/site.css", ...css], themeColor: BRAND_BG, early: `<script src="/assets/js-flag.js"></script>`, ogImage: ogImage || `/og/${lang}/home.jpg`, extra: preload + schema }),
     `<body class="hub${cls ? ` ${cls}` : ""}">`, siteNav(lang, ui, paths),
     `<main id="main">`, main, `</main>`,
     siteFooter(lang, ui), ["/assets/site.js", ...js].map((s) => `<script src="${s}" defer></script>`).join(""), `</body></html>`,

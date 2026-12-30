@@ -156,7 +156,8 @@ tools/project-shots.mjs     скрийншотите на реалните пр�
   `deploy/portfolio-api.service` под www-data, имейл през Brevo HTTPS API; тайните САМО в
   `/etc/portfolio-api.env` mode 600 — `api/README.md`). Формата в хъба (`contactForm()` в `hub.mjs`,
   `site.js` → fetch JSON; без JS — обикновен POST и HTML отговор) има honeypot `website`, консент с линк към
-  правната, `?demo=<id>` избира демото. Валидация · лимит 5/15 мин · JSON логове без PII · `node --test
+  правната, `?demo=<id>` избира демото. Грешката стои до самото поле (`data-bad` от `i18n.contact.form.bad` ×3), а кръглият бутон за WhatsApp се
+  крие, докато формата е на екрана (≤900px) — на телефон съобщението при бутона е извън екрана. Валидация · лимит 5/15 мин · JSON логове без PII · `node --test
   api/server.test.mjs` (мокнат send). Правната страница описва обработката (чл. 6(1)(б), Brevo чл. 28).
 - **Стаите в хъба**: рендерът на стаята (`img/v4/room-<id>-*.webp`) с **статична снимка** на демото върху екрана (`.scr`,
   `img/previews/<lang>/<id>.webp`, 960×600, **проследени в git**). Живият iframe тръгва на екрана **само при задържане**

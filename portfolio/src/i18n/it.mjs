@@ -201,6 +201,7 @@ export default {
       sending: "Invio…",
       sent: "Abbiamo ricevuto la tua richiesta. Rispondiamo entro 24 ore all'email indicata.",
       invalid: "Controlla i campi: nome, un'email valida, un messaggio di almeno 10 caratteri e la casella.",
+      bad: { name: "Scrivi il tuo nome.", email: "Controlla l'indirizzo email.", message: "Scrivi almeno 10 caratteri sul progetto.", consent: "Spunta la casella per inviare." },
       error: "Invio non riuscito. Chiamaci, scrivici su WhatsApp o a info@carbonstealth.eu: i link sono accanto al modulo.",
       hp: "Lascia vuoto questo campo",
     },

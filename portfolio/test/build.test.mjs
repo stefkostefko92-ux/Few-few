@@ -240,6 +240,7 @@ test("формата за запитване: POST /api/contact на трите 
   for (const lang of LANGS) {
     const html = readFileSync(join(OUT, `${lang}/index.html`), "utf8");
     assert.ok(html.includes('<form class="c-form" id="cform" action="/api/contact" method="post"'), `${lang}: форма`);
+    assert.equal((html.match(/ data-bad="[^"]{8,}"/g) || []).length, 4, `${lang}: всяко задължително поле носи своята грешка`);
     for (const needle of ['name="name" required', 'type="email" name="email" required', 'name="message" required minlength="10"', 'type="checkbox" name="consent" value="on" required', 'name="website" tabindex="-1"', `<input type="hidden" name="lang" value="${lang}">`, `href="${PATHS.legal[lang]}"`, 'role="status" aria-live="polite"']) assert.ok(html.includes(needle), `${lang}: ${needle}`);
     assert.equal((html.match(/<option value="[a-z-]+">/g) || []).length, DEMOS.length, `${lang}: демотата в избора`);
     const legal = readFileSync(join(OUT, PATHS.legal[lang].slice(1), "index.html"), "utf8");
@@ -297,6 +298,16 @@ test("всеки /assets/*.css|js в HTML-а носи версия по съдъ
     const versioned = html.match(/\/assets\/[^"?#]+\.(?:css|js)\?v=[0-9a-f]{8}"/g) || [];
     assert.ok(versioned.length >= 1, `${p.replace(OUT, "")}: поне един версиониран asset`);
   }
+});
+
+test("менюто не подскача при зареждане: js-flag.js е синхронен и преди стиловете на всяка страница с менюто", () => {
+  let n = 0;
+  for (const p of pages) {
+    const h = readFileSync(p, "utf8"); if (!h.includes('<nav class="nav"')) continue; n++;
+    const flag = h.search(/<script src="\/assets\/js-flag\.js\?v=[0-9a-f]+"><\/script>/);
+    assert.ok(flag > 0 && flag < h.indexOf('rel="stylesheet"'), p);
+  }
+  assert.ok(n > 100, `само ${n} страници с менюто`);
 });
 
 test("SEO вертикали: страница „сайт за <бизнес>“ за всяко демо ×3 езика с H1 = фразата, Service + FAQPage + Breadcrumb + Speakable, превю, линкове към демото/офертата; индекс с всички; хъбът с FAQPage + ProfessionalService; sitemap с image; RSS link навсякъде; демо лентата води към вертикалата", () => {

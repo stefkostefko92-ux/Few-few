@@ -107,7 +107,10 @@ nav.nav.solid::before,html:not(.js) nav.nav::before{opacity:1}
 .c-form :is(input,select,textarea):hover{border-color:#8E989F}
 .c-form :is(input,select,textarea):focus{outline:0;border-color:var(--cyan);box-shadow:0 0 0 3px #00e5ff33}
 .c-form :is(input,select,textarea)[aria-invalid=true]{border-color:#FF9AA8}
-.c-form .c-consent{display:flex;gap:12px;align-items:flex-start;font-size:14px}
+.c-form :is(input,select,textarea){scroll-margin:calc(var(--nav) + 48px) 0 60px}
+.c-form .bad{font-size:15px;color:#FF9AA8}
+.c-form .c-consent{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:flex-start;font-size:14px}
+.c-consent>span:not(.bad){flex:1 1 0}.c-consent .bad{flex:1 0 100%;padding-left:34px}
 .c-consent input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:var(--cyan)}
 .c-consent a{color:var(--hi);text-decoration:underline;text-underline-offset:3px}
 .c-form .cta{justify-self:start}.c-form .cta[disabled]{opacity:.6;cursor:progress}
@@ -133,7 +136,8 @@ nav.nav.solid::before,html:not(.js) nav.nav::before{opacity:1}
 @media(max-width:640px){.foot{padding-bottom:96px}.foot-g{gap:32px 20px}.foot-d>div{grid-template-columns:1fr}}
 
 /* WhatsApp: растерна икона (без SVG) */
-.wa-float{position:fixed;right:18px;bottom:18px;z-index:30;width:54px;height:54px;border-radius:50%;background:#25D366;display:grid;place-items:center;box-shadow:0 10px 26px -8px #000a;transition:transform .25s var(--ease)}
+.wa-float{position:fixed;right:18px;bottom:18px;z-index:30;width:54px;height:54px;border-radius:50%;background:#25D366;display:grid;place-items:center;box-shadow:0 10px 26px -8px #000a;transition:transform .25s var(--ease),opacity .25s,visibility .25s}
+@media(max-width:900px){.at-form .wa-float{opacity:0;visibility:hidden}}
 .wa-float:hover{transform:scale(1.07)}.wa-float img{width:28px;height:28px}
 
 /* ── стая: рендерът с демото на екрана ѝ. Числата са мястото на екрана в кадъра (marketing/blender) ── */

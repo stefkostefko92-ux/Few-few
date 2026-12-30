@@ -57,8 +57,18 @@ document.documentElement.classList.add("js");
     var want = new URLSearchParams(location.search).get("demo"), sel = form.elements.demo;
     if (want && [].some.call(sel.options, function (o) { return o.value === want; })) sel.value = want;
     var say = function (k, err) { out.textContent = T[k]; out.classList.toggle("err", !!err); };
-    var mark = function () { var first = null; Q("input,textarea", form).forEach(function (e) { if (e.name === "website") return; var bad = !e.checkValidity(); if (bad) { e.setAttribute("aria-invalid", "true"); first = first || e; } else e.removeAttribute("aria-invalid"); }); return first; };
-    form.addEventListener("input", function (e) { if (e.target.getAttribute("aria-invalid") && e.target.checkValidity()) e.target.removeAttribute("aria-invalid"); });
+    // телефон: докато формата е на екрана, кръглият бутон за WhatsApp не лежи върху полетата
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { document.body.classList.toggle("at-form", en[0].isIntersecting); }).observe(form);
+    // грешката стои до самото поле: на телефон съобщението при бутона е извън екрана
+    var good = function (e) { return e.checkValidity() && (e.type !== "email" || /\.[^.@\s]+$/.test(e.value.trim())); };
+    var flag = function (e, bad) {
+      var box = e.parentNode, t = box.querySelector(".bad");
+      if (!bad) { e.removeAttribute("aria-invalid"); if (t) t.remove(); return; }
+      e.setAttribute("aria-invalid", "true");
+      if (!t && e.dataset.bad) { t = document.createElement("span"); t.className = "bad"; t.textContent = e.dataset.bad; box.appendChild(t); }
+    };
+    var mark = function () { var first = null; Q("input,textarea", form).forEach(function (e) { if (e.name === "website") return; var bad = !good(e); flag(e, bad); if (bad) first = first || e; }); return first; };
+    form.addEventListener("input", function (e) { if (e.target.getAttribute("aria-invalid") && good(e.target)) flag(e.target, false); });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var bad = mark(); if (bad) { say("invalid", true); bad.focus(); return; }
@@ -67,7 +77,7 @@ document.documentElement.classList.add("js");
       fetch(form.action, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(data) })
         .then(function (r) { if (r.ok) { say("sent"); form.reset(); } else say(r.status === 400 || r.status === 422 ? "invalid" : "error", true); })
         .catch(function () { say("error", true); })
-        .then(function () { send.disabled = false; });
+        .then(function () { send.disabled = false; out.scrollIntoView({ block: "nearest" }); });
     });
   }
 })();
