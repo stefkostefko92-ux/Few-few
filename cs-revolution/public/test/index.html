@@ -113,15 +113,8 @@ const AB_VARIANTS = {
   }
 };
 
-function getABVariant() {
-  // Read from cookie
-  const match = document.cookie.match(/cs_ab=([AB])/);
-  if (match) return match[1];
-  // Random assign
-  const variant = Math.random() < 0.5 ? 'A' : 'B';
-  document.cookie = 'cs_ab=' + variant + ';path=/;max-age=2592000;SameSite=Lax'; // 30 days
-  return variant;
-}
+// вариантът се тегли при всяко зареждане: не пазим бисквитка (политиката ни обещава, че няма такава)
+function getABVariant() { return Math.random() < 0.5 ? 'A' : 'B'; }
 
 const AB_VARIANT = getABVariant();
 const AB = AB_VARIANTS[AB_VARIANT];
