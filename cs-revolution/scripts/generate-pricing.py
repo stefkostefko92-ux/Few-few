@@ -2,7 +2,7 @@
 """Ценоразписът на Carbon Stealth — страници /prezzi/, /en/pricing/, /bg/ceni/ + src/pricing.json.
 
 Пуска се от cs-revolution/:  python3 scripts/generate-pricing.py
-После:  python3 scripts/inject-widgets.py  (WA бутон, a11y, SW)  и  npx vite build.
+Пуска се през веригата:  bash scripts/regen.sh generate-pricing  и  npx vite build.
 
 ЕДИНСТВЕНИЯТ източник на числата е портфолиото — portfolio/src/pricing.mjs в монорепото
 (клон claude/carbon-stealth-portfolio-tufnlp; проучване docs/PRICING-RESEARCH.md, 2026-09-17).
@@ -362,7 +362,7 @@ def update_sitemap():
     open(sm, "w", encoding="utf-8").write(s)
 
 def write_json():
-    """Същите данни за секцията „Prezzi" на началната страница (src/App.jsx)."""
+    """Същите данни за секцията „Prezzi" на началната страница (scripts/generate-home.py)."""
     data = dict(
         researchDate=RESEARCH_DATE, vatRateBg=VAT_RATE_BG,
         vat=dict(bg="gross", it="net", en="net"),

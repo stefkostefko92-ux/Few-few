@@ -77,7 +77,7 @@ python3 ../../scripts/static-theme.py   # от cs-revolution/: само ако �
 При `--live` неподвижният кадър на лентата (`bench-1600.webp`, `bench-800.webp`) се презаписва от **същия**
 рендер като слоя `base` — иначе при поемането от платното се вижда скок.
 
-`export.py` печата общия размер на иконите — тези числа са `width`/`height` на `<img>` в `src/App.jsx`.
+`export.py` печата общия размер на иконите — тези числа са `width`/`height` на `<img>` в `scripts/generate-solutions.py`.
 
 ## Правила
 
@@ -90,4 +90,28 @@ python3 ../../scripts/static-theme.py   # от cs-revolution/: само ако �
 Един циан акцент на икона („един сигнал на уред“). Без текст в лентата освен гравираното „±0.02“ —
 заглавието е HTML, за търсачките и екранните четци. Детайлът стои в дясната третина на кадъра:
 отляво е заглавието. Нищо не мига: лазерът и светлината имат таван на скоростта и се „успокояват“ при мятане
-на мишката (мери се с кадрова симулация; виж `public/js/cs-live.js`). Промоклиповете са отделна тема и не се пипат оттук.
+на мишката (мереше се с кадрова симулация). Промоклиповете са отделна тема и не се пипат оттук.
+
+## v4 — сцените на сегашния сайт (декември 2026)
+
+Целият сайт стои на четири сцени: платът с нишката (началната и главите), станът, асансьорната кула и уредът на
+пластове; между кулата и уреда има карбонови врати. Изходът е в `public/brand/v4/` (webp). Няма жив 3D — страницата
+мести готови картинки със скрола (`public/js/cs-home.js`), затова тук се рендерира само при промяна на сцена.
+
+```bash
+python3 -c "from fontTools.ttLib import TTFont; import os; os.makedirs('fonts', exist_ok=True); t=TTFont('../../public/fonts/space-grotesk-latin-ecea81.woff2'); t.flavor=None; t.save('fonts/space-grotesk.ttf')"
+P="blender -b -P"                                   # или python с пакета bpy==4.2.0: python v4/…py --out …
+$P v4/b_cloth.py  -- --out out/b-hero.png  --w 2880 --h 1800 --samples 64
+$P v4/b_cloth.py  -- --shot loom  --out out/b-loom.png  --w 2880 --h 1440 --samples 64
+$P v4/b_cloth.py  -- --shot macro --out out/b-macro.png --w 2880 --h 1440 --samples 56
+$P v4/a_tower.py  -- --out out/a-tower.png --w 2400 --samples 56          # ~16 мин на 4 ядра (CPU)
+$P v4/a_tower.py  -- --part cabin --out out/a-cabin.png --w 476 --samples 96
+$P v4/d_doors.py  -- --out out/m-doors.png --w 2880 --samples 48 --spill 150
+for p in lid logic core gear base; do $P v4/c_device.py -- --part $p --out out/c-$p.png --w 1200 --samples 80; done
+python3 v4/export.py out                            # пост (наситен циан, ореол) и всички размери → public/brand/v4
+bash ../../scripts/regen.sh                         # адресите носят ?v=<хеш>, затова страниците се обновяват
+```
+
+Дребните пластове в кабината (`m-lid … m-base`) са същите части с `--view cabin`, а шайбата (`m-wheel`) е `v4/a_tower.py --part wheel`.
+`header.py` и слоевете `--live` са от предишния вид (жива лента със стенда); сайтът вече не ги ползва.
+От `icons.py` в сайта са само неподвижните `public/brand/svc/*-384.webp`.

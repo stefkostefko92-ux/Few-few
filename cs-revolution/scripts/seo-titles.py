@@ -93,7 +93,7 @@ PAGES = {
   ["intelligenza artificiale per aziende", "agenti AI per aziende", "chatbot AI per aziende", "chatbot AI per sito web", "LLM privato", "AI on premise", "assistenza clienti con AI"], None),
  "/soluzioni/game-interattivo/": (
   "Sviluppo giochi browser multiplayer e anti-cheat",
-  "Giochi browser multiplayer in tempo reale con le regole sul server: Nexus Dominion, MMO con React, Node.js, Socket.IO, PostgreSQL e Redis. E FiveM Bulgaria.",
+  "Giochi browser multiplayer con le regole sul server: Nexus Dominion, MMO a turni con gilde, dungeon e arena PvP, in React e Node.js. E FiveM Bulgaria.",
   ["sviluppo giochi browser", "giochi browser multiplayer", "MMO browser", "anti-cheat FiveM", "risorse FiveM"], None),
  "/settori/ascensori/": (
   "Gestionale per ascensoristi: ERP, rilievi e siti B2B",

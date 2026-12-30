@@ -2,11 +2,11 @@
 """Петте най-стари статии (март 2026), преработени на 22.12.2026 — IT/EN/BG.
 
 Одитът показа 95–230 думи на страница, остарели съвети („Google SGE“, <noscript> като SEO решение) и
-недоказуеми числа („ROI 6-12 месеца“, „40+ модула“). Тук са с наш опит: ERP проектът, пререндерът на
-началната, 3D сцената в src/HeroSignature.jsx. Числата са измерени в този продукт или са с линк към източник.
+недоказуеми числа („ROI 6-12 месеца“, „40+ модула“). Тук са с наш опит: ERP проектът, преработката
+на началната, 3D сцените в marketing/blender. Числата са измерени в този продукт или са с линк към източник.
 
 Обвивката (head, JSON-LD, меню, футър) е тази на generate-blog.py; тук са само съдържанието и двете дати.
-Пуска се от cs-revolution/ преди веригата от пост-процесори:  python3 scripts/generate-blog-revised.py
+Пуска се през веригата:  bash scripts/regen.sh generate-blog-revised
 """
 import html
 import importlib.util
@@ -199,7 +199,7 @@ dict(slug="aeo-guida-completa", day=25, section="SEO", read=6, lang=dict(
 </tbody></table></div>
 <p>L'errore pi&ugrave; comune &egrave; confondere le due colonne: chi blocca GPTBot non sparisce da ChatGPT, chi blocca OAI-SearchBot s&igrave;. Le regole sono pubblicate da <a href="https://developers.openai.com/api/docs/bots" rel="noopener">OpenAI</a>, <a href="https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler" rel="noopener">Anthropic</a> e <a href="https://docs.perplexity.ai/docs/resources/perplexity-crawlers" rel="noopener">Perplexity</a>.</p>
 <h2>Il problema che abbiamo trovato sul nostro sito</h2>
-<p>La nostra pagina iniziale &egrave; un'app React. Aperta senza JavaScript, conteneva <strong>213 caratteri di testo</strong>: molti crawler AI vedevano una pagina quasi vuota. Ora il server invia il testo gi&agrave; pronto, oltre 12.000 caratteri, uguale a quello che vede chi visita il sito. Come lo abbiamo fatto &egrave; in <a href="/blog/react-seo-2026/">React e SEO</a>. Per controllare il tuo sito, apri "Visualizza sorgente pagina" e cerca una frase del testo: se non c'&egrave;, molte AI non la leggono.</p>
+<p>Fino all'ultimo redesign la nostra pagina iniziale era un'app React. Aperta senza JavaScript, conteneva <strong>213 caratteri di testo</strong>: molti crawler AI vedevano una pagina quasi vuota. Ora il server invia il testo gi&agrave; pronto, oltre 12.000 caratteri, uguale a quello che vede chi visita il sito. Come lo abbiamo fatto &egrave; in <a href="/blog/react-seo-2026/">React e SEO</a>. Per controllare il tuo sito, apri "Visualizza sorgente pagina" e cerca una frase del testo: se non c'&egrave;, molte AI non la leggono.</p>
 <h2>Cosa non serve</h2>
 <ul>
 <li><strong>llms.txt per Google</strong>: Google dichiara che non lo usa. Noi lo teniamo perch&eacute; costa poco e pu&ograve; servire ad altri sistemi.</li>
@@ -245,7 +245,7 @@ dict(slug="aeo-guida-completa", day=25, section="SEO", read=6, lang=dict(
 </tbody></table></div>
 <p>The most common mistake is mixing up the two columns: blocking GPTBot does not remove you from ChatGPT, blocking OAI-SearchBot does. The rules are published by <a href="https://developers.openai.com/api/docs/bots" rel="noopener">OpenAI</a>, <a href="https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler" rel="noopener">Anthropic</a> and <a href="https://docs.perplexity.ai/docs/resources/perplexity-crawlers" rel="noopener">Perplexity</a>.</p>
 <h2>The problem we found on our own site</h2>
-<p>Our homepage is a React app. Opened without JavaScript, it held <strong>213 characters of text</strong>: many AI crawlers saw an almost empty page. Now the server sends the finished text, more than 12,000 characters, the same a visitor sees. How we did it is in <a href="/en/blog/react-seo-2026/">React SEO</a>. To check your own site, open "View page source" and search for a sentence from the page: if it is missing, many AI systems never read it.</p>
+<p>Until our latest redesign the homepage was a React app. Opened without JavaScript, it held <strong>213 characters of text</strong>: many AI crawlers saw an almost empty page. Now the server sends the finished text, more than 12,000 characters, the same a visitor sees. How we did it is in <a href="/en/blog/react-seo-2026/">React SEO</a>. To check your own site, open "View page source" and search for a sentence from the page: if it is missing, many AI systems never read it.</p>
 <h2>What you can skip</h2>
 <ul>
 <li><strong>llms.txt for Google</strong>: Google says it does not use it. We keep one because it is cheap and may help other systems.</li>
@@ -291,7 +291,7 @@ dict(slug="aeo-guida-completa", day=25, section="SEO", read=6, lang=dict(
 </tbody></table></div>
 <p>Най-честата грешка е да се объркат двете колони: ако спрете GPTBot, не изчезвате от ChatGPT, но ако спрете OAI-SearchBot – да. Правилата са публикувани от <a href="https://developers.openai.com/api/docs/bots" rel="noopener">OpenAI</a>, <a href="https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler" rel="noopener">Anthropic</a> и <a href="https://docs.perplexity.ai/docs/resources/perplexity-crawlers" rel="noopener">Perplexity</a>.</p>
 <h2>Какво открихме на нашия сайт</h2>
-<p>Началната ни страница е React приложение. Отворена без JavaScript, тя имаше <strong>213 знака текст</strong>: много AI ботове виждаха почти празна страница. Сега сървърът праща готовия текст, над 12 000 знака – същия, който вижда посетителят. Как го направихме, е в <a href="/bg/blog/react-seo-2026/">React и SEO</a>. За да проверите вашия сайт, отворете „Преглед на изходния код“ и потърсете изречение от страницата: ако го няма, много AI системи не го четат.</p>
+<p>До последния редизайн началната ни страница беше React приложение. Отворена без JavaScript, тя имаше <strong>213 знака текст</strong>: много AI ботове виждаха почти празна страница. Сега сървърът праща готовия текст, над 12 000 знака – същия, който вижда посетителят. Как го направихме, е в <a href="/bg/blog/react-seo-2026/">React и SEO</a>. За да проверите вашия сайт, отворете „Преглед на изходния код“ и потърсете изречение от страницата: ако го няма, много AI системи не го четат.</p>
 <h2>Какво е излишно</h2>
 <ul>
 <li><strong>llms.txt за Google</strong>: Google казва, че не го ползва. Ние го държим, защото е евтин и може да послужи на други системи.</li>
@@ -324,14 +324,14 @@ dict(slug="react-seo-2026", day=28, section="SEO", read=6, lang=dict(
   desc="React e SEO spiegati con un caso reale: da 213 a oltre 12.000 caratteri leggibili senza JavaScript. Quando usare prerendering, SSG o SSR e 7 controlli.",
   body="""<p>Un sito React che costruisce la pagina solo nel browser invia un HTML quasi vuoto. Google esegue JavaScript in un secondo passaggio, <strong>molti crawler AI non lo eseguono affatto</strong>. La soluzione &egrave; far arrivare il testo gi&agrave; nel primo HTML: con generazione statica, rendering sul server o prerendering. Riscrivere il sito di solito non serve.</p>
 <h2>Caso reale: questo sito</h2>
-<p>La pagina iniziale di carbonstealth.eu &egrave; un'app React costruita con Vite. Un controllo senza JavaScript ha trovato <strong>213 caratteri di testo</strong>. Invece di riscriverla, abbiamo aggiunto un passaggio dopo la build:</p>
+<p>Per tutto il 2026 la pagina iniziale di carbonstealth.eu &egrave; stata un'app React costruita con Vite. Un controllo senza JavaScript ha trovato <strong>213 caratteri di testo</strong>. Invece di riscriverla subito, abbiamo aggiunto un passaggio dopo la build:</p>
 <ol style="padding-left:20px">
 <li>uno script apre l'app finita in un vero Chromium e scorre fino in fondo;</li>
 <li>salva testo, titoli, link e immagini nell'<code>index.html</code>, senza stili e animazioni;</li>
 <li>si ferma con un errore se il testo &egrave; sotto 8.000 caratteri o se l'H1 non &egrave; quello atteso.</li>
 </ol>
 <p>Risultato: oltre <strong>12.000 caratteri</strong> leggibili senza JavaScript. Il contenuto &egrave; lo stesso che vede il visitatore, quindi non &egrave; cloaking. Il terzo punto &egrave; il pi&ugrave; importante: senza quel controllo, una build difettosa pubblicherebbe di nuovo una pagina vuota e nessuno se ne accorgerebbe.</p>
-<p>Le altre pagine, oltre quattrocento, non usano React: sono HTML statico. Un articolo o un listino non ha bisogno di un framework nel browser.</p>
+<p>Con il redesign successivo anche la pagina iniziale &egrave; diventata HTML statico, come le altre pagine del sito, oltre quattrocento. Il prerendering ha risolto il problema subito; la riscrittura &egrave; arrivata quando serviva comunque un nuovo aspetto. Un articolo o un listino non ha bisogno di un framework nel browser.</p>
 <h2>Quale soluzione scegliere</h2>
 <div class="ctbl"><table><thead><tr><th>Situazione</th><th>Soluzione</th></tr></thead><tbody>
 <tr><td>Contenuti che cambiano di rado: sito aziendale, blog</td><td>Generazione statica (SSG) con Next.js o Astro</td></tr>
@@ -363,14 +363,14 @@ dict(slug="react-seo-2026", day=28, section="SEO", read=6, lang=dict(
   desc="React SEO best practices from a real case: from 213 to more than 12,000 characters readable without JavaScript. Prerendering vs SSG vs SSR and 7 checks.",
   body="""<p>A React site that builds the page only in the browser sends almost empty HTML. Google runs JavaScript in a second pass, and <strong>many AI crawlers do not run it at all</strong>. The fix is to have the text in the first HTML response: static generation, server rendering or prerendering. You usually do not need to rewrite the site.</p>
 <h2>A real case: this website</h2>
-<p>The carbonstealth.eu homepage is a React app built with Vite. A check without JavaScript found <strong>213 characters of text</strong>. Instead of rewriting it, we added one step after the build:</p>
+<p>Throughout 2026 the carbonstealth.eu homepage was a React app built with Vite. A check without JavaScript found <strong>213 characters of text</strong>. Instead of rewriting it right away, we added one step after the build:</p>
 <ol style="padding-left:20px">
 <li>a script opens the finished app in a real Chromium and scrolls to the bottom;</li>
 <li>it saves text, headings, links and images into <code>index.html</code>, without styles and animations;</li>
 <li>it stops with an error if the text is under 8,000 characters or the H1 is not the expected one.</li>
 </ol>
 <p>The result is more than <strong>12,000 characters</strong> readable without JavaScript. The content is the same a visitor sees, so it is not cloaking. The third point matters most: without that check, a faulty build would publish an empty page again and nobody would notice.</p>
-<p>The other pages, more than four hundred, do not use React: they are static HTML. An article or a price list does not need a framework in the browser.</p>
+<p>With the redesign that followed, the homepage became static HTML too, like the other four hundred and more pages of the site. Prerendering fixed the problem at once; the rewrite came when we needed a new look anyway. An article or a price list does not need a framework in the browser.</p>
 <h2>Which solution to choose</h2>
 <div class="ctbl"><table><thead><tr><th>Situation</th><th>Solution</th></tr></thead><tbody>
 <tr><td>Content that rarely changes: company site, blog</td><td>Static generation (SSG) with Next.js or Astro</td></tr>
@@ -402,14 +402,14 @@ dict(slug="react-seo-2026", day=28, section="SEO", read=6, lang=dict(
   desc="React и SEO с реален случай: от 213 до над 12 000 знака, четими без JavaScript. Кога prerendering, кога SSG или SSR и 7 проверки за вашия сайт.",
   body="""<p>React сайт, който сглобява страницата само в браузъра, праща почти празен HTML. Google изпълнява JavaScript на втори етап, а <strong>много AI ботове изобщо не го изпълняват</strong>. Решението е текстът да идва още в първия HTML: чрез статично генериране, рендериране на сървъра или prerendering. Обикновено не е нужно сайтът да се пренаписва.</p>
 <h2>Реален случай: този сайт</h2>
-<p>Началната страница на carbonstealth.eu е React приложение, направено с Vite. Проверка без JavaScript намери <strong>213 знака текст</strong>. Вместо да я пренаписваме, добавихме една стъпка след билда:</p>
+<p>През 2026 г. началната страница на carbonstealth.eu беше React приложение, направено с Vite. Проверка без JavaScript намери <strong>213 знака текст</strong>. Вместо веднага да я пренаписваме, добавихме една стъпка след билда:</p>
 <ol style="padding-left:20px">
 <li>скрипт отваря готовото приложение в истински Chromium и превърта докрай;</li>
 <li>записва текста, заглавията, връзките и снимките в <code>index.html</code>, без стилове и анимации;</li>
 <li>спира с грешка, ако текстът е под 8000 знака или H1 не е очакваният.</li>
 </ol>
 <p>Резултатът е над <strong>12 000 знака</strong>, четими без JavaScript. Съдържанието е същото, което вижда посетителят, затова не е измама към търсачките (cloaking). Третата точка е най-важна: без тази проверка повреден билд пак би публикувал празна страница и никой нямаше да забележи.</p>
-<p>Останалите страници, над четиристотин, не ползват React: те са статичен HTML. Статия или ценоразпис нямат нужда от фреймуърк в браузъра.</p>
+<p>При следващия редизайн и началната страница стана статичен HTML, както останалите над четиристотин страници на сайта. Prerendering реши проблема веднага, а пренаписването дойде, когато така или иначе сменяхме вида. Статия или ценоразпис нямат нужда от фреймуърк в браузъра.</p>
 <h2>Кое решение да изберете</h2>
 <div class="ctbl"><table><thead><tr><th>Положение</th><th>Решение</th></tr></thead><tbody>
 <tr><td>Съдържание, което рядко се мени: фирмен сайт, блог</td><td>Статично генериране (SSG) с Next.js или Astro</td></tr>
@@ -442,13 +442,13 @@ dict(slug="threejs-corporate-websites", day=10, section="Web Development", read=
  it=dict(
   title="Three.js per siti aziendali: 3D senza rallentare",
   desc="Three.js in un sito aziendale senza rallentarlo: sei regole prese dal nostro codice, con misure reali, e quando il 3D serve davvero e quando no.",
-  body="""<p>Three.js mostra scene 3D nel browser senza installare nulla. In un sito aziendale funziona se <strong>il testo arriva prima e il 3D dopo</strong>: la libreria pesa circa 680 KB (164 KB compressi) e, caricata subito, ritarda tutto il resto. Ecco le regole che usiamo sulla nostra pagina iniziale.</p>
+  body="""<p>Three.js mostra scene 3D nel browser senza installare nulla. In un sito aziendale funziona se <strong>il testo arriva prima e il 3D dopo</strong>: la libreria pesa circa 680 KB (164 KB compressi) e, caricata subito, ritarda tutto il resto. Ecco le regole che abbiamo seguito sulla nostra pagina iniziale quando aveva una scena 3D dal vivo.</p>
 <h2>Quando il 3D serve davvero</h2>
 <ul>
 <li><strong>Il prodotto va girato per capirlo.</strong> Per <a href="/soluzioni/tecnologia-industriale/">Panev Ascensori</a> ognuno dei 48 articoli del listino ha una vista 3D.</li>
 <li><strong>Il cliente deve comporre qualcosa.</strong> In Korpora il mobile si progetta in 3D e dallo stesso progetto escono distinta di taglio e file per la CNC.</li>
 </ul>
-<p>Se il 3D &egrave; solo decorazione, una buona immagine costa meno, si carica prima e funziona su ogni dispositivo.</p>
+<p>Se il 3D &egrave; solo decorazione, una buona immagine costa meno, si carica prima e funziona su ogni dispositivo. Lo abbiamo applicato anche a noi: le scene che vedi oggi sul nostro sito sono modellate in 3D, ma arrivano come immagini gi&agrave; pronte, senza Three.js.</p>
 <h2>Sei regole prese dal nostro codice</h2>
 <ol style="padding-left:20px">
 <li><strong>Prima il titolo, poi la scena.</strong> Titolo e immagine sono HTML. Three.js parte quando il browser &egrave; libero, al massimo dopo 2,5 secondi; sul telefono aspetta il primo tocco o scorrimento.</li>
@@ -476,13 +476,13 @@ dict(slug="threejs-corporate-websites", day=10, section="Web Development", read=
  en=dict(
   title="Three.js for business websites: 3D without the lag",
   desc="Using Three.js on a business website without slowing it down: six rules from our own code, with real measurements, and when 3D is worth it.",
-  body="""<p>Three.js shows 3D scenes in the browser with nothing to install. On a business website it works when <strong>the text comes first and the 3D second</strong>: the library weighs about 680 KB (164 KB compressed) and, loaded right away, delays everything else. These are the rules we follow on our own homepage.</p>
+  body="""<p>Three.js shows 3D scenes in the browser with nothing to install. On a business website it works when <strong>the text comes first and the 3D second</strong>: the library weighs about 680 KB (164 KB compressed) and, loaded right away, delays everything else. These are the rules we followed on our own homepage while it had a live 3D scene.</p>
 <h2>When 3D is worth it</h2>
 <ul>
 <li><strong>You have to turn the product around to understand it.</strong> For <a href="/en/solutions/industrial-technology/">Panev Ascensori</a>, each of the 48 catalogue items has a 3D view.</li>
 <li><strong>The customer has to build something.</strong> In Korpora you design a cabinet in 3D, and the same project produces the cutting list and the CNC files.</li>
 </ul>
-<p>If the 3D is only decoration, a good image costs less, loads sooner and works on every device.</p>
+<p>If the 3D is only decoration, a good image costs less, loads sooner and works on every device. We applied this to ourselves: the scenes you see on our site today are modelled in 3D but arrive as finished images, without Three.js.</p>
 <h2>Six rules from our own code</h2>
 <ol style="padding-left:20px">
 <li><strong>Headline first, scene second.</strong> The headline and the image are HTML. Three.js starts when the browser is idle, after 2.5 seconds at most; on phones it waits for the first touch or scroll.</li>
@@ -510,13 +510,13 @@ dict(slug="threejs-corporate-websites", day=10, section="Web Development", read=
  bg=dict(
   title="Three.js за фирмен сайт: 3D, без да го забавя",
   desc="Three.js във фирмен сайт, без да го забавя: шест правила от нашия код с реални измервания, кога 3D си струва и кога добрата снимка е по-добра.",
-  body="""<p>Three.js показва 3D сцени в браузъра, без да се инсталира нищо. Във фирмен сайт работи добре, ако <strong>текстът дойде пръв, а 3D – след него</strong>: библиотеката тежи около 680 KB (164 KB компресирана) и заредена веднага, бави всичко останало. Това са правилата, които спазваме на нашата начална страница.</p>
+  body="""<p>Three.js показва 3D сцени в браузъра, без да се инсталира нищо. Във фирмен сайт работи добре, ако <strong>текстът дойде пръв, а 3D – след него</strong>: библиотеката тежи около 680 KB (164 KB компресирана) и заредена веднага, бави всичко останало. Това са правилата, които спазвахме на нашата начална страница, докато имаше жива 3D сцена.</p>
 <h2>Кога 3D си струва</h2>
 <ul>
 <li><strong>Продуктът трябва да се завърти, за да се разбере.</strong> За <a href="/bg/resheniya/industrialni-tehnologii/">Panev Ascensori</a> всеки от 48-те артикула в каталога има 3D изглед.</li>
 <li><strong>Клиентът трябва да сглоби нещо.</strong> В Korpora мебелът се проектира в 3D, а от същия проект излизат разкроят и файловете за CNC.</li>
 </ul>
-<p>Ако 3D е само украса, добрата снимка струва по-малко, зарежда се по-рано и работи на всяко устройство.</p>
+<p>Ако 3D е само украса, добрата снимка струва по-малко, зарежда се по-рано и работи на всяко устройство. Приложихме го и на себе си: сцените, които виждате днес на сайта ни, са моделирани в 3D, но идват като готови снимки, без Three.js.</p>
 <h2>Шест правила от нашия код</h2>
 <ol style="padding-left:20px">
 <li><strong>Първо заглавието, после сцената.</strong> Заглавието и снимката са HTML. Three.js тръгва, когато браузърът е свободен, най-много след 2,5 секунди; на телефон чака първото докосване или превъртане.</li>
@@ -653,7 +653,7 @@ dict(slug="fivem-anticheat-guide", day=20, section="Gaming", read=6, lang=dict(
 ]
 
 
-CARD = ('<div style="border-bottom:1px solid rgba(245,245,240,.06);padding:20px 0"><h3><a href="{url}">{title}</a></h3>'
+CARD = ('<div class="post"><h3 aria-level="2"><a href="{url}">{title}</a></h3>'
         '<p class="blog-date">2026-12-22</p><p>{desc}</p></div>')
 
 
@@ -665,10 +665,10 @@ def hub(lang):
     cards = ""
     for post in POSTS:
         url = f"{prefix}/blog/{post['slug']}/"
-        s = re.sub(r'<div style="border-bottom[^"]*"><h3[^>]*><a href="' + re.escape(url) + r'">.*?</p></div>', "", s, flags=re.S)
+        s = re.sub(r'<div class="post"><h3[^>]*><a href="' + re.escape(url) + r'">.*?</p></div>', "", s, flags=re.S)
         v = post["lang"][lang]
         cards += CARD.format(url=url, title=html.escape(v["title"], quote=False), desc=html.escape(v["desc"], quote=False))
-    at = s.index('<div style="border-bottom', s.index("<h1"))
+    at = s.index('<div class="post"', s.index("<h1"))
     open(f, "w", encoding="utf-8").write(s[:at] + cards + s[at:])
 
 
