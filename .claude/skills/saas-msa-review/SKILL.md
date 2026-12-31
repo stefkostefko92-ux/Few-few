@@ -250,7 +250,7 @@ Data-exit, auto-renewal, and price-escalation findings are the ones most likely 
 
 SaaS vendors, especially large ones, negotiate their paper about as willingly as airlines negotiate ticket terms. Pick battles *per the team's playbook* — the `SaaS positions` section in „Нашия профил“ should distinguish between terms the team will always push on, terms it fights over only for material deals, and terms it lets slide. If the playbook doesn't draw those lines, ask.
 
-Calibrate based on contract value and switching cost. A $5K/year tool with easy alternatives gets a lighter touch than a $500K/year platform we'll build on top of.
+Calibrate based on contract value and switching cost. A \$5K/year tool with easy alternatives gets a lighter touch than a $500K/year platform we'll build on top of.
 
 ## Close with the next-steps decision tree
 

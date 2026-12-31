@@ -172,6 +172,10 @@ test("jobArgs: всяко пускане е с изричен --session-id (UUID
   const a = jobArgs({ agent: "seo", task: "т" }, { sessionId: id });
   assert.equal(a[a.indexOf("--session-id") + 1], id);
   assert.equal(a[0], "-p");
+  // От Claude Code 2.1.333 списък, подаден като няколко стойности, може да спре пускането.
+  const tools = jobArgs({ agent: "seo", task: "т" }, { sessionId: id, allowed: ["Read", "Bash(git log *)"] });
+  assert.equal(tools[tools.indexOf("--allowedTools") + 1], "Read,Bash(git log *)");
+  assert.equal(tools[tools.indexOf("--allowedTools") + 2], "--output-format");
   assert.throws(() => jobArgs({ agent: "seo", task: "т" }, {}), /UUID/);
   assert.throws(() => jobArgs({ agent: "seo", task: "т" }, { sessionId: "../x" }), /UUID/);
 });
@@ -291,6 +295,10 @@ test("subagentFinalText чете последния текст на НАШИЯ �
     writeFileSync(join(dir, "agent-b.meta.json"), JSON.stringify({ agentType: "kodadjiyata" }));
     assert.equal(subagentFinalText("11111111-2222-3333-4444-555555555555", wt, "seo", home), "ПОСЛЕДНО от seo");
     assert.equal(subagentFinalText("11111111-2222-3333-4444-555555555555", wt, "prodavacha", home), "");
+    // 31.12.2026: докладът може да е в SubagentHandback, а след него да има само кратка бележка.
+    writeFileSync(join(dir, "agent-c.jsonl"), [line("междинно"), JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", name: "SubagentHandback", input: { message: "## ПРЕДАВАНЕ доклад" } }] } }), line("Предадох.")].join("\n"));
+    writeFileSync(join(dir, "agent-c.meta.json"), JSON.stringify({ agentType: "geat" }));
+    assert.equal(subagentFinalText("11111111-2222-3333-4444-555555555555", wt, "geat", home), "## ПРЕДАВАНЕ доклад");
     assert.equal(subagentFinalText("../x", wt, "seo", home), "", "невалидна сесия не избира път");
   } finally { rmSync(home, { recursive: true, force: true }); }
 });

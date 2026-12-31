@@ -96,19 +96,19 @@ Price should be based on value delivered, not cost to serve:
 
 The frameworks below (value metrics, tiers, Van Westendorp) are for optimizing a price. **On day one you don't have a price to optimize — you have a bet to place.** The goal of your first price is *learning*, not precision. Pick a number, ship it, and let real buyers tell you if it's wrong.
 
-### The $10 / $100 / $1,000 rule of thumb
+### The $10 / $100 / \$1,000 rule of thumb
 
 When you have nothing to go on, start with the order of magnitude that matches who you serve:
 
 - **~$10/mo** — prosumer / individual, high volume, low touch
 - **~$100/mo** — SMB / team tool, the SaaS default
-- **~$1,000/mo** — mid-market / business-critical / sales-assisted
+- **~\$1,000/mo** — mid-market / business-critical / sales-assisted
 
 Pick the bucket by **who the customer is and how much value you deliver**, then start near the round number. You can move within the bucket fast once you have signal.
 
-### Avoid the $9 trap
+### Avoid the \$9 trap
 
-Resist the urge to price ultra-low (e.g. **$9/mo**) to reduce friction. Ultra-low pricing:
+Resist the urge to price ultra-low (e.g. **\$9/mo**) to reduce friction. Ultra-low pricing:
 - Creates **false traction** — signups that look like validation but come from people who'd never pay a real price
 - **Traps you** — it's far harder to raise a price 5–10x later than to have started higher, and your cheapest customers churn most and complain loudest (see [references/pricing-models.md](references/pricing-models.md) on low-price retention)
 
@@ -227,7 +227,7 @@ Identifies which features customers value most:
 A price change is a rollout, not a switch you flip. Sequence it to de-risk:
 
 1. **Test on new customers first.** Raise the price only for *new* signups and watch conversion. New customers have no anchor and no relationship at stake, so they give you a clean read on whether the market accepts the number — before you touch a single existing account.
-2. **Don't reflexively grandfather forever.** Grandfathering feels kind, but it can leave enormous money on the table. Run the math: a customer paying **$50/mo** who *should* be at **$250/mo** is a **$2,400/yr** gap — and $200/mo you're subsidizing indefinitely across your whole base. Grandfather as a *transition* (a grace period), not a permanent exemption.
+2. **Don't reflexively grandfather forever.** Grandfathering feels kind, but it can leave enormous money on the table. Run the math: a customer paying **$50/mo** who *should* be at **$250/mo** is a **\$2,400/yr** gap — and $200/mo you're subsidizing indefinitely across your whole base. Grandfather as a *transition* (a grace period), not a permanent exemption.
 3. **Roll out small, then gradually.** Move **5–10%** of existing customers to the new price first. Watch churn and support volume for a cycle, then expand in staggered waves. A staggered rollout contains the blast radius and gives you an off-ramp if churn spikes.
 4. **Communicate the *why*, months ahead, with a generous offer.** Tell customers why the price is changing (usually: more value shipped) well in advance. Soften it: lock-in-the-old-price-if-you-upgrade-to-annual-now, an extended grace window, or a one-time credit. Advance notice + a generous option converts a resentment moment into a loyalty one.
 

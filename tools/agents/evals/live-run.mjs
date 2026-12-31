@@ -30,6 +30,7 @@ import { fileURLToPath } from "node:url";
 import { setEvalMode } from "../../lib/eval-mode.mjs";
 import { isMain } from "../../lib/is-main.mjs";
 import { extractBlock } from "../handoff.mjs";
+import { isHandback } from "../../../.claude/hooks/memory-capture.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = join(HERE, "..", "..", "..");
@@ -254,7 +255,7 @@ export function parseSets(spec) {
 /** Аргументите на едно пускане — с ИЗРИЧНА собствена сесия (виж runJobs). */
 export function jobArgs(j, { allowed = ALLOWED, extraArgs = [], sessionId }) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(String(sessionId))) throw new Error("jobArgs: sessionId трябва да е UUID");
-  return ["-p", wrapperPrompt(j.agent, j.task), "--session-id", sessionId, "--allowedTools", ...allowed, "--output-format", "json", ...extraArgs];
+  return ["-p", wrapperPrompt(j.agent, j.task), "--session-id", sessionId, "--allowedTools", allowed.join(","), "--output-format", "json", ...extraArgs];
 }
 
 /**
@@ -311,13 +312,16 @@ export function subagentFinalText(sessionId, wt, agent, home = process.env.HOME 
   const mine = files.filter((f) => { try { return JSON.parse(readFileSync(f.replace(/\.jsonl$/, ".meta.json"), "utf8")).agentType === agent; } catch { return false; } })
     .sort((a, b) => statSync(b).size - statSync(a).size);
   for (const f of mine) {
-    let last = "";
+    let last = "", report = "";
     for (const l of readFileSync(f, "utf8").split("\n")) {
       let o; try { o = JSON.parse(l); } catch { continue; }
       const c = o?.message?.content;
-      if (o.type === "assistant" && Array.isArray(c)) for (const b of c) if (b.type === "text" && String(b.text).trim()) last = b.text;
+      if (o.type === "assistant" && Array.isArray(c)) for (const b of c) {
+        if (b.type === "text" && String(b.text).trim()) last = b.text;
+        else if (isHandback(b) && b.input.message.trim()) report = b.input.message; // фоновият агент предава доклада с инструмент; текстът след него е само бележка
+      }
     }
-    if (last) return last;
+    if (report || last) return report || last;
   }
   return "";
 }
