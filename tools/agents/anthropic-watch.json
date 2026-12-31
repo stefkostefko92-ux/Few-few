@@ -1,6 +1,6 @@
 {
-  "checkedAt": "2026-11-26",
-  "changelogVersion": "2.1.332",
+  "checkedAt": "2026-12-31",
+  "changelogVersion": "2.1.358",
   "docs": [
     {
       "url": "https://code.claude.com/docs/en/overview.md",
@@ -79,16 +79,8 @@
       "title": "Let Claude use your computer from the CLI"
     },
     {
-      "url": "https://code.claude.com/docs/en/vs-code.md",
-      "title": "Use Claude Code in VS Code"
-    },
-    {
       "url": "https://code.claude.com/docs/en/jetbrains.md",
       "title": "JetBrains IDEs"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/slack.md",
-      "title": "Claude Code in Slack"
     },
     {
       "url": "https://code.claude.com/docs/en/claude-tag.md",
@@ -119,6 +111,18 @@
       "title": "Desktop application"
     },
     {
+      "url": "https://code.claude.com/docs/en/desktop-ssh.md",
+      "title": "SSH sessions in Claude Desktop"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/desktop-ssh-troubleshooting.md",
+      "title": "Troubleshoot SSH sessions in Claude Desktop"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/desktop-ssh-admin.md",
+      "title": "Manage SSH sessions for your organization"
+    },
+    {
       "url": "https://code.claude.com/docs/en/desktop-linux.md",
       "title": "Claude Desktop on Linux (beta)"
     },
@@ -133,6 +137,22 @@
     {
       "url": "https://code.claude.com/docs/en/desktop-ios-simulator.md",
       "title": "Test iOS apps in the simulator"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/vs-code.md",
+      "title": "Use Claude Code in VS Code"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/vs-code-guide.md",
+      "title": "Use the VS Code extension"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/vs-code-settings.md",
+      "title": "VS Code extension settings and shortcuts"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/vs-code-troubleshooting.md",
+      "title": "Troubleshoot the VS Code extension"
     },
     {
       "url": "https://code.claude.com/docs/en/claude-ship.md",
@@ -225,6 +245,10 @@
     {
       "url": "https://code.claude.com/docs/en/code-review-local.md",
       "title": "Review locally with /code-review"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/eval-builder.md",
+      "title": "Test and tune code review with /eval-builder"
     },
     {
       "url": "https://code.claude.com/docs/en/ultrareview.md",
@@ -491,6 +515,10 @@
       "title": "Configure auto mode"
     },
     {
+      "url": "https://code.claude.com/docs/en/sandbox-admin-config.md",
+      "title": "Require Bash sandboxing for your organization"
+    },
+    {
       "url": "https://code.claude.com/docs/en/third-party-integrations.md",
       "title": "Enterprise deployment overview"
     },
@@ -600,11 +628,7 @@
     },
     {
       "url": "https://code.claude.com/docs/en/hipaa-setup.md",
-      "title": "Set up Claude Code (local mode) for a HIPAA-ready organization"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/communications-kit.md",
-      "title": "Communications kit"
+      "title": "Set up Claude Code for a HIPAA-ready organization"
     },
     {
       "url": "https://code.claude.com/docs/en/champion-kit.md",
@@ -635,12 +659,24 @@
       "title": "Auto mode classifier request charges"
     },
     {
-      "url": "https://code.claude.com/docs/en/sandboxing.md",
-      "title": "Configure the sandboxed Bash tool"
-    },
-    {
       "url": "https://code.claude.com/docs/en/sandbox-environments.md",
       "title": "Choose a sandbox environment"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/sandboxing.md",
+      "title": "Bash sandboxing overview"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/sandbox-setup.md",
+      "title": "Set up Bash sandboxing"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/sandbox-reference.md",
+      "title": "Bash sandboxing reference"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/sandbox-troubleshooting.md",
+      "title": "Troubleshoot Bash sandboxing"
     },
     {
       "url": "https://code.claude.com/docs/en/cloud-environments.md",
@@ -673,6 +709,38 @@
     {
       "url": "https://code.claude.com/docs/en/self-hosted-environments-identity.md",
       "title": "Verify session identity in self-hosted environments"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/self-hosted-agent-proxy.md",
+      "title": "Self-hosted Agent Proxy"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/self-hosted-agent-proxy-setup.md",
+      "title": "Set up the self-hosted Agent Proxy"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/self-hosted-agent-proxy-deploy.md",
+      "title": "Deploy the self-hosted Agent Proxy to production"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/self-hosted-agent-proxy-credentials.md",
+      "title": "Credentials for the self-hosted Agent Proxy"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/self-hosted-agent-proxy-hooks.md",
+      "title": "Request hooks and redaction for the self-hosted Agent Proxy"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/self-hosted-agent-proxy-data.md",
+      "title": "What the self-hosted Agent Proxy sends to Anthropic"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/self-hosted-agent-proxy-troubleshooting.md",
+      "title": "Update and troubleshoot the self-hosted Agent Proxy"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/self-hosted-agent-proxy-reference.md",
+      "title": "Self-hosted Agent Proxy reference"
     },
     {
       "url": "https://code.claude.com/docs/en/model-config.md",
@@ -893,14 +961,6 @@
       "title": "Read more"
     },
     {
-      "slug": "harness-design-long-running-apps",
-      "title": "Read more"
-    },
-    {
-      "slug": "AI-resistant-technical-evaluations",
-      "title": "Read more"
-    },
-    {
       "slug": "migrating-api-to-rust",
       "title": "Migrating our Messages API to Rust"
     },
@@ -929,6 +989,10 @@
       "title": "How we built Claude Code auto mode: a safer way to skip permissions"
     },
     {
+      "slug": "harness-design-long-running-apps",
+      "title": "Harness design for long-running application development"
+    },
+    {
       "slug": "eval-awareness-browsecomp",
       "title": "Eval awareness in Claude Opus 4.6’s BrowseComp performance"
     },
@@ -939,6 +1003,10 @@
     {
       "slug": "infrastructure-noise",
       "title": "Quantifying infrastructure noise in agentic coding evals"
+    },
+    {
+      "slug": "AI-resistant-technical-evaluations",
+      "title": "Designing AI-resistant technical evaluations"
     },
     {
       "slug": "demystifying-evals-for-ai-agents",
@@ -1082,11 +1150,11 @@
       "skill": "discernment-nudge"
     }
   ],
-  "platformNotesDate": "2026-11-23",
+  "platformNotesDate": "2026-12-22",
   "platformDocs": [
     {
       "url": "https://platform.claude.com/docs/en/home.md",
-      "title": "Documentation"
+      "title": "Start building with Claude"
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview.md",
@@ -1109,32 +1177,64 @@
       "title": "Quickstart — Get started with Claude"
     },
     {
-      "url": "https://platform.claude.com/docs/en/intro.md",
-      "title": "Intro to Claude"
-    },
-    {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/overview.md",
       "title": "Overview — MCP tunnels"
     },
     {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/overview.md",
+      "title": "How it works — MCP tunnels in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-platform/overview.md",
+      "title": "How it works — MCP tunnels on Claude Platform"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/quickstart.md",
-      "title": "Quickstart — MCP tunnels quickstart"
+      "title": "Quickstart — MCP tunnels quickstart for Claude Platform"
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview.md",
       "title": "Overview — Tool use with Claude"
     },
     {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/adaptive.md",
+      "title": "Adaptive thinking"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/add-a-server.md",
+      "title": "Add a server — Add an MCP server to a tunnel in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/manage-your-certificates.md",
+      "title": "Your server certificate — Add, check, and renew your own MCP tunnel certificates in C…"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool.md",
       "title": "Advisor tool"
     },
     {
-      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/concepts.md",
-      "title": "Architecture and components"
+      "url": "https://platform.claude.com/docs/en/manage-claude/app-attest.md",
+      "title": "App Attest — App Attest for iOS and macOS apps"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/apply-a-change.md",
+      "title": "Apply a change — Apply a change to an MCP tunnel in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tool-errors.md",
+      "title": "Async tool errors"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools.md",
+      "title": "Overview — Async tools"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools-with-other-features.md",
+      "title": "Async tools with other features"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/authentication.md",
-      "title": "Authentication"
+      "title": "Overview — Authentication"
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/bash-tool.md",
@@ -1153,6 +1253,14 @@
       "title": "Browser use tool"
     },
     {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/examples/think-with-tools-across-turns.md",
+      "title": "Think across tool calls — Build an agent that thinks across tool calls"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tool-loop.md",
+      "title": "Build an async tool loop"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/build-with-claude/mid-conversation-effort-example.md",
       "title": "Build an orchestration mode"
     },
@@ -1165,8 +1273,16 @@
       "title": "Change tools or instructions — Change tools or instructions without failing the prefix che…"
     },
     {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/check-a-tunnel.md",
+      "title": "Check a tunnel — Check an MCP tunnel in Claude Enterprise"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/build-with-claude/citations.md",
       "title": "Citations"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/classify-content.md",
+      "title": "Classify content — Classifying content with structured outputs"
     },
     {
       "url": "https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock.md",
@@ -1191,6 +1307,18 @@
     {
       "url": "https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws.md",
       "title": "Claude Platform on AWS"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/client-side-fallback.md",
+      "title": "Overview — Client-side fallback"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/client-side-fallback/reference.md",
+      "title": "Client-side fallback — Client-side fallback reference"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/client-side-fallback/troubleshooting.md",
+      "title": "Troubleshooting — Client-side fallback troubleshooting"
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool.md",
@@ -1221,6 +1349,10 @@
       "title": "Keep recent turns — Compaction that keeps recent turns"
     },
     {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/examples/comparing-effort-levels.md",
+      "title": "Compare effort levels — Comparing effort levels"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool.md",
       "title": "Computer use tool"
     },
@@ -1242,11 +1374,15 @@
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/deploy-compose.md",
-      "title": "Deploy with Docker Compose — Deploy MCP tunnels with Docker Compose"
+      "title": "Deploy with Docker Compose — Deploy MCP tunnels for Claude Platform with Docker Compose"
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/deploy-helm.md",
-      "title": "Deploy with Helm — Deploy MCP tunnels with Helm"
+      "title": "Deploy with Helm — Deploy MCP tunnels for Claude Platform with Helm"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/api-keys.md",
+      "title": "Overview — Developer API keys"
     },
     {
       "url": "https://platform.claude.com/docs/en/build-with-claude/effort.md",
@@ -1258,11 +1394,47 @@
     },
     {
       "url": "https://platform.claude.com/docs/en/build-with-claude/extended-thinking.md",
-      "title": "Extended thinking (legacy) — Extended thinking"
+      "title": "Overview — Extended thinking"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/extended-thinking/migration.md",
+      "title": "Migration — Extended thinking migration"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/extended-thinking/reference.md",
+      "title": "Extended thinking reference"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/extended-thinking/troubleshooting.md",
+      "title": "Troubleshooting — Extended thinking troubleshooting"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/extract-data.md",
+      "title": "Extract data — Extracting data with structured outputs"
     },
     {
       "url": "https://platform.claude.com/docs/en/build-with-claude/fallback-credit.md",
-      "title": "Fallback credit"
+      "title": "Overview — Fallback credit"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/fallback-credit/pricing.md",
+      "title": "Pricing — Fallback credit pricing"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/fallback-credit/redemption.md",
+      "title": "Credit redemption — Fallback credit redemption"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/fallback-credit/troubleshooting.md",
+      "title": "Troubleshooting — Fallback credit troubleshooting"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/fallback-models.md",
+      "title": "Fallback models"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/fast-mode.md",
+      "title": "Fast mode — Fallback with fast mode"
     },
     {
       "url": "https://platform.claude.com/docs/en/build-with-claude/fast-mode.md",
@@ -1281,12 +1453,16 @@
       "title": "Fix the 400 error — Fix a thinking block bound to a different conversation"
     },
     {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/format-api-responses.md",
+      "title": "Format API responses — Formatting API responses with structured outputs"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/get-api-key.md",
       "title": "Get your API key — Get your Claude API key"
     },
     {
-      "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/handle-streaming-refusals.md",
-      "title": "Streaming refusals — Handle streaming refusals"
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-async-tool-output-safely.md",
+      "title": "Handle async tool output safely"
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls.md",
@@ -1297,24 +1473,88 @@
       "title": "How tool use works"
     },
     {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/interleaved.md",
+      "title": "Interleaved thinking"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/make-tool-calls-async.md",
+      "title": "Make tool calls async"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-async-tool-calls.md",
+      "title": "Manage async tool calls"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/console.md",
+      "title": "Manage in the Console — Manage MCP tunnels on Claude Platform"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-tool-context.md",
       "title": "Manage tool context"
     },
     {
-      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/console.md",
-      "title": "Manage in the Console — Manage tunnels in the Claude Console"
+      "url": "https://platform.claude.com/docs/en/manage-claude/wif-admin-api.md",
+      "title": "Manage with the Admin API — Manage WIF with the Admin API"
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-connector.md",
       "title": "MCP connector"
     },
     {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/concepts.md",
+      "title": "Architecture and components — MCP tunnel architecture on Claude Platform"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/certificate-requirements.md",
+      "title": "Certificate requirements — MCP tunnel certificate requirements in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/maintain.md",
+      "title": "Expiry and renewal — MCP tunnel expiry and renewal in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/limits.md",
+      "title": "Limits and credentials — MCP tunnel limits and credentials in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/migration.md",
+      "title": "Migration from earlier releases — MCP tunnel migration in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/network-requirements.md",
+      "title": "Network requirements — MCP tunnel network requirements in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/releases.md",
+      "title": "Releases — MCP tunnel releases in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/security.md",
+      "title": "Security model — MCP tunnel security model in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/repairs.md",
+      "title": "Setup repairs — MCP tunnel setup repairs in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/configuration.md",
+      "title": "Configuration — MCP tunnel stack configuration in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/troubleshooting.md",
+      "title": "Troubleshooting — MCP tunnel troubleshooting in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/several-installs.md",
+      "title": "Several clusters or hosts — MCP tunnels on several clusters or hosts in Claude Enterpri…"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/reference.md",
-      "title": "Reference — MCP tunnels reference"
+      "title": "Reference — MCP tunnels reference for Claude Platform"
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/security.md",
-      "title": "Security — MCP tunnels security"
+      "title": "Security — MCP tunnels security on Claude Platform"
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool.md",
@@ -1357,16 +1597,116 @@
       "title": "Programmatic tool calling"
     },
     {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/progress-updates.md",
+      "title": "Progress updates"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/progress-updates/reference.md",
+      "title": "Progress updates reference"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching.md",
       "title": "Prompt caching"
     },
     {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/examples/reading-the-requests-of-a-tool-loop.md",
+      "title": "Read a tool loop — Reading the requests of a Messages API tool loop"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/examples/recovering-from-a-rejected-fallback-credit-retry.md",
+      "title": "Recover a rejected retry — Recovering from a rejected fallback credit retry"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/categories.md",
+      "title": "Categories — Refusal categories"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/responses.md",
+      "title": "Responses — Refusal responses"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback.md",
-      "title": "Refusals and fallback"
+      "title": "Overview — Refusals and fallback"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/examples.md",
+      "title": "All examples — Refusals and fallback examples"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing.md",
+      "title": "Pricing — Refusals and fallback pricing"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference.md",
+      "title": "Overview — Refusals and fallback reference"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/troubleshooting.md",
+      "title": "Troubleshooting — Refusals and fallback troubleshooting"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/resumption-refusals.md",
+      "title": "Resuming after a refusal — Refusals and fallback with Resumable Messages"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/examples/reminding-a-quiet-agent-to-send-progress-updates.md",
+      "title": "Remind a quiet agent — Reminding a quiet agent to send progress updates"
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/remote-mcp-servers.md",
       "title": "Remote MCP servers"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/remove-a-tunnel.md",
+      "title": "Remove a tunnel — Remove an MCP tunnel in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/replace-the-ca.md",
+      "title": "CA — Replace an MCP tunnel CA in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/replace-a-connect-token.md",
+      "title": "Connect token — Replace an MCP tunnel connect token in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/respond-to-a-compromise.md",
+      "title": "Compromised tunnel — Respond to a compromised MCP tunnel in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/respond-to-a-leak.md",
+      "title": "Leaked credential — Respond to a leaked MCP tunnel credential in Claude Enterpr…"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/resumption.md",
+      "title": "Overview — Resumable Messages"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/resumption-pricing.md",
+      "title": "Pricing — Resumable Messages pricing"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/resumption-requests.md",
+      "title": "Requests and limits — Resumable Messages requests and limits"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/resumption-responses.md",
+      "title": "Responses and streams — Resumable Messages responses and streams"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/resumption-troubleshooting.md",
+      "title": "Troubleshooting — Resumable Messages troubleshooting"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/resumption-special-cases.md",
+      "title": "Other features — Resumable Messages with other features"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/examples/retrying-a-refused-request-on-another-model.md",
+      "title": "Retry on another model — Retrying a refused request on another model"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/examples/retrying-refused-batch-requests.md",
+      "title": "Retry batch requests — Retrying refused batch requests"
     },
     {
       "url": "https://platform.claude.com/docs/en/build-with-claude/search-results.md",
@@ -1377,6 +1717,42 @@
       "title": "Server tools"
     },
     {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback.md",
+      "title": "Overview — Server-side fallback"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback/pricing.md",
+      "title": "Pricing — Server-side fallback pricing"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback/requests.md",
+      "title": "Server-side requests — Server-side fallback requests"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback/responses.md",
+      "title": "Server-side responses — Server-side fallback responses"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback/troubleshooting.md",
+      "title": "Troubleshooting — Server-side fallback troubleshooting"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/forward-proxy.md",
+      "title": "Forward proxy — Set up a forward proxy for an MCP tunnel in Claude Enterpri…"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/setup-docker-compose.md",
+      "title": "With Docker Compose — Set up an MCP tunnel in Claude Enterprise with Docker Compo…"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/setup.md",
+      "title": "With Helm — Set up an MCP tunnel in Claude Enterprise with Helm"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/oauth.md",
+      "title": "OAuth sign-in — Set up OAuth sign-in through an MCP tunnel in Claude Enterp…"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices.md",
       "title": "Best practices — Skill authoring best practices"
     },
@@ -1385,16 +1761,24 @@
       "title": "Skills for enterprise"
     },
     {
-      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost.md",
-      "title": "Steering and cost control — Steering thinking"
-    },
-    {
       "url": "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons.md",
       "title": "Stop reasons and fallback"
     },
     {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/examples/streaming-a-response-with-server-side-fallback.md",
+      "title": "Stream with fallback — Streaming a response with server-side fallback"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/build-with-claude/streaming.md",
       "title": "Streaming Messages — Streaming messages"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/handle-streaming-refusals.md",
+      "title": "Streaming refusals"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/examples/streaming-thinking-summaries.md",
+      "title": "Stream summaries — Streaming thinking summaries"
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use.md",
@@ -1402,7 +1786,19 @@
     },
     {
       "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs.md",
-      "title": "Structured outputs"
+      "title": "Overview — Structured outputs"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models.md",
+      "title": "Claude 5.5 and earlier — Structured outputs on Claude 5.5 and earlier"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules.md",
+      "title": "Schema rules — Structured outputs schema rules"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/sdk-helpers.md",
+      "title": "SDK helpers — Structured outputs SDK helpers"
     },
     {
       "url": "https://platform.claude.com/docs/en/build-with-claude/task-budgets.md",
@@ -1421,8 +1817,44 @@
       "title": "Overview — Thinking"
     },
     {
-      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking-tool-workflows.md",
-      "title": "Tool and multi-turn workflows — Thinking in tool and multi-turn workflows"
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/blocks.md",
+      "title": "Blocks — Thinking blocks"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration.md",
+      "title": "Configuration — Thinking configuration"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/context-and-caching.md",
+      "title": "Context and caching — Thinking context and caching"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/examples.md",
+      "title": "All examples — Thinking examples"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/faq.md",
+      "title": "FAQ — Thinking FAQ"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/pricing.md",
+      "title": "Pricing — Thinking pricing"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference.md",
+      "title": "All reference pages — Thinking reference"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/titles.md",
+      "title": "Thinking titles"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting.md",
+      "title": "Troubleshooting — Thinking troubleshooting"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/tool-use.md",
+      "title": "With tool use — Thinking with tool use"
     },
     {
       "url": "https://platform.claude.com/docs/en/build-with-claude/token-counting.md",
@@ -1450,19 +1882,59 @@
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/troubleshooting.md",
-      "title": "Troubleshooting — Troubleshoot MCP tunnels"
+      "title": "Troubleshooting — Troubleshoot MCP tunnels on Claude Platform"
     },
     {
-      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting.md",
-      "title": "Troubleshooting — Troubleshooting thinking"
+      "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting.md",
+      "title": "Troubleshooting — Troubleshooting structured outputs"
     },
     {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/troubleshooting-tool-use.md",
       "title": "Troubleshooting — Troubleshooting tool use"
     },
     {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/turn-off.md",
+      "title": "Overview — Turn off thinking"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/turn-off/troubleshooting.md",
+      "title": "Troubleshooting — Turn off thinking troubleshooting"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/build-a-tool-using-agent.md",
       "title": "Tutorial: Build a tool-using agent"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/aws.md",
+      "title": "AWS — Use WIF with AWS"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/github-actions.md",
+      "title": "GitHub Actions — Use WIF with GitHub Actions"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/gcp.md",
+      "title": "Google Cloud — Use WIF with Google Cloud"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/kubernetes.md",
+      "title": "Kubernetes — Use WIF with Kubernetes"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/azure.md",
+      "title": "Microsoft Entra ID — Use WIF with Microsoft Entra ID"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/okta.md",
+      "title": "Okta — Use WIF with Okta"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/spiffe.md",
+      "title": "SPIFFE — Use WIF with SPIFFE"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/raw-json-schema.md",
+      "title": "Raw JSON schema — Using a raw JSON schema for structured outputs"
     },
     {
       "url": "https://platform.claude.com/docs/en/build-with-claude/skills-guide.md",
@@ -1485,6 +1957,22 @@
       "title": "Web search tool"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/wif-reference.md",
+      "title": "Reference — WIF reference"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/workload-identity-federation.md",
+      "title": "Overview — Workload Identity Federation"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/correct-a-domain-or-id.md",
+      "title": "Wrong domain or ID — Wrong MCP tunnel domain or ID in Claude Enterprise"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/claude-enterprise/certificates.md",
+      "title": "Your own certificates — Your own certificates for MCP tunnels in Claude Enterprise"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/managed-agents/overview.md",
       "title": "Overview — Claude Managed Agents overview"
     },
@@ -1495,6 +1983,14 @@
     {
       "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/quickstart.md",
       "title": "Quickstart — Get started with self-hosted Claude Managed Agents"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/accept-workload-authorization-grants.md",
+      "title": "Accept workload authorization grants"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/accept-workload-authorization-grants.md",
+      "title": "Accept grants — Accept workload authorization grants"
     },
     {
       "url": "https://platform.claude.com/docs/en/managed-agents/github.md",
@@ -1509,8 +2005,20 @@
       "title": "Agent identity and credentials"
     },
     {
+      "url": "https://platform.claude.com/docs/en/managed-agents/async-tools.md",
+      "title": "Overview — Async tools in Claude Managed Agents"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/async-tools-features.md",
+      "title": "Use with other features — Async tools with other session features"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/managed-agents/vaults.md",
       "title": "Authenticate with vaults"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/async-tools-tutorial.md",
+      "title": "Build a client — Build a client for async tools"
     },
     {
       "url": "https://platform.claude.com/docs/en/managed-agents/onboarding.md",
@@ -1523,6 +2031,18 @@
     {
       "url": "https://platform.claude.com/docs/en/managed-agents/choosing-an-environment.md",
       "title": "Choose an environment — Choosing an agent environment"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/limited-sandbox-api-calls/rejected-calls.md",
+      "title": "Calls that fail — Claude API calls that fail from limited sandboxes"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/limited-sandbox-api-calls.md",
+      "title": "Overview — Claude API restrictions in limited sandboxes"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/amazon-bedrock.md",
+      "title": "Amazon Bedrock — Claude Managed Agents for Amazon Bedrock"
     },
     {
       "url": "https://platform.claude.com/docs/en/managed-agents/environments.md",
@@ -1569,6 +2089,30 @@
       "title": "Dreams"
     },
     {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/dynamic-workflows.md",
+      "title": "Dynamic workflows — Dynamic workflows for self-hosted Claude Managed Agents"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/email.md",
+      "title": "Email"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/async-tools-errors.md",
+      "title": "Errors — Errors in sessions with async tools"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/inference-provider/feature-support.md",
+      "title": "Provider feature support — Feature support by inference provider"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/files.md",
+      "title": "Files API — Files API for self-hosted Claude Managed Agents"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/git-repositories.md",
+      "title": "Git access — Git repositories for self-hosted Claude Managed Agents"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/inference-provider.md",
       "title": "Inference provider"
     },
@@ -1577,8 +2121,24 @@
       "title": "Inspect and track usage — Inspect sessions and track usage"
     },
     {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/risk-detection/investigate-a-flagged-agent.md",
+      "title": "Investigate a flagged agent"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/keep-a-pause-through-a-database-restore.md",
+      "title": "Keep a pause in a restore — Keep a pause through a database restore"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/async-tools-manage.md",
+      "title": "Manage a session — Manage a session with async tools"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/managed-agents/mcp-connector.md",
       "title": "MCP connector"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/mcp-servers.md",
+      "title": "MCP servers — MCP servers for self-hosted Claude Managed Agents"
     },
     {
       "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted-sandboxes-memory.md",
@@ -1593,8 +2153,16 @@
       "title": "Monitor and troubleshoot — Monitor and troubleshoot self-hosted workers"
     },
     {
+      "url": "https://platform.claude.com/docs/en/managed-agents/limited-sandbox-api-calls/migration.md",
+      "title": "Move API calls — Move Claude API calls out of limited sandboxes"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration.md",
       "title": "Multiagent orchestration"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/pause-an-agent.md",
+      "title": "Pause an agent — Pause an agent on your server"
     },
     {
       "url": "https://platform.claude.com/docs/en/managed-agents/permission-policies.md",
@@ -1609,6 +2177,10 @@
       "title": "Managed Agents reference — Reference"
     },
     {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/restore-a-backup.md",
+      "title": "Restore a backup — Restore a database backup"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/managed-agents/tools-web-restrictions.md",
       "title": "Web tool restrictions — Restrict web search and web fetch domains"
     },
@@ -1617,12 +2189,52 @@
       "title": "Review and monitor sessions — Review and monitor agent sessions"
     },
     {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/risk-detection.md",
+      "title": "Overview — Risk detection"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/risk-detection/pricing.md",
+      "title": "Pricing — Risk detection pricing"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/risk-detection/settings-and-limits.md",
+      "title": "Settings and limits — Risk detection settings, results, and limits"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/risk-detection/troubleshooting.md",
+      "title": "Troubleshooting — Risk detection troubleshooting"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/roll-back.md",
+      "title": "Roll back — Roll back an upgrade"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/async-tools-run.md",
+      "title": "Run a session — Run a session with async tools"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted-sandboxes-per-session.md",
       "title": "Sandbox per session — Run one sandbox per session"
     },
     {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/kubernetes/runc.md",
+      "title": "Sandboxes on runc — Run sandboxes under runc"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/sandbox-files.md",
+      "title": "Sandbox files — Sandbox files and time limit in self-hosted Claude Managed …"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/managed-agents/scheduled-deployments.md",
       "title": "Scheduled deployments"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/scheduled-deployments.md",
+      "title": "Scheduled runs — Scheduled deployments for self-hosted Claude Managed Agents"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/async-tools-rules.md",
+      "title": "Script and thread rules — Script and thread rules for async tools"
     },
     {
       "url": "https://platform.claude.com/docs/en/managed-agents/secure-deployment.md",
@@ -1639,6 +2251,10 @@
     {
       "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted.md",
       "title": "Overview — Self-hosted Claude Managed Agents"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/troubleshooting.md",
+      "title": "Troubleshooting — Self-hosted Claude Managed Agents troubleshooting"
     },
     {
       "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted-sandboxes.md",
@@ -1665,6 +2281,10 @@
       "title": "Session threads"
     },
     {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/accept-workload-authorization-grants-keycloak.md",
+      "title": "Keycloak for grants — Set up Keycloak for workload authorization grants"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/configure.md",
       "title": "Single sign-on"
     },
@@ -1673,8 +2293,16 @@
       "title": "Agent Skills — Skills"
     },
     {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/upgrade/special-cases.md",
+      "title": "Special cases — Special cases for self-hosted upgrades"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/managed-agents/sessions.md",
       "title": "Start a session"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/stop-a-sandbox.md",
+      "title": "Stop a sandbox — Stop a sandbox on your server"
     },
     {
       "url": "https://platform.claude.com/docs/en/managed-agents/webhooks.md",
@@ -1685,8 +2313,20 @@
       "title": "Tools"
     },
     {
+      "url": "https://platform.claude.com/docs/en/managed-agents/limited-sandbox-api-calls/troubleshooting.md",
+      "title": "Troubleshooting — Troubleshoot Claude API calls from limited sandboxes"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/risk-detection/setup.md",
+      "title": "Turn on for your agents — Turn on risk detection for your agents"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/upgrade.md",
-      "title": "Upgrade — Upgrade self-hosted Claude Managed Agents"
+      "title": "Upgrade steps — Upgrade self-hosted Claude Managed Agents"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/async-tools-safety.md",
+      "title": "Use async tools safely"
     },
     {
       "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/console.md",
@@ -1697,8 +2337,20 @@
       "title": "Memory stores — Using agent memory"
     },
     {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/web-tools.md",
+      "title": "Web tools — Web tools for self-hosted Claude Managed Agents"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/managed-agents/workflow-runs.md",
       "title": "Workflow runs"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/workload-authorization-grants.md",
+      "title": "Authorization grants — Workload authorization grants"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/managed-agents/self-hosted/workload-authorization-grants.md",
+      "title": "Authorization grants — Workload authorization grants"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/overview.md",
@@ -1725,6 +2377,14 @@
       "title": "Admin API"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/admin-api-keys.md",
+      "title": "Overview — Admin API keys and tokens"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/administering-claude.md",
+      "title": "Administering Claude"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/analytics-api.md",
       "title": "Analytics APIs"
     },
@@ -1733,20 +2393,96 @@
       "title": "API and data retention"
     },
     {
-      "url": "https://platform.claude.com/docs/en/manage-claude/app-attest.md",
-      "title": "App Attest — App Attest for iOS and macOS apps"
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/apply.md",
+      "title": "Apply for access — Apply for Enterprise Frontier Safeguards"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/apply-from-a-link.md",
+      "title": "Apply from a vendor's link"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/compliance-security-posture/attestation-retention.md",
+      "title": "Retention and encryption — Attestation retention and encryption"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/audit.md",
+      "title": "Audit settings — Audit Claude Tag settings"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/settings.md",
+      "title": "Change settings — Change Claude Tag settings"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/compliance-security-posture/check-events-against-results.md",
       "title": "Check events against results — Check stored Security posture events against current results"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/user-profiles/check-eligibility.md",
+      "title": "Check eligibility — Check which end customers are eligible"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/project-tags.md",
+      "title": "Overview — Classify Claude Enterprise usage and cost with project tags"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/academy-enrollments/fields-and-rules.md",
+      "title": "Fields and rules — Claude Academy enrollment fields and rules"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/claude-code-analytics-api.md",
       "title": "Claude Code Analytics API"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/activity-feed-events.md",
+      "title": "Activity Feed events — Claude Tag Activity Feed events"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api.md",
-      "title": "Claude Tag API"
+      "title": "Overview — Claude Tag API"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/rules-and-limits.md",
+      "title": "Rules and limits — Claude Tag API rules and limits"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/troubleshooting.md",
+      "title": "Troubleshooting — Claude Tag API troubleshooting"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/bundle-rules-and-limits.md",
+      "title": "Bundle rules and limits — Claude Tag Bundle rules and limits"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/bundles.md",
+      "title": "Bundles — Claude Tag Bundles"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/channel-rules.md",
+      "title": "Channel and workspace rules — Claude Tag channel and workspace rules"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/credential-rules.md",
+      "title": "Credential fields and rules — Claude Tag credential fields and rules"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/domain-rules.md",
+      "title": "Domain fields and rules — Claude Tag domain fields and rules"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/read-only-mode.md",
+      "title": "Read-only mode — Claude Tag read-only mode"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/read-only-mode-rules.md",
+      "title": "Read-only mode rules — Claude Tag read-only mode rules"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/setting-values.md",
+      "title": "Setting values — Claude Tag setting values and inheritance"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/terraform-rules.md",
+      "title": "Terraform rules — Claude Tag Terraform rules"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/cmek-data-retention.md",
@@ -1765,8 +2501,16 @@
       "title": "Configure Inference hooks"
     },
     {
-      "url": "https://platform.claude.com/docs/en/manage-claude/admin-api-keys.md",
-      "title": "Create an Admin API key"
+      "url": "https://platform.claude.com/docs/en/manage-claude/user-profiles/attribute-requests.md",
+      "title": "Create and use user profiles — Create user profiles and attribute requests"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-eligibility-rules.md",
+      "title": "Customer eligibility — Customer eligibility rules for Enterprise Frontier Safeguar…"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-customer-bucket-setup-files.md",
+      "title": "Bucket lookup and files — Customer-held bucket lookup, linked workspaces, and setup f…"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/cmek.md",
@@ -1775,6 +2519,10 @@
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/customer-owned-storage.md",
       "title": "Overview — Customer-owned storage"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/microsoft-foundry-data-handling.md",
+      "title": "Microsoft Foundry data handling — Data handling on Claude in Microsoft Foundry"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/data-residency.md",
@@ -1793,6 +2541,14 @@
       "title": "Build an integration — Develop an Inference hooks integration"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-offboard.md",
+      "title": "End EFS for a customer — End Enterprise Frontier Safeguards for a customer"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-admin-api-key-scopes.md",
+      "title": "Enterprise key scopes — Enterprise Admin API key scopes"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/faq.md",
       "title": "FAQ — Enterprise Frontier Safeguards FAQ"
     },
@@ -1805,6 +2561,26 @@
       "title": "Google Cloud's Agent Platform — Enterprise Frontier Safeguards on Google Cloud's Agent Plat…"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-status-fields-and-events.md",
+      "title": "Status fields and events — Enterprise Frontier Safeguards status fields and events"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/user-profiles/promptable-offerings/examples.md",
+      "title": "Offering examples — Examples of promptable and non-promptable offerings"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/inference-hooks-file-checks.md",
+      "title": "File checks (beta)"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-internal-organization.md",
+      "title": "For your internal organization — Get Enterprise Frontier Safeguards for your internal organi…"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/user-profiles/promptable-offerings/guardrails.md",
+      "title": "Offering guardrails — Guardrails that make an offering non-promptable"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/compliance-errors.md",
       "title": "Errors — Handle Compliance API errors"
     },
@@ -1813,8 +2589,20 @@
       "title": "How it works — How CMEK works"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude-flow.md",
+      "title": "How to sign users in — How to sign users in (EAP)"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/user-profiles/how-user-profiles-work.md",
+      "title": "How user profiles work"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/human-review-and-access-transparency.md",
       "title": "Human Review — Human Review and Access Transparency"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api/projects-and-project-tags/chat-and-session-tags.md",
+      "title": "Chat and session tags — Include chat and session tags in a report"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/inference-hooks.md",
@@ -1825,16 +2613,32 @@
       "title": "IP allowlisting (beta) — IP allowlisting"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/user-profiles/end-customer-applications.md",
+      "title": "End-customer applications — Let end customers apply for zero data retention"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude.md",
+      "title": "Overview — Let people sign in with Claude (EAP)"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-from-your-connector.md",
+      "title": "From your connector — Let people sign up from your connector (EAP)"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/cmek-aws-kms-workspaces.md",
       "title": "Limit key to workspaces — Limit an AWS KMS key to specific workspaces"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/linked-cloud-accounts/setup.md",
+      "title": "Setup — Link a cloud account"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing/link-and-bill-a-customer.md",
       "title": "Link and bill a customer"
     },
     {
-      "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing/link-button.md",
-      "title": "Link button — Link your Claude organization button"
+      "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/buttons.md",
+      "title": "Buttons — Link your Claude organization button"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing.md",
@@ -1845,20 +2649,56 @@
       "title": "Errors — Linked billing errors"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/linked-cloud-accounts.md",
+      "title": "Overview — Linked cloud accounts"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/linked-cloud-accounts/troubleshooting.md",
+      "title": "Troubleshooting — Linked cloud accounts troubleshooting"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/compliance-org-data.md",
       "title": "Organizations, users, roles, groups, and settings — List organizations, users, roles, groups, and settings"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/credentials.md",
+      "title": "Credentials — Manage a Claude Tag Bundle's credentials"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/domains.md",
+      "title": "Domains — Manage a Claude Tag Bundle's domains"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-bundle-plugins.md",
+      "title": "Plugins — Manage a Claude Tag Bundle's plugins"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-bundle-repositories.md",
+      "title": "Repositories — Manage a Claude Tag Bundle's repositories"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/terraform.md",
+      "title": "Terraform — Manage Claude Tag with Terraform"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/external-storage-manage.md",
       "title": "Manage — Manage customer-owned storage"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-manage-customers.md",
+      "title": "Manage EFS customers — Manage customers on Enterprise Frontier Safeguards"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing/manage-customers.md",
       "title": "Manage customers — Manage linked customers"
     },
     {
-      "url": "https://platform.claude.com/docs/en/manage-claude/wif-admin-api.md",
-      "title": "Manage WIF with the Admin API"
+      "url": "https://platform.claude.com/docs/en/manage-claude/ip-allowlist-api.md",
+      "title": "IP allowlist API (beta) — Manage the IP allowlist with the Admin API"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/user-profiles/manage-profiles.md",
+      "title": "Manage user profiles"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/compliance-security-posture/ocsf-mapping.md",
@@ -1867,6 +2707,26 @@
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/endpoints-and-parameters.md",
       "title": "Endpoints and parameters — OAuth endpoints and parameters"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-amazon-bedrock.md",
+      "title": "On Amazon Bedrock — Offer Enterprise Frontier Safeguards on Amazon Bedrock"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-claude-on-google-cloud.md",
+      "title": "On Google Cloud (Google managed) — Offer Enterprise Frontier Safeguards on Claude Models on Go…"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms.md",
+      "title": "Overview — Offer Enterprise Frontier Safeguards to your customers"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/user-profiles/offer-zero-data-retention.md",
+      "title": "Offer zero data retention — Offer zero data retention to your end customers"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-onboard.md",
+      "title": "Onboard a customer — Onboard a customer to Enterprise Frontier Safeguards"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/opentelemetry.md",
@@ -1878,7 +2738,23 @@
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/plugins-api.md",
-      "title": "Plugins API"
+      "title": "Overview — Plugins API"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/project-tags/project-ids.md",
+      "title": "Project IDs — Project IDs for project tags"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/project-tags/rules-and-limits.md",
+      "title": "Rules and limits — Project tag rules and limits"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/project-tags/troubleshooting.md",
+      "title": "Troubleshooting — Project tags troubleshooting"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/user-profiles/promptable-offerings.md",
+      "title": "Promptable offerings — Promptable and non-promptable offerings"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed.md",
@@ -1887,6 +2763,26 @@
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/rate-limits-api.md",
       "title": "Rate Limits API"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/academy-enrollments.md",
+      "title": "Overview — Read Claude Academy enrollments with the Admin API"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/compliance-security-posture/refused-saves.md",
+      "title": "Refused saves — Refused saves on the Security posture page"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/claude-tag-api/remove-a-channel.md",
+      "title": "Remove a channel — Remove a channel from Claude Tag"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api/projects-and-project-tags.md",
+      "title": "Overview — Report usage and cost by project and project tag"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/user-profiles/promptable-offerings/requirements.md",
+      "title": "Offering requirements — Requirements for promptable and non-promptable offerings"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/compliance-content-data.md",
@@ -1901,12 +2797,24 @@
       "title": "Overview — Review Safety Cases"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/compliance-security-posture/roles.md",
+      "title": "Roles — Roles for the Security posture page"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api/projects-and-project-tags/rules-and-limits.md",
+      "title": "Rules and limits — Rules and limits for reports by project and project tag"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/safety-case-files.md",
       "title": "Safety Case files"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/safety-cases-api.md",
       "title": "Safety Cases API"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/safety-cases-api-troubleshooting.md",
+      "title": "Troubleshooting — Safety Cases API troubleshooting"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/compliance-security-posture/events-reference.md",
@@ -1923,6 +2831,10 @@
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/compliance-security-posture/send-events.md",
       "title": "Send events to your SIEM — Send Security posture events to your SIEM"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-customer-bucket-set-up.md",
+      "title": "Customer-held bucket setup — Set up a customer's own bucket and key"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/cmek-claude-platform-on-aws.md",
@@ -1973,6 +2885,22 @@
       "title": "Set up your app — Set up your app for Linked billing"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-set-up.md",
+      "title": "Set up your organization — Set up your organization to offer Enterprise Frontier Safeg…"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude-setup.md",
+      "title": "Setup — Set up your sign-in app (EAP)"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude-connections.md",
+      "title": "Sign-in connections — Sign-in connections (EAP)"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude-scopes-tokens-and-claims.md",
+      "title": "Scopes, tokens, and claims — Sign-in scopes, tokens, and claims (EAP)"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/spend-limits-api.md",
       "title": "Spend Limits API"
     },
@@ -1981,8 +2909,24 @@
       "title": "Test and publish — Test and publish your app"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-from-your-connector-test.md",
+      "title": "Connector testing — Test and turn on sign-up from your connector (EAP)"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/cmek-troubleshooting.md",
       "title": "Troubleshooting — Troubleshoot CMEK"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-troubleshooting.md",
+      "title": "Troubleshooting — Troubleshoot Enterprise Frontier Safeguards for your custom…"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api/projects-and-project-tags/troubleshooting.md",
+      "title": "Troubleshooting — Troubleshoot reports by project and project tag"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/plugins-api/troubleshooting.md",
+      "title": "Troubleshooting — Troubleshoot the Plugins API"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api.md",
@@ -1990,43 +2934,31 @@
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/usage-cost-api.md",
-      "title": "Usage and Cost API (legacy) — Usage and Cost API"
+      "title": "Usage and Cost API (legacy)"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/customer-managed-keys.md",
       "title": "Use a key with EFS — Use a customer-managed key"
     },
     {
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-customer-bucket.md",
+      "title": "Customer-held bucket — Use a customer's own bucket and key"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/linked-billing/credential-for-each-customer.md",
       "title": "Per-customer credentials — Use a separate credential for each customer"
     },
     {
-      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/aws.md",
-      "title": "AWS — Use WIF with AWS"
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-whole-application.md",
+      "title": "Whole-application profile — Use one user profile for your whole application"
     },
     {
-      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/github-actions.md",
-      "title": "GitHub Actions — Use WIF with GitHub Actions"
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/cyber-verification-program.md",
+      "title": "Cyber Verification Program — Use the Cyber Verification Program with Enterprise Frontier…"
     },
     {
-      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/gcp.md",
-      "title": "Google Cloud — Use WIF with Google Cloud"
-    },
-    {
-      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/kubernetes.md",
-      "title": "Kubernetes — Use WIF with Kubernetes"
-    },
-    {
-      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/azure.md",
-      "title": "Microsoft Entra ID — Use WIF with Microsoft Entra ID"
-    },
-    {
-      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/okta.md",
-      "title": "Okta — Use WIF with Okta"
-    },
-    {
-      "url": "https://platform.claude.com/docs/en/manage-claude/wif-providers/spiffe.md",
-      "title": "SPIFFE — Use WIF with SPIFFE"
+      "url": "https://platform.claude.com/docs/en/manage-claude/user-profiles/platforms.md",
+      "title": "Cloud platforms — Use user profiles on a cloud platform"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/user-management.md",
@@ -2034,11 +2966,15 @@
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/user-profiles.md",
-      "title": "User profiles — User profiles for end-customer attribution"
+      "title": "Overview — User profiles"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/access-transparency-log.md",
       "title": "Transparency log (beta) — Verify Access Transparency events with the transparency log"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude-id-token-signatures.md",
+      "title": "ID token signatures — Verify ID token signatures (EAP)"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/cmek-coverage-claude-enterprise.md",
@@ -2057,12 +2993,8 @@
       "title": "What your customers see"
     },
     {
-      "url": "https://platform.claude.com/docs/en/manage-claude/wif-reference.md",
-      "title": "WIF reference"
-    },
-    {
-      "url": "https://platform.claude.com/docs/en/manage-claude/workload-identity-federation.md",
-      "title": "Workload Identity Federation"
+      "url": "https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/platforms-workspace-rules.md",
+      "title": "Workspaces and platforms — Workspace and platform rules for offering Enterprise Fronti…"
     },
     {
       "url": "https://platform.claude.com/docs/en/manage-claude/workspaces.md",
@@ -2145,12 +3077,20 @@
       "title": "Prompting Claude Opus 5.5"
     },
     {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6.md",
+      "title": "Prompting Claude Opus 5.6"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5.md",
       "title": "Prompting Claude Sonnet 5"
     },
     {
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5.md",
       "title": "Prompting Claude Sonnet 5.5"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6.md",
+      "title": "Prompting Claude Sonnet 5.6"
     },
     {
       "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations.md",
@@ -2225,8 +3165,8 @@
       "title": "Claude Opus 5.5"
     },
     {
-      "url": "https://platform.claude.com/docs/en/models/sonnet-4-5/overview.md",
-      "title": "Claude Sonnet 4.5"
+      "url": "https://platform.claude.com/docs/en/models/opus-5-6/overview.md",
+      "title": "Claude Opus 5.6"
     },
     {
       "url": "https://platform.claude.com/docs/en/models/sonnet-4-6/overview.md",
@@ -2239,6 +3179,10 @@
     {
       "url": "https://platform.claude.com/docs/en/models/sonnet-5-5/overview.md",
       "title": "Claude Sonnet 5.5"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview.md",
+      "title": "Claude Sonnet 5.6"
     },
     {
       "url": "https://platform.claude.com/docs/en/resources/overview.md",
@@ -2265,12 +3209,12 @@
       "title": "Migration guide — Claude Haiku 5.5 migration guide"
     },
     {
-      "url": "https://platform.claude.com/docs/en/models/opus-5-5/migration-guide.md",
-      "title": "Migration guide — Claude Opus 5.5 migration guide"
+      "url": "https://platform.claude.com/docs/en/models/opus-5-6/migration-guide.md",
+      "title": "Migration guide — Claude Opus 5.6 migration guide"
     },
     {
-      "url": "https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide.md",
-      "title": "Migration guide — Claude Sonnet 5.5 migration guide"
+      "url": "https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide.md",
+      "title": "Migration guide — Claude Sonnet 5.6 migration guide"
     },
     {
       "url": "https://platform.claude.com/docs/en/about-claude/models/migration-guide.md",
@@ -2301,12 +3245,12 @@
       "title": "What's new — What's new in Claude Haiku 5.5"
     },
     {
-      "url": "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5.md",
-      "title": "What's new — What's new in Claude Opus 5.5"
+      "url": "https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6.md",
+      "title": "What's new — What's new in Claude Opus 5.6"
     },
     {
-      "url": "https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5.md",
-      "title": "What's new — What's new in Claude Sonnet 5.5"
+      "url": "https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6.md",
+      "title": "What's new — What's new in Claude Sonnet 5.6"
     },
     {
       "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart.md",
@@ -2319,6 +3263,10 @@
     {
       "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/apple-foundation-models.md",
       "title": "Apple Foundation Models"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication.md",
+      "title": "Authentication — Authenticate the Terraform provider"
     },
     {
       "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/csharp.md",
@@ -2341,6 +3289,10 @@
       "title": "Go — Go SDK"
     },
     {
+      "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/behavior.md",
+      "title": "How the provider behaves — How the Terraform provider behaves"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/java.md",
       "title": "Java — Java SDK"
     },
@@ -2351,6 +3303,10 @@
     {
       "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk.md",
       "title": "OpenAI SDK compatibility"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/operations.md",
+      "title": "Operations — Operate the Terraform provider"
     },
     {
       "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/php.md",
@@ -2365,8 +3321,16 @@
       "title": "Ruby — Ruby SDK"
     },
     {
+      "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/rust.md",
+      "title": "Rust (beta) — Rust SDK"
+    },
+    {
       "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/middleware.md",
       "title": "Middleware — SDK middleware"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform.md",
+      "title": "Get started — Terraform provider"
     },
     {
       "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/typescript.md",

@@ -19,7 +19,7 @@ export const HAIKU = /haiku/i;
 export function modelVerdict(p = {}) {
   const to = String(p.to_model || ""), asked = String(p.requested_model || "");
   if (HAIKU.test(to) || HAIKU.test(asked)) {
-    return `Правило на собственика: никога Haiku (поискан „${asked || to}“). Ползвай Opus или Sonnet; за фоновите задачи харнесът е пренасочен към Sonnet 5.5.`;
+    return `Правило на собственика: никога Haiku (поискан „${asked || to}“). Ползвай Opus или Sonnet; за фоновите задачи харнесът е пренасочен към Sonnet 5.6.`;
   }
   return "";
 }

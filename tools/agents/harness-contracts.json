@@ -110,11 +110,13 @@
     },
     {
       "id": "subagent-stop-block",
-      "claim": "SubagentStop кука с изход 2 връща агента да продължи; родителят получава последното му съобщение.",
+      "claim": "SubagentStop кука с изход 2 връща агента да продължи; родителят получава последното му съобщение. Докладът може да е в извикване на SubagentHandback, не в текст: от 2.1.353 куката спира и такъв агент, а last_assistant_message носи доклада (hooks.md още твърди обратното) — нашите куки четат транскрипта. StructuredOutput не се спира оттук (2.1.354 го върна назад), само с PreToolUse.",
       "source": "https://code.claude.com/docs/en/hooks.md",
       "keywords": [
         "SubagentStop",
-        "last_assistant_message"
+        "last_assistant_message",
+        "SubagentHandback",
+        "StructuredOutput"
       ],
       "relies": [
         ".claude/hooks/dod-check.mjs",
@@ -193,7 +195,7 @@
     },
     {
       "id": "cli-eval-flags",
-      "claim": "claude -p приема --tools, --allowedTools, --permission-mode dontAsk, --max-budget-usd и --output-format json с total_cost_usd; CLAUDE_CODE_PROMPT_CACHE_TTL=1h избира 1-часов кеш.",
+      "claim": "claude -p приема --tools, --allowedTools (списъкът — в ЕДНА стойност със запетаи: от 2.1.333 някои списъци в няколко стойности спират пускането), --permission-mode dontAsk, --max-budget-usd и --output-format json с total_cost_usd; CLAUDE_CODE_PROMPT_CACHE_TTL=1h избира 1-часов кеш. result е само последният ход; earlier_results (2.1.353) носи по-ранните само когато фонова работа е пуснала нов ход — след ход от Stop кука липсва (проба 31.12.2026), тогава отговорът е в транскрипта.",
       "source": "https://code.claude.com/docs/en/cli-reference.md",
       "keywords": [
         "--tools",
@@ -253,7 +255,7 @@
     },
     {
       "id": "max-concurrent-subagents",
-      "claim": "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS (по подразбиране 20) отказва нов субагент с „Concurrent subagent limit reached“, докато броят на работещите не падне; таванът е на едновременни, не на общ брой — общият брой на общите агенти пази куката agent-cap.",
+      "claim": "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS (по подразбиране 64, или 32 при ≤4 GB памет; до 2.1.348 — 20) отказва нов субагент с „Concurrent subagent limit reached“, докато броят на работещите не падне; таванът е на едновременни, не на общ брой — общият брой на общите агенти пази куката agent-cap.",
       "source": "https://code.claude.com/docs/en/agent-sdk/subagents (Cap subagent depth, concurrency, and spend)",
       "keywords": [
         "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS",
@@ -405,7 +407,7 @@
     },
     {
       "id": "skill-inline-shell-hooks",
-      "claim": "Inline командите на умение (!`…` в commit-pr, quality-gate, verify) минават само през permissions — PreToolUse куките (guard-*) не тичат за тях; кука за тях е само PreSkillShellCommand (≥2.1.332, по-стар CLI ги пуска без нея). Умения от MCP сървъри не пускат ! команди.",
+      "claim": "Inline командите на умение (!`…` в commit-pr, quality-gate, verify) минават само през permissions — PreToolUse куките (guard-*) не тичат за тях; кука за тях е само PreSkillShellCommand (≥2.1.332, по-стар CLI ги пуска без нея). Умения от MCP сървъри не пускат ! команди. От 2.1.346 claude -p излиза с 1, ако ! команда на умение падне.",
       "source": "https://code.claude.com/docs/en/hooks.md#preskillshellcommand + https://code.claude.com/docs/en/skills.md + changelog 2.1.332",
       "keywords": [
         "PreSkillShellCommand",
@@ -422,7 +424,7 @@
     },
     {
       "id": "builtin-haiku-agent",
-      "claim": "Вграденият субагент claude-code-guide тича на Haiku; правилото на собственика е „никога Haiku“, затова е забранен с permissions.deny \"Agent(claude-code-guide)\". Нов вграден агент на Haiku → добави го в deny. Фоновите задачи на харнеса (заглавия, обобщения за напредъка на подагентите от 2.1.328, /goal) и псевдонимът `haiku` вървят на ANTHROPIC_DEFAULT_HAIKU_MODEL — в settings.json env той сочи Sonnet 5.5; смяна към Haiku през /model спира PreModelSwitch куката guard-model.",
+      "claim": "Вграденият субагент claude-code-guide тича на Haiku; правилото на собственика е „никога Haiku“, затова е забранен с permissions.deny \"Agent(claude-code-guide)\". Нов вграден агент на Haiku → добави го в deny. Фоновите задачи на харнеса (заглавия, обобщения за напредъка на подагентите от 2.1.328, /goal) и псевдонимът `haiku` вървят на ANTHROPIC_DEFAULT_HAIKU_MODEL — в settings.json env той сочи Sonnet 5.6; смяна към Haiku през /model спира PreModelSwitch куката guard-model.",
       "source": "https://code.claude.com/docs/en/sub-agents.md (Built-in subagents; Disable specific subagents) + usage.jsonl id e53fa044df (24.09.2026) + https://code.claude.com/docs/en/env-vars.md (ANTHROPIC_DEFAULT_HAIKU_MODEL) + changelog 2.1.328",
       "keywords": [
         "claude-code-guide",

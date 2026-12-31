@@ -137,8 +137,8 @@ every MCP tool); real spend: `node tools/agents/usage-report.mjs`.
   `tools/agents/error-ledger.mjs add` with a regression (`--spec` behaviour, `--test` tool), fix the definition
   or the doctrine, give it a verified lesson, add/extend its golden case, then re-run it. Repeated weakness in
   a domain is a fleet gap → AI-джията proposes the fix.
-- **Every 5 days: check Anthropic/Claude docs for news** — `node tools/agents/anthropic-watch.mjs` (scheduled
-  task; new items → AI-джията evaluates against our fleet → PR, owner decides).
+- **Every 5 days: check Anthropic/Claude docs for news** — `node tools/agents/anthropic-watch.mjs` (scheduled;
+  new items → AI-джията evaluates → PR, owner decides).
 - **Every open PR with code → our agents review it** live: `tools/agents/pr-review.mjs` (who: `pr-triage.mjs`).
 
 **Communication style (caveman):** terse, fragment prose; every technical token (code, commands,
