@@ -18,7 +18,7 @@ const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Geck
 const SUBSETS = new Set(["latin", "latin-ext", "cyrillic", "cyrillic-ext"]);
 
 import { fontSlug as slug } from "../src/lib/html.mjs";
-const families = [...new Set(DEMOS.flatMap((d) => d.theme.fonts))];
+const families = [...new Set([...DEMOS.flatMap((d) => d.theme.fonts), "Inter+Tight:wght@100..900"])];
 
 for (const fam of families) {
   const url = `https://fonts.googleapis.com/css2?family=${fam}&display=optional`; // optional: без смяна на шрифта след първия рендер → нула CLS от текст (Lighthouse съвет)

@@ -1,46 +1,29 @@
-// pricing.mjs — страницата с цени: пазарна таблица (доказателство) → пакети → добавки → ДДС →
-// условия → FAQ → източници. Числата идват САМО от src/pricing.mjs, показани по ДДС конвенцията на
-// carbonstealth.eu: BG бруто „с включен 20% ДДС“, EN/IT нето „excl. VAT / IVA esclusa“ (shown/shownMarket).
-import { esc, join, head, jsonLd, ICON, ORG, PATHS, SITE, BRAND_EMAIL } from "../lib/html.mjs";
+// pricing.mjs — страницата с цени: пакети → добавки → сравнение → пазарни диапазони → ДДС → условия → въпроси →
+// източници. Числата идват САМО от src/pricing.mjs, показани по ДДС конвенцията на carbonstealth.eu: BG бруто
+// „с включен 20% ДДС“, EN/IT нето (shown/shownMarket). Без публично „X% под пазара“ и без задраскани пазарни
+// цени (решение на собственика, 17.09.2026); таблицата с диапазоните е справка с източници, не обещание.
+import { esc, jsonLd, ORG, PATHS, SITE, BRAND_EMAIL, dateFmt } from "../lib/html.mjs";
 import { I18N } from "../i18n/index.mjs";
-import { TIERS, ADDONS, MARKET_RANGES, SOURCES, RESEARCH_DATE, shownDiscount, fmt, money, shown, shownMarket, tx, VAT_CONVENTION } from "../pricing.mjs";
-import { siteNav, siteFooter, contact, boot, ghost, HUB_FONTS, BRAND_BG } from "./hub.mjs";
+import { TIERS, ADDONS, MARKET_RANGES, SOURCES, RESEARCH_DATE, fmt, money, shown, shownMarket, tx, VAT_CONVENTION } from "../pricing.mjs";
+import { page, pageHead, crumbs, contact, row, faqList } from "./layout.mjs";
 
-const range = ([a, b], lang, suffix = "") => `${fmt(shownMarket(a, lang), lang)} – ${fmt(shownMarket(b, lang), lang)} €${suffix}`;
+const range = ([a, b], lang, suffix = "") => `${lang === "en" ? "€" : ""}${fmt(shownMarket(a, lang), lang)} – ${money(shownMarket(b, lang), lang)}${suffix}`;
+const mail = (subject) => `mailto:${BRAND_EMAIL}?subject=${encodeURIComponent(subject + " — Carbon Stealth")}`;
 
 function market(p, lang) {
   const monthly = new Set(["maint", "seo"]);
-  return `<section class="section alt" id="market"><div class="wrap"><div class="tag reveal">// 2027</div>${ghost(esc(p.marketTitle))}<p class="lede reveal">${esc(p.marketLede)}</p><div class="table-wrap reveal"><table class="table"><thead><tr><th>${esc(p.marketCols.item)}</th><th>${esc(p.marketCols.bg)}</th><th>${esc(p.marketCols.it)}</th><th>${esc(p.marketCols.eu)}</th></tr></thead><tbody>${MARKET_RANGES.map((r) => { const s = monthly.has(r.id) ? " " + p.perMonth : ""; return `<tr><th scope="row">${esc(p.marketRows[r.id])}</th><td>${range(r.bg, lang, s)}</td><td>${range(r.it, lang, s)}</td><td>${range(r.eu, lang, s)}</td></tr>`; }).join("")}</tbody></table></div></div></section>`;
+  return row(esc(p.marketTitle), `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(p.marketTitle)}"><table><thead><tr><th>${esc(p.marketCols.item)}</th><th>${esc(p.marketCols.bg)}</th><th>${esc(p.marketCols.it)}</th><th>${esc(p.marketCols.eu)}</th></tr></thead><tbody>${MARKET_RANGES.map((r) => { const s = monthly.has(r.id) ? " " + p.perMonth : ""; return `<tr><th scope="row">${esc(p.marketRows[r.id])}</th><td>${range(r.bg, lang, s)}</td><td>${range(r.it, lang, s)}</td><td>${range(r.eu, lang, s)}</td></tr>`; }).join("")}</tbody></table></div>`, { id: "market", wide: true, lede: esc(p.marketLede) });
 }
 
-function tiers(p, lang) {
-  return `<section class="section" id="packages"><div class="wrap">${ghost(esc(p.packagesTitle))}<p class="lede">${esc(p.packagesLede)}</p><div class="tiers">${TIERS.map((t) => { const x = p.tiers[t.id]; return `<article class="tier${t.popular ? " pop" : ""} reveal" id="${t.id}" data-cursor>${t.popular ? `<span class="pop-badge">${esc(p.popular)}</span>` : ""}<p class="tier-tag">${esc(x.tag)}</p><h3>${esc(x.name)}</h3><p class="tier-desc">${esc(x.desc)}</p><p class="tier-price"><strong>${money(shown(t.price, lang), lang)}</strong><span class="tier-market"><s>${money(shownMarket(t.market, lang), lang)}</s> ${esc(p.market)} · <b>−${shownDiscount(t, lang)}% ${esc(p.saving)}</b></span></p><ul>${x.features.map((f) => `<li>${ICON.check}<span>${esc(f)}</span></li>`).join("")}</ul><p class="tier-delivery">${ICON.clock} ${esc(p.delivery)}: ${t.days[0]}–${t.days[1]} ${esc(p.days)}</p><a class="btn ${t.popular ? "btn-solid" : ""}" data-magnetic href="mailto:${BRAND_EMAIL}?subject=${encodeURIComponent(x.name + " — Carbon Stealth")}">${esc(p.choose)} ${ICON.arrow}</a></article>`; }).join("")}</div></div></section>`;
-}
+const tiers = (p, lang) => row(esc(p.packagesTitle), `<div class="tiers">${TIERS.map((t) => { const x = p.tiers[t.id]; return `<article class="tier${t.popular ? " pop" : ""}" id="${t.id}">${t.popular ? `<span class="pop-badge">${esc(p.popular)}</span>` : ""}<h3>${esc(x.name)}</h3><p class="tier-tag">${esc(x.tag)}</p><p class="tier-price"><strong>${money(shown(t.price, lang), lang)}</strong></p><p>${esc(x.desc)}</p><ul>${x.features.map((f) => `<li>${esc(f)}</li>`).join("")}</ul><p class="tier-delivery">${esc(p.delivery)}: ${t.days[0]}–${t.days[1]} ${esc(p.days)}</p><a class="cta" href="${mail(x.name)}">${esc(p.choose)}</a></article>`; }).join("")}</div>`, { id: "packages", wide: true, lede: esc(p.packagesLede) });
 
-function addons(p, lang) {
-  return `<section class="section alt" id="addons"><div class="wrap">${ghost(esc(p.addonsTitle))}<p class="lede">${esc(p.addonsLede)}</p><div class="addons">${ADDONS.map((a) => `<div class="addon reveal"><span>${esc(p.addons[a.id])}</span><span class="addon-price"><strong>${money(shown(a.price, lang), lang)}</strong> <small>${esc(a.kind === "monthly" ? p.monthly : p.once)}</small><em>−${shownDiscount(a, lang)}%</em></span></div>`).join("")}</div></div></section>`;
-}
+const addons = (p, lang) => row(esc(p.addonsTitle), `<div class="addons">${ADDONS.map((a) => `<div class="addon"><span>${esc(p.addons[a.id])}</span><span class="addon-price"><strong>${money(shown(a.price, lang), lang)}</strong> <small>${esc(a.kind === "monthly" ? p.monthly : p.once)}</small></span></div>`).join("")}</div>`, { id: "addons", lede: esc(p.addonsLede) });
 
-function vat(p) {
-  const v = p.vat;
-  return `<section class="section" id="vat"><div class="wrap">${ghost(esc(p.vatTitle))}<div class="grid1" style="margin-top:40px">${v.items.map(([h, d], i) => `<article class="cell${i === 1 ? " vat-eu" : ""} reveal"><span class="ic">${i === 0 ? ICON.euro : i === 1 ? ICON.globe : ICON.layers}</span><h3>${esc(h)}</h3><p>${esc(d)}</p></article>`).join("")}</div><p class="tiny vat-note">${esc(v.note)}</p></div></section>`;
-}
+const vat = (p) => row(esc(p.vatTitle), p.vat.items.map(([h, d]) => `<h3>${esc(h)}</h3><p>${esc(d)}</p>`).join("") + `<p class="tiny">${esc(p.vat.note)}</p>`, { id: "vat" });
 
-function compare(p, lang) {
-  return `<section class="section" id="compare"><div class="wrap">${ghost(esc(p.compareTitle))}<p class="lede">${esc(p.compareLede)}</p><div class="table-wrap reveal"><table class="table table-compare"><thead><tr><th></th>${p.compareCols.map((c, i) => `<th${i === 0 ? ' class="us"' : ""}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${p.compareRows.map((r) => `<tr><th>${esc(r[0])}</th>${r.slice(1).map((c, i) => `<td${i === 0 ? ' class="us"' : ""}>${esc(tx(c, lang))}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="more"><a class="btn btn-solid" href="${PATHS.quote[lang]}" data-magnetic>${esc(I18N[lang].quote.eyebrow)} ${ICON.arrow}</a> <a class="btn" href="${PATHS.hosting[lang]}">${esc(I18N[lang].hosting.eyebrow)} ${ICON.arrow}</a></p></div></section>`;
-}
+const compare = (p, lang) => row(esc(p.compareTitle), `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(p.compareTitle)}"><table class="table-compare"><thead><tr><td></td>${p.compareCols.map((c, i) => `<th scope="col"${i === 0 ? ' class="us"' : ""}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${p.compareRows.map((r) => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((c, i) => `<td${i === 0 ? ' class="us"' : ""}>${esc(tx(c, lang))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`, { id: "compare", wide: true, lede: esc(p.compareLede) });
 
-function terms(p, lang) {
-  return `<section class="section alt" id="terms"><div class="wrap" style="max-width:820px">${ghost(esc(p.termsTitle))}<div style="height:24px"></div><ul class="terms">${p.terms.map((t) => tx(t, lang)).map((t) => `<li>${ICON.check}<span>${esc(t)}</span></li>`).join("")}</ul></div></section>`;
-}
-
-function faq(p) {
-  return `<section class="section" id="faq"><div class="wrap" style="max-width:820px">${ghost(esc(p.faqTitle))}<div style="height:24px"></div>${p.faq.map((f, i) => `<details class="faq"${i === 0 ? " open" : ""}><summary><h3>${esc(f.q)}</h3></summary><p>${esc(f.a)}</p></details>`).join("")}</div></section>`;
-}
-
-function sources(p) {
-  return `<section class="section alt" id="sources"><div class="wrap" style="max-width:820px"><div class="tag">// ${esc(p.sourcesTitle)}</div><p class="tiny">${esc(p.sourcesLede)} ${RESEARCH_DATE}.</p><ol class="sources">${SOURCES.map((s) => `<li><a href="${s.url}" target="_blank" rel="noopener nofollow">${esc(s.name)}</a></li>`).join("")}</ol></div></section>`;
-}
+const sources = (p, lang) => row(esc(p.sourcesTitle), `<p>${esc(p.sourcesLede)} <time datetime="${RESEARCH_DATE}">${dateFmt(RESEARCH_DATE, lang)}</time></p><ol class="sources">${SOURCES.map((s) => `<li><a href="${s.url}" target="_blank" rel="noopener nofollow">${esc(s.name)}</a></li>`).join("")}</ol>`, { id: "sources" });
 
 function schema(lang, ui, path) {
   const p = ui.pricing, gross = VAT_CONVENTION[lang] === "gross";
@@ -57,12 +40,10 @@ function schema(lang, ui, path) {
 
 export function renderPricing(lang) {
   const ui = I18N[lang], p = ui.pricing, path = PATHS.pricing[lang];
-  return join([
-    head({ lang, title: tx(ui.meta.pricingTitle, lang), description: tx(ui.meta.pricingDesc, lang), keywords: ui.meta.pricingKeywords, path, paths: PATHS.pricing, fonts: HUB_FONTS, css: ["/assets/site.css"], themeColor: BRAND_BG, extra: schema(lang, ui, path) }),
-    `<body class="hub">`, boot(ui), siteNav(lang, ui, PATHS.pricing),
-    `<main id="main"><section class="hero hero-sm"><div class="hero-scan" aria-hidden="true"><i></i></div><div class="wrap"><div class="tag">// ${esc(p.eyebrow)}</div><h1 style="font-size:clamp(2.2rem,6vw,4.6rem);letter-spacing:-.04em;max-width:900px">${p.title}</h1><p class="lede">${esc(p.lede)}</p><p class="hud">${esc(p.hud)}</p></div></section>`,
-    market(p, lang), tiers(p, lang), addons(p, lang), compare(p, lang), vat(p), terms(p, lang), faq(p), sources(p),
-    `<section class="section"><div class="wrap"><div class="contact-box reveal"><i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i><h2 class="contact-title">${p.ctaTitle}</h2><p class="lede">${esc(p.ctaLede)}</p><div class="cta-row"><a class="btn btn-solid" href="mailto:${BRAND_EMAIL}" data-magnetic>${ICON.mail} ${esc(ui.contact.email)}</a><a class="btn" href="${PATHS.hub[lang]}#demos" data-magnetic>${esc(ui.nav.demos)} ${ICON.arrow}</a></div></div></div></section></main>`,
-    siteFooter(lang, ui), `<script src="/assets/site.js" defer></script>`, `</body></html>`,
-  ]);
+  return page(lang, {
+    title: tx(ui.meta.pricingTitle, lang), description: tx(ui.meta.pricingDesc, lang), keywords: ui.meta.pricingKeywords, path, paths: PATHS.pricing, schema: schema(lang, ui, path), css: ["/assets/page.css"],
+    main: pageHead(lang, { crumb: crumbs(lang, [[null, p.eyebrow]]), h1: p.title, lede: esc(p.lede), extra: `<p class="small">${esc(p.hud)}</p><div class="ctas"><a class="cta" href="${PATHS.quote[lang]}">${esc(ui.quote.eyebrow)}</a><a class="go" href="${PATHS.hosting[lang]}">${esc(ui.hosting.eyebrow)}</a></div>`, scene: "door" })
+      + `<div class="pg">${tiers(p, lang)}${addons(p, lang)}${compare(p, lang)}${market(p, lang)}${vat(p)}${row(esc(p.termsTitle), `<ul class="terms">${p.terms.map((t) => `<li>${esc(tx(t, lang))}</li>`).join("")}</ul>`, { id: "terms" })}${row(esc(p.faqTitle), faqList(p.faq), { id: "faq" })}${sources(p, lang)}</div>`
+      + contact(lang, ui, p.ctaTitle, p.ctaLede),
+  });
 }

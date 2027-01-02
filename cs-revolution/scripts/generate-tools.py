@@ -56,7 +56,7 @@ QC_JS = '''
   if(!form)return;
   var out=document.getElementById('qc-result');
   var PER_UNIT=__PERUNIT__,INCLUDED=5,NUMLOC='__NUMLOC__';
-  function fmt(n){return '€'+Math.round(n).toLocaleString(NUMLOC);}
+  function fmt(n){return '€'+Math.round(n).toLocaleString(NUMLOC,{useGrouping:'always'});}
   function r50(n){return Math.round(n/50)*50;}
   function calc(){
     var base=parseInt(document.getElementById('qc-type').value,10)||0;

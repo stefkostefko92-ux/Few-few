@@ -29,7 +29,7 @@ def fix(path):
 
 
 def main():
-    files = ["index.html"] + glob.glob("public/**/*.html", recursive=True)
+    files = glob.glob("public/**/*.html", recursive=True)
     changed = sum(fix(f) for f in files)
     print(f"hreflang-xdefault: x-default → en на {changed} страници (от {len(files)})")
 

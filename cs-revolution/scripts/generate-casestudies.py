@@ -60,78 +60,80 @@ L = {
 PROJECTS = [
 
 # 1 ─── Nexus Dominion ───────────────────────────────────────────
-dict(slug="nexus-dominion", name="Nexus Dominion", section="Game Development",
+# Числата и технологиите са сверени с Nexus/ на 30.12.2026: 58 таблици (server/src/db/schema.ts), 36 екрана в /app
+# (client/src/App.tsx), 227 теста; Express + better-sqlite3 + SSE (lib/stream.ts), размени в транзакция (lib/tradeExec.ts).
+dict(slug="nexus-dominion", name="Nexus Dominion", section="Game Development", updated="2026-12-30",
      live="https://nexus.carbonstealth.eu",
-     tech=["React", "Vite", "Node.js", "TypeScript", "Prisma", "PostgreSQL", "Redis", "Socket.IO", "Docker"],
+     tech=["React", "Vite", "Three.js", "Node.js", "Express", "TypeScript", "SQLite", "Docker"],
  lang=dict(
   it=dict(
    title="Nexus Dominion — Caso Studio | Carbon Stealth",
-   desc="Case study di Nexus Dominion: MMO dark-fantasy per browser con multiplayer in tempo reale, gilde, dungeon, arena PvP ed economia dei giocatori.",
-   card="MMO per browser dark-fantasy con multiplayer in tempo reale, gilde, dungeon e arena PvP.",
+   desc="Case study di Nexus Dominion: MMO dark fantasy a turni per browser, con gilde, dungeon, arena PvP ed economia dei giocatori. React, Node.js, SQLite.",
+   card="MMO dark fantasy a turni per browser, con gilde, dungeon, arena PvP e chat in tempo reale.",
    body="""<h2>Panoramica</h2>
-<p><strong>Nexus Dominion</strong> è un MMO (Massively Multiplayer Online) giocabile direttamente dal browser, ambientato in un mondo dark-fantasy di ispirazione medievale. Il progetto nasce con un obiettivo tecnico preciso: offrire un'esperienza di gioco persistente e in tempo reale, con centinaia di interazioni simultanee, senza chiedere all'utente di installare nulla. Tutto vive nel browser, dal login alla battaglia. Abbiamo progettato l'intera architettura da zero, dal database al motore di gioco lato server fino all'interfaccia.</p>
+<p><strong>Nexus Dominion</strong> è un MMO (Massively Multiplayer Online) giocabile direttamente dal browser, ambientato in un mondo dark-fantasy di ispirazione medievale. Il progetto nasce con un obiettivo tecnico preciso: offrire un mondo di gioco persistente e condiviso, con le regole decise dal server, senza chiedere all'utente di installare nulla. Tutto vive nel browser, dal login alla battaglia. Abbiamo progettato l'intera architettura da zero, dal database al motore di gioco lato server fino all'interfaccia.</p>
 <h2>La sfida</h2>
-<p>Un MMO non è un sito web con qualche animazione: è un sistema in cui lo stato del mondo cambia di continuo e deve restare coerente per tutti i giocatori nello stesso istante. La sfida principale era gestire il tempo reale — movimenti, combattimenti, chat di gilda, mercato — mantenendo i dati sincronizzati e la latenza bassa. A questo si aggiunge la complessità del dominio di gioco: dungeon, arena PvP, gilde e un'economia interamente guidata dai giocatori richiedono un modello dati profondo, con oltre 52 modelli di database interconnessi e 27 pagine di gioco distinte.</p>
+<p>Un MMO non è un sito web con qualche animazione: è un sistema in cui lo stato del mondo cambia di continuo e deve restare coerente per tutti i giocatori nello stesso istante. La sfida principale era tenere tutte le regole sul server — combattimenti a turni, bottino, scambi, aste — così che nessun client possa barare o duplicare un oggetto. A questo si aggiunge la complessità del dominio di gioco: dungeon, arena PvP, gilde e un'economia interamente guidata dai giocatori richiedono un modello dati profondo, con più di 50 tabelle nel database e 36 pagine di gioco distinte.</p>
 <h2>La soluzione</h2>
-<p>Abbiamo costruito il front-end con <strong>React</strong> e <strong>Vite</strong> per un'interfaccia reattiva e un caricamento rapido, e un back-end in <strong>Node.js</strong> con <strong>TypeScript</strong> per avere tipi solidi su una logica di gioco così articolata. La comunicazione in tempo reale passa da <strong>Socket.IO</strong>, mentre <strong>Redis</strong> gestisce lo stato volatile e le sessioni ad alta frequenza, alleggerendo il database principale. La persistenza è affidata a <strong>PostgreSQL</strong> con <strong>Prisma</strong> come ORM: i 52+ modelli descrivono personaggi, gilde, oggetti, dungeon, ordini di mercato e cronologia delle battaglie. L'intero ambiente è containerizzato con <strong>Docker</strong> per garantire deploy ripetibili e scalabilità.</p>
-<p>Ogni azione di gioco — un attacco nell'arena, un'offerta al mercato, un messaggio in gilda — attraversa lo stesso ciclo: il client React invia l'evento via Socket.IO, il server Node.js lo valida rispetto allo stato corrente del mondo e propaga l'aggiornamento a tutti i giocatori coinvolti. Separare lo stato transitorio in Redis dalla persistenza definitiva in PostgreSQL è ciò che permette al mondo di restare reattivo anche quando molti eventi accadono nello stesso istante. TypeScript, applicato in modo coerente su front-end e back-end, riduce gli errori in una logica di gioco con centinaia di regole interconnesse.</p>
+<p>Abbiamo costruito il front-end con <strong>React</strong> e <strong>Vite</strong> per un'interfaccia reattiva e un caricamento rapido, e un back-end in <strong>Node.js</strong> con <strong>TypeScript</strong> per avere tipi solidi su una logica di gioco così articolata. Chat e notifiche arrivano in tempo reale con gli eventi inviati dal server (Server-Sent Events), una connessione leggera che non richiede altri servizi. I dati stanno in <strong>SQLite</strong>: più di 50 tabelle descrivono personaggi, gilde, oggetti, dungeon, annunci di mercato, aste e cronologia delle battaglie. <strong>Three.js</strong> mostra gli oggetti in 3D. Tutto è racchiuso in una sola immagine <strong>Docker</strong>, per avere rilasci ripetibili.</p>
+<p>Ogni azione di gioco — un attacco nell'arena, un'offerta al mercato, un messaggio in gilda — segue lo stesso ciclo: il client React invia la richiesta, il server Node.js la controlla rispetto allo stato del mondo, calcola il risultato e lo salva. Gli scambi e gli acquisti avvengono in una transazione: o si completano per intero o non cambiano nulla, così oro e oggetti non si perdono e non si duplicano. TypeScript su front-end e back-end e oltre 200 test automatici sul server aiutano a non rompere le regole quando il gioco cresce.</p>
 <h2>Stack tecnologico</h2>
-<ul class="stack"><li>React</li><li>Vite</li><li>Node.js</li><li>TypeScript</li><li>Prisma</li><li>PostgreSQL</li><li>Redis</li><li>Socket.IO</li><li>Docker</li></ul>
+<ul class="stack"><li>React</li><li>Vite</li><li>Three.js</li><li>Node.js</li><li>Express</li><li>TypeScript</li><li>SQLite</li><li>Docker</li></ul>
 <h2>Il risultato</h2>
-<p>Il risultato è una piattaforma di gioco completa e giocabile: multiplayer in tempo reale, sistema di gilde, dungeon esplorabili, un'arena PvP e un mercato dove i prezzi li fanno i giocatori. L'architettura a 27 pagine copre l'intero ciclo di vita del personaggio, dalla creazione alla progressione fino agli scontri di fine gioco. Nexus Dominion dimostra che con lo stack giusto un'applicazione real-time complessa può girare in modo fluido e affidabile interamente nel browser. Puoi provarlo dal vivo qui: <a href="https://nexus.carbonstealth.eu" target="_blank" rel="noopener">nexus.carbonstealth.eu</a>.</p>
+<p>Il risultato è un gioco completo e giocabile: combattimenti a turni, sistema di gilde, dungeon a più fasi, un'arena PvP, aste e un mercato dove i prezzi li fanno i giocatori. Le 36 pagine di gioco coprono l'intero ciclo di vita del personaggio, dalla progressione agli scontri di fine gioco. Nexus Dominion dimostra che un gioco complesso, con molte regole e un'economia condivisa, può vivere interamente nel browser. Puoi provarlo dal vivo qui: <a href="https://nexus.carbonstealth.eu" target="_blank" rel="noopener">nexus.carbonstealth.eu</a>.</p>
 <h2>Cosa possiamo fare per te</h2>
-<p>Nexus Dominion è la prova che gestiamo applicazioni real-time complesse, non solo siti vetrina. Se hai un'idea che richiede logica di back-end seria, dati in tempo reale o un'architettura scalabile, possiamo costruirla. Scopri il nostro <a href="/servizi/sviluppo-software/">sviluppo software su misura</a>, lo <a href="/servizi/sviluppo-siti-web/">sviluppo di applicazioni web</a> e l'<a href="/servizi/hosting/">hosting cloud gestito</a> su cui gira un progetto come questo.</p>""",
+<p>Nexus Dominion è la prova che gestiamo applicazioni web complesse, non solo siti vetrina. Se hai un'idea che richiede una logica seria sul server, molti utenti e dati condivisi, possiamo costruirla. Scopri il nostro <a href="/servizi/sviluppo-software/">sviluppo software su misura</a>, lo <a href="/servizi/sviluppo-siti-web/">sviluppo di applicazioni web</a> e l'<a href="/servizi/hosting/">hosting cloud gestito</a> su cui gira un progetto come questo.</p>""",
    faqs=[
-    ("Cos'è Nexus Dominion?", "È un MMO per browser dark-fantasy sviluppato da Carbon Stealth: multiplayer in tempo reale, gilde, dungeon, arena PvP ed economia guidata dai giocatori, tutto giocabile senza installare nulla."),
-    ("Con quali tecnologie è stato costruito?", "Front-end in React e Vite, back-end in Node.js e TypeScript, comunicazione real-time con Socket.IO, dati in PostgreSQL gestiti con Prisma, stato ad alta frequenza in Redis e deploy containerizzato con Docker."),
-    ("Quanto è complesso il progetto?", "Il modello dati conta oltre 52 modelli di database interconnessi e l'interfaccia è organizzata in 27 pagine di gioco distinte, dalla creazione del personaggio alle battaglie PvP."),
-    ("Potete costruire applicazioni real-time anche per la mia azienda?", "Sì. La stessa architettura real-time e scalabile che regge Nexus Dominion può alimentare dashboard live, piattaforme collaborative o gestionali su misura. Raccontaci il tuo progetto e ti diciamo come realizzarlo."),
+    ("Cos'è Nexus Dominion?", "È un MMO dark fantasy a turni per browser sviluppato da Carbon Stealth: gilde, dungeon, arena PvP, chat in tempo reale ed economia guidata dai giocatori, tutto giocabile senza installare nulla."),
+    ("Con quali tecnologie è stato costruito?", "Front-end in React e Vite con Three.js per gli oggetti in 3D, back-end in Node.js, Express e TypeScript, dati in SQLite, chat e notifiche in tempo reale con Server-Sent Events e rilascio in Docker."),
+    ("Quanto è complesso il progetto?", "Il database ha più di 50 tabelle e l'interfaccia è organizzata in 36 pagine di gioco distinte, dall'inventario alle battaglie PvP."),
+    ("Potete costruire applicazioni così complesse anche per la mia azienda?", "Sì. Lo stesso principio, con le regole controllate dal server e i dati condivisi tra molti utenti, vale per dashboard, piattaforme collaborative e gestionali su misura. Raccontaci il tuo progetto e ti diciamo come realizzarlo."),
    ]),
   en=dict(
    title="Nexus Dominion — Case Study | Carbon Stealth",
-   desc="Nexus Dominion case study: a dark-fantasy browser MMO with real-time multiplayer, guilds, dungeons, a PvP arena and a player economy. React, Node.js, Redis.",
-   card="A dark-fantasy browser MMO with real-time multiplayer, guilds, dungeons and a PvP arena.",
+   desc="Nexus Dominion case study: a turn-based dark-fantasy browser MMO with guilds, dungeons, a PvP arena and a player economy. React, Node.js, SQLite.",
+   card="A turn-based dark-fantasy browser MMO with guilds, dungeons, a PvP arena and real-time chat.",
    body="""<h2>Overview</h2>
-<p><strong>Nexus Dominion</strong> is a Massively Multiplayer Online (MMO) game playable straight from the browser, set in a dark-fantasy medieval world. The project started with a precise technical goal: deliver a persistent, real-time gaming experience with hundreds of simultaneous interactions, without asking the player to install anything. Everything lives in the browser, from login to battle. We designed the entire architecture from scratch — from the database to the server-side game engine to the interface.</p>
+<p><strong>Nexus Dominion</strong> is a Massively Multiplayer Online (MMO) game playable straight from the browser, set in a dark-fantasy medieval world. The project started with a precise technical goal: deliver a persistent, shared game world with the rules decided by the server, without asking the player to install anything. Everything lives in the browser, from login to battle. We designed the entire architecture from scratch — from the database to the server-side game engine to the interface.</p>
 <h2>The Challenge</h2>
-<p>An MMO is not a website with a few animations: it is a system where the state of the world changes constantly and must stay consistent for every player at the same instant. The main challenge was handling real time — movement, combat, guild chat, the marketplace — while keeping data synchronised and latency low. On top of that sits the complexity of the game domain: dungeons, a PvP arena, guilds and a fully player-driven economy demand a deep data model, with more than 52 interconnected database models and 27 distinct game pages.</p>
+<p>An MMO is not a website with a few animations: it is a system where the state of the world changes constantly and must stay consistent for every player at the same instant. The main challenge was keeping every rule on the server — turn-based combat, loot, trades, auctions — so that no client can cheat or duplicate an item. On top of that sits the complexity of the game domain: dungeons, a PvP arena, guilds and a fully player-driven economy demand a deep data model, with more than 50 database tables and 36 distinct game pages.</p>
 <h2>The Solution</h2>
-<p>We built the front end with <strong>React</strong> and <strong>Vite</strong> for a responsive interface and fast loads, and a back end in <strong>Node.js</strong> with <strong>TypeScript</strong> to keep solid typing over such intricate game logic. Real-time communication runs through <strong>Socket.IO</strong>, while <strong>Redis</strong> handles volatile state and high-frequency sessions, taking load off the primary database. Persistence relies on <strong>PostgreSQL</strong> with <strong>Prisma</strong> as the ORM: the 52+ models describe characters, guilds, items, dungeons, market orders and battle history. The whole environment is containerised with <strong>Docker</strong> for repeatable deploys and scalability.</p>
-<p>Every game action — an attack in the arena, a bid on the market, a guild message — goes through the same loop: the React client sends the event over Socket.IO, the Node.js server validates it against the current state of the world, and the update is propagated to every player involved. Splitting transient state in Redis from durable persistence in PostgreSQL is what keeps the world responsive even when many events happen in the same instant. TypeScript, applied consistently across front end and back end, cuts down errors in game logic with hundreds of interconnected rules.</p>
+<p>We built the front end with <strong>React</strong> and <strong>Vite</strong> for a responsive interface and fast loads, and a back end in <strong>Node.js</strong> with <strong>TypeScript</strong> to keep solid typing over such intricate game logic. Chat and notifications arrive in real time through Server-Sent Events, a light connection that needs no extra services. The data lives in <strong>SQLite</strong>: more than 50 tables describe characters, guilds, items, dungeons, market listings, auctions and battle history. <strong>Three.js</strong> shows the items in 3D. Everything ships in a single <strong>Docker</strong> image, so releases are repeatable.</p>
+<p>Every game action — an attack in the arena, a bid on the market, a guild message — goes through the same loop: the React client sends the request, the Node.js server checks it against the state of the world, works out the result and saves it. Trades and purchases run in a transaction: they either complete in full or change nothing, so gold and items are neither lost nor duplicated. TypeScript on both front end and back end and more than 200 automated tests on the server help keep the rules intact as the game grows.</p>
 <h2>Tech Stack</h2>
-<ul class="stack"><li>React</li><li>Vite</li><li>Node.js</li><li>TypeScript</li><li>Prisma</li><li>PostgreSQL</li><li>Redis</li><li>Socket.IO</li><li>Docker</li></ul>
+<ul class="stack"><li>React</li><li>Vite</li><li>Three.js</li><li>Node.js</li><li>Express</li><li>TypeScript</li><li>SQLite</li><li>Docker</li></ul>
 <h2>The Result</h2>
-<p>The result is a complete, playable game platform: real-time multiplayer, a guild system, explorable dungeons, a PvP arena and a marketplace where players set the prices. The 27-page architecture covers the full character lifecycle, from creation through progression to end-game combat. Nexus Dominion proves that with the right stack a complex real-time application can run smoothly and reliably entirely in the browser. You can try it live here: <a href="https://nexus.carbonstealth.eu" target="_blank" rel="noopener">nexus.carbonstealth.eu</a>.</p>
+<p>The result is a complete, playable game: turn-based combat, a guild system, multi-stage dungeons, a PvP arena, auctions and a marketplace where players set the prices. The 36 game pages cover the full character lifecycle, from progression to end-game combat. Nexus Dominion proves that a complex game, with many rules and a shared economy, can live entirely in the browser. You can try it live here: <a href="https://nexus.carbonstealth.eu" target="_blank" rel="noopener">nexus.carbonstealth.eu</a>.</p>
 <h2>What We Can Do For You</h2>
-<p>Nexus Dominion is proof that we handle complex real-time applications, not just brochure sites. If you have an idea that needs serious back-end logic, live data or a scalable architecture, we can build it. Explore our <a href="/en/services/software-development/">custom software development</a>, our <a href="/en/services/web-development/">web application development</a> and the <a href="/en/services/hosting/">managed cloud hosting</a> a project like this runs on.</p>""",
+<p>Nexus Dominion is proof that we handle complex web applications, not just brochure sites. If you have an idea that needs serious server-side logic, many users and shared data, we can build it. Explore our <a href="/en/services/software-development/">custom software development</a>, our <a href="/en/services/web-development/">web application development</a> and the <a href="/en/services/hosting/">managed cloud hosting</a> a project like this runs on.</p>""",
    faqs=[
-    ("What is Nexus Dominion?", "It is a dark-fantasy browser MMO built by Carbon Stealth: real-time multiplayer, guilds, dungeons, a PvP arena and a player-driven economy, all playable without installing anything."),
-    ("Which technologies were used to build it?", "A React and Vite front end, a Node.js and TypeScript back end, real-time communication with Socket.IO, data in PostgreSQL managed with Prisma, high-frequency state in Redis and containerised deploys with Docker."),
-    ("How complex is the project?", "The data model spans more than 52 interconnected database models and the interface is organised into 27 distinct game pages, from character creation to PvP battles."),
-    ("Can you build real-time applications for my business too?", "Yes. The same real-time, scalable architecture behind Nexus Dominion can power live dashboards, collaborative platforms or custom management systems. Tell us about your project and we'll show you how to build it."),
+    ("What is Nexus Dominion?", "It is a turn-based dark-fantasy browser MMO built by Carbon Stealth: guilds, dungeons, a PvP arena, real-time chat and a player-driven economy, all playable without installing anything."),
+    ("Which technologies were used to build it?", "A React and Vite front end with Three.js for the 3D items, a Node.js, Express and TypeScript back end, data in SQLite, real-time chat and notifications with Server-Sent Events, and releases in Docker."),
+    ("How complex is the project?", "The database has more than 50 tables and the interface is organised into 36 distinct game pages, from the inventory to PvP battles."),
+    ("Can you build applications this complex for my business too?", "Yes. The same principle, with rules checked by the server and data shared between many users, applies to dashboards, collaborative platforms and custom management systems. Tell us about your project and we'll show you how to build it."),
    ]),
   bg=dict(
    title="Nexus Dominion — Кейс Студия | Carbon Stealth",
-   desc="Кейс студия за Nexus Dominion: браузър MMO в dark-fantasy стил с мултиплейър в реално време, гилдии, подземия, PvP арена и икономика на играчите.",
-   card="Браузър MMO в dark-fantasy стил с мултиплейър в реално време, гилдии, подземия и PvP арена.",
+   desc="Кейс студия за Nexus Dominion: браузър MMO в dark fantasy стил с походови битки, гилдии, подземия, PvP арена и икономика на играчите.",
+   card="Браузър MMO в dark fantasy стил с походови битки, гилдии, подземия, PvP арена и чат в реално време.",
    body="""<h2>Преглед</h2>
-<p><strong>Nexus Dominion</strong> е MMO (Massively Multiplayer Online) игра, която се играе директно от браузъра, в dark-fantasy средновековен свят. Проектът стартира с ясна техническа цел: да предложи постоянно, real-time игрово изживяване със стотици едновременни взаимодействия, без потребителят да инсталира каквото и да е. Всичко живее в браузъра — от вход до битка. Проектирахме цялата архитектура от нулата: от базата данни през сървърния игрови двигател до интерфейса.</p>
+<p><strong>Nexus Dominion</strong> е MMO (Massively Multiplayer Online) игра, която се играе директно от браузъра, в dark-fantasy средновековен свят. Проектът стартира с ясна техническа цел: да предложи постоянен, споделен игрови свят, в който правилата решава сървърът, без потребителят да инсталира каквото и да е. Всичко живее в браузъра — от вход до битка. Проектирахме цялата архитектура от нулата: от базата данни през сървърния игрови двигател до интерфейса.</p>
 <h2>Предизвикателството</h2>
-<p>Едно MMO не е сайт с няколко анимации: това е система, в която състоянието на света се променя постоянно и трябва да остане консистентно за всички играчи в един и същи момент. Основното предизвикателство беше управлението на реалното време — движение, битки, гилдиен чат, пазар — при синхронизирани данни и ниска латентност. Към това се добавя сложността на игровата област: подземия, PvP арена, гилдии и изцяло водена от играчите икономика изискват дълбок модел на данните — над 52 свързани модела в базата и 27 отделни игрови страници.</p>
+<p>Едно MMO не е сайт с няколко анимации: това е система, в която състоянието на света се променя постоянно и трябва да остане консистентно за всички играчи в един и същи момент. Основното предизвикателство беше всички правила да останат на сървъра — походови битки, плячка, размени, търгове — така че никой клиент да не може да мами или да дублира предмет. Към това се добавя сложността на игровата област: подземия, PvP арена, гилдии и изцяло водена от играчите икономика изискват дълбок модел на данните — над 50 таблици в базата и 36 отделни игрови страници.</p>
 <h2>Решението</h2>
-<p>Изградихме фронтенда с <strong>React</strong> и <strong>Vite</strong> за отзивчив интерфейс и бързо зареждане, а бекенда — на <strong>Node.js</strong> с <strong>TypeScript</strong>, за да имаме стабилни типове върху толкова сложна игрова логика. Комуникацията в реално време минава през <strong>Socket.IO</strong>, а <strong>Redis</strong> поема нестабилното състояние и високочестотните сесии, разтоварвайки основната база. Постоянството е поверено на <strong>PostgreSQL</strong> с <strong>Prisma</strong> като ORM: над 52-та модела описват герои, гилдии, предмети, подземия, пазарни поръчки и история на битките. Цялата среда е контейнеризирана с <strong>Docker</strong> за повтаряеми внедрявания и скалируемост.</p>
-<p>Всяко игрово действие — атака в арената, оферта на пазара, съобщение в гилдията — минава през един и същи цикъл: React клиентът изпраща събитието през Socket.IO, Node.js сървърът го валидира спрямо текущото състояние на света и обновлението се разпространява до всички засегнати играчи. Разделянето на преходното състояние в Redis от трайното постоянство в PostgreSQL е това, което поддържа света отзивчив дори когато много събития се случват в един и същи момент. TypeScript, приложен последователно на фронтенд и бекенд, намалява грешките в игрова логика със стотици свързани правила.</p>
+<p>Изградихме фронтенда с <strong>React</strong> и <strong>Vite</strong> за отзивчив интерфейс и бързо зареждане, а бекенда — на <strong>Node.js</strong> с <strong>TypeScript</strong>, за да имаме стабилни типове върху толкова сложна игрова логика. Чатът и известията идват в реално време през събития от сървъра (Server-Sent Events) — лека връзка, която не иска допълнителни услуги. Данните са в <strong>SQLite</strong>: над 50 таблици описват герои, гилдии, предмети, подземия, пазарни обяви, търгове и история на битките. <strong>Three.js</strong> показва предметите в 3D. Всичко е в един <strong>Docker</strong> образ, за да са пусканията повтаряеми.</p>
+<p>Всяко игрово действие — атака в арената, оферта на пазара, съобщение в гилдията — минава през един и същи цикъл: React клиентът изпраща заявката, Node.js сървърът я проверява спрямо състоянието на света, изчислява резултата и го записва. Размените и покупките стават в транзакция: или се изпълняват изцяло, или нищо не се променя, така че злато и предмети нито се губят, нито се дублират. TypeScript на фронтенда и бекенда и над 200 автоматични теста на сървъра помагат правилата да останат цели, докато играта расте.</p>
 <h2>Технологичен стек</h2>
-<ul class="stack"><li>React</li><li>Vite</li><li>Node.js</li><li>TypeScript</li><li>Prisma</li><li>PostgreSQL</li><li>Redis</li><li>Socket.IO</li><li>Docker</li></ul>
+<ul class="stack"><li>React</li><li>Vite</li><li>Three.js</li><li>Node.js</li><li>Express</li><li>TypeScript</li><li>SQLite</li><li>Docker</li></ul>
 <h2>Резултатът</h2>
-<p>Резултатът е завършена, играема игрова платформа: мултиплейър в реално време, система от гилдии, подземия за изследване, PvP арена и пазар, на който играчите определят цените. Архитектурата от 27 страници покрива целия жизнен цикъл на героя — от създаване през прогрес до битки в края на играта. Nexus Dominion доказва, че с правилния стек сложно real-time приложение може да работи плавно и надеждно изцяло в браузъра. Можете да го пробвате на живо тук: <a href="https://nexus.carbonstealth.eu" target="_blank" rel="noopener">nexus.carbonstealth.eu</a>.</p>
+<p>Резултатът е завършена, играема игра: походови битки, система от гилдии, подземия на етапи, PvP арена, търгове и пазар, на който играчите определят цените. 36-те игрови страници покриват целия път на героя — от развитието до битките в края на играта. Nexus Dominion доказва, че сложна игра с много правила и обща икономика може да живее изцяло в браузъра. Можете да го пробвате на живо тук: <a href="https://nexus.carbonstealth.eu" target="_blank" rel="noopener">nexus.carbonstealth.eu</a>.</p>
 <h2>Какво можем да направим за вас</h2>
-<p>Nexus Dominion е доказателство, че се справяме със сложни real-time приложения, а не само с визитни сайтове. Ако имате идея, която изисква сериозна бекенд логика, данни в реално време или скалируема архитектура, можем да я изградим. Разгледайте нашата <a href="/bg/uslugi/softuer/">разработка на софтуер по поръчка</a>, <a href="/bg/uslugi/web-razrabotka/">разработката на уеб приложения</a> и <a href="/bg/uslugi/hosting/">управлявания облачен хостинг</a>, върху който работи проект като този.</p>""",
+<p>Nexus Dominion е доказателство, че се справяме със сложни уеб приложения, а не само с визитни сайтове. Ако имате идея, която иска сериозна логика на сървъра, много потребители и общи данни, можем да я изградим. Разгледайте нашата <a href="/bg/uslugi/softuer/">разработка на софтуер по поръчка</a>, <a href="/bg/uslugi/web-razrabotka/">разработката на уеб приложения</a> и <a href="/bg/uslugi/hosting/">управлявания облачен хостинг</a>, върху който работи проект като този.</p>""",
    faqs=[
-    ("Какво е Nexus Dominion?", "Това е браузър MMO в dark-fantasy стил, разработено от Carbon Stealth: мултиплейър в реално време, гилдии, подземия, PvP арена и водена от играчите икономика, играеми без инсталация."),
-    ("С какви технологии е изградено?", "Фронтенд с React и Vite, бекенд с Node.js и TypeScript, комуникация в реално време със Socket.IO, данни в PostgreSQL с Prisma, високочестотно състояние в Redis и контейнеризирани внедрявания с Docker."),
-    ("Колко сложен е проектът?", "Моделът на данните обхваща над 52 свързани модела в базата, а интерфейсът е организиран в 27 отделни игрови страници — от създаване на герой до PvP битки."),
-    ("Можете ли да изградите real-time приложения и за моя бизнес?", "Да. Същата real-time и скалируема архитектура зад Nexus Dominion може да захрани живи табла, платформи за съвместна работа или системи за управление по поръчка. Разкажете ни за проекта си и ще ви покажем как да го реализираме."),
+    ("Какво е Nexus Dominion?", "Това е браузър MMO в dark fantasy стил с походови битки, разработено от Carbon Stealth: гилдии, подземия, PvP арена, чат в реално време и икономика, водена от играчите, без инсталация."),
+    ("С какви технологии е изградено?", "Фронтенд с React и Vite и Three.js за предметите в 3D, бекенд с Node.js, Express и TypeScript, данни в SQLite, чат и известия в реално време със Server-Sent Events и пускане в Docker."),
+    ("Колко сложен е проектът?", "Базата има над 50 таблици, а интерфейсът е организиран в 36 отделни игрови страници — от инвентара до PvP битките."),
+    ("Можете ли да изградите толкова сложно приложение и за моя бизнес?", "Да. Същият принцип — правила, които проверява сървърът, и данни, общи за много потребители — важи за табла, платформи за съвместна работа и системи за управление по поръчка. Разкажете ни за проекта си и ще ви покажем как да го реализираме."),
    ]),
  )),
 
@@ -373,7 +375,7 @@ dict(slug="treti-mart", name="Treti Mart", section="Marketplace & E-commerce",
 #     EU_REGION). Без име на производител или клиент и без числа за точност: продуктът сам ги обявява за
 #     „изисква експертна оценка“.
 # ════════════════════════════════════════════════════════════════
-dict(slug="chatchat", name="ChatChat", section="Artificial Intelligence", date="2026-12-21",
+dict(slug="chatchat", name="ChatChat", section="Artificial Intelligence", date="2026-12-21", updated="2026-12-30",
      live="https://chatchat.carbonstealth.eu", login=True,
      tech=["Claude", "Node.js", "TypeScript", "PostgreSQL", "pgvector"],
  lang=dict(
@@ -397,7 +399,7 @@ dict(slug="chatchat", name="ChatChat", section="Artificial Intelligence", date="
 <h2>Stack tecnologico</h2>
 <ul class="stack"><li>Claude (Vertex AI, UE)</li><li>Node.js</li><li>TypeScript</li><li>PostgreSQL</li><li>pgvector</li><li>Redis</li></ul>
 <h2>Il risultato</h2>
-<p>La piattaforma è online e funziona in italiano e in inglese, dal computer e dal telefono. Il codice è coperto da oltre 600 test automatici; una parte prova di proposito a far passare istruzioni pericolose attraverso il filtro. Non pubblichiamo percentuali di risposte corrette: quel numero va misurato da un tecnico esperto sui documenti di ciascuna azienda.</p>
+<p>La piattaforma è online e funziona in italiano e in inglese, dal computer e dal telefono. Il codice è coperto da oltre 1.000 test automatici; una parte prova di proposito a far passare istruzioni pericolose attraverso il filtro. Non pubblichiamo percentuali di risposte corrette: quel numero va misurato da un tecnico esperto sui documenti di ciascuna azienda.</p>
 <h2>Cosa possiamo fare per te</h2>
 <p>Lo stesso schema — ricerca nei vostri documenti, risposta con la fonte, regole fisse prima dell'utente — vale per manuali, procedure interne, garanzie e assistenza clienti. Come lavoriamo con l'AI è spiegato in <a href="/soluzioni/intelligenza-artificiale/">Intelligenza artificiale e sicurezza informatica</a>; gli altri sistemi per il settore sono in <a href="/settori/ascensori/">software per aziende ascensoristiche</a>.</p>""",
    faqs=[
@@ -426,7 +428,7 @@ dict(slug="chatchat", name="ChatChat", section="Artificial Intelligence", date="
 <h2>Tech stack</h2>
 <ul class="stack"><li>Claude (Vertex AI, EU)</li><li>Node.js</li><li>TypeScript</li><li>PostgreSQL</li><li>pgvector</li><li>Redis</li></ul>
 <h2>The result</h2>
-<p>The platform is online and works in Italian and English, on a computer and on a phone. The code is covered by more than 600 automated tests; some of them deliberately try to get dangerous instructions past the filter. We publish no percentage of correct answers: that number has to be measured by an experienced technician on each company's own documents.</p>
+<p>The platform is online and works in Italian and English, on a computer and on a phone. The code is covered by more than 1,000 automated tests; some of them deliberately try to get dangerous instructions past the filter. We publish no percentage of correct answers: that number has to be measured by an experienced technician on each company's own documents.</p>
 <h2>What we can do for you</h2>
 <p>The same pattern — search in your documents, an answer with its source, fixed rules before the user — works for manuals, internal procedures, warranties and customer support. How we work with AI is explained in <a href="/en/solutions/artificial-intelligence/">Artificial intelligence and cybersecurity</a>; our other systems for the sector are in <a href="/en/industries/ascensori/">software for lift companies</a>.</p>""",
    faqs=[
@@ -455,7 +457,7 @@ dict(slug="chatchat", name="ChatChat", section="Artificial Intelligence", date="
 <h2>Технологичен стек</h2>
 <ul class="stack"><li>Claude (Vertex AI, ЕС)</li><li>Node.js</li><li>TypeScript</li><li>PostgreSQL</li><li>pgvector</li><li>Redis</li></ul>
 <h2>Резултатът</h2>
-<p>Платформата е онлайн и работи на италиански и английски, на компютър и на телефон. Кодът е покрит с над 600 автоматични теста; част от тях нарочно се опитват да прокарат опасни указания през филтъра. Не обявяваме процент верни отговори: това число трябва да се измери от опитен техник върху документите на всяка фирма.</p>
+<p>Платформата е онлайн и работи на италиански и английски, на компютър и на телефон. Кодът е покрит с над 1000 автоматични теста; част от тях нарочно се опитват да прокарат опасни указания през филтъра. Не обявяваме процент верни отговори: това число трябва да се измери от опитен техник върху документите на всяка фирма.</p>
 <h2>Какво можем да направим за вас</h2>
 <p>Същата схема — търсене във вашите документи, отговор с източник, твърди правила преди потребителя — работи за ръководства, вътрешни процедури, гаранции и обслужване на клиенти. Как работим с AI е описано в <a href="/bg/resheniya/izkustven-intelekt/">Изкуствен интелект и киберсигурност</a>; другите ни системи за бранша са в <a href="/bg/branshove/ascensori/">софтуер за асансьорни фирми</a>.</p>""",
    faqs=[
@@ -544,8 +546,10 @@ def publisher_block():
     return {"@type": "Organization", "name": "Carbon Stealth VCC",
             "logo": {"@type": "ImageObject", "url": "https://carbonstealth.eu/logo.png", "width": 1373, "height": 585}}
 
-def iso(project):
-    return project["date"] + "T09:00:00+02:00" if "date" in project else DATE_ISO
+def iso(project, key="date"):
+    """Дата на публикуване; key="updated" — на последната промяна по съдържанието (ако има)."""
+    d = project.get(key) or project.get("date")
+    return d + "T09:00:00+02:00" if d else DATE_ISO
 
 def jsonld_page(lang, project, canon, title, desc):
     s = L[lang]
@@ -553,7 +557,7 @@ def jsonld_page(lang, project, canon, title, desc):
     graph = {"@context": "https://schema.org", "@graph": [
         {"@type": "Article", "@id": f"{canon}#article", "headline": title,
          "description": desc, "image": f"{BASE}/{s['og']}",
-         "datePublished": iso(project), "dateModified": iso(project),
+         "datePublished": iso(project), "dateModified": iso(project, "updated"),
          "author": author_block(), "publisher": publisher_block(),
          "mainEntityOfPage": {"@type": "WebPage", "@id": canon},
          "articleSection": project["section"], "inLanguage": lang},
@@ -657,7 +661,7 @@ def write_sitemap():
     if os.path.exists(path):
         old = dict(re.findall(r"<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>", open(path, encoding="utf-8").read()))
     new = max([p["date"] for p in PROJECTS if "date" in p] + [DATE])
-    dates = {f"{BASE}{L[l]['base']}{p['slug']}/": p.get("date", DATE) for l in L for p in PROJECTS}
+    dates = {f"{BASE}{L[l]['base']}{p['slug']}/": p.get("updated", p.get("date", DATE)) for l in L for p in PROJECTS}
     urls = []
     for lang in ("it", "en", "bg"):
         base = f"{BASE}{L[lang]['base']}"

@@ -27,8 +27,8 @@ Links below go to the English pages. Every page also exists in Italian and Bulga
 - [Business software](https://carbonstealth.eu/en/solutions/business-software/): custom ERP and management software. Projects: ERP Ascensori, Rilievi Impianti, Fakturist
 - [Industrial technology](https://carbonstealth.eu/en/solutions/industrial-technology/): reverse engineering, CAD reconstruction, FDM 3D printing and software that outputs CNC files (DXF, G-code). Projects: Korpora, Panev Ascensori
 - [Websites and online stores](https://carbonstealth.eu/en/solutions/websites-ecommerce/): company websites, e-commerce, apps and SEO at public prices
-- [Artificial intelligence](https://carbonstealth.eu/en/solutions/artificial-intelligence/): AI agents and chatbots, a private LLM (Qwen 4) on our server in the EU for data that must not leave, and security testing under a signed engagement. We work with 35 specialised AI agents, cybersecurity first; a person always makes the final decision
-- [Games and interactive](https://carbonstealth.eu/en/solutions/games-interactive/): real-time multiplayer browser games with server-side rules. Projects: Nexus Dominion, FiveM Bulgaria
+- [Artificial intelligence](https://carbonstealth.eu/en/solutions/artificial-intelligence/): AI agents and chatbots, a private LLM (Qwen 4) on our server in the EU for data that must not leave, and security testing under a signed engagement. We work with 37 specialised AI agents in 11 teams, cybersecurity first; a person always makes the final decision
+- [Games and interactive](https://carbonstealth.eu/en/solutions/games-interactive/): multiplayer browser games with server-side rules. Projects: Nexus Dominion, FiveM Bulgaria
 
 ## Services
 
@@ -45,7 +45,7 @@ Links below go to the English pages. Every page also exists in Italian and Bulga
 - [ERP Ascensori](https://carbonstealth.eu/en/case-studies/erp-ascensori/): custom ERP for an Italian lift manufacturer covering production, warehouse and invoicing, with 7 access levels
 - [ChatChat](https://carbonstealth.eu/en/case-studies/chatchat/): AI technical support for lift control panels that answers only from the uploaded manuals and cites the source
 - [Treti Mart](https://carbonstealth.eu/en/case-studies/treti-mart/): Bulgarian marketplace with free listings and secure payments
-- [Nexus Dominion](https://carbonstealth.eu/en/case-studies/nexus-dominion/): medieval browser MMO with guilds, PvP and a player-driven economy
+- [Nexus Dominion](https://carbonstealth.eu/en/case-studies/nexus-dominion/): turn-based medieval browser MMO with guilds, a PvP arena and a player-driven economy
 - [Nikola Vaptsarov school](https://carbonstealth.eu/en/case-studies/ou-vaptsarov/): official website of a primary school in Bobov Dol
 - [Portfolio](https://carbonstealth.eu/en/portfolio/): 14 live projects with links
 
